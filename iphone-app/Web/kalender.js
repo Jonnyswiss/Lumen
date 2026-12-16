@@ -31,6 +31,7 @@ function render() {
     const n = el('div', 'n'); n.append(el('i', 'lc c-' + kj.farbCode), String(d.getDate())); c.append(n);
     if (kj.fest && kj.fest !== 'Sonntag') c.append(el('div', 'f ' + (kj.rang || ''), kj.fest));
     else if (kj.heilige) c.append(el('div', 'f h', kj.heilige));
+    for (const a of ((data && data.aufgaben) || {})[k] || []) c.append(el('div', 'ev', (a.erledigt ? '✓ ' : '○ ') + a.t));
     for (const e of evOn(d).slice(0, 3)) c.append(el('div', 'ev', (e.a ? '' : new Date(e.s).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' ') + e.t));
     const mk = el('div', 'marks');
     if (x.eintrag) mk.append(el('i', 'mk e')); if (x.notfall) mk.append(el('i', 'mk x')); if (x.woche) mk.append(el('i', 'mk w'));
@@ -50,6 +51,7 @@ function detail() {
   if (kj.heilige) a.append(el('p', '', 'Gedenken: ' + kj.heilige));
   if (kj.fasten) a.append(el('p', '', kj.fasten));
   for (const e of evOn(d)) a.append(el('p', '', (e.a ? 'Ganztägig' : new Date(e.s).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })) + ' · ' + e.t + ' (' + e.c + ')'));
+  for (const t of ((data && data.aufgaben) || {})[k] || []) a.append(el('p', '', (t.erledigt ? '✓ ' : '○ ') + (t.zeit ? t.zeit + ' · ' : '') + 'Aufgabe: ' + t.t));
   const parts = [];
   if (x.eintrag) parts.push('Tagebuch ausgefüllt'); if (x.notfall) parts.push(x.notfall + '× Notfall-Hilfe'); if (x.woche) parts.push('Wochenrückblick');
   if (showWeg && x.rein != null) parts.push(x.rein ? 'Tag in Reinheit' : 'Neu angefangen');

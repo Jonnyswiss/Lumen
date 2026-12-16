@@ -14,6 +14,8 @@
     wetter: (cmd, arg) => post('wetter', cmd, arg),
     programm: (cmd, arg) => post('programm', cmd, arg),
     karte: (cmd, arg) => post('karte', cmd, arg),
+    aufgaben: (cmd, arg) => post('aufgaben', cmd, arg),
+    timer: (cmd, arg) => post('timer', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };

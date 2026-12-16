@@ -20,7 +20,7 @@ struct LumenApp: App {
 @MainActor
 final class Navigation: ObservableObject {
     static let shared = Navigation()
-    enum Tab: Hashable { case start, browser, day, settings }
+    enum Tab: Hashable { case start, browser, day, plan, more }
     enum DayPage: Hashable { case journal, bible }
 
     @Published var tab: Tab = .start
@@ -39,8 +39,15 @@ final class Navigation: ObservableObject {
     @Published var showFokus = false
     @Published var showWetter = false
     @Published var showStatistik = false
-    @Published var showProgramm = false
     @Published var showKarte = false
+    @Published var showAufgaben = false
+    @Published var showTimer = false
+    @Published var showSettings = false
+    @Published var showProgramm = false {
+        didSet { if showProgramm { showProgramm = false; tab = .plan; programmPage.load("programm.html") } }
+    }
+    lazy var aufgabenPage = PageModel(start: "aufgaben.html")
+    lazy var timerPage = PageModel(start: "timer.html")
     lazy var kartePage = PageModel(start: "karte.html")
     lazy var programmPage = PageModel(start: "programm.html")
     lazy var statistikPage = PageModel(start: "statistik.html")
@@ -62,6 +69,9 @@ final class Navigation: ObservableObject {
         showStatistik = false
         showProgramm = false
         showKarte = false
+        showAufgaben = false
+        showTimer = false
+        showSettings = false
         showHelp = false
         showStatus = false
     }
@@ -94,6 +104,27 @@ final class Navigation: ObservableObject {
         tab = .day
         dayPage = .bible
         if !ref.isEmpty { bible.load("bibel.html" + ref) }
+    }
+    /// Seiten aus der Mac-Seitenleiste (ui 'seite')
+    func openSeite(_ name: String) {
+        closePages()
+        switch name {
+        case "tagebuch": openJournal()
+        case "bibel": openBible("")
+        case "nachrichten": openInBrowser("https://www.srf.ch/news")
+        case "settings": showSettings = true
+        case "programm": showProgramm = true
+        case "heute": showHeute = true
+        case "kalender": showCalendar = true
+        case "statistik": showStatistik = true
+        case "karte": showKarte = true
+        case "wetter": showWetter = true
+        case "fokuszeiten": showFokus = true
+        case "aufgaben": showAufgaben = true
+        case "timer": showTimer = true
+        case "darstellung": showLook = true
+        default: break
+        }
     }
     /// Notfall: Browser 12 Minuten sperren und die Hilfe zeigen (wie am Mac).
     func openSOS() {
@@ -139,9 +170,12 @@ struct RootView: View {
                     DayView()
                         .tabItem { Label("Mein Tag", systemImage: "sun.max") }
                         .tag(Navigation.Tab.day)
-                    SettingsView()
-                        .tabItem { Label("Einstellungen", systemImage: "gearshape") }
-                        .tag(Navigation.Tab.settings)
+                    PlanView()
+                        .tabItem { Label("Mein Plan", systemImage: "flag") }
+                        .tag(Navigation.Tab.plan)
+                    MoreView()
+                        .tabItem { Label("Mehr", systemImage: "square.grid.2x2") }
+                        .tag(Navigation.Tab.more)
                 }
             } else {
                 SetupWizard()
@@ -163,9 +197,19 @@ struct RootView: View {
         .sheet(isPresented: $nav.showKarte) {
             SheetPage(model: nav.kartePage)
         }
-        .sheet(isPresented: $nav.showProgramm) {
-            SheetPage(model: nav.programmPage)
-                .onAppear { nav.programmPage.load("programm.html") }
+        .sheet(isPresented: $nav.showAufgaben) {
+            SheetPage(model: nav.aufgabenPage)
+                .onAppear { nav.aufgabenPage.load("aufgaben.html") }
+        }
+        .sheet(isPresented: $nav.showTimer) {
+            SheetPage(model: nav.timerPage)
+                .onAppear { nav.timerPage.run("typeof load === 'function' && load()") }
+        }
+        .sheet(isPresented: $nav.showSettings) {
+            SettingsView()
+                .environmentObject(AppStore.shared)
+                .environmentObject(nav)
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $nav.showStatistik) {
             SheetPage(model: nav.statistikPage)
@@ -192,6 +236,48 @@ struct RootView: View {
             SheetPage(model: nav.statusPage)
                 .onAppear { nav.statusPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
+        }
+    }
+}
+
+/// Tab «Mein Plan» (wie die Mac-Seite programm.html)
+struct PlanView: View {
+    @EnvironmentObject var nav: Navigation
+
+    var body: some View {
+        PageContainer(model: nav.programmPage)
+            .background(Theme.bg)
+            .onChange(of: nav.tab) { _, t in if t == .plan { nav.programmPage.load("programm.html") } }
+    }
+}
+
+/// Tab «Mehr»: die übrigen Einträge der Mac-Seitenleiste
+struct MoreView: View {
+    @EnvironmentObject var nav: Navigation
+    private let eintraege: [(String, String, String)] = [
+        ("heute", "Heute", "sun.horizon"), ("kalender", "Kalender", "calendar"), ("aufgaben", "Aufgaben", "checklist"),
+        ("timer", "Timer und Wecker", "timer"), ("karte", "Karte", "map"), ("wetter", "Wetter", "cloud.sun"),
+        ("fokuszeiten", "Fokuszeiten", "scope"), ("statistik", "Meine Statistik", "chart.bar"),
+        ("nachrichten", "Nachrichten", "newspaper"), ("darstellung", "Darstellung", "paintpalette"),
+    ]
+
+    var body: some View {
+        NavigationStack {
+            List {
+                Section {
+                    ForEach(eintraege, id: \.0) { e in
+                        Button { nav.openSeite(e.0) } label: { Label(e.1, systemImage: e.2) }
+                    }
+                }
+                Section {
+                    Button { nav.openSeite("settings") } label: { Label("Einstellungen", systemImage: "gearshape") }
+                }
+            }
+            .tint(Theme.text)
+            .scrollContentBackground(.hidden)
+            .background(Theme.bg)
+            .navigationTitle("Mehr")
+            .navigationBarTitleDisplayMode(.inline)
         }
     }
 }

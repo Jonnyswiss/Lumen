@@ -40,7 +40,7 @@ enum Program {
         if st.n < 1 { return ["titel": titel, "bald": true] }
         if st.n > st.len { return st.pr["gesehen"] as? Bool == true ? NSNull() : ["titel": titel, "fertig": true] }
         let done = st.pr["done"] as? [String: Any] ?? [:]
-        return ["titel": titel, "tag": tag(st.def, st.n - 1)["t"] ?? "", "erledigt": done[String(st.n)] != nil]
+        return ["titel": titel, "tag": tag(st.def, st.n - 1)["t"] ?? "", "erledigt": done[String(st.n)] != nil, "n": st.n, "len": st.len]
     }
 
     private static func frueher(_ pr: [String: Any], abgebrochen: Bool) {

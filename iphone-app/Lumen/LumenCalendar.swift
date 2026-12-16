@@ -29,7 +29,7 @@ enum LumenCalendar {
                 let rein: Any = (x["rein"] as? Bool).map { $0 ? 1 : 0 } ?? NSNull()
                 days[k] = ["eintrag": filled, "notfall": (x["notfall"] as? [Any] ?? []).count, "rein": rein, "woche": x["woche"] != nil] as [String: Any]
             }
-            return ["days": days, "milestones": d.data["milestones"] as? [Any] ?? [], "apple": d.config["appleCal"] as? Bool ?? false] as [String: Any]
+            return ["days": days, "aufgaben": Tasks.monat(pre), "milestones": d.data["milestones"] as? [Any] ?? [], "apple": d.config["appleCal"] as? Bool ?? false] as [String: Any]
         case "apple":
             guard d.config["appleCal"] as? Bool == true else { return ["ok": false, "off": true] }
             return await events(y, m)

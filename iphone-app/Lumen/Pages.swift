@@ -53,7 +53,7 @@ final class Diary {
         return u.appendingPathComponent("tagebuch.json")
     }()
     /// Notfall- und Fokus-Einträge schreibt nur Lumen selbst.
-    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren", "zeit", "bewegung"]
+    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren", "zeit", "bewegung", "lernzeit"]
 
     private init() {
         if let d = try? Data(contentsOf: file),
@@ -235,7 +235,7 @@ final class Diary {
         let rDone = routine.filter { done[$0] as? Bool == true }.count + extra.filter { $0["d"] as? Bool == true }.count
         let rTotal = routine.count + extra.count
         let tasks = (x["tasks"] as? [[Any]] ?? []).flatMap { $0 }.compactMap { $0 as? [String: Any] }
-            .filter { !($0["t"] as? String ?? "").isEmpty }
+            .filter { !($0["t"] as? String ?? "").isEmpty } + Tasks.heute()
         let p = Risk.pattern()
         let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
         let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
@@ -549,6 +549,8 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "aufgaben" { return (Tasks.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "timer" { return (TimerTool.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "karte" { return (await MapTool.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "programm" { return (Program.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "wetter" { return (await Weather.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
@@ -591,6 +593,8 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
                 case "karte": Navigation.shared.showKarte = true
                 case "wetter": Navigation.shared.showWetter = true
                 case "fokuszeiten": Navigation.shared.showFokus = true
+                case "aufgaben": Navigation.shared.showAufgaben = true
+                case "timer": Navigation.shared.showTimer = true
                 default: break
                 }
                 return (true, nil)

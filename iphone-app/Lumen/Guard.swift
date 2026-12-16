@@ -47,6 +47,8 @@ final class Guard: ObservableObject {
         Risk.scheduleWarnings()
         Sync.soon(after: 8)
         FocusTimes.scheduleNotifications()
+        TimerTool.start()
+        Tasks.scheduleReminders()
     }
 
     // MARK: Anzeige
@@ -116,6 +118,11 @@ final class Guard: ObservableObject {
             Navigation.shared.showKarte = true
         case "openWarum":
             Navigation.shared.showWarum = true
+        case "home":
+            Navigation.shared.closePages()
+            Navigation.shared.tab = .start
+        case "seite":
+            Navigation.shared.openSeite(arg as? String ?? "")
         case "closePage", "closeToBrowser":
             Navigation.shared.closePages()
         case "focusDone":
@@ -171,6 +178,7 @@ final class Guard: ObservableObject {
         countUsage(s, b)
         if !AppStore.shared.isUnlocked { AppStore.shared.finishChanges() }
         Sync.tick()
+        TimerTool.tick()
         guard s.enabled, s.focusGuard, mode == nil, AppStore.shared.setupDone else { return }
         let url = b.url
         let isWeb = url?.scheme == "http" || url?.scheme == "https"

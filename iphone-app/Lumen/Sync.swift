@@ -207,7 +207,7 @@ enum Sync {
             let rNewer = num(rd["_t"]) > num(ld["_t"])
             let newer = rNewer ? rd : ld, older = rNewer ? ld : rd
             var m = newer
-            for key in ["notfall", "fokus", "sperren"] {
+            for key in ["notfall", "fokus", "sperren", "lernzeit"] {
                 var seen = Set<String>(), list: [[String: Any]] = []
                 for e in (newer[key] as? [[String: Any]] ?? []) + (older[key] as? [[String: Any]] ?? []) {
                     let id = "\(e["zeit"] ?? "undefined")|\(e["art"] as? String ?? "")"

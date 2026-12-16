@@ -81,6 +81,7 @@ enum FocusTimes {
     /// Gerade laufende Fokuszeit
     static func active(_ now: Date = Date()) -> [String: Any]? {
         guard AppStore.shared.settings.enabled else { return nil }
+        if let t = TimerTool.focus { return t }
         let cal = Calendar(identifier: .gregorian)
         let m = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
         let wd = cal.component(.weekday, from: now) - 1, yd = (wd + 6) % 7, today = Diary.todayKey(now)

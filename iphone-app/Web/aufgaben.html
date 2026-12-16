@@ -1,0 +1,29 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Aufgaben</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:760px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;color:var(--mut)}
+.hidden{display:none!important}
+.neu{display:flex;gap:8px;margin:16px 0 6px}.neu input{flex:1;border-radius:14px;padding:11px 14px;font-size:15px}
+.opt{display:flex;gap:8px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--mut);margin-bottom:8px}.opt input,.opt select{padding:5px 8px;border-radius:8px;font-size:13px}
+.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a8781f;font-weight:700;margin:22px 4px 8px;display:flex;justify-content:space-between}
+.lab a{text-transform:none;letter-spacing:0;font-weight:600;color:var(--mut);cursor:pointer}
+.a{display:flex;align-items:flex-start;gap:12px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:11px 14px;margin-bottom:6px}
+.a input[type=checkbox]{width:20px;height:20px;margin-top:2px;accent-color:#a8781f;flex:none}
+.a .t{flex:1;min-width:0;cursor:pointer}.a .t div{font-size:15px}.a .t small{display:block;color:var(--mut);font-size:12.5px;margin-top:2px}
+.a.done .t div{text-decoration:line-through;color:var(--mut)}.a .spät{color:#a2412f}
+.a .x{background:none;border:0;color:var(--mut);font-size:18px;padding:0 4px}
+.ed{display:none;margin-top:8px}.a.auf .ed{display:block}.ed textarea{width:100%;box-sizing:border-box;min-height:60px;border-radius:10px;padding:8px;font:14px Nunito,sans-serif}
+.tb{background:#fffaf0;border:1px dashed #e1cfa6;border-radius:14px;padding:10px 14px}.tb div{font-size:14px;padding:3px 0}.tb .d{text-decoration:line-through;color:var(--mut)}
+.leer{color:var(--mut);font-size:14px;padding:8px 4px}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Aufgaben</h1>
+<p class="small">Was du dir vornimmst, mit Erinnerung zur richtigen Zeit. Aufgaben mit Datum erscheinen im Kalender und auf der Startseite.</p>
+<div class="neu"><input id="t" placeholder="Neue Aufgabe, z. B. Mama anrufen" autocomplete="off"><button id="add">Hinzufügen</button></div>
+<div class="opt"><span>Am</span><input type="date" id="d"><span>um</span><input type="time" id="z"><select id="w"><option value="">einmal</option><option value="taeglich">täglich</option><option value="woechentlich">jede Woche</option><option value="monatlich">jeden Monat</option></select><span id="hint"></span></div>
+<div class="lab"><span>Heute und überfällig</span></div><div id="heute"></div>
+<div class="lab"><span>Geplant</span></div><div id="spaeter"></div>
+<div class="lab"><span>Ohne Datum</span></div><div id="offen"></div>
+<div class="lab"><span>Erledigt</span><a id="clean">Erledigte löschen</a></div><div id="erledigt"></div>
+<div class="lab"><span>Heute im Tagebuch</span><a id="tbOpen">Tagebuch öffnen</a></div><div class="tb" id="tb"></div>
+</div>
+<script src="aufgaben.js"></script><script src="look.js"></script></body></html>

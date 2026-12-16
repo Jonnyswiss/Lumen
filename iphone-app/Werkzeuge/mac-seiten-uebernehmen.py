@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js', 'wetter.html', 'wetter.js', 'statistik.html', 'statistik.js', 'programm.html', 'programm.js', 'programme.json', 'karte.html', 'karte.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js', 'wetter.html', 'wetter.js', 'statistik.html', 'statistik.js', 'programm.html', 'programm.js', 'programme.json', 'karte.html', 'karte.js', 'aufgaben.html', 'aufgaben.js', 'timer.html', 'timer.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -70,7 +70,7 @@ for f in ['content.js', 'content.css']:
 
 HEAD = ('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<script src="ios-bruecke.js"></script>')
-for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html', 'kalender.html', 'darstellung.html', 'warum.html', 'heute.html', 'fokuszeiten.html', 'wetter.html', 'statistik.html', 'programm.html', 'karte.html']:
+for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html', 'kalender.html', 'darstellung.html', 'warum.html', 'heute.html', 'fokuszeiten.html', 'wetter.html', 'statistik.html', 'programm.html', 'karte.html', 'aufgaben.html', 'timer.html']:
     p = dst / page
     s = p.read_text(encoding='utf-8')
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)

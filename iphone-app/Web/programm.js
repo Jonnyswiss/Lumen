@@ -32,7 +32,7 @@ function weg(s) {
 
 function urkunde(s) {
   show('fertig');
-  $('uTitel').textContent = `${s.len} Tage ${s.titel}`;
+  $('uTitel').textContent = s.titel;
   const e = s.start.split('-').map(Number), ende = new Date(e[0], e[1] - 1, e[2] + s.len - 1);
   $('uZeit').textContent = `vom ${datum(s.start)} bis ${ende.toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })}`;
   $('uZahl').textContent = `${s.erledigt} von ${s.len} Tagen bewusst gelebt`;
