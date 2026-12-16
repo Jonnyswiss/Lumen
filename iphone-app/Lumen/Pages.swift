@@ -528,6 +528,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "sos": Guard.shared.startSos(); return (true, nil)
             case "calendar": Navigation.shared.showCalendar = true; return (true, nil)
             case "look": Navigation.shared.showLook = true; return (true, nil)
+            case "heute": Navigation.shared.showHeute = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }
@@ -580,6 +581,8 @@ final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
         if url.scheme == "lumen" {
             let page = url.lastPathComponent
             if page == start || webView.url == nil { return .allow }
+            // Ein Link aus einem Blatt (Heute, Kalender …) schliesst das Blatt
+            if ["tagebuch.html", "start.html", "bibel.html"].contains(page) { Navigation.shared.closePages() }
             if page == "tagebuch.html" { Navigation.shared.openJournal(); return .cancel }
             if page == "start.html" {
                 BrowserModel.shared.goHome()
@@ -593,7 +596,10 @@ final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
             return .allow
         }
         if url.scheme == "about" { return .allow }
-        if url.scheme == "http" || url.scheme == "https" { Navigation.shared.openInBrowser(url: url) }
+        if url.scheme == "http" || url.scheme == "https" {
+            Navigation.shared.closePages()
+            Navigation.shared.openInBrowser(url: url)
+        }
         return .cancel
     }
 }

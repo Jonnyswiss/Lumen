@@ -19,7 +19,8 @@
     openDiary: () => post('start', 'openDiary'),
     sos: () => post('start', 'sos'),
     calendar: () => post('start', 'calendar'),
-    look: () => post('start', 'look')
+    look: () => post('start', 'look'),
+    heute: () => post('start', 'heute')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
