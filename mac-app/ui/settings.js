@@ -1,6 +1,6 @@
 const k = window.lumen;
 const $ = id => document.getElementById(id);
-const BOOL = ['enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode'];
+const BOOL = ['enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode', 'youtubeRuhig'];
 const say = (el, text, err) => { el.textContent = text; el.classList.toggle('err', !!err); };
 
 function summary(s) {

@@ -74,6 +74,10 @@ function setupFilter() {
       if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#abend'); });
       return cb({ cancel: true });
     }
+    if (d.resourceType === 'mainFrame' && s.enabled && s.youtubeRuhig !== false) { // Shorts als normales Video öffnen
+      const m = /^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([\w-]{6,})/.exec(d.url);
+      if (m) return cb({ redirectURL: 'https://www.youtube.com/watch?v=' + m[1] });
+    }
     if (d.resourceType === 'mainFrame' && r !== 'block') {
       const z = fzActive();
       if (z && !fzAllowed(z, d.url)) {
@@ -217,7 +221,7 @@ ipcMain.handle('kf', async (e, msg) => {
       const own = (e.sender.getURL() || '').startsWith('lumen://app/');
       const allowed = own || hostAllowed(msg.host);
       const on = s.enabled && !allowed;
-      return { active: on && s.imageFilter, video: on && s.videoFilter, text: on && s.textFilter, strictness: s.strictness, shop: s.shopMode !== false && !riskNow(0) && !inEvening() };
+      return { active: on && s.imageFilter, video: on && s.videoFilter, text: on && s.textFilter, strictness: s.strictness, shop: s.shopMode !== false && !riskNow(0) && !inEvening(), yt: s.enabled && s.youtubeRuhig !== false };
     }
     case 'classify': {
       const r = await classify(msg);
@@ -1201,7 +1205,7 @@ function scheduleDiaryReminders() {
 function openSettings() { settingsWin = innerPage('settings'); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -1380,7 +1384,7 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
+  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict');
   countDay('aenderungen'); if (looser) countDay('gelockert');

@@ -221,6 +221,70 @@ var require_pw_src = __commonJS({
   }
 });
 
+// build/yt-src.js
+var require_yt_src = __commonJS({
+  "build/yt-src.js"() {
+    var { ipcRenderer: ipcRenderer2, webFrame: webFrame2 } = require("electron");
+    var CSS = `
+ytd-browse[page-subtype="home"] #primary, ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+#secondary #related, ytd-watch-next-secondary-results-renderer, #related.ytd-watch-flexy,
+.ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay, .ytp-suggestion-set,
+ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts], ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+ytd-guide-entry-renderer:has(a[title="Shorts"]), ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+yt-tab-shape[tab-title="Shorts"], ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-guide-section-renderer:has(a[href^="/feed/explore"]), ytd-guide-entry-renderer:has(a[href^="/feed/trending"]),
+ytd-comments#comments, #comments, ytd-merch-shelf-renderer, ytd-ad-slot-renderer, #masthead-ad,
+.ytp-autonav-toggle-button-container { display: none !important; }
+ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important; padding: 0 !important; }
+`;
+    function homeNote() {
+      if (location.pathname !== "/" || document.getElementById("lumen-yt-home")) return;
+      const host = document.querySelector('ytd-browse[page-subtype="home"]') || document.querySelector("ytd-page-manager");
+      if (!host) return;
+      const d = document.createElement("div");
+      d.id = "lumen-yt-home";
+      d.style.cssText = "max-width:560px;margin:80px auto;padding:28px 30px;border-radius:20px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:15px/1.55 -apple-system,Helvetica,sans-serif;text-align:center";
+      const h = document.createElement("div");
+      h.textContent = "YouTube in Ruhe";
+      h.style.cssText = "font:600 22px Georgia,serif;margin-bottom:8px";
+      const p = document.createElement("p");
+      p.textContent = "Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder \xF6ffne deine Abos.";
+      const a = document.createElement("a");
+      a.href = "/feed/subscriptions";
+      a.textContent = "Meine Abos \xF6ffnen";
+      a.style.cssText = "display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600";
+      d.append(h, p, a);
+      host.prepend(d);
+    }
+    function noAutoplay() {
+      const b = document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]');
+      if (b) b.click();
+    }
+    function shorts() {
+      const m = /^\/shorts\/([\w-]{6,})/.exec(location.pathname);
+      if (m) location.replace("/watch?v=" + m[1]);
+    }
+    if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+      ipcRenderer2.invoke("kf", { type: "getPageConfig", host: location.hostname }).then((c) => {
+        if (!c || !c.yt) return;
+        webFrame2.insertCSS(CSS);
+        const tick = () => {
+          shorts();
+          homeNote();
+          noAutoplay();
+          const n = document.getElementById("lumen-yt-home");
+          if (n && location.pathname !== "/") n.remove();
+        };
+        document.addEventListener("yt-navigate-finish", tick);
+        setInterval(tick, 1500);
+        tick();
+      }).catch(() => {
+      });
+    }
+  }
+});
+
 // ../chrome-erweiterung/src/content.js
 var require_content2 = __commonJS({
   "../chrome-erweiterung/src/content.js"() {
@@ -765,6 +829,7 @@ if (location.href.startsWith("lumen://app/")) {
   });
 }
 require_pw_src();
+require_yt_src();
 window.__kfBlockPage = () => ipcRenderer.invoke("kf", { type: "blockPage" });
 function start() {
   require_content2();
