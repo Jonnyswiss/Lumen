@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Mein Patron</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:760px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
+.wahl{cursor:pointer;transition:transform .15s}.wahl:hover{transform:translateY(-2px);border-color:var(--acc)}
+.wahl b{font:600 17px Fraunces,Georgia,serif;display:block;margin-bottom:4px}.wahl span{font-size:12.5px;color:var(--mut)}
+.held{background:linear-gradient(155deg,#fffdf9,#fbf0da);border-color:#ecd9b0;padding:26px 28px}
+.held h2{font:600 30px Fraunces,Georgia,serif;margin:4px 0 8px}
+.lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:700}
+.wort{margin:16px 0;padding:16px 20px;border-left:3px solid var(--acc);background:#fff8ea;border-radius:0 14px 14px 0}
+.wort q{font:italic 20px/1.5 Fraunces,Georgia,serif;quotes:"«" "»"}.wort cite{display:block;margin-top:6px;font-size:12.5px;color:var(--mut);font-style:normal}
+.gebet{font:italic 16px/1.6 Fraunces,Georgia,serif;text-align:center;margin:18px 8px 6px;color:var(--fg)}
+.fest{font-size:14px;margin-top:6px}.small{font-size:13px;color:var(--mut)}
+.fein{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+</style></head><body><div class="wrap">
+<div id="ohne" class="hidden">
+  <h1>Mein Patron</h1>
+  <p>Wähle einen Heiligen als persönlichen Begleiter. Er begleitet dich mit einem Wort für jeden Tag, einem Gebet und seinem Festtag durchs Jahr.</p>
+  <div class="grid" id="grid"></div>
+</div>
+<div id="mit" class="hidden">
+  <div class="card held">
+    <div class="lab">Dein Patron</div>
+    <h2 id="pName"></h2>
+    <p id="pKurz"></p>
+    <p class="small">Patron für <span id="pSchutz"></span></p>
+    <div class="wort"><div class="lab" style="margin-bottom:6px">Sein Wort für heute</div><q id="pWort"></q><cite id="pRef"></cite></div>
+    <div class="lab" style="text-align:center">Gebet</div>
+    <div class="gebet" id="pGebet"></div>
+    <p class="fest" id="pFest" style="text-align:center"></p>
+  </div>
+  <div class="fein"><button class="sec" id="wechsel">Anderen Patron wählen</button><button class="sec" id="tg">Den Heiligen von heute ansehen</button></div>
+</div>
+</div>
+<script src="patrone.js"></script><script src="patron.js"></script><script src="look.js"></script></body></html>

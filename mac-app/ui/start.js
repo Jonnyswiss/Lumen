@@ -110,3 +110,13 @@ window.lumenUhr = () => {
   el.innerHTML = `<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#fffdf9" stroke="#eadfcd"/>${striche}<line x1="25" y1="25" x2="${25 + Math.sin(h * Math.PI / 180) * 12}" y2="${25 - Math.cos(h * Math.PI / 180) * 12}" stroke="#26304f" stroke-width="2.6" stroke-linecap="round"/><line x1="25" y1="25" x2="${25 + Math.sin(m * Math.PI / 180) * 18}" y2="${25 - Math.cos(m * Math.PI / 180) * 18}" stroke="#26304f" stroke-width="1.7" stroke-linecap="round"/><circle cx="25" cy="25" r="2" fill="#a8781f"/></svg>`;
 };
 window.lumenUhr(); setInterval(window.lumenUhr, 5000);
+
+// Festtag des eigenen Patrons: ein kleiner Hinweis auf der Heute-Karte
+window.lumenPatronFest = id => {
+  const p = (window.LUMEN_PATRONE || []).find(x => x.id === id), alt = document.getElementById('patronFest');
+  if (alt) alt.remove();
+  if (!p || p.fest !== (now.getMonth() + 1) + '-' + now.getDate()) return;
+  const sp = document.createElement('span'); sp.id = 'patronFest'; sp.style.cssText = 'margin-left:6px;color:var(--acc);font-weight:700';
+  sp.textContent = '· Fest deines Patrons'; $('kj').append(sp);
+};
+if (window.lumenPatron) window.lumenPatronFest(window.lumenPatron);

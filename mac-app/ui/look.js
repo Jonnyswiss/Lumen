@@ -56,6 +56,7 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
     if (page !== 'browser.html') h.style.zoom = String(ZOOM[look.schrift] || 1);
     if (page === 'start.html') {
       window.lumenName = look.anzeigeName || ''; if (window.lumenGruss) window.lumenGruss(window.lumenName);
+      window.lumenPatron = look.patron || ''; if (window.lumenPatronFest) window.lumenPatronFest(window.lumenPatron);
       window.lumenUhrArt = look.uhr || 'digital'; if (window.lumenUhr) window.lumenUhr();
       document.body && document.body.classList.toggle('bild', !!look.bild);
       if (document.body) document.body.style.setProperty('--bild', look.bild ? `url("bilder/${look.bild}.jpg")` : 'none');
