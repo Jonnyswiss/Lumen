@@ -4,3 +4,4 @@ out/
 *.pem
 !mac-app/lib/update-key.pem
 .DS_Store
+out/

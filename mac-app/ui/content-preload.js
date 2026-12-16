@@ -7,16 +7,16 @@ var __commonJS = (cb, mod) => function __require() {
   }
 };
 
-// ../ext/src/content.css
+// ../chrome-erweiterung/src/content.css
 var require_content = __commonJS({
-  "../ext/src/content.css"(exports, module2) {
+  "../chrome-erweiterung/src/content.css"(exports, module2) {
     module2.exports = 'html:not([data-kf-off]) img:not([data-kf="ok"]),\nhtml:not([data-kf-novideo]) video:not([data-kf="ok"]) {\n  filter: blur(28px) !important;\n  clip-path: inset(0) !important;\n}\nhtml:not([data-kf-off]) img[data-kf="bad"],\nhtml:not([data-kf-novideo]) video[data-kf="bad"] {\n  filter: blur(48px) grayscale(1) brightness(0.55) !important;\n  clip-path: inset(0) !important;\n}\nhtml:not([data-kf-off]) [data-kf-text="bad"] {\n  filter: blur(7px) grayscale(1) !important;\n  opacity: 0.35 !important;\n  pointer-events: none !important;\n  user-select: none !important;\n}\n';
   }
 });
 
-// ../ext/src/content.js
+// ../chrome-erweiterung/src/content.js
 var require_content2 = __commonJS({
-  "../ext/src/content.js"() {
+  "../chrome-erweiterung/src/content.js"() {
     (() => {
       if (window.__lumen) return;
       window.__lumen = true;

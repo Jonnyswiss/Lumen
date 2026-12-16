@@ -1,8 +1,12 @@
 import { packager } from '@electron/packager';
+import path from 'node:path'; import fs from 'node:fs'; import { fileURLToPath } from 'node:url';
+const APP = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = process.env.LUMEN_OUT || path.join(APP, 'out');
+const VERSION = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8')).version;
 for (const arch of ['arm64','x64']) {
-  const out = await packager({ dir: '/tmp/work/app', out: '/tmp/work/out', platform: 'darwin', arch, overwrite: true, asar: false,
-    name: 'Lumen', appBundleId: 'ch.lumen.app', appVersion: '1.2.0', appCategoryType: 'public.app-category.utilities',
-    icon: '/tmp/work/app/build/Lumen.icns', prune: true,
-    ignore: [/^\/build($|\/)/, /^\/node_modules($|\/)/], electronVersion: '45.7.0', protocols: [{ name: 'Web', schemes: ['http', 'https'] }] });
+  const out = await packager({ dir: APP, out: OUT, platform: 'darwin', arch, overwrite: true, asar: false,
+    name: 'Lumen', appBundleId: 'ch.lumen.app', appVersion: VERSION, appCategoryType: 'public.app-category.utilities',
+    icon: path.join(APP, 'build', 'Lumen.icns'), prune: true,
+    ignore: [/^\/build($|\/)/, /^\/node_modules($|\/)/, /^\/out($|\/)/], electronVersion: '45.7.0', protocols: [{ name: 'Web', schemes: ['http', 'https'] }] });
   console.log(out);
 }
