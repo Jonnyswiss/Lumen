@@ -486,6 +486,23 @@ function focusTick() {
   else if (s.focusLongMinutes > 0 && focus.browse >= (risky ? Math.min(20, s.focusLongMinutes) : s.focusLongMinutes) * 60) { focusKind = 'long'; openOverlay('focus', { kind: 'long', minutes: Math.round(focus.browse / 60) }); }
 }
 
+// ---- Tagesübersicht für die Startseite ----
+const DEFAULT_ROUTINE = ['Zähne putzen, Wasser trinken, Bett machen', 'Sport: 30 Liegestützen', 'Morgengebet', 'Bibelstudium 15 Minuten', 'Motivation'];
+ipcMain.handle('startInfo', (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
+  if (cmd === 'openDiary') { openDiary(); return true; }
+  if (cmd === 'sos') { startSos(); return true; }
+  const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
+  const routine = (c.routine && c.routine.length ? c.routine : DEFAULT_ROUTINE);
+  const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
+  const rTotal = routine.length + (x.routineExtra || []).filter(i => i.t).length;
+  const tasks = (x.tasks || []).flat().filter(t => t && t.t);
+  const p = streakPattern();
+  return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
+    routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus) };
+});
+
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
 let diaryWin = null, diaryFile = null, diary = null;
 function diaryLoad() {

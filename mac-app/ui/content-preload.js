@@ -492,6 +492,13 @@ globalThis.chrome = { runtime: {
   lastError: void 0,
   getURL: (p) => "lumen://app/" + p
 } };
+if (location.href.startsWith("lumen://app/start")) {
+  require("electron").contextBridge.exposeInMainWorld("lumenStart", {
+    today: () => ipcRenderer.invoke("startInfo"),
+    openDiary: () => ipcRenderer.invoke("startInfo", "openDiary"),
+    sos: () => ipcRenderer.invoke("startInfo", "sos")
+  });
+}
 window.__kfBlockPage = () => ipcRenderer.invoke("kf", { type: "blockPage" });
 function start() {
   require_content2();

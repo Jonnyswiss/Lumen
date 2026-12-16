@@ -6,6 +6,14 @@ globalThis.chrome = { runtime: {
   lastError: undefined,
   getURL: p => 'lumen://app/' + p
 } };
+// Nur die eigene Startseite bekommt die Tagesübersicht (kein Zugriff für fremde Webseiten)
+if (location.href.startsWith('lumen://app/start')) {
+  require('electron').contextBridge.exposeInMainWorld('lumenStart', {
+    today: () => ipcRenderer.invoke('startInfo'),
+    openDiary: () => ipcRenderer.invoke('startInfo', 'openDiary'),
+    sos: () => ipcRenderer.invoke('startInfo', 'sos')
+  });
+}
 window.__kfBlockPage = () => ipcRenderer.invoke('kf', { type: 'blockPage' });
 function start() { require('../../chrome-erweiterung/src/content.js'); }
 if (document.documentElement) start();

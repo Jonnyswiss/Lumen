@@ -1,31 +1,91 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Neuer Tab</title><link rel="stylesheet" href="style.css">
 <style>
-html,body{height:100%;margin:0}
-body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#fffaf0 0%,#fbf4e8 45%,#f4ead9 100%)}
-.logo{width:104px;height:104px;border-radius:24px;box-shadow:0 12px 30px rgba(184,134,43,.35)}
-h1{font-size:44px;margin:20px 0 4px;letter-spacing:-.5px}
-.sub{color:var(--mut);font-size:16px;margin-bottom:26px}
-form{width:min(560px,90vw)}
-input{width:100%;box-sizing:border-box;font-size:16px;height:52px;border-radius:26px!important;padding:0 22px!important;background:#fffdf9;border:1px solid #eadfcd!important;box-shadow:0 8px 24px rgba(120,90,40,.10);outline:none}
-input:focus{border-color:var(--acc)!important}
-.tiles{display:flex;gap:18px;margin-top:30px}
-.tile{width:96px;text-align:center;font-size:12px;color:var(--mut);text-decoration:none}
-.tile div{width:56px;height:56px;margin:0 auto 8px;border-radius:16px;background:#fffdf9;border:1px solid #eadfcd;display:grid;place-items:center;font-size:22px;color:var(--fg);transition:transform .15s}
-.tile:hover div{transform:translateY(-2px);box-shadow:0 6px 16px rgba(120,90,40,.12)}
-.verse{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;font:italic 16px/1.55 Georgia,serif;color:var(--mut)}
-.verse .ref{display:inline-block;margin-left:6px;font:normal 12px -apple-system,sans-serif;color:var(--acc);text-decoration:none}
-</style></head><body>
-<img class="logo" src="128.png" alt="">
-<h1>Lumen</h1>
-<div class="sub">Geschützt surfen, im Licht.</div>
-<form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input name="q" placeholder="Im Web suchen" autofocus></form>
-<div class="tiles">
-  <a class="tile" href="https://catholon.com/"><div>✝︎</div>catholon.com</a>
-  <a class="tile" href="lumen://app/bibel.html"><div>📖</div>Bibel</a>
-  <a class="tile" href="lumen://app/tagebuch.html"><div>✎</div>Tagebuch</a>
-  <a class="tile" href="https://www.vaticannews.va/de/tagesevangelium.html"><div>🕯️</div>Tagesevangelium</a>
-  <a class="tile" href="https://www.srf.ch/news"><div>📰</div>Nachrichten</a>
+html,body{min-height:100%;margin:0}
+body{background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 45%,#f4ead9 100%) fixed}
+.wrap{max-width:1040px;margin:0 auto;padding:34px 28px 50px}
+.top{display:flex;align-items:center;gap:16px;margin-bottom:22px}
+.logo{width:58px;height:58px;border-radius:15px;box-shadow:0 8px 22px rgba(184,134,43,.35)}
+.top h1{font:600 30px/1.1 Georgia,"Times New Roman",serif;margin:0}
+.top .date{color:var(--mut);font-size:14px;margin-top:3px}
+form{margin:0 0 24px}
+#q{width:100%;box-sizing:border-box;font-size:16px;height:54px;border-radius:27px;padding:0 24px;background:#fffdf9;border:1px solid #eadfcd;box-shadow:0 8px 24px rgba(120,90,40,.10);outline:none}
+#q:focus{border-color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1.25fr 1fr;gap:16px}
+.c{background:#fffdf9;border:1px solid #eadfcd;border-radius:20px;padding:20px 22px;box-shadow:0 6px 20px rgba(120,90,40,.07)}
+.label{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:600;margin-bottom:10px}
+.streak{display:flex;flex-direction:column;align-items:center;text-align:center;background:linear-gradient(160deg,#fffdf9,#fbf0da)}
+.ring{position:relative;width:124px;height:124px}
+.ring svg{width:100%;height:100%;transform:rotate(-90deg)}
+.ring circle{fill:none;stroke-width:9}.ring .bg{stroke:#efe2c8}.ring .fg{stroke:var(--acc);stroke-linecap:round;transition:stroke-dashoffset .8s}
+.ring .num{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:600 40px/1 Georgia,serif}.ring span{font-size:12px;color:var(--mut)}
+.streak h3{font:600 17px Georgia,serif;margin:10px 0 2px}.streak p{margin:0;font-size:13px}
+.streak.crit{background:linear-gradient(160deg,#fff7ec,#fbe1d2);border-color:#e9b99c}
+.streak .warn{margin-top:10px;font-size:12.5px;color:#fff;background:#93352a;border-radius:10px;padding:6px 10px}
+.today h2{font:600 22px Georgia,serif;margin:0 0 14px}
+.prog{display:flex;align-items:center;gap:10px;margin:9px 0;font-size:14px}
+.prog span{width:118px;flex:none}
+.prog .bar{flex:1;height:9px;border-radius:5px;background:#f1e7d3;overflow:hidden}.prog .bar i{display:block;height:100%;background:linear-gradient(90deg,#e9c675,#a8781f);border-radius:5px;transition:width .6s}
+.prog b{width:44px;text-align:right;font-size:12.5px;color:var(--mut);font-weight:600}
+.beads{display:flex;gap:10px}.beads div{display:flex;gap:3px}.beads i{width:11px;height:11px;border-radius:50%;border:1.5px solid #d8c7a6}.beads i.on{background:radial-gradient(circle at 35% 35%,#f6d98f,#a8781f);border-color:#a8781f}
+.motto{margin:14px 0 0;padding:10px 14px;border-radius:12px;background:#fffaf0;border:1px dashed #e2cfa6;font:italic 15px/1.5 Georgia,serif;color:var(--fg)}
+.big{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;margin-top:16px;padding:14px;border-radius:14px;border:0;font-size:16px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c99a3c,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.35)}
+.big:hover{filter:brightness(1.05)}.big .pen{font-size:20px}
+.word blockquote{margin:0;font:italic 17px/1.6 Georgia,serif;color:var(--fg)}
+.word cite{display:block;margin-top:8px;font:normal 12px -apple-system,sans-serif}
+.word cite a{color:var(--acc);text-decoration:none}
+.word .sos{margin-top:18px;width:100%;padding:11px;border-radius:12px;border:0;background:#26304f;color:#fff;font-weight:600;cursor:pointer}
+.row2{display:grid;grid-template-columns:1.4fr 1fr;gap:16px;margin-top:16px}
+.open ul{list-style:none;margin:0;padding:0}
+.open li{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid #f3ead9;font-size:14px;cursor:pointer}
+.open li::before{content:'';width:16px;height:16px;border-radius:5px;border:2px solid #d8c7a6;flex:none}
+.open .empty{color:var(--mut);font-size:13.5px;font-style:italic}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:6px;padding:14px 6px;border-radius:14px;background:#fffaf0;border:1px solid #f1e3c6;text-decoration:none;color:var(--fg);font-size:12.5px;transition:transform .15s}
+.tile:hover{transform:translateY(-2px);box-shadow:0 6px 16px rgba(120,90,40,.12)}
+.tile div{font-size:22px}
+.tile.diary{background:linear-gradient(160deg,#fff8e6,#f6e3b4);border-color:#e6c77f;font-weight:600}
+@media (max-width:900px){.grid,.row2{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<div class="top"><img class="logo" src="128.png" alt=""><div><h1 id="greet">Willkommen</h1><div class="date" id="date"></div></div></div>
+<form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input id="q" name="q" placeholder="Im Web suchen" autofocus></form>
+
+<div class="grid">
+  <div class="c streak" id="streakCard">
+    <div class="label">In Reinheit</div>
+    <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ring"/></svg><div class="num"><b id="streak">0</b><span>Tage</span></div></div>
+    <h3 id="phase"></h3><p id="goal"></p>
+    <div class="warn" id="warn" style="display:none"></div>
+  </div>
+  <div class="c today">
+    <div class="label">Dein Tag</div>
+    <h2 id="todayTitle">Heute</h2>
+    <div class="prog"><span>Morgenroutine</span><div class="bar"><i id="pR" style="width:0"></i></div><b id="tR"></b></div>
+    <div class="prog"><span>Aufgaben</span><div class="bar"><i id="pT" style="width:0"></i></div><b id="tT"></b></div>
+    <div class="prog"><span>Ave Maria</span><div class="beads" id="beads"></div></div>
+    <div class="motto" id="motto" style="display:none"></div>
+    <button class="big" id="openDiary"><span class="pen">✎</span><span id="diaryLabel">Tagebuch öffnen</span></button>
+  </div>
+  <div class="c word">
+    <div class="label">Wort für heute</div>
+    <blockquote id="verse"></blockquote>
+    <button class="sos" id="sos">Hilfe im Moment der Versuchung</button>
+  </div>
 </div>
-<div class="verse" id="verse"></div>
+
+<div class="row2">
+  <div class="c open"><div class="label">Noch offen heute</div><ul id="open"></ul></div>
+  <div class="c"><div class="label">Schnellzugriff</div>
+    <div class="tiles">
+      <a class="tile diary" href="lumen://app/tagebuch.html"><div>✎</div>Tagebuch</a>
+      <a class="tile" href="lumen://app/bibel.html"><div>📖</div>Bibel</a>
+      <a class="tile" href="https://www.vaticannews.va/de/tagesevangelium.html"><div>🕯️</div>Tagesevangelium</a>
+      <a class="tile" href="https://catholon.com/"><div>✝︎</div>catholon.com</a>
+      <a class="tile" href="https://www.srf.ch/news"><div>📰</div>Nachrichten</a>
+      <a class="tile" href="https://www.google.com/search?safe=active&q=Gottesdienst+in+der+N%C3%A4he"><div>⛪</div>Messe in der Nähe</a>
+    </div>
+  </div>
+</div>
+</div>
 <script src="verses.js"></script><script src="start.js"></script>
 </body></html>
