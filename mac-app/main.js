@@ -1842,7 +1842,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
@@ -1855,6 +1855,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
     if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
     if (['normal', 'gross', 'sehrgross'].includes(arg.schrift)) l.schrift = arg.schrift;
+    if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
     if ('anim' in arg) l.anim = !!arg.anim;
     if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;

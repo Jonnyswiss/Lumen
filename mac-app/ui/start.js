@@ -94,3 +94,16 @@ function wetter() { if (L && L.wetter) L.wetter().then(w => {
 }); }
 wetter(); setInterval(wetter, 60000); window.addEventListener('focus', wetter);
 
+
+// Uhr oben (digital, analog oder keine; Wahl unter Darstellung)
+window.lumenUhr = () => {
+  const el = $('uhr'); if (!el) return;
+  const art = window.lumenUhrArt || 'digital', n = new Date();
+  if (art === 'aus') { el.innerHTML = ''; return; }
+  if (art === 'digital') { el.innerHTML = '<span class="dig">' + n.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + '</span>'; return; }
+  const h = (n.getHours() % 12 + n.getMinutes() / 60) * 30, m = (n.getMinutes() + n.getSeconds() / 60) * 6;
+  let striche = '';
+  for (let i = 0; i < 12; i++) { const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 20 : 18; striche += `<line x1="${25 + Math.sin(a) * r1}" y1="${25 - Math.cos(a) * r1}" x2="${25 + Math.sin(a) * 22}" y2="${25 - Math.cos(a) * 22}" stroke="#c9b07a" stroke-width="${i % 3 ? 1 : 1.8}" stroke-linecap="round"/>`; }
+  el.innerHTML = `<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#fffdf9" stroke="#eadfcd"/>${striche}<line x1="25" y1="25" x2="${25 + Math.sin(h * Math.PI / 180) * 12}" y2="${25 - Math.cos(h * Math.PI / 180) * 12}" stroke="#26304f" stroke-width="2.6" stroke-linecap="round"/><line x1="25" y1="25" x2="${25 + Math.sin(m * Math.PI / 180) * 18}" y2="${25 - Math.cos(m * Math.PI / 180) * 18}" stroke="#26304f" stroke-width="1.7" stroke-linecap="round"/><circle cx="25" cy="25" r="2" fill="#a8781f"/></svg>`;
+};
+window.lumenUhr(); setInterval(window.lumenUhr, 5000);
