@@ -53,7 +53,10 @@ function refresh() { if (L) L.today().then(t => {
   const fz = $('fz');
   if (t.fokus) { fz.style.display = 'block'; fz.className = 'fz' + (t.fokus.aktiv ? ' aktiv' : ''); fz.textContent = t.fokus.aktiv ? `Fokuszeit: ${t.fokus.titel} bis ${t.fokus.bis} Uhr` : `Heute ${t.fokus.von}–${t.fokus.bis} Uhr: ${t.fokus.titel}`; } else fz.style.display = 'none';
   const pg = t.programm, prg = $('prg');
-  if (pg && !pg.bald) { prg.style.display = 'flex'; prg.className = 'prg' + (pg.erledigt || pg.fertig ? ' ok' : ''); $('prgT').textContent = pg.fertig ? 'Programm abgeschlossen: deine Urkunde wartet' : (pg.erledigt ? 'Heutiger Impuls gelesen: ' : 'Heutiger Impuls: ') + (pg.tag ? '«' + pg.tag + '»' : ''); } else prg.style.display = 'none';
+  if (pg && !pg.bald) { prg.style.display = 'flex'; prg.className = 'prg' + (pg.erledigt ? ' ok' : '');
+    if (pg.fertig) { $('prgN').textContent = '✓'; $('prgR').style.strokeDashoffset = 0; $('prgL').textContent = pg.titel + ' · geschafft'; $('prgT').textContent = 'Deine Urkunde wartet'; }
+    else { $('prgN').textContent = pg.n; $('prgR').style.strokeDashoffset = 119.4 * (1 - pg.n / pg.len); $('prgL').textContent = `${pg.titel} · Tag ${pg.n}`; $('prgT').textContent = '«' + pg.tag + '»'; } } else prg.style.display = 'none';
+  $('prgDot').style.display = pg && !pg.bald && !pg.fertig && !pg.erledigt ? 'block' : 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');
   $('frage').textContent = fr;
   if (t.open.length) $('frage').textContent = (fr ? fr + ' · ' : '') + 'Noch offen: ' + t.open.slice(0, 2).join(', ') + (t.open.length > 2 ? ' …' : '');

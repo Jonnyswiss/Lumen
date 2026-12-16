@@ -10,6 +10,8 @@ const DATA = path.join(__dirname, 'data');
 const BLOCKED = 'lumen://app/blocked.html';
 const START = 'lumen://app/start.html';
 const BAR_HEIGHT = 112;
+const SIDE_W = 60; // schmale Seitenleiste links; beim Drüberfahren klappt sie über der Seite auf (200)
+let sideView = null, sideOpen = false, sideTop = false;
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'lumen', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -357,7 +359,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Programme', karte: 'Karte', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -391,14 +393,33 @@ function layout() {
   if (inner) {
     const showI = !overlay;
     inner.view.setVisible(showI);
-    if (showI) inner.view.setBounds({ x: 0, y: BAR_HEIGHT, width: w, height: Math.max(0, h - BAR_HEIGHT) });
+    if (showI) inner.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
   }
   for (const t of tabs) {
     const show = t.id === activeId && !locked && !overlay && !inner;
     t.view.setVisible(show);
-    if (show) t.view.setBounds({ x: 0, y: BAR_HEIGHT, width: w, height: Math.max(0, h - BAR_HEIGHT) });
+    if (show) t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
+  }
+  if (sideView) {
+    sideView.setVisible(!(locked || overlay));
+    sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
+    if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
+    try { sideView.webContents.send('side', { inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
+function createSide() {
+  sideView = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
+  sideView.setBackgroundColor('#fffdf9');
+  sideView.webContents.loadURL('lumen://app/seitenleiste.html');
+  sideView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  sideView.webContents.on('did-finish-load', layout);
+  win.contentView.addChildView(sideView); layout();
+}
+ipcMain.handle('side', (e, cmd) => {
+  if (!sideView || e.sender !== sideView.webContents) return null;
+  if (cmd === 'auf' || cmd === 'zu') { sideOpen = cmd === 'auf'; layout(); }
+  return true;
+});
 function newTab(url = START) {
   const view = new WebContentsView({
     webPreferences: {
@@ -486,6 +507,8 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openPasswoerter': openPage('passwoerter'); break;
     case 'openMail': openPage('mail'); break;
     case 'openKarte': openPage('karte'); break;
+    case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
+    case 'seite': if (locked || overlay) break; if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg)) openPage(arg); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -550,7 +573,7 @@ function focusInfo() {
     alternativen: (c.alternativen && c.alternativen.length ? c.alternativen : DEFAULT_ALTERNATIVES), alternative: (sosEntry() || {}).alternative || '', plaene: Array.isArray(c.plaene) ? c.plaene : [] };
 }
 function todayStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-const SERVER_KEYS = ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren', 'zeit', 'bewegung'];
+const SERVER_KEYS = ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren', 'zeit', 'bewegung', 'lernzeit'];
 // Bewegung statt Bildschirm: kurze Übung als erledigt vermerken (aus Notfall, Fokus-Pause oder Tagebuch)
 function noteMove(arg) {
   if (!arg || typeof arg.t !== 'string') return false;
@@ -715,7 +738,7 @@ function progInfo(dd) {
   const { pr, def, len, n } = st;
   if (n < 1) return { titel: def.titel, bald: true };
   if (n > len) return pr.gesehen ? null : { titel: def.titel, fertig: true };
-  return { titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n] };
+  return { titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n], n, len };
 }
 ipcMain.handle('programm', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/programm')) return null;
@@ -745,6 +768,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
   return false;
 });
+const SEITEN = ['heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -763,7 +787,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
   const rTotal = routine.length + (x.routineExtra || []).filter(i => i.t).length;
-  const tasks = (x.tasks || []).flat().filter(t => t && t.t);
+  const tasks = (x.tasks || []).flat().filter(t => t && t.t).concat(agHeute().map(a => ({ t: a.t + (a.zeit ? ' (' + a.zeit + ')' : ''), d: a.erledigt || !!(a.wdh && a.erledigtAm && todayStr(new Date(a.erledigtAm)) === todayStr()) })));
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
@@ -928,7 +952,7 @@ function decryptDiary(f, key) {
   dc.setAuthTag(Buffer.from(f.tag, 'base64'));
   return JSON.parse(Buffer.concat([dc.update(Buffer.from(f.data, 'base64')), dc.final()]).toString('utf8'));
 }
-const MERGE_LISTS = ['notfall', 'fokus', 'sperren'];
+const MERGE_LISTS = ['notfall', 'fokus', 'sperren', 'lernzeit'];
 function mergeDiary(a, b) {
   const out = { ...a, days: { ...a.days } };
   for (const [k, rd] of Object.entries(b.days || {})) {
@@ -1056,7 +1080,8 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
       days[k] = { eintrag: filled, notfall: (x.notfall || []).length, rein: x.rein === true ? 1 : x.rein === false ? 0 : null, woche: !!x.woche };
     }
     const cfg = d.config || {};
-    return { days, milestones: d.milestones || [], apple: !!cfg.appleCal };
+    const aufgaben = {}; for (const x of agLoad().liste) if (x.datum && x.datum.startsWith(pre)) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
+    return { days, aufgaben, milestones: d.milestones || [], apple: !!cfg.appleCal };
   }
   if (cmd === 'apple') return (d.config || {}).appleCal ? appleEvents(arg.y, arg.m) : { ok: false, off: true };
   if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); calCache.clear(); return true; }
@@ -1088,6 +1113,7 @@ function fzClean(z) {
 const hmMin = v => +v.slice(0, 2) * 60 + +v.slice(3, 5);
 function fzActive(now = new Date()) {
   if (!s.enabled) return null;
+  if (timerFokus && fzEnd[timerFokus.id] !== now.toDateString() && tmLoad().laeuft) return timerFokus;
   const m = now.getHours() * 60 + now.getMinutes(), wd = now.getDay(), yd = (wd + 6) % 7, today = now.toDateString();
   for (const z of fzLoad().zeiten) {
     if (!z.an || fzEnd[z.id] === today) continue;
@@ -1343,6 +1369,89 @@ ipcMain.handle('karte', async (e, cmd, arg) => {
         teile: (c.sections || []).map(x => x.journey ? { linie: [x.journey.category, x.journey.number].filter(Boolean).join(' ').trim() || x.journey.name, richtung: x.journey.to, von: x.departure.station.name, ab: tt(x.departure.departure), gleis: x.departure.platform || '', nach: x.arrival.station.name, an: tt(x.arrival.arrival) } : { fuss: true, min: x.walk && x.walk.duration ? Math.round(x.walk.duration / 60) : null, nach: x.arrival.station.name }) })) };
     } catch { return { fehler: 'Der Fahrplan ist gerade nicht erreichbar.' }; }
   }
+  return null;
+});
+// ---------- Timer und Wecker (läuft im Hintergrund weiter; Lernzeit kann Ablenkungen sperren) ----------
+let tmFile = null, tm = null, timerFokus = null, tmT = null;
+const tmLoad = () => { if (tm) return tm; tmFile = path.join(app.getPath('userData'), 'timer.json'); try { tm = JSON.parse(fs.readFileSync(tmFile, 'utf8')); } catch { tm = {}; } tm.wecker ||= []; return tm; };
+const tmSave = () => { try { fs.writeFileSync(tmFile, JSON.stringify(tm)); } catch {} };
+const tmSend = () => { for (const w of Object.values(pageWins)) { try { if (w && w.webContents && !w.webContents.isDestroyed()) w.webContents.send('timer', tmStand()); } catch {} } };
+function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
+function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
+function tmPhase(l) {
+  const min = l.phase === 'pause' ? l.pause : l.arbeit;
+  l.start = Date.now(); l.ende = l.start + min * 60000;
+  timerFokus = l.sperre && l.phase === 'arbeit' ? { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: new Date(l.start).toTimeString().slice(0, 5), bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] } : null;
+  clearTimeout(tmT); tmT = setTimeout(tmCheck, Math.max(500, l.ende - Date.now() + 200));
+}
+function tmCheck() {
+  const t = tmLoad(), l = t.laeuft;
+  if (!l || Date.now() < l.ende) { if (l) { clearTimeout(tmT); tmT = setTimeout(tmCheck, l.ende - Date.now() + 200); } return; }
+  timerFokus = null;
+  if (l.pause && l.phase === 'arbeit' && l.runde < l.runden) { l.phase = 'pause'; tmNote('Pause', `${l.titel}: ${l.pause} Minuten Pause. Steh auf, trink etwas, schau aus dem Fenster.`); tmPhase(l); }
+  else if (l.pause && l.phase === 'pause') { l.phase = 'arbeit'; l.runde++; tmNote(l.titel, `Runde ${l.runde} von ${l.runden} beginnt.`); tmPhase(l); }
+  else { tmNote(l.titel + ': Zeit ist um', l.runden > 1 ? `Alle ${l.runden} Runden geschafft. Gut gemacht!` : 'Gut gemacht!'); t.laeuft = null; if (l.sperre) diaryLog(x => { (x.lernzeit ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), min: l.arbeit * l.runden, titel: l.titel }); }); }
+  tmSave(); tmSend();
+}
+let weckerZuletzt = '';
+function weckerTick() {
+  const t = tmLoad(), now = new Date(), hm = now.toTimeString().slice(0, 5), key = now.toDateString() + hm;
+  if (weckerZuletzt === key) return;
+  for (const w of t.wecker) if (w.an && w.zeit === hm && (!w.tage.length || w.tage.includes(now.getDay()))) { weckerZuletzt = key; tmNote('⏰ ' + (w.titel || 'Wecker'), `Es ist ${hm} Uhr.`); if (!w.tage.length) { w.an = false; tmSave(); tmSend(); } }
+}
+ipcMain.handle('timer', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/timer')) return null;
+  const t = tmLoad();
+  if (cmd === 'stand') return tmStand();
+  if (cmd === 'start' && arg && +arg.arbeit > 0) {
+    const l = { titel: String(arg.titel || 'Timer').slice(0, 60), arbeit: Math.min(600, +arg.arbeit), pause: Math.min(120, Math.max(0, +arg.pause || 0)), runden: Math.min(12, Math.max(1, +arg.runden || 1)), runde: 1, phase: 'arbeit', sperre: !!arg.sperre };
+    t.laeuft = l; tmPhase(l); tmSave(); tmSend(); return tmStand();
+  }
+  if (cmd === 'stopp') { // eine Lernzeit mit Sperre lässt sich erst nach einer Bedenkzeit beenden (wie bei Fokuszeiten): die Seite wartet 30 s
+    const l = t.laeuft; t.laeuft = null; timerFokus = null; clearTimeout(tmT);
+    if (l && l.sperre && l.phase === 'arbeit') diaryLog(x => { (x.lernzeit ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), min: Math.round((Date.now() - l.start) / 60000), titel: l.titel, frueher: true }); });
+    tmSave(); tmSend(); return tmStand();
+  }
+  if (cmd === 'plus' && t.laeuft) { t.laeuft.ende += 5 * 60000; tmPhase2(); tmSave(); tmSend(); return tmStand(); }
+  if (cmd === 'wecker' && Array.isArray(arg)) {
+    t.wecker = arg.slice(0, 20).map(w => ({ id: String(w.id || Date.now() + Math.random()), zeit: /^\d\d:\d\d$/.test(w.zeit) ? w.zeit : '07:00', titel: String(w.titel || '').slice(0, 60), tage: (Array.isArray(w.tage) ? w.tage : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6), an: !!w.an }));
+    tmSave(); return tmStand();
+  }
+  return null;
+});
+function tmPhase2() { const l = tmLoad().laeuft; if (!l) return; if (timerFokus) timerFokus.bis = new Date(l.ende).toTimeString().slice(0, 5); clearTimeout(tmT); tmT = setTimeout(tmCheck, l.ende - Date.now() + 200); }
+
+// ---------- Aufgaben und Erinnerungen ----------
+let agFile = null, ag = null;
+const agLoad = () => { if (ag) return ag; agFile = path.join(app.getPath('userData'), 'aufgaben.json'); try { ag = JSON.parse(fs.readFileSync(agFile, 'utf8')); } catch { ag = {}; } ag.liste ||= []; return ag; };
+const agSave = () => { try { fs.writeFileSync(agFile, JSON.stringify(ag)); } catch {} };
+function agClean(x) {
+  if (!x || typeof x.t !== 'string' || !x.t.trim()) return null;
+  return { id: String(x.id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6)), t: x.t.trim().slice(0, 200), notiz: String(x.notiz || '').slice(0, 1000),
+    datum: /^\d{4}-\d\d-\d\d$/.test(x.datum || '') ? x.datum : '', zeit: /^\d\d:\d\d$/.test(x.zeit || '') ? x.zeit : '',
+    wdh: ['taeglich', 'woechentlich', 'monatlich'].includes(x.wdh) ? x.wdh : '', erledigt: !!x.erledigt, erledigtAm: x.erledigtAm || 0, erinnert: x.erinnert || '' };
+}
+function agNext(x) { const [y, m, d] = x.datum.split('-').map(Number), n = new Date(y, m - 1, d); if (x.wdh === 'taeglich') n.setDate(d + 1); else if (x.wdh === 'woechentlich') n.setDate(d + 7); else n.setMonth(m); return todayStr(n); }
+function agHeute() { const h = todayStr(); return agLoad().liste.filter(x => x.datum && x.datum <= h && (!x.erledigt || (x.erledigtAm && todayStr(new Date(x.erledigtAm)) === h))); }
+function agTick() {
+  const a = agLoad(), now = new Date(), h = todayStr(now), hm = now.toTimeString().slice(0, 5); let ch = false;
+  for (const x of a.liste) if (!x.erledigt && x.datum && x.zeit && (x.datum < h || (x.datum === h && x.zeit <= hm)) && x.erinnert !== x.datum + x.zeit) {
+    x.erinnert = x.datum + x.zeit; ch = true;
+    if (Notification.isSupported()) { const n = new Notification({ title: 'Erinnerung', body: x.t, sound: 'Glass' }); n.on('click', () => openPage('aufgaben')); n.show(); }
+  }
+  if (ch) agSave();
+}
+ipcMain.handle('aufgaben', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/aufgaben')) return null;
+  const a = agLoad();
+  if (cmd === 'liste') { const x = diaryLoad().days[todayStr()] || {}; return { liste: a.liste, tagebuch: (x.tasks || []).flat().filter(t => t && t.t).map(t => ({ t: t.t, d: !!t.d })) }; }
+  if (cmd === 'speichern') { const x = agClean(arg); if (!x) return false; const i = a.liste.findIndex(y => y.id === x.id); if (i >= 0) { if (a.liste[i].datum + a.liste[i].zeit !== x.datum + x.zeit) x.erinnert = ''; a.liste[i] = x; } else a.liste.push(x); agSave(); return a.liste; }
+  if (cmd === 'erledigt' && arg) { const x = a.liste.find(y => y.id === arg.id); if (!x) return false;
+    if (arg.an && x.wdh && x.datum) { x.datum = agNext(x); x.erinnert = ''; x.erledigtAm = Date.now(); } else { x.erledigt = !!arg.an; x.erledigtAm = arg.an ? Date.now() : 0; }
+    agSave(); return a.liste; }
+  if (cmd === 'loeschen') { a.liste = a.liste.filter(y => y.id !== arg); agSave(); return a.liste; }
+  if (cmd === 'aufraeumen') { a.liste = a.liste.filter(y => !y.erledigt); agSave(); return a.liste; }
+  if (cmd === 'tagebuch') { openDiary(); return true; }
   return null;
 });
 // ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------
@@ -1930,7 +2039,7 @@ function buildMenu() {
       { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: openSettings },
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
-      { label: 'Programme …', click: () => openPage('programm') },
+      { label: 'Mein Plan …', click: () => openPage('programm') },
       { label: 'Karte …', accelerator: 'Alt+CmdOrCtrl+L', click: () => openPage('karte') },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
@@ -1976,6 +2085,7 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
   });
   win.loadURL('lumen://app/browser.html');
+  createSide();
   // Startbild: das App-Symbol, bis die Startseite bereit ist
   splash = new WebContentsView({ webPreferences: { sandbox: true, devTools: false } });
   splash.setBackgroundColor('#fbf4e8');
@@ -1989,7 +2099,7 @@ function createWindow() {
     const sp = splash;
     setTimeout(() => {
       try { sp.webContents.executeJavaScript("document.body.classList.add('weg')"); } catch {}
-      setTimeout(() => { if (splash === sp) splash = null; try { win && win.contentView.removeChildView(sp); sp.webContents.close(); } catch {} }, 450);
+      setTimeout(() => { if (splash === sp) splash = null; try { win && win.contentView.removeChildView(sp); sp.webContents.close(); } catch {} layout(); }, 450);
     }, Math.max(0, 1100 - (Date.now() - t0)));
   };
   setTimeout(endSplash, 6000); // spätestens nach 6 Sekunden
@@ -2026,6 +2136,7 @@ app.whenReady().then(() => {
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
+  setInterval(() => { try { weckerTick(); agTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);

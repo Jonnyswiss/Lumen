@@ -1,0 +1,58 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Timer und Wecker</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:760px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;color:var(--mut)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 24px;margin-top:16px}
+.hidden{display:none!important}
+.uhr{display:flex;align-items:center;gap:30px}
+.ring{position:relative;width:190px;height:190px;flex:none}.ring svg{transform:rotate(-90deg)}
+.ring .z{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.ring b{font:600 44px/1 Fraunces,Georgia,serif;color:var(--fg);font-variant-numeric:tabular-nums}.ring span{font-size:13px;color:var(--mut);margin-top:6px}
+.lauf h2{font:600 24px Fraunces,Georgia,serif;margin:0 0 6px}.lauf p{margin:0 0 14px;color:var(--mut)}
+.kn{display:flex;gap:8px;flex-wrap:wrap}
+.vorl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.vorl button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:16px;padding:14px 12px;text-align:left;font-size:13px}
+.vorl button b{display:block;font:600 17px Fraunces,Georgia,serif;margin-bottom:2px}.vorl button:hover{border-color:#a8781f}
+.eigen{display:flex;gap:10px;flex-wrap:wrap;align-items:end;margin-top:16px}
+.eigen label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}.eigen input[type=number]{width:80px}.eigen input[type=text]{width:180px}
+.chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
+.lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a8781f;font-weight:700}
+.wk{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1e7d3}
+.wk input[type=time]{font:600 18px Fraunces,Georgia,serif;padding:4px 8px;border-radius:10px}
+.wk .tage{display:flex;gap:3px}.wk .tage button{width:28px;height:28px;padding:0;border-radius:50%;font-size:11.5px;background:#fff;color:var(--mut);border:1px solid var(--bd)}.wk .tage button.on{background:#26304f;color:#fff;border-color:#26304f}
+.wk .t{flex:1;min-width:0}.wk .x{background:none;border:0;color:var(--mut);font-size:18px;padding:2px 6px}
+.wk .sw{width:20px;height:20px;accent-color:#a8781f}
+.warte{font-size:13px;color:var(--mut);margin-top:8px}
+</style></head><body><div class="wrap">
+<h1>Timer und Wecker</h1>
+<p class="small">Der Timer läuft weiter, auch wenn du diese Seite schliesst. Du bekommst eine Mitteilung mit Ton.</p>
+
+<div class="card lauf hidden" id="lauf">
+  <div class="uhr">
+    <div class="ring"><svg viewBox="0 0 190 190" width="190" height="190"><circle cx="95" cy="95" r="84" fill="none" stroke="#efe2c4" stroke-width="10"/><circle id="rg" cx="95" cy="95" r="84" fill="none" stroke="#a8781f" stroke-width="10" stroke-linecap="round" stroke-dasharray="527.8" stroke-dashoffset="0"/></svg><div class="z"><b id="rest">25:00</b><span id="phase"></span></div></div>
+    <div><div class="lab" id="lRunde"></div><h2 id="lTitel"></h2><p id="lInfo"></p>
+      <div class="kn"><button class="sec" id="plus">+5 Minuten</button><button class="sec" id="stopp">Beenden</button></div><div class="warte hidden" id="warte"></div></div>
+  </div>
+</div>
+
+<div class="card" id="neu">
+  <div class="lab">Timer starten</div>
+  <div class="vorl" id="vorl"></div>
+  <div class="eigen">
+    <label>Titel<input type="text" id="eT" value="Eigener Timer"></label>
+    <label>Minuten<input type="number" id="eA" value="30" min="1" max="600"></label>
+    <label>Pause<input type="number" id="eP" value="0" min="0" max="120"></label>
+    <label>Runden<input type="number" id="eR" value="1" min="1" max="12"></label>
+    <button id="eGo">Starten</button>
+  </div>
+  <label class="chk"><input type="checkbox" id="sperre"> Während der Arbeitszeit Ablenkungen im Browser sperren (wie eine Fokuszeit)</label>
+</div>
+
+<div class="card">
+  <div class="lab">Wecker</div>
+  <div id="wecker"></div>
+  <div class="kn" style="margin-top:12px"><button class="sec" id="wNeu">+ Wecker hinzufügen</button></div>
+  <p class="small" style="margin-top:10px">Ohne gewählte Tage klingelt ein Wecker einmal. Lumen muss dafür offen sein.</p>
+</div>
+</div>
+<script src="timer.js"></script><script src="look.js"></script></body></html>

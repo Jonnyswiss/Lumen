@@ -1,0 +1,66 @@
+const $ = id => document.getElementById(id);
+const T = (c, a) => window.lumen.timer(c, a);
+const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+const VORL = [
+  { titel: 'Lernen', arbeit: 25, pause: 5, runden: 4, text: '4 × 25 Min. mit 5 Min. Pause', sperre: true },
+  { titel: 'Konzentriert arbeiten', arbeit: 50, pause: 10, runden: 2, text: '2 × 50 Min. mit 10 Min. Pause', sperre: true },
+  { titel: 'Gebet', arbeit: 10, text: '10 Minuten Stille' },
+  { titel: 'Rosenkranz', arbeit: 20, text: '20 Minuten' },
+  { titel: 'Pause', arbeit: 15, text: '15 Minuten abschalten' },
+  { titel: 'Bewegung', arbeit: 30, text: '30 Minuten draussen' }
+];
+const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], ORD = [1, 2, 3, 4, 5, 6, 0];
+let stand = null, delta = 0, wecker = [];
+const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
+
+function zeige(s) {
+  stand = s; delta = s.jetzt - Date.now();
+  const l = s.laeuft; $('lauf').classList.toggle('hidden', !l);
+  if (l) {
+    $('lTitel').textContent = l.titel;
+    $('lRunde').textContent = l.runden > 1 ? `Runde ${l.runde} von ${l.runden}` : 'Läuft';
+    $('phase').textContent = l.phase === 'pause' ? 'Pause' : (l.sperre ? 'Ablenkungen gesperrt' : 'läuft');
+    $('lInfo').textContent = l.phase === 'pause' ? 'Steh auf, trink etwas, schau in die Ferne.' : `Endet um ${new Date(l.ende).toTimeString().slice(0, 5)} Uhr.`;
+  }
+  wecker = s.wecker.map(w => ({ ...w })); zeichneWecker(); tick();
+}
+function tick() {
+  const l = stand && stand.laeuft; if (!l) return;
+  const now = Date.now() + delta, rest = l.ende - now, tot = l.ende - l.start;
+  $('rest').textContent = mmss(rest);
+  $('rg').style.strokeDashoffset = 527.8 * (1 - Math.max(0, Math.min(1, rest / tot)));
+  document.title = mmss(rest) + ' · ' + l.titel;
+}
+setInterval(tick, 1000);
+window.lumen.on('timer', zeige);
+
+function start(v) { T('start', { ...v, sperre: v.sperre != null ? (v.sperre && $('sperre').checked) : $('sperre').checked }).then(zeige); }
+for (const v of VORL) { const b = el('button'); b.append(el('b', '', v.titel), document.createTextNode(v.text)); b.onclick = () => start(v); $('vorl').append(b); }
+$('eGo').onclick = () => start({ titel: $('eT').value, arbeit: +$('eA').value, pause: +$('eP').value, runden: +$('eR').value });
+$('plus').onclick = () => T('plus').then(zeige);
+$('stopp').onclick = () => {
+  const l = stand && stand.laeuft;
+  if (!l || !l.sperre || l.phase !== 'arbeit') return T('stopp').then(zeige);
+  // Bedenkzeit wie bei Fokuszeiten
+  let n = 30; $('stopp').disabled = true; $('warte').classList.remove('hidden');
+  const iv = setInterval(() => { n--; $('warte').textContent = `Atme kurz durch. Beenden ist in ${n} Sekunden möglich.`; if (n <= 0) { clearInterval(iv); $('warte').textContent = 'Wenn du wirklich aufhören willst, tippe nochmals auf Beenden.'; $('stopp').disabled = false; $('stopp').onclick = () => T('stopp').then(s => { location.reload(); }); } }, 1000);
+  $('warte').textContent = `Atme kurz durch. Beenden ist in ${n} Sekunden möglich.`;
+};
+
+function speichern() { T('wecker', wecker); }
+function zeichneWecker() {
+  const box = $('wecker'); box.innerHTML = '';
+  if (!wecker.length) box.append(el('p', 'small', 'Noch kein Wecker.'));
+  wecker.forEach((w, i) => {
+    const r = el('div', 'wk');
+    const sw = el('input', 'sw'); sw.type = 'checkbox'; sw.checked = w.an; sw.onchange = () => { w.an = sw.checked; speichern(); };
+    const z = el('input'); z.type = 'time'; z.value = w.zeit; z.onchange = () => { w.zeit = z.value; w.an = true; sw.checked = true; speichern(); };
+    const t = el('input', 't'); t.type = 'text'; t.placeholder = 'z. B. Angelus, Aufstehen'; t.value = w.titel; t.onchange = () => { w.titel = t.value; speichern(); };
+    const tg = el('div', 'tage');
+    for (const d of ORD) { const b = el('button', w.tage.includes(d) ? 'on' : '', TAGE[d]); b.onclick = () => { w.tage = w.tage.includes(d) ? w.tage.filter(x => x !== d) : [...w.tage, d]; b.classList.toggle('on'); speichern(); }; tg.append(b); }
+    const x = el('button', 'x', '×'); x.title = 'Löschen'; x.onclick = () => { wecker.splice(i, 1); speichern(); zeichneWecker(); };
+    r.append(sw, z, t, tg, x); box.append(r);
+  });
+}
+$('wNeu').onclick = () => { wecker.push({ id: String(Date.now()), zeit: '07:00', titel: '', tage: [1, 2, 3, 4, 5], an: true }); speichern(); zeichneWecker(); };
+T('stand').then(zeige);
