@@ -20,6 +20,7 @@ for (const c of chips.reverse()) { const s = document.createElement('span'); s.t
 $('heuteCard').onclick = e => { e.preventDefault(); L && L.heute && L.heute(); };
 $('lookTile').onclick = e => { e.preventDefault(); L && L.look(); };
 $('fokusTile').onclick = e => { e.preventDefault(); L && L.fokus && L.fokus(); };
+$('mailTile').onclick = e => { e.preventDefault(); L && L.mail && L.mail(); };
 $('fz').onclick = () => L && L.fokus && L.fokus();
 $('calTile').onclick = e => { e.preventDefault(); L && L.calendar(); };
 

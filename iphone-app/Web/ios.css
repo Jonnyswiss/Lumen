@@ -40,3 +40,6 @@ header:has(#clear) #q{width:100%;order:3}
 body:has(#list) main{padding:6px 12px 40px}
 .row .x.ok{visibility:visible}
 .row .h{max-width:110px}
+
+/* Mail in Lumen gibt es vorerst nur am Mac */
+#mailTile { display: none !important; }
