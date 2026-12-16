@@ -244,6 +244,7 @@ struct SettingsForm: View {
 
     @ViewBuilder private var section10: some View {
     Section {
+        NavigationLink("Apps sperren und Inhalte ab 18") { AppsView() }
         NavigationLink("Ganzes iPhone schützen") { PhoneProtectionGuide() }
         NavigationLink("Sperrliste für Safari") { SafariGuide() }
     } header: { Text("Mehr Schutz") }

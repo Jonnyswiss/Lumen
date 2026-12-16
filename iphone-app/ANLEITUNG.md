@@ -21,6 +21,11 @@ Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter B
 
 **Wichtig:** Mit der normalen Apple-ID läuft die App nur **7 Tage**, danach Schritt 7 wiederholen. Mit dem bezahlten Apple-Entwicklerkonto (rund 100 Franken pro Jahr) läuft sie ein Jahr.
 
+## Apps und Inhalte ab 18 direkt in Lumen sperren
+Unter **Einstellungen › Apps sperren und Inhalte ab 18** zeigt Lumen Apples Liste deiner Apps: ankreuzen = gesperrt, «Freigeben» = wieder erlaubt. Zusätzlich sperrt Lumen in Apple-Apps (Bücher, Apple TV, Musik, Podcasts, App Store) Inhalte ab 18: Filme und Serien nach Altersfreigabe, explizite Musik und Bücher, erotische Bücher, und Safari-Webseiten für Erwachsene. Solange das aktiv ist, lässt sich Lumen nicht löschen.
+Das geht **nur mit dem bezahlten Entwicklerkonto**. Dann in Xcode bei **Lumen › Signing & Capabilities › + Capability › Family Controls** hinzufügen. Für den App Store muss man die Erlaubnis zusätzlich bei Apple beantragen (kostenlos).
+Grenze: In Apps von anderen Anbietern (z. B. Netflix, Instagram) kann keine App den Inhalt prüfen; diese Apps kann man nur ganz sperren.
+
 ## Damit Lumen nicht umgangen werden kann
 Apple erlaubt keiner App, sich selbst gegen Löschen zu schützen oder andere Apps zu sperren. Das geht nur mit der Bildschirmzeit des iPhones, mit einem Code, den nur die Vertrauensperson kennt:
 - **Einstellungen › Bildschirmzeit** › Bildschirmzeit-Code verwenden
