@@ -352,6 +352,15 @@ final class Diary {
         }
     }
 
+    /// Einen Wert in der Tagebuch-Konfiguration setzen (mit Zeitstempel für den Abgleich).
+    func setConfigValue(_ key: String, _ value: Any) {
+        var c = config
+        c[key] = value
+        c["_t"] = Date().timeIntervalSince1970 * 1000
+        data["config"] = c
+        save()
+    }
+
     /// Ergebnis des iCloud-Abgleichs übernehmen.
     func applySync(_ merged: [String: Any]) {
         data["days"] = merged["days"]
@@ -370,15 +379,18 @@ final class Diary {
     /// Erinnerungen am Morgen und am Abend, wie am Mac (Standard 07:00 und 21:30).
     func scheduleReminders() {
         let cfg = config
-        let items: [(String, String, String, String)] = [
-            ("lumen.morgen", cfg["morning"] as? String ?? "07:00", "Guten Morgen", "Zeit für deine Morgenroutine und die Ziele für heute."),
-            ("lumen.abend", cfg["evening"] as? String ?? "21:30", "Abendreflexion", "Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.")
+        let items: [(String, String, String, String, Int?)] = [
+            ("lumen.morgen", cfg["morning"] as? String ?? "07:00", "Guten Morgen", "Zeit für deine Morgenroutine und die Ziele für heute.", nil),
+            ("lumen.abend", cfg["evening"] as? String ?? "21:30", "Abendreflexion", "Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.", nil),
+            // Sonntag (weekday 1): Wochenrückblick
+            ("lumen.woche", cfg["weekReview"] as? String ?? "18:00", "Wochenrückblick",
+             "Nimm dir fünf Minuten: Was war gut, wofür bist du dankbar, was nimmst du dir vor?", 1)
         ]
         let center = UNUserNotificationCenter.current()
         center.removePendingNotificationRequests(withIdentifiers: items.map { $0.0 })
         center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
             guard granted else { return }
-            for (id, time, title, body) in items {
+            for (id, time, title, body, weekday) in items {
                 let parts = time.split(separator: ":").compactMap { Int($0) }
                 guard parts.count == 2 else { continue }
                 let content = UNMutableNotificationContent()
@@ -388,6 +400,7 @@ final class Diary {
                 var dc = DateComponents()
                 dc.hour = parts[0]
                 dc.minute = parts[1]
+                dc.weekday = weekday
                 center.add(UNNotificationRequest(identifier: id, content: content,
                                                  trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
             }
@@ -407,6 +420,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "calendar" { return (await LumenCalendar.handle(cmd, arg), nil) }
         if kind == "status" { return (await StatusInfo.get(), nil) }
         if kind == "history" { return (History.handle(cmd, arg), nil) }
         if kind == "blocked" {
@@ -426,6 +440,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             switch cmd {
             case "openDiary": Navigation.shared.openJournal(); return (true, nil)
             case "sos": Guard.shared.startSos(); return (true, nil)
+            case "calendar": Navigation.shared.showCalendar = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }

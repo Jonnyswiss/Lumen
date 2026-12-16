@@ -8,6 +8,7 @@
     settings: () => Promise.resolve(null),
     history: (cmd, arg) => post('history', cmd, arg),
     status: () => post('status', 'get'),
+    calendar: (cmd, arg) => post('calendar', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -15,7 +16,8 @@
   window.lumenStart = {
     today: () => post('start', 'today'),
     openDiary: () => post('start', 'openDiary'),
-    sos: () => post('start', 'sos')
+    sos: () => post('start', 'sos'),
+    calendar: () => post('start', 'calendar')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {

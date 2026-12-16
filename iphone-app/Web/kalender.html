@@ -1,0 +1,38 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Kalender</title><link rel="stylesheet" href="style.css">
+<style>
+body{margin:0;background:#fbf4e8;color:#26304f}
+header{display:flex;align-items:center;gap:12px;padding:18px 24px 10px}
+header h1{font:600 26px Fraunces,Georgia,serif;margin:0;min-width:230px}
+header .sp{flex:1}
+.nav{border:1px solid #e3d3b3;background:#fffaf0;color:#26304f;border-radius:10px;width:34px;height:32px;padding:0;font-size:18px}
+.btn2{border:1px solid #e3d3b3;background:#fffaf0;color:#26304f;border-radius:10px;padding:6px 12px;font-weight:600}
+.btn2.on{background:#26304f;color:#fff;border-color:#26304f}
+.zeit{padding:0 24px 8px;color:#857a6a;font-size:14px}
+.grid{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;padding:0 24px 16px}
+.wd{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;text-align:center;padding:4px 0}
+.day{background:#fffdf9;border:1px solid #eadfcd;border-radius:12px;min-height:104px;padding:7px 8px;cursor:pointer;position:relative;overflow:hidden;display:flex;flex-direction:column;gap:3px}
+.day:hover{box-shadow:0 6px 16px rgba(120,90,40,.12)}
+.day.out{opacity:.35}.day.today{border:2px solid #a8781f}
+.day .n{font-weight:700;font-size:14px;display:flex;align-items:center;gap:6px}
+.lc{width:9px;height:9px;border-radius:50%;display:inline-block;border:1px solid rgba(0,0,0,.12)}
+.c-w{background:#fff}.c-r{background:#c0493a}.c-g{background:#5f9b4f}.c-v{background:#7b4f9e}.c-ro{background:#e7a3b8}.c-s{background:#222}
+.f{font-size:11.5px;line-height:1.25;color:#26304f}.f.H{font-weight:700}.f.F{font-weight:600}.f.h{color:#857a6a}
+.ev{font-size:11px;line-height:1.25;background:#eef2fa;border-radius:5px;padding:1px 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.marks{position:absolute;top:7px;right:8px;display:flex;gap:3px}
+.mk{width:7px;height:7px;border-radius:50%}.mk.e{background:#a8781f}.mk.r{background:#5f9b4f}.mk.x{background:#d99a4e}.mk.w{background:#26304f}
+.fast{position:absolute;bottom:5px;right:7px;font-size:10px;color:#7b4f9e}
+aside{margin:0 24px 24px;background:#fffdf9;border:1px solid #eadfcd;border-radius:16px;padding:14px 18px}
+aside h2{font:600 19px Fraunces,Georgia,serif;margin:0 0 4px}aside p{margin:2px 0;color:#26304f}aside .m{color:#857a6a}
+aside .row{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.legend{padding:0 24px 8px;font-size:12px;color:#857a6a;display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+#appleMsg{padding:0 24px 8px;font-size:13px;color:#8a4a12}
+</style><link rel="stylesheet" href="ios.css"></head><body>
+<header><button class="nav" id="prev">‹</button><h1 id="title"></h1><button class="nav" id="next">›</button><button class="btn2" id="today">Heute</button><span class="sp"></span>
+<button class="btn2" id="weg" title="Zeigt Tage in Reinheit an">Mein Weg</button><button class="btn2" id="apple">Apple-Kalender</button></header>
+<div class="legend"><span><i class="mk e"></i>Tagebuch</span><span><i class="mk x"></i>Notfall</span><span><i class="mk w"></i>Wochenrückblick</span><span id="legR" class="hidden"><i class="mk r"></i>Tag in Reinheit</span><span><i class="lc c-v"></i>liturgische Farbe</span></div>
+<div id="appleMsg"></div>
+<div class="grid" id="grid"></div>
+<aside id="detail"></aside>
+<script src="kirchenjahr.js"></script><script src="kalender.js"></script>
+</body></html>

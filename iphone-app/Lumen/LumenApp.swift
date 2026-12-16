@@ -32,9 +32,12 @@ final class Navigation: ObservableObject {
     @Published var showHistory = false
     @Published var showHelp = false
     @Published var showStatus = false
+    @Published var showCalendar = false
+    lazy var calendarPage = PageModel(start: "kalender.html")
     lazy var helpPage = PageModel(start: "hilfe.html")
     lazy var statusPage = PageModel(start: "status.html")
     func closePages() {
+        showCalendar = false
         showHelp = false
         showStatus = false
     }
@@ -107,6 +110,11 @@ struct RootView: View {
         .onChange(of: store.setupDone) { _, done in if done { nav.introOnce() } }
         .sheet(isPresented: $nav.showHelp) {
             PageContainer(model: nav.helpPage).presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showCalendar) {
+            PageContainer(model: nav.calendarPage)
+                .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
+                .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $nav.showStatus) {
             PageContainer(model: nav.statusPage)
