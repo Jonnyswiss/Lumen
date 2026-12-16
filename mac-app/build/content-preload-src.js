@@ -11,7 +11,8 @@ if (location.href.startsWith('lumen://app/start')) {
   require('electron').contextBridge.exposeInMainWorld('lumenStart', {
     today: () => ipcRenderer.invoke('startInfo'),
     openDiary: () => ipcRenderer.invoke('startInfo', 'openDiary'),
-    sos: () => ipcRenderer.invoke('startInfo', 'sos')
+    sos: () => ipcRenderer.invoke('startInfo', 'sos'),
+    calendar: () => ipcRenderer.invoke('startInfo', 'calendar')
   });
 }
 if (location.href.startsWith('lumen://app/blocked')) {

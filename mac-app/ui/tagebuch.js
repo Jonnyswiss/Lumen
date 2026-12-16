@@ -30,7 +30,7 @@ function day(k = cur) {
 function isEmpty(d) {
   return !d || (!Object.values(d.routine || {}).some(Boolean) && !(d.tasks || []).flat().some(x => x.t) &&
     !(d.own || []).some(x => x.t) && !(d.routineExtra || []).some(x => x.t) && !Object.values(d.ave || {}).some(Boolean) && !d.notizen &&
-    !d.leitsatz && !d.impuls && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
+    !d.leitsatz && !d.impuls && !d.weg && !d.woche && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
 }
 
 function save() {
@@ -382,6 +382,7 @@ function render() {
   for (let i = 0; i < 3; i++) $('dank' + i).value = (d.dank || [])[i] || '';
   $('impA').value = d.impuls || '';
   renderZeit(d);
+  renderWeg(d); renderWoche(d);
   const why = cfg().why;
   $('whyBox').classList.toggle('hidden', !why); $('whyTxt').textContent = why || '';
 }
@@ -591,3 +592,44 @@ $('sOn').onclick = async () => {
   $('sPw').value = ''; data = await L.diary('get'); render(); syncStatus();
 };
 $('sOff').onclick = async () => { await L.diary('syncOff'); syncStatus(); };
+
+// Sprung aus dem Kalender auf einen bestimmten Tag
+L.on('do', cmd => { if (typeof cmd === 'string' && cmd.startsWith('goto:')) { const k = cmd.slice(5); if (k <= todayKey()) { cur = k; render(); window.scrollTo(0, 0); } } });
+
+// ---------- 30-Tage-Weg ----------
+function wegDay(k = cur) {
+  const w = cfg().weg; if (!w || !w.start) return 0;
+  return Math.round((keyToDate(k) - keyToDate(w.start)) / 86400000) + 1;
+}
+function renderWeg(d) {
+  const n = wegDay(), W = window.LUMEN_WEG;
+  const started = n >= 1 && n <= W.length;
+  $('wegBody').classList.toggle('hidden', !started); $('wegStart').classList.toggle('hidden', started);
+  if (!started) {
+    $('wegT').textContent = n > W.length ? 'Geschafft!' : 'Dein Weg in 30 Tagen';
+    $('wegN').textContent = n > W.length ? '30/30' : '';
+    $('wegStartTxt').textContent = n > W.length ? 'Du hast den 30-Tage-Weg abgeschlossen. Gott sei Dank! Du kannst ihn jederzeit neu beginnen, deine Antworten bleiben im Tagebuch.' : 'Ein geführter Weg: jeden Tag ein kurzer Gedanke, eine kleine Übung und eine Frage. Etwa fünf Minuten am Tag.';
+    $('wegGo').textContent = n > W.length ? 'Neu beginnen' : 'Weg beginnen';
+    $('wegGo').classList.toggle('hidden', cur !== todayKey());
+    return;
+  }
+  const [t, i, u, f] = W[n - 1], x = d.weg || {};
+  $('wegT').textContent = t; $('wegN').textContent = `Tag ${n}/30`;
+  $('wegI').textContent = i; $('wegU').textContent = u; $('wegF').textContent = f;
+  $('wegDone').checked = !!x.done; $('wegA').value = x.antwort || '';
+}
+$('wegGo').onclick = async () => { data.config = { ...cfg(), weg: { start: todayKey() } }; await L.diary('saveConfig', data.config); render(); };
+$('wegDone').onchange = e => { const d = day(); d.weg = { ...(d.weg || {}), n: wegDay(), done: e.target.checked }; save(); };
+$('wegA').addEventListener('input', e => { const d = day(); d.weg = { ...(d.weg || {}), n: wegDay(), antwort: e.target.value }; save(); });
+
+// ---------- Sonntags-Wochenrückblick ----------
+const W_KEYS = ['gut', 'schwer', 'dank', 'vorsatz', 'gutes'];
+function renderWoche(d) {
+  const sunday = keyToDate(cur).getDay() === 0;
+  $('woche').classList.toggle('hidden', !sunday); if (!sunday) return;
+  const w = d.woche || {}; for (const k of W_KEYS) $('w_' + k).value = w[k] || '';
+  let rein = 0, notfall = 0, dank = 0, eintraege = 0;
+  for (let i = 0; i < 7; i++) { const x = data.days[addDays(cur, -i)] || {}; if (x.rein === true) rein++; notfall += (x.notfall || []).length; if ((x.dank || []).some(Boolean)) dank++; if (!isEmpty(x)) eintraege++; }
+  $('wStats').textContent = `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
+}
+for (const k of W_KEYS) $('w_' + k).addEventListener('input', e => { const d = day(); d.woche = { ...(d.woche || {}), [k]: e.target.value }; save(); });

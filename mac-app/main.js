@@ -422,6 +422,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openDownloads': openDownloads(); break;
     case 'openDiary': openDiary(); break;
     case 'openHistory': openHistory(); break;
+    case 'openCalendar': openPage('kalender', 'Lumen – Kalender', 1040, 820); break;
     case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
@@ -618,6 +619,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
+  if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -865,6 +867,45 @@ function maybeTour() {
   openPage('hilfe', 'Lumen – Einführung', 760, 720);
 }
 
+// ---- Kalender: Kirchenjahr (im Fenster berechnet), Tagebuch-Markierungen und Apple-Kalender ----
+const calCache = new Map();
+function appleEvents(y, m) {
+  return new Promise(resolve => {
+    if (process.platform !== 'darwin') return resolve({ ok: false, error: 'Nur auf dem Mac.' });
+    const k = y + '-' + m, c = calCache.get(k);
+    if (c && Date.now() - c.t < 5 * 60000) return resolve(c.r);
+    const js = `const Cal = Application('Calendar'); const d1 = new Date(${y}, ${m - 1}, 1), d2 = new Date(${y}, ${m}, 1); const out = [];
+      for (const cal of Cal.calendars()) { try { const sp = cal.events.whose({ _and: [{ startDate: { _lessThan: d2 } }, { endDate: { _greaterThan: d1 } }] });
+        const t = sp.summary(), s = sp.startDate(), e = sp.endDate(), a = sp.alldayEvent(), n = cal.name();
+        for (let i = 0; i < t.length; i++) out.push({ t: t[i], s: s[i].toISOString(), e: e[i].toISOString(), a: a[i], c: n }); } catch (err) {} }
+      JSON.stringify(out);`;
+    require('child_process').execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e', js], { timeout: 45000, maxBuffer: 1 << 22 }, (err, out, serr) => {
+      let r;
+      if (err) r = { ok: false, error: /-1743|not allowed|nicht erlaubt/i.test(String(serr)) ? 'Lumen darf den Kalender noch nicht lesen: Systemeinstellungen → Datenschutz & Sicherheit → Automation → Lumen → Kalender einschalten.' : 'Kalender konnte nicht gelesen werden.' };
+      else { try { r = { ok: true, events: JSON.parse(out) }; } catch { r = { ok: false, error: 'Kalender konnte nicht gelesen werden.' }; } }
+      if (r.ok) calCache.set(k, { t: Date.now(), r });
+      resolve(r);
+    });
+  });
+}
+ipcMain.handle('calendar', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/kalender')) return null;
+  const d = diaryLoad();
+  if (cmd === 'month' && arg && Number.isInteger(arg.y) && Number.isInteger(arg.m)) {
+    const pre = arg.y + '-' + String(arg.m).padStart(2, '0') + '-', days = {};
+    for (const [k, x] of Object.entries(d.days)) if (k.startsWith(pre)) {
+      const filled = !!(x.leitsatz || x.minus || x.plus || x.gefuehle || x.notizen || x.impuls || (x.dank || []).some(Boolean) || Object.values(x.routine || {}).some(Boolean) || x.woche);
+      days[k] = { eintrag: filled, notfall: (x.notfall || []).length, rein: x.rein === true ? 1 : x.rein === false ? 0 : null, woche: !!x.woche };
+    }
+    const cfg = d.config || {};
+    return { days, milestones: d.milestones || [], apple: !!cfg.appleCal };
+  }
+  if (cmd === 'apple') return (d.config || {}).appleCal ? appleEvents(arg.y, arg.m) : { ok: false, off: true };
+  if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); calCache.clear(); return true; }
+  if (cmd === 'openDay' && /^\d{4}-\d\d-\d\d$/.test(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
+  return null;
+});
+
 function openDiary() {
   if (diaryWin && !diaryWin.isDestroyed()) { diaryWin.show(); return diaryWin.focus(); }
   diaryWin = new BrowserWindow({
@@ -883,7 +924,8 @@ function scheduleDiaryReminders() {
     const now = new Date(), hm = now.toTimeString().slice(0, 5), day = now.toDateString();
     for (const [key, time, title, body] of [
       ['m', cfg.morning ?? '07:00', 'Guten Morgen', 'Zeit für deine Morgenroutine und die Ziele für heute.'],
-      ['a', cfg.evening ?? '21:30', 'Abendreflexion', 'Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.']]) {
+      ['a', cfg.evening ?? '21:30', 'Abendreflexion', 'Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.'],
+      ['w', now.getDay() === 0 ? (cfg.weekReview ?? '18:00') : '', 'Wochenrückblick', 'Nimm dir fünf Minuten: Was war gut, wofür bist du dankbar, was nimmst du dir vor?']]) {
       if (time && hm === time && fired[key] !== day) {
         fired[key] = day;
         if (Notification.isSupported()) { const n = new Notification({ title, body }); n.on('click', openDiary); n.show(); }
@@ -1306,6 +1348,7 @@ function buildMenu() {
       { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
     { label: 'Tagebuch', submenu: [
       { label: 'Tagebuch öffnen', accelerator: 'CmdOrCtrl+Alt+T', click: openDiary },
+      { label: 'Kalender', accelerator: 'CmdOrCtrl+Alt+K', click: () => openPage('kalender', 'Lumen – Kalender', 1040, 820) },
       { label: 'Notfall-Hilfe', accelerator: 'CmdOrCtrl+Alt+H', click: () => openOverlay('sos') }] },
     { label: 'Lesezeichen', submenu: [
       { label: 'Lesezeichen setzen oder entfernen', accelerator: 'CmdOrCtrl+D', click: () => win && win.webContents.send('do', 'toggleBookmark') },

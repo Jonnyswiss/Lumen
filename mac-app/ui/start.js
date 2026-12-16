@@ -2,6 +2,13 @@ const $ = id => document.getElementById(id);
 const now = new Date(), h = now.getHours();
 $('greet').textContent = h < 11 ? 'Guten Morgen' : h < 14 ? 'Gesegneten Mittag' : h < 18 ? 'Guten Nachmittag' : 'Guten Abend';
 $('date').textContent = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+if (window.lumenKirchenjahr) {
+  const kj = lumenKirchenjahr(now), C = { w: '#fff', r: '#c0493a', g: '#5f9b4f', v: '#7b4f9e', ro: '#e7a3b8', s: '#222' };
+  const i = document.createElement('i'); i.style.background = C[kj.farbCode] || '#fff';
+  const parts = [kj.fest && kj.fest !== 'Sonntag' ? kj.fest : kj.zeit]; if (kj.heilige) parts.push(kj.heilige); if (kj.fasten) parts.push(kj.fasten);
+  $('kj').append(i, parts.join(' · '));
+}
+$('calTile').onclick = e => { e.preventDefault(); window.lumenStart && window.lumenStart.calendar(); };
 
 const w = lumenWord();
 const q = $('verse'); q.textContent = '„' + w.text + '“';

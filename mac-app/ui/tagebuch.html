@@ -53,6 +53,16 @@
       <p class="impF" id="impF"></p>
       <textarea id="impA" rows="2" placeholder="Meine Antwort …"></textarea>
     </div>
+    <div class="card weg" id="weg">
+      <div class="ph-top"><div><div class="label">Der 30-Tage-Weg</div><h3 id="wegT"></h3></div><span class="pill" id="wegN"></span></div>
+      <div id="wegBody">
+        <p class="impG" id="wegI"></p>
+        <label class="wegU"><input type="checkbox" id="wegDone"><span><b>Übung:</b> <span id="wegU"></span></span></label>
+        <p class="impF" id="wegF"></p>
+        <textarea id="wegA" rows="2" placeholder="Meine Antwort …"></textarea>
+      </div>
+      <div id="wegStart" class="hidden"><p id="wegStartTxt">Ein geführter Weg: jeden Tag ein kurzer Gedanke, eine kleine Übung und eine Frage. Etwa fünf Minuten am Tag.</p><button id="wegGo">Weg beginnen</button></div>
+    </div>
     <div class="grid2">
       <div class="card">
         <h3>Morgenroutine</h3>
@@ -104,6 +114,18 @@
 
   <section class="block">
     <div class="bhead"><span class="sun">☾</span><h2>Abend</h2></div>
+    <div class="card woche hidden" id="woche">
+      <div class="label">Sonntag · Wochenrückblick</div>
+      <h3>Fünf Minuten für deine Woche</h3>
+      <p class="wstats" id="wStats"></p>
+      <div class="grid2 tight">
+        <div><label class="f">Was ist mir diese Woche gut gelungen?</label><textarea id="w_gut" rows="3"></textarea></div>
+        <div><label class="f">Wo bin ich gestolpert, und was lerne ich daraus?</label><textarea id="w_schwer" rows="3"></textarea></div>
+        <div><label class="f">Wofür danke ich Gott diese Woche?</label><textarea id="w_dank" rows="3"></textarea></div>
+        <div><label class="f">Was nehme ich mir für die neue Woche vor?</label><textarea id="w_vorsatz" rows="3"></textarea></div>
+      </div>
+      <label class="f">Wem will ich nächste Woche bewusst Gutes tun?</label><input type="text" id="w_gutes">
+    </div>
     <div class="card">
       <h3>Gewissenserforschung</h3>
       <div class="grid2 tight">
@@ -249,5 +271,5 @@
   </div>
 </div></div>
 
-<script src="verses.js"></script><script src="impulse.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
+<script src="verses.js"></script><script src="impulse.js"></script><script src="weg.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
 </body></html>
