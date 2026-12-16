@@ -1,7 +1,8 @@
 const L = window.lumen;
 const $ = id => document.getElementById(id);
-const DEFAULT_ROUTINE = ['Zähne putzen, Wasser trinken, Bett machen', 'Sport: 30 Liegestützen', 'Morgengebet', 'Bibelstudium 15 Minuten', 'Motivation'];
-const DEFAULT_AREAS = ['Ich', 'Erwachsener', 'Katholik'];
+// Neues Tagebuch: Aufbau bleibt, Inhalte trägt jeder selbst ein
+const DEFAULT_ROUTINE = [];
+const DEFAULT_AREAS = ['Ich selbst', 'Pflichten', 'Glaube'];
 const AREA_ICONS = ['✦', '⚒︎', '✝︎'];
 const MOODS = [['😣', 'schwer'], ['😕', 'mühsam'], ['😐', 'okay'], ['🙂', 'gut'], ['😊', 'sehr gut']];
 
@@ -17,7 +18,7 @@ function addDays(k, n) { const d = keyToDate(k); d.setDate(d.getDate() + n); ret
 const cfg = () => data.config || {};
 const DEFAULT_ALTERNATIVES = ['Laufen oder spazieren gehen', '20 Liegestützen', 'Jemanden anrufen', 'Kalt duschen', 'Rosenkranz beten', 'Aufräumen', 'Ein Buch lesen', 'Zu den anderen gehen'];
 const alternatives = () => (cfg().alternativen && cfg().alternativen.length ? cfg().alternativen : DEFAULT_ALTERNATIVES);
-const routineList = () => (cfg().routine && cfg().routine.length ? cfg().routine : DEFAULT_ROUTINE);
+const routineList = () => (Array.isArray(cfg().routine) ? cfg().routine : DEFAULT_ROUTINE);
 const areas = () => (cfg().areas && cfg().areas.length === 3 ? cfg().areas : DEFAULT_AREAS);
 function day(k = cur) {
   if (!data.days[k]) data.days[k] = {};
@@ -184,6 +185,12 @@ function renderRoutine() {
       extra.onclick = e => { e.preventDefault(); L.diary('openBible', ''); }; }
     box.append(checkRow(txt, d.routine[txt], () => { d.routine[txt] = !d.routine[txt]; renderRoutine(); save(); }, extra));
   });
+  if (!list.length) {
+    const p = document.createElement('p'); p.className = 'emptyHint';
+    const a = document.createElement('a'); a.href = '#'; a.textContent = 'Morgenroutine festlegen';
+    a.onclick = e => { e.preventDefault(); $('cfg').click(); setTimeout(() => $('cRoutine').focus(), 100); };
+    p.append('Noch leer. Was willst du jeden Morgen tun? ', a); box.append(p);
+  }
   const ex = (d.routineExtra || []).filter(x => x.t);
   const done = list.filter(t => d.routine[t]).length + ex.filter(x => x.d).length;
   $('routinePct').textContent = Math.round(100 * done / Math.max(1, list.length + ex.length)) + ' %';
@@ -486,6 +493,7 @@ $('cfg').onclick = () => {
 $('cSave').onclick = async () => {
   const a = $('cAreas').value.split(',').map(s => s.trim()).filter(Boolean);
   data.config = {
+    ...cfg(),
     routine: $('cRoutine').value.split('\n').map(s => s.trim()).filter(Boolean),
     areas: a.length === 3 ? a : DEFAULT_AREAS,
     plaene: editPlans.filter(p => p.wenn.trim() && p.dann.trim()).map(p => ({ wenn: p.wenn.trim(), dann: p.dann.trim().replace(/\.$/, '') })),

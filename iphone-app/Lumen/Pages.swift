@@ -60,6 +60,20 @@ final class Diary {
            let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { data = obj }
         else { data = [:] }
         if data["days"] as? [String: Any] == nil { data["days"] = [String: Any]() }
+        // Wer Lumen schon vor 1.9 nutzte, behält die bisherigen Vorgaben als eigene Einträge (wie am Mac)
+        var c = data["config"] as? [String: Any] ?? [:]
+        if c["v19"] as? Bool != true {
+            if !days.isEmpty {
+                if (c["routine"] as? [String] ?? []).isEmpty {
+                    c["routine"] = ["Zähne putzen, Wasser trinken, Bett machen", "Sport: 30 Liegestützen", "Morgengebet",
+                                    "Bibelstudium 15 Minuten", "Motivation"]
+                }
+                if (c["areas"] as? [String])?.count != 3 { c["areas"] = ["Ich", "Erwachsener", "Katholik"] }
+            }
+            c["v19"] = true
+            data["config"] = c
+            if !days.isEmpty { save(sync: false) }
+        }
     }
 
     var config: [String: Any] { data["config"] as? [String: Any] ?? [:] }
@@ -162,14 +176,13 @@ final class Diary {
         save()
     }
 
-    static let defaultRoutine = ["Zähne putzen, Wasser trinken, Bett machen", "Sport: 30 Liegestützen", "Morgengebet",
-                                 "Bibelstudium 15 Minuten", "Motivation"]
+    /// Neue Tagebücher starten leer: die Routine legt jede Person selbst fest (wie Mac 1.9).
+    static let defaultRoutine: [String] = []
 
     /// Zahlen für die Startseite (startInfo am Mac).
     func startInfo() -> [String: Any] {
         let c = config, x = day(Self.todayKey())
-        let cr = c["routine"] as? [String] ?? []
-        let routine = cr.isEmpty ? Self.defaultRoutine : cr
+        let routine = c["routine"] as? [String] ?? Self.defaultRoutine
         let done = x["routine"] as? [String: Any] ?? [:]
         let extra = (x["routineExtra"] as? [[String: Any]] ?? []).filter { !($0["t"] as? String ?? "").isEmpty }
         let rDone = routine.filter { done[$0] as? Bool == true }.count + extra.filter { $0["d"] as? Bool == true }.count
