@@ -836,6 +836,45 @@ if (location.href.startsWith("lumen://app/")) {
 }
 require_pw_src();
 require_yt_src();
+if (/^https?:/.test(location.href)) {
+  const suchfeld = (el) => el && el.tagName && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" && /^(search|text|)$/i.test(el.type || "")) && (el.type === "search" || /such|search|query|^q$|keyword|term|find/i.test((el.name || "") + " " + (el.id || "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("role") || "")) || el.form && /search|such/i.test((el.form.action || "") + " " + (el.form.getAttribute("role") || "")));
+  const sperren = (e, el) => {
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    try {
+      el.value = "";
+    } catch {
+    }
+    ipcRenderer.send("suchsperre");
+  };
+  const pruefen = (el) => {
+    const v = el && el.value;
+    return !!v && ipcRenderer.sendSync("suchpruefung", String(v).slice(0, 300));
+  };
+  window.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter") return;
+    const el = e.target;
+    if (suchfeld(el) && pruefen(el)) sperren(e, el);
+  }, true);
+  window.addEventListener("submit", (e) => {
+    const f = e.target;
+    if (!f || !f.elements) return;
+    for (const el of f.elements) if (suchfeld(el) && pruefen(el)) return sperren(e, el);
+  }, true);
+  let tt = null;
+  window.addEventListener("input", (e) => {
+    const el = e.target;
+    if (!suchfeld(el)) return;
+    clearTimeout(tt);
+    tt = setTimeout(() => {
+      if (pruefen(el)) {
+        el.value = "";
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+        el.placeholder = "Dieser Suchbegriff ist gesperrt";
+      }
+    }, 900);
+  }, true);
+}
 window.__kfBlockPage = () => ipcRenderer.invoke("kf", { type: "blockPage" });
 function start() {
   require_content2();

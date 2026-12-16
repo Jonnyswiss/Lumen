@@ -71,6 +71,10 @@ function serveDl(req, token) {
 function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const r = filter.check(d.url, effS(), DATA);
+    if (s.enabled && /^(mainFrame|subFrame|xhr|fetch|other)$/.test(d.resourceType) && suchfilter.badUrl(d.url)) {
+      if (d.resourceType === 'mainFrame') suchSperre(d.webContents);
+      return cb({ cancel: true });
+    }
     if (d.resourceType === 'mainFrame' && inSchlaf() && !eveningAllowed(d.url)) {
       const wc = d.webContents;
       if (wc) { lastBlocked.set(wc.id, d.url); setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#schlaf'); }); }
@@ -451,7 +455,7 @@ function newTab(url = START) {
     if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
-  wc.on('did-navigate-in-page', (e, u, main) => { if (main) recordHistory(wc, u); });
+  wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
   activate(t.id);
@@ -481,7 +485,7 @@ function toUrl(input) {
 ipcMain.handle('ui', (e, cmd, arg) => {
   const t = active();
   switch (cmd) {
-    case 'navigate': closeInner(); if (t && !locked && !overlay) t.view.webContents.loadURL(toUrl(arg)); break;
+    case 'navigate': closeInner(); if (t && !locked && !overlay) { const ziel = toUrl(arg); if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) suchSperre(t.view.webContents); else t.view.webContents.loadURL(ziel); } break;
     case 'back': if (inner) { closeInner(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
     case 'reload': if (t) t.view.webContents.reload(); break;
@@ -650,6 +654,16 @@ function focusTick() {
   if (focus.distract >= mins * 60) { focusKind = 'distract'; openOverlay('focus', { kind: 'distract', minutes: Math.round(focus.distract / 60), host: focus.lastHost }); }
   else if (s.focusLongMinutes > 0 && focus.browse >= (risky ? Math.min(20, s.focusLongMinutes) : s.focusLongMinutes) * 60) { focusKind = 'long'; openOverlay('focus', { kind: 'long', minutes: Math.round(focus.browse / 60) }); }
 }
+
+// ---- Suche mit unpassenden Begriffen: sofort sperren (ohne Suchbegriff zu speichern) ----
+function suchSperre(wc) {
+  if (!wc || wc.isDestroyed()) return;
+  stats.pages++; countDay('pages'); noteBlocked('suche', '');
+  setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#suche'); });
+}
+ipcMain.on('suchsperre', e => { if (s.enabled) suchSperre(e.sender); });
+// Seiten-Suchfelder fragen hier nach (der Begriff wird nur geprüft, nicht gespeichert)
+ipcMain.on('suchpruefung', (e, q) => { e.returnValue = !!(s.enabled && typeof q === 'string' && suchfilter.bad(q)); });
 
 // ---- Gesperrte Seiten im Tagebuch vermerken (ohne Adresse, nur Zeit und Art) ----
 const lastNote = new Map();
@@ -1568,6 +1582,7 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
 // ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------
 let mailLib = null; const mailM = () => mailLib || (mailLib = require('./lib/mail-bundle.js'));
 const textfilter = require('./lib/textfilter');
+const suchfilter = require('./lib/suchfilter');
 const MAIL_PRESETS = {
   'icloud.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587], 'me.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587], 'mac.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587],
   'gmail.com': ['imap.gmail.com', 993, 'smtp.gmail.com', 465], 'googlemail.com': ['imap.gmail.com', 993, 'smtp.gmail.com', 465],

@@ -146,3 +146,12 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   handle(msg, sender).then(sendResponse, e => sendResponse({ error: String(e) }));
   return true;
 });
+
+// Suchen mit unpassenden Begriffen sofort sperren (Adresszeile, Suchmaschinen, Suchseiten)
+import { badUrl as suchBad } from './suchfilter.js';
+chrome.tabs.onUpdated.addListener(async (tabId, info) => {
+  if (!info.url || !/^https?:/.test(info.url)) return;
+  const s = await getSettings();
+  if (s.enabled === false || !suchBad(info.url)) return;
+  chrome.tabs.update(tabId, { url: chrome.runtime.getURL('blocked.html') + '#suche' });
+});
