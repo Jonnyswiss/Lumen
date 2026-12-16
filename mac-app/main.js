@@ -1,4 +1,5 @@
-const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard } = require('electron');
+const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences } = require('electron');
+const pwLib = require('./lib/passwoerter');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -347,7 +348,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -471,6 +472,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openWarum': openPage('warum'); break;
+    case 'openPasswoerter': openPage('passwoerter'); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -1051,6 +1053,68 @@ function fzTick() {
   if (win && !win.isDestroyed()) win.webContents.send('fokuszeit', z ? { titel: z.titel, bis: z.bis } : null);
 }
 
+// ---------- Eigener Passwortspeicher (verschlüsselt mit dem Schlüsselbund) ----------
+let pwStore = null;
+const pwS = () => pwStore || (pwStore = pwLib.create(app.getPath('userData'), safeStorage));
+const pwPending = new Map(); // webContents-ID -> { token, host, user, pw, state, t }
+let pwUnlockedUntil = 0, pwClipT = null;
+async function pwUnlock() {
+  if (Date.now() < pwUnlockedUntil) return true;
+  try {
+    if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) await systemPreferences.promptTouchID('deine gespeicherten Passwörter anzeigen');
+  } catch { return false; }
+  pwUnlockedUntil = Date.now() + 5 * 60000; return true;
+}
+ipcMain.handle('pw', (e, cmd, arg) => { // aus Webseiten-Tabs (nur eigene Adresse)
+  const host = pwLib.hostOf(e.sender.getURL() || '');
+  if (!host || !tabs.some(t => t.view.webContents === e.sender)) return null;
+  const st = pwS();
+  if (cmd === 'for') return st.available() ? st.forHost(host) : [];
+  if (cmd === 'fill' && arg && typeof arg.id === 'string') return st.getForHost(arg.id, host);
+  if (cmd === 'gen') return pwLib.generate();
+  if (cmd === 'offer' && arg && typeof arg.pw === 'string' && arg.pw) {
+    if (!st.available()) return null;
+    const user = String(arg.user || '').slice(0, 200), state = st.state(host, user, arg.pw);
+    if (state === 'same' || state === 'never') return { state };
+    const token = crypto.randomBytes(8).toString('hex');
+    pwPending.set(e.sender.id, { token, host, user, pw: arg.pw, state, t: Date.now() });
+    return { state, token, host, user };
+  }
+  if (cmd === 'pending') {
+    const p = pwPending.get(e.sender.id);
+    if (!p || Date.now() - p.t > 3 * 60000) return null;
+    return { state: p.state, token: p.token, host: p.host, user: p.user };
+  }
+  if (cmd === 'decide' && arg) {
+    const p = pwPending.get(e.sender.id);
+    if (!p || p.token !== arg.token) return false;
+    pwPending.delete(e.sender.id);
+    if (arg.action === 'save') return !!st.put({ host: p.host, user: p.user, pw: p.pw });
+    if (arg.action === 'never') return st.never(p.host);
+    return true;
+  }
+  return null;
+});
+ipcMain.handle('passwoerter', async (e, cmd, arg) => { // nur die Seite «Passwörter»
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/passwoerter')) return null;
+  const st = pwS();
+  if (cmd === 'list') return { ok: st.available(), items: st.list() };
+  if (cmd === 'gen') return pwLib.generate();
+  if (cmd === 'reveal' || cmd === 'copy') {
+    if (!(await pwUnlock())) return { ok: false };
+    const pw = st.get(String(arg)); if (pw == null) return { ok: false };
+    if (cmd === 'reveal') return { ok: true, pw };
+    clipboard.writeText(pw); clearTimeout(pwClipT);
+    pwClipT = setTimeout(() => { if (clipboard.readText() === pw) clipboard.clear(); }, 60000);
+    return { ok: true };
+  }
+  if (cmd === 'save' && arg) return st.put(arg);
+  if (cmd === 'edit' && arg && arg.id) { if (arg.pw && !(await pwUnlock())) return null; return st.edit(String(arg.id), arg); }
+  if (cmd === 'remove' && arg) return st.remove(String(arg));
+  if (cmd === 'import' && typeof arg === 'string' && arg.length < 5e6) return st.importCsv(arg);
+  return null;
+});
+
 function openDiary() { diaryWin = innerPage('tagebuch'); }
 let diaryTimer = null;
 function scheduleDiaryReminders() {
@@ -1542,6 +1606,7 @@ function buildMenu() {
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
+      { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
       { role: 'quit', label: 'Lumen beenden' }] },

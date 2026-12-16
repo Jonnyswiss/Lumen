@@ -51,6 +51,7 @@ $('reload').onclick = () => k.ui('reload');
 $('newTab').onclick = () => k.ui('newTab');
 $('settings').onclick = () => k.ui('openSettings');
 k.ui('state').then(st => { tabs = st.tabs; render(); showLock({ locked: st.locked, usage: st.usage }); });
+$('pwBtn').onclick = () => k.ui('openPasswoerter');
 k.on('update-ready', () => $('update').classList.remove('hidden'));
 let updCount = null;
 $('update').onclick = () => k.ui(updCount ? 'updateNow' : 'restart');

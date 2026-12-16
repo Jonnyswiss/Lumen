@@ -34,6 +34,7 @@ if (location.href.startsWith('lumen://app/')) {
     onChange: fn => ipcRenderer.on('look-changed', (e, l) => fn(l))
   });
 }
+require('./pw-src.js');
 window.__kfBlockPage = () => ipcRenderer.invoke('kf', { type: 'blockPage' });
 function start() { require('../../chrome-erweiterung/src/content.js'); }
 if (document.documentElement) start();
