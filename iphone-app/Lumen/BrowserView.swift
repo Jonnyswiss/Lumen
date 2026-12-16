@@ -51,7 +51,7 @@ struct BrowserView: View {
         }
         .sheet(isPresented: $showBookmarks) { BookmarksSheet() }
         .sheet(isPresented: $nav.showHistory) {
-            PageContainer(model: nav.historyPage)
+            SheetPage(model: nav.historyPage)
                 .onAppear { nav.historyPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
         }

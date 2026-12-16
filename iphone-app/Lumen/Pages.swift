@@ -89,6 +89,11 @@ final class Diary {
     }
 
     static func todayKey(_ date: Date = Date()) -> String { Day.key(date) }
+    static func noon(_ key: String) -> Date? {
+        let p = key.split(separator: "-").compactMap { Int($0) }
+        guard p.count == 3 else { return nil }
+        return Calendar(identifier: .gregorian).date(from: DateComponents(year: p[0], month: p[1], day: p[2], hour: 12))
+    }
     static func timeNow() -> String {
         let f = DateFormatter()
         f.dateFormat = "HH:mm"
@@ -311,6 +316,41 @@ final class Diary {
             setDay(date, d)
             save()
             return true
+        case "setPrior":
+            // Bisherige reine Tage vor Lumen nachtragen (einmalig, nur solange kein Fall eingetragen ist)
+            guard let from = (arg as? [String: Any])?["from"] as? String,
+                  from.range(of: "^\\d{4}-\\d\\d-\\d\\d$", options: .regularExpression) != nil,
+                  let fromDate = Self.noon(from) else { return nil }
+            if config["vorher"] != nil || days.values.contains(where: { ($0 as? [String: Any])?["rein"] as? Bool == false }) {
+                return ["ok": false, "error": "Das geht nur einmal am Anfang."]
+            }
+            let cal = Calendar(identifier: .gregorian)
+            let yesterday = cal.date(byAdding: .day, value: -1, to: Self.noon(Self.todayKey()) ?? Date())!
+            let n = (cal.dateComponents([.day], from: fromDate, to: yesterday).day ?? -1) + 1
+            guard n >= 1 && n <= 3650 else { return ["ok": false, "error": "Bitte ein Datum in der Vergangenheit wählen."] }
+            let now = Date().timeIntervalSince1970 * 1000
+            for i in 0..<n {
+                let k = Self.todayKey(cal.date(byAdding: .day, value: -i, to: yesterday)!)
+                var x = day(k)
+                if x["rein"] == nil || x["rein"] is NSNull {
+                    x["rein"] = true; x["vorher"] = true; x["_t"] = now
+                    setDay(k, x)
+                }
+            }
+            var c = config
+            c["vorher"] = ["from": from, "n": n, "am": Self.todayKey()] as [String: Any]
+            c["_t"] = now
+            data["config"] = c
+            save()
+            changed()
+            return ["ok": true, "n": n]
+        case "skipPrior":
+            var c = config
+            c["vorher"] = ["n": 0, "am": Self.todayKey()] as [String: Any]
+            c["_t"] = Date().timeIntervalSince1970 * 1000
+            data["config"] = c
+            save()
+            return ["ok": true]
         case "saveConfig":
             guard var c = arg as? [String: Any] else { return nil }
             c["_t"] = Date().timeIntervalSince1970 * 1000

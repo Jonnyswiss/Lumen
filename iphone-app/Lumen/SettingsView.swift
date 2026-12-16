@@ -131,6 +131,13 @@ struct SettingsForm: View {
     Section {
         Toggle("Bilder prüfen", isOn: binding(\.imageFilter))
         Toggle("Videos prüfen", isOn: binding(\.videoFilter))
+        Toggle(isOn: binding(\.shopMode)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Einkaufen in Kleidergeschäften")
+                Text("Erkennt Online-Shops und lässt dort Produktfotos und Begriffe wie «Unterwäsche» zu, damit du normal einkaufen kannst. Fotos mit Models in Unterwäsche bleiben verwischt, Eindeutiges bleibt gesperrt. In schwierigen Zeiten und in der Abendruhe gilt wieder die volle Strenge.")
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
         Toggle("Texte prüfen", isOn: binding(\.textFilter))
         Toggle("Video-, Musik- und Archiv-Downloads sperren", isOn: binding(\.blockMediaDownloads))
     } header: { Text("Inhalte") } footer: {

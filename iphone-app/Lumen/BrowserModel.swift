@@ -327,7 +327,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             return ["active": s.enabled && s.imageFilter && !allowed,
                     "video": s.enabled && s.videoFilter && !allowed,
                     "text": s.enabled && s.textFilter && !allowed,
-                    "strictness": (s.strict || Risk.now(leadMinutes: 0) != nil) ? "strict" : "normal"] as [String: Any]
+                    "strictness": (s.strict || Risk.now(leadMinutes: 0) != nil) ? "strict" : "normal",
+                    "shop": s.shopMode && Risk.now(leadMinutes: 0) == nil && !Evening.active(s)] as [String: Any]
         case "classify":
             return await Classifier.shared.classify(src: m["src"] as? String ?? "", dataUrl: m["dataUrl"] as? String)
         case "imageHidden":

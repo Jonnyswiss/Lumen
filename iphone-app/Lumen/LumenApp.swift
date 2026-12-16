@@ -77,6 +77,26 @@ final class Navigation: ObservableObject {
     }
 }
 
+/// Eingebaute Seite als Blatt, immer mit sichtbarem „Fertig“ (wie der Zurück-Knopf am Mac).
+struct SheetPage: View {
+    let model: PageModel
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        PageContainer(model: model)
+            .safeAreaInset(edge: .top, spacing: 0) {
+                HStack {
+                    Spacer()
+                    Button("Fertig") { dismiss() }
+                        .font(.body.weight(.semibold))
+                        .padding(.horizontal, 18).padding(.vertical, 10)
+                }
+                .background(Theme.bg)
+            }
+            .presentationDragIndicator(.visible)
+    }
+}
+
 struct RootView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var nav: Navigation
@@ -109,15 +129,15 @@ struct RootView: View {
         }
         .onChange(of: store.setupDone) { _, done in if done { nav.introOnce() } }
         .sheet(isPresented: $nav.showHelp) {
-            PageContainer(model: nav.helpPage).presentationDragIndicator(.visible)
+            SheetPage(model: nav.helpPage)
         }
         .sheet(isPresented: $nav.showCalendar) {
-            PageContainer(model: nav.calendarPage)
+            SheetPage(model: nav.calendarPage)
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $nav.showStatus) {
-            PageContainer(model: nav.statusPage)
+            SheetPage(model: nav.statusPage)
                 .onAppear { nav.statusPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
         }

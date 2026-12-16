@@ -196,7 +196,7 @@ enum Report {
     struct Week {
         var from = "", to = ""
         var rein = 0, gefallen = 0, offen = 0, notfall = 0, widerstanden = 0, fokus = 0, pages = 0, images = 0, minutes = 0, streak = 0
-        var freigaben = 0, aenderungen = 0, gelockert = 0
+        var freigaben = 0, aenderungen = 0, gelockert = 0, vorher = 0
     }
 
     static func week(end: Date = Date()) -> Week {
@@ -208,7 +208,7 @@ enum Report {
             let k = Day.key(cal.date(byAdding: .day, value: -i, to: end)!)
             if i == 6 { r.from = k }
             let x = Diary.shared.day(k), y = b[k] as? [String: Any] ?? [:]
-            switch x["rein"] as? Bool { case true?: r.rein += 1; case false?: r.gefallen += 1; default: r.offen += 1 }
+            switch x["rein"] as? Bool { case true?: r.rein += 1; if x["vorher"] as? Bool == true { r.vorher += 1 }; case false?: r.gefallen += 1; default: r.offen += 1 }
             let nf = x["notfall"] as? [[String: Any]] ?? []
             r.notfall += nf.count
             r.widerstanden += nf.filter { $0["widerstanden"] as? Bool == true }.count
@@ -235,7 +235,7 @@ enum Report {
         f.dateFormat = "d. MMMM"
         let fmt = { (k: String) in noon(k).map { f.string(from: $0) } ?? k }
         return "Lumen-Wochenbericht vom \(fmt(r.from)) bis \(fmt(r.to))\n\n" +
-            "Tage in Reinheit: \(r.rein) von 7 (aktueller Lauf: \(r.streak) Tage)\n" +
+            "Tage in Reinheit: \(r.rein) von 7\(r.vorher > 0 ? " (davon \(r.vorher) vor Lumen nachgetragen)" : "") (aktueller Lauf: \(r.streak) Tage)\n" +
             "Gefallen: \(r.gefallen), nicht eingetragen: \(r.offen)\n" +
             "Notfall-Knopf gedrückt: \(r.notfall), davon widerstanden: \(r.widerstanden)\n" +
             "Fokus-Unterbrechungen: \(r.fokus)\n" +

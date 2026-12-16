@@ -23,6 +23,7 @@ struct FilterSettings: Codable, Equatable {
     var focusSites: [String] = []  // zusätzliche ablenkende Seiten
     var eveningFrom = ""           // Abendruhe ab (z. B. "21:30"), leer = aus
     var eveningTo = "06:00"
+    var shopMode = true            // Einkaufen in Kleidergeschäften (wie Mac 1.14)
     var riskLearning = true        // schwierige Zeiten lernen und dann strenger sein
     var reportEmail = ""           // Wochenbericht an die Vertrauensperson
     var reportDay = 1              // 0 = Sonntag, 1 = Montag …
@@ -52,6 +53,7 @@ struct FilterSettings: Codable, Equatable {
         eveningFrom = try c.decodeIfPresent(String.self, forKey: .eveningFrom) ?? d.eveningFrom
         eveningTo = try c.decodeIfPresent(String.self, forKey: .eveningTo) ?? d.eveningTo
         riskLearning = try c.decodeIfPresent(Bool.self, forKey: .riskLearning) ?? d.riskLearning
+        shopMode = try c.decodeIfPresent(Bool.self, forKey: .shopMode) ?? d.shopMode
         reportEmail = try c.decodeIfPresent(String.self, forKey: .reportEmail) ?? d.reportEmail
         reportDay = try c.decodeIfPresent(Int.self, forKey: .reportDay) ?? d.reportDay
     }
@@ -170,6 +172,7 @@ final class AppStore: ObservableObject {
         let looser = off.contains { a[keyPath: $0] && !b[keyPath: $0] }
             || Set(b.allowlist).subtracting(a.allowlist).count > 0
             || (a.strict && !b.strict)
+            || (!a.shopMode && b.shopMode)
         Report.count("aenderungen")
         if looser { Report.count("gelockert") }
     }

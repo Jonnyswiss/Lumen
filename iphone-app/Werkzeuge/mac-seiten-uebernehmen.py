@@ -57,6 +57,8 @@ IPHONE_TEXTE = {
         ('Sicherung und Abgleich mit dem iPhone', 'Sicherung und Abgleich mit dem Mac'),
         (', auch ob Schutz gelockert wurde oder der Wächter aus war.', ', auch ob Schutz gelockert wurde.'),
         ('Unter Lumen → Status', 'Unter Einstellungen → Status'),
+        ('Entfernen geht nur mit ihrem Einverständnis: Antrag in den Einstellungen, 24 Stunden Bedenkzeit, nochmals bestätigen, dann nennt sie dir ihren Code.',
+         'Damit Lumen nicht einfach gelöscht wird, kann sie in der Bildschirmzeit das Löschen von Apps sperren (Einstellungen → Mehr Schutz).'),
     ],
     'hilfe.html': [
         (r'<details><summary>Wie kommen Updates\?</summary>.*?</details>',
