@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -18,6 +18,11 @@ for f in FILES:
 if (dst / 'bibel').exists():
     shutil.rmtree(dst / 'bibel')
 shutil.copytree(src / 'bibel', dst / 'bibel')
+# Hintergrundbilder der Startseite
+if (src / 'bilder').exists():
+    if (dst / 'bilder').exists():
+        shutil.rmtree(dst / 'bilder')
+    shutil.copytree(src / 'bilder', dst / 'bilder')
 # Schriften (Fraunces, Nunito)
 if (src / 'fonts').exists():
     if (dst / 'fonts').exists():

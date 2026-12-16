@@ -1,0 +1,2 @@
+// Hintergrundbilder der Startseite (gemeinfrei, eingebaut)
+window.LUMEN_BILDER = {"morgen": {"titel": "Morgen über der Wiese", "quelle": "Foto: Desenka meadow 2016, Wikimedia Commons, gemeinfrei"}, "verkuendigung": {"titel": "Die Verkündigung (Fra Angelico, um 1426)", "quelle": "Museo del Prado, Wikimedia Commons, gemeinfrei"}, "sterne": {"titel": "Sternenhimmel über dem Åbyfjord", "quelle": "Foto: Wikimedia Commons, CC0 (gemeinfrei)"}};
