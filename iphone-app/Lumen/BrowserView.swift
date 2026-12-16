@@ -169,59 +169,6 @@ struct BrowserView: View {
     }
 }
 
-struct BlockedView: View {
-    let reason: BlockReason
-    @ObservedObject var model = BrowserModel.shared
-
-    private var title: String { reason == .evening ? "Abendruhe" : "Diese Seite ist ausgeblendet" }
-
-    private var text: String {
-        switch reason {
-        case .evening: return "Am Abend sind nur noch Tagebuch, Bibel und kirchliche Seiten offen. Zeit, den Tag in Ruhe abzuschliessen."
-        case .address(let host): return "Die Seite \(host) ist in Lumen gesperrt."
-        case .text: return "Der Inhalt dieser Seite passt nicht zu deinen Einstellungen."
-        case .media: return "Video-Dateien werden nicht direkt geöffnet, weil sie nicht geprüft werden können."
-        }
-    }
-
-    var body: some View {
-        VStack(spacing: 18) {
-            LumenLogo(size: 72)
-            Text(title)
-                .font(.title3.weight(.semibold))
-                .foregroundStyle(Theme.text)
-            Text(text)
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.muted)
-            Text("„Selig, die ein reines Herz haben; denn sie werden Gott schauen.“ Mt 5,8")
-                .font(.footnote).italic()
-                .multilineTextAlignment(.center)
-                .foregroundStyle(Theme.muted)
-                .padding(.top, 6)
-            if reason == .evening {
-                HStack(spacing: 10) {
-                    Button("✎ Tagebuch") { Navigation.shared.openJournal() }
-                    Button("📖 Bibel") { Navigation.shared.openBible("") }
-                }
-                .buttonStyle(LumenButtonStyle(secondary: true))
-                Button("Tagesevangelium") {
-                    if let u = URL(string: "https://www.vaticannews.va/de/tagesevangelium.html") { model.open(url: u) }
-                }
-                .buttonStyle(LumenButtonStyle(secondary: true))
-                .frame(maxWidth: 240)
-            }
-            Button(reason == .evening ? "Zur Startseite" : "Zurück") {
-                if reason == .evening { model.goHome(); Navigation.shared.tab = .start } else { model.goBack() }
-            }
-                .buttonStyle(LumenButtonStyle())
-                .frame(maxWidth: 240)
-        }
-        .padding(30)
-        .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Theme.background)
-    }
-}
-
 struct BookmarksSheet: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.dismiss) private var dismiss
