@@ -83,6 +83,7 @@ function renderStreak() {
     : n === 1 ? 'Der erste Schritt ist getan. Bleib dran.'
     : `Noch ${goal - n} Tage bis zu deinem Ziel. Schritt für Schritt.`;
   renderMilestones(n);
+  renderPrior();
   const sg = (data.days[todayKey()] || {}).siege;
   if (sg) $('streakMsg').textContent += ` Heute ${sg === 1 ? 'einmal' : sg + '-mal'} widerstanden. Stark!`;
   const dots = $('dots'); dots.innerHTML = '';
@@ -212,20 +213,19 @@ function renderMood(id, key) {
 const SLOTS = [['m', 'Morgen', 'nach dem Aufstehen'], ['t', 'Mittag', 'zum Angelus'], ['a', 'Abend', 'vor dem Schlafen']];
 function renderAve() {
   const d = day(); d.ave ||= {};
-  const box = $('ave'); box.innerHTML = ''; let n = 0;
+  const box = $('ave'); box.innerHTML = ''; 
   for (const [k, name, sub] of SLOTS) {
-    const c = d.ave[k] || 0; n += c;
+    const c = d.ave[k] || 0;
     const el = document.createElement('div'); el.className = 'slot' + (c >= 3 ? ' done' : '');
     el.innerHTML = `<h4>${name}</h4><small>${c >= 3 ? '3 Ave Maria gebetet ✓' : sub}</small>`;
+    // Ein Kreis pro Tageszeit: gebetet oder nicht (gespeichert als 3 Ave Maria)
     const beads = document.createElement('div'); beads.className = 'beads';
-    for (let i = 1; i <= 3; i++) {
-      const b = document.createElement('button'); b.className = 'bead' + (i <= c ? ' on' : ''); b.title = i + '. Ave Maria';
-      b.onclick = () => { d.ave[k] = c === i ? i - 1 : i; renderAve(); save(); };
-      beads.append(b);
-    }
+    const b = document.createElement('button'); b.className = 'bead' + (c >= 3 ? ' on' : ''); b.title = c >= 3 ? 'Erledigt – nochmals tippen zum Zurücksetzen' : 'Als gebetet abhaken';
+    b.onclick = () => { d.ave[k] = c >= 3 ? 0 : 3; renderAve(); save(); };
+    beads.append(b);
     el.append(beads); box.append(el);
   }
-  $('avePct').textContent = `${n} von 9`;
+  $('avePct').textContent = `${SLOTS.filter(([k]) => (d.ave[k] || 0) >= 3).length} von 3`;
 }
 $('aveTxt').onclick = () => { const h = $('aveText').classList.toggle('hidden'); $('aveTxt').textContent = h ? 'Gebetstext zeigen' : 'Gebetstext ausblenden'; };
 
@@ -633,3 +633,22 @@ function renderWoche(d) {
   $('wStats').textContent = `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
 }
 for (const k of W_KEYS) $('w_' + k).addEventListener('input', e => { const d = day(); d.woche = { ...(d.woche || {}), [k]: e.target.value }; save(); });
+
+// ---------- Bisherige Tage (einmalig am Anfang) ----------
+function renderPrior() {
+  const show = !cfg().vorher && !Object.values(data.days).some(x => x && x.rein === false);
+  $('prior').classList.toggle('hidden', !show);
+  if (show) $('priorDate').max = addDays(todayKey(), -1);
+}
+$('priorDate').oninput = () => {
+  const v = $('priorDate').value; if (!v) { $('priorN').textContent = ''; return; }
+  const n = Math.round((keyToDate(addDays(todayKey(), -1)) - keyToDate(v)) / 864e5) + 1;
+  $('priorN').textContent = n >= 1 ? `= ${n} ${n === 1 ? 'Tag' : 'Tage'} bis gestern` : '';
+};
+$('priorGo').onclick = async () => {
+  const v = $('priorDate').value; if (!v) { $('priorMsg').textContent = 'Bitte zuerst ein Datum wählen.'; return; }
+  const r = await L.diary('setPrior', { from: v });
+  if (!r || !r.ok) { $('priorMsg').textContent = (r && r.error) || 'Nicht möglich.'; return; }
+  data = await L.diary('get'); data.days ||= {}; render();
+};
+$('priorSkip').onclick = async () => { await L.diary('skipPrior'); data = await L.diary('get'); data.days ||= {}; render(); };

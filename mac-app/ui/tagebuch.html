@@ -25,6 +25,11 @@
       </div>
       <div class="dots" id="dots" title="Die letzten 30 Tage"></div>
       <div class="badges" id="badges"></div>
+      <div class="prior hidden" id="prior">
+        <b>Schon eine Weile unterwegs?</b> Wenn du nicht erst heute beginnst, trag ein, seit welchem Tag du rein bist. Lumen zählt dann von dort an. Das geht nur einmal.
+        <div class="prior-row"><input type="date" id="priorDate"><span id="priorN"></span><button id="priorGo">Übernehmen</button><button class="sec" id="priorSkip">Ich beginne heute</button></div>
+        <div class="msg" id="priorMsg"></div>
+      </div>
     </div>
     <div class="card word">
       <div class="label">Wort für heute</div>
@@ -80,7 +85,7 @@
   </section>
 
   <section class="block">
-    <div class="bhead"><span class="sun">✿</span><h2>Ave Maria durch den Tag</h2><span class="pill" id="avePct">0 von 9</span>
+    <div class="bhead"><span class="sun">✿</span><h2>Ave Maria durch den Tag</h2><span class="pill" id="avePct">0 von 3</span>
       <button class="link" id="aveTxt">Gebetstext zeigen</button></div>
     <div class="card">
       <div class="ave" id="ave"></div>

@@ -263,3 +263,7 @@ button.ghost{background:#efe3cc;color:var(--fg)}
 .woche h3{font:600 19px Fraunces,Georgia,serif;text-transform:none;letter-spacing:0;color:var(--fg);margin:2px 0 6px}
 .wstats{font-size:14px;color:var(--mut);margin:0 0 6px}
 .woche textarea{font:15px/1.5 Nunito,-apple-system,sans-serif;min-height:0}
+
+.prior{grid-column:1/-1;margin-top:6px;padding:12px 14px;border-radius:12px;background:#fffaf0;border:1px dashed #d9c49a;font-size:13.5px;line-height:1.5}
+.prior-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.prior-row input{width:auto}
+#priorN{color:var(--mut,#7a6f5d);font-size:13px}

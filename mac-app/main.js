@@ -207,7 +207,7 @@ ipcMain.handle('kf', async (e, msg) => {
       const own = (e.sender.getURL() || '').startsWith('lumen://app/');
       const allowed = own || hostAllowed(msg.host);
       const on = s.enabled && !allowed;
-      return { active: on && s.imageFilter, video: on && s.videoFilter, text: on && s.textFilter, strictness: s.strictness };
+      return { active: on && s.imageFilter, video: on && s.videoFilter, text: on && s.textFilter, strictness: s.strictness, shop: s.shopMode !== false && !riskNow(0) && !inEvening() };
     }
     case 'classify': {
       const r = await classify(msg);
@@ -400,6 +400,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'closeTab': closeTab(arg); break;
     case 'activate': activate(arg); break;
     case 'openSettings': openSettings(); break;
+    case 'closeToBrowser': { const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
     case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); break;
     case 'restart': app.relaunch(); app.exit(0); break;
     case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
@@ -665,6 +666,18 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   if (cmd === 'noteMoment' && arg && d.days[arg.date] && (d.days[arg.date].notfall || [])[arg.i]) {
     d.days[arg.date].notfall[arg.i].gedanken = String(arg.gedanken || '').slice(0, 4000); diarySave(); return true;
   }
+  // Bisherige reine Tage vor Lumen nachtragen (einmalig, nur solange kein Fall eingetragen ist)
+  if (cmd === 'setPrior' && arg && /^\d{4}-\d\d-\d\d$/.test(arg.from)) {
+    if ((d.config || {}).vorher || Object.values(d.days).some(x => x && x.rein === false)) return { ok: false, error: 'Das geht nur einmal am Anfang.' };
+    const from = new Date(arg.from + 'T12:00:00'), y = new Date(); y.setHours(12, 0, 0, 0); y.setDate(y.getDate() - 1);
+    const n = Math.round((y - from) / 864e5) + 1;
+    if (!(n >= 1 && n <= 3650)) return { ok: false, error: 'Bitte ein Datum in der Vergangenheit wählen.' };
+    const now = Date.now();
+    for (let i = 0; i < n; i++) { const k = todayStr(new Date(y.getTime() - i * 864e5)); const x = d.days[k] || {}; if (x.rein == null) d.days[k] = { ...x, rein: true, vorher: true, _t: now }; }
+    d.config = { ...(d.config || {}), vorher: { from: arg.from, n, am: todayStr() }, _t: now };
+    diarySave(); broadcastDiary(); return { ok: true, n };
+  }
+  if (cmd === 'skipPrior') { d.config = { ...(d.config || {}), vorher: { n: 0, am: todayStr() }, _t: Date.now() }; diarySave(); return { ok: true }; }
   if (cmd === 'saveConfig' && arg) { d.config = { ...arg, _t: Date.now() }; diarySave(); scheduleDiaryReminders(); return true; }
   if (cmd === 'sos') { startSos(); broadcastDiary(); const e = sosEntry() || {}; return { until: sosUntil(), gedanken: e.gedanken || '', ausloeser: e.ausloeser || [], gefuehle: e.gefuehle || [], drang: e.drang || 0, alternative: e.alternative || '' }; }
   if (cmd === 'sosNote') return sosNote(arg);
@@ -945,7 +958,7 @@ function openSettings() {
 }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -1097,7 +1110,7 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning'].some(k => a[k] && !b[k]) ||
+  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict');
   countDay('aenderungen'); if (looser) countDay('gelockert');
@@ -1139,7 +1152,7 @@ function weekReport(endKey = todayStr()) {
     const d = new Date(end); d.setDate(d.getDate() - i); const k = todayStr(d);
     if (i === 6) r.from = k;
     const x = dd.days[k] || {}, y = b.days[k] || {};
-    if (x.rein === true) r.rein++; else if (x.rein === false) r.gefallen++; else r.offen++;
+    if (x.rein === true) { r.rein++; if (x.vorher) r.vorher = (r.vorher || 0) + 1; } else if (x.rein === false) r.gefallen++; else r.offen++;
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
     for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus']) r[k] += y[k] || 0;
@@ -1152,7 +1165,7 @@ function weekReport(endKey = todayStr()) {
 function reportText(r) {
   const f = k => new Date(k + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
   return `Lumen-Wochenbericht vom ${f(r.from)} bis ${f(r.to)}\n\n` +
-    `Tage in Reinheit: ${r.rein} von 7 (aktueller Lauf: ${r.streak} Tage)\n` +
+    `Tage in Reinheit: ${r.rein} von 7${r.vorher ? ` (davon ${r.vorher} vor Lumen nachgetragen)` : ''} (aktueller Lauf: ${r.streak} Tage)\n` +
     `Gefallen: ${r.gefallen}, nicht eingetragen: ${r.offen}\n` +
     `Notfall-Knopf gedrückt: ${r.notfall}, davon widerstanden: ${r.widerstanden}\n` +
     `Fokus-Unterbrechungen: ${r.fokus}\n` +

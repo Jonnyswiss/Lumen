@@ -12,8 +12,28 @@
   function verdict(s) {
     if (!s) return 'ok';
     const explicit = s.porn + s.hentai;
+    // Kleidergeschäft: Produktfotos zeigen; Fotos mit Models in Unterwäsche (hoher «sexy»-Wert) bleiben verwischt
+    if (cfg.shop && shopPage && cfg.strictness === 'strict') return (explicit >= 0.3 || s.sexy >= 0.85 || explicit + s.sexy >= 0.9) ? 'bad' : 'ok';
     if (cfg.strictness === 'strict') return (explicit >= 0.3 || s.sexy >= 0.45 || explicit + s.sexy >= 0.6) ? 'bad' : 'ok';
     return (explicit >= 0.55 || s.sexy >= 0.85) ? 'bad' : 'ok';
+  }
+  // ---------- Online-Shop erkennen (Produktdaten, Warenkorb, Preise) ----------
+  let shopPage = false;
+  function detectShop() {
+    if (shopPage || !cfg.shop || !document.body) return shopPage;
+    let n = 0;
+    const ld = [...document.querySelectorAll('script[type="application/ld+json"]')].map(s => s.textContent).join(' ').slice(0, 200000);
+    if (/"@type"\s*:\s*\[?\s*"(Product|ProductGroup|Offer|AggregateOffer|ClothingStore|OnlineStore)"/.test(ld)) n += 2;
+    if (document.querySelector('meta[property="og:type"][content*="product"],meta[property="product:price:amount"],[itemprop="price"],[itemtype*="schema.org/Product"],[itemtype*="schema.org/Offer"]')) n += 2;
+    const txt = (document.body.innerText || '').slice(0, 80000);
+    if (/(in den warenkorb|zum warenkorb|warenkorb|add to (cart|bag|basket)|shopping bag|ajouter au panier|aggiungi al carrello|jetzt kaufen|gr(ö|oe|ö)(ss|ß)e w(ä|ae)hlen|select (a )?size|zur kasse|checkout)/i.test(txt)) n += 1;
+    if ((txt.match(/(CHF|EUR|€|\$|£|Fr\.)\s?\d+(?:[.,]\d{2}|\.–|\.-)|\d+[.,]\d{2}\s?(CHF|€|EUR|Fr\.)/g) || []).length >= 3) n += 1;
+    if (n >= 2) {
+      shopPage = true;
+      // schon verwischte Bilder mit dem Shop-Massstab neu bewerten
+      document.querySelectorAll('[data-kf="bad"]').forEach(el => { if (el.__kfScores) setState(el, verdict(el.__kfScores)); });
+    }
+    return shopPage;
   }
   const unknownVerdict = () => (cfg.strictness === 'strict' ? 'bad' : 'ok');
 
@@ -66,6 +86,7 @@
       try { r = await send({ type: 'classify', src, dataUrl: snapshot(img) }); } catch { r = null; }
     }
     if (img.__kfSrc !== src) return; // Bild hat inzwischen gewechselt
+    img.__kfScores = r && r.ok ? r.scores : null;
     setState(img, r && r.ok ? verdict(r.scores) : unknownVerdict());
   }
 
@@ -144,9 +165,11 @@
   // Suche nach Hilfe: «was hilft gegen …», «loskommen von …», «Sucht überwinden»
   const HELP = /(hilf\p{L}*|helfen|gegen|loskommen|los\s?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|sucht\p{L}*|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stop(?:p(?:en)?)?|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from)/iu;
   const WEAK = /^(heiss\p{L}*|hot|lust|flirt\p{L}*|dating|im bett|nacht mit|intim\p{L}*|sinnlich\p{L}*|leidenschaftlich\p{L}*|bikini\p{L}*|unterwäsche|geil\p{L}*)$/iu;
+  // In Kleidergeschäften sind diese Wörter normale Warengruppen
+  const SHOP_OK = /^(unterwäsche|dessous|lingerie|bikini\p{L}*)$/iu;
   function scoreText(t) {
     const ex = count(EXPLICIT, t);
-    const all = [...t.matchAll(SEXUAL)].map(m => m[1].toLowerCase());
+    const all = [...t.matchAll(SEXUAL)].map(m => m[1].toLowerCase()).filter(w => !(shopPage && SHOP_OK.test(w)));
     const strong = all.filter(w => !WEAK.test(w)).length;
     const weak = all.length - strong;
     const ctx = count(CONTEXT, t);
@@ -163,6 +186,7 @@
   let textChecks = 0;
   function checkPage() {
     if (!cfg.text || window.top !== window || !document.body) return false;
+    detectShop();
     const meta = (document.querySelector('meta[name="description"],meta[property="og:description"]') || {}).content || '';
     const h1 = [...document.querySelectorAll('h1')].map(h => h.innerText).join(' ');
     let path = location.pathname;
@@ -266,7 +290,8 @@
     ready = true;
     queue.splice(0).forEach(watch);
     scan(root);
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', scheduleText);
-    else scheduleText();
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', () => { detectShop(); scheduleText(); });
+    else { detectShop(); scheduleText(); }
+    window.addEventListener('load', () => detectShop());
   });
 })();
