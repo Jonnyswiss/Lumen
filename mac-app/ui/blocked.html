@@ -1,19 +1,38 @@
-<!doctype html><html lang="de"><meta charset="utf-8"><title>Seite gesperrt</title><link rel="stylesheet" href="style.css">
-<body style="display:grid;place-items:center;min-height:100vh;margin:0">
-<div class="card" style="max-width:440px;text-align:center;padding:32px">
-<img src="128.png" width="56" height="56" alt="" style="border-radius:12px">
-<h1>Diese Seite ist gesperrt</h1>
-<p id="why">Lumen hat diese Seite blockiert, weil sie unangemessene Inhalte enthalten kann.</p>
-<div id="abend" style="display:none;margin:-4px 0 16px"><a class="tile" href="lumen://app/tagebuch.html" style="color:var(--acc)">✎ Tagebuch</a> · <a href="lumen://app/bibel.html" style="color:var(--acc)">📖 Bibel</a> · <a href="https://www.vaticannews.va/de/tagesevangelium.html" style="color:var(--acc)">Tagesevangelium</a></div>
-<button id="back">Zurück</button>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Seite gesperrt</title><link rel="stylesheet" href="style.css">
+<style>
+body{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 50%,#f2e6d0 100%);padding:30px 20px;box-sizing:border-box}
+.box{max-width:620px;width:100%;background:#fffdf9;border:1px solid #eadfcd;border-radius:24px;box-shadow:0 24px 60px rgba(120,90,40,.14);padding:34px 38px;text-align:center}
+.breath{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#f6d98f 0%,#e9b44c 45%,rgba(233,180,76,0) 72%);animation:br 8s ease-in-out infinite}
+.breath img{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 16px rgba(38,48,79,.3)}
+@keyframes br{0%,100%{transform:scale(.88)}50%{transform:scale(1.08)}}
+h1{font:600 27px/1.25 Georgia,"Times New Roman",serif;margin:0 0 8px}
+.lead{color:var(--mut);font-size:15.5px;margin:0 auto 20px;max-width:480px}
+.why,.plans{text-align:left;border-radius:14px;padding:12px 16px;margin:0 0 12px}
+.why{background:#fffaf0;border:1px solid #f1e3c6}.why b,.plans b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
+.why b{color:var(--acc)}.why p{margin:0;font:italic 16px/1.5 Georgia,serif;color:var(--fg)}
+.plans{background:#26304f;color:#fff}.plans b{color:#f3c65e}.plans p{color:#fff;margin:3px 0;font:15px/1.5 Georgia,serif}.plans span{color:#f3d58c}
+.prayer{font:italic 15px/1.6 Georgia,serif;color:var(--fg);margin:16px 0 20px}
+.btns{display:flex;flex-direction:column;gap:9px}
+.btns button{padding:13px;border-radius:13px;font-size:15px;font-weight:600}
+#sos{background:#26304f;border-color:#26304f}
+.note{font-size:12px;color:var(--mut);margin-top:16px}
+.links{margin:-4px 0 18px}.links a{color:var(--acc);margin:0 6px}
+.hidden{display:none!important}
+</style></head><body>
+<div class="box">
+  <div class="breath"><img src="128.png" alt=""></div>
+  <h1 id="title">Halt. Hier geht es nicht weiter.</h1>
+  <p class="lead" id="lead">Diese Seite hätte dir nicht gutgetan. Jetzt ist ein guter Moment, dich neu zu entscheiden. Atme einmal tief durch.</p>
+  <div class="links hidden" id="abendLinks"><a href="lumen://app/tagebuch.html">✎ Tagebuch</a> · <a href="lumen://app/bibel.html">📖 Bibel</a> · <a href="https://www.vaticannews.va/de/tagesevangelium.html">Tagesevangelium</a></div>
+  <div class="why hidden" id="why"><b>Dein Warum</b><p id="whyTxt"></p></div>
+  <div class="plans hidden" id="plans"><b>Deine Pläne</b><div id="planList"></div></div>
+  <p class="prayer" id="prayer">„Jesus, ich vertraue auf dich.“</p>
+  <div class="btns">
+    <button id="sos">Notfall-Hilfe starten</button>
+    <button class="sec" id="diary">Ins Tagebuch schreiben, was gerade los ist</button>
+    <button class="sec" id="home">Zur Startseite</button>
+  </div>
+  <p class="note" id="note"></p>
 </div>
-<script>
-if (location.hash === '#abend') {
-  document.querySelector('h1').textContent = 'Abendruhe';
-  document.getElementById('why').textContent = 'Am Abend sind nur noch Tagebuch, Bibel und kirchliche Seiten offen. Zeit, den Tag in Ruhe abzuschliessen.';
-  document.getElementById('abend').style.display = 'block';
-  document.getElementById('back').textContent = 'Zur Startseite';
-}
-if (location.hash === '#text') document.getElementById('why').textContent = 'Lumen hat diese Seite blockiert, weil ihr Text unangemessene Inhalte enthält.';
-document.getElementById('back').onclick = () => location.hash === '#abend' ? location.replace('lumen://app/start.html') : (location.hash === '#text' ? history.length > 2 : history.length > 1) ? history.go(location.hash === '#text' ? -2 : -1) : location.replace('lumen://app/start.html');
-</script></body></html>
+<script src="blocked.js"></script>
+</body></html>

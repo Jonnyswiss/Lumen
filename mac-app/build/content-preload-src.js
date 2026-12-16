@@ -14,6 +14,13 @@ if (location.href.startsWith('lumen://app/start')) {
     sos: () => ipcRenderer.invoke('startInfo', 'sos')
   });
 }
+if (location.href.startsWith('lumen://app/blocked')) {
+  require('electron').contextBridge.exposeInMainWorld('lumenBlocked', {
+    info: () => ipcRenderer.invoke('blockedPage'),
+    sos: () => ipcRenderer.invoke('blockedPage', 'sos'),
+    diary: () => ipcRenderer.invoke('blockedPage', 'diary')
+  });
+}
 window.__kfBlockPage = () => ipcRenderer.invoke('kf', { type: 'blockPage' });
 function start() { require('../../chrome-erweiterung/src/content.js'); }
 if (document.documentElement) start();

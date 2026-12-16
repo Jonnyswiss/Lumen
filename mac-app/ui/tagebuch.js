@@ -298,9 +298,9 @@ for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).add
 // ---------- Schwierige Momente und Überblick ----------
 function renderMoments() {
   const d = data.days[cur] || {}, box = $('moments'); box.innerHTML = '';
-  const nf = d.notfall || [], fk = d.fokus || [];
-  $('momentsPill').textContent = nf.length + fk.length ? `${nf.length} Notfall · ${fk.length} Fokus` : 'keine';
-  if (!nf.length && !fk.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Hier erscheint automatisch, wenn du den Notfall-Knopf drückst oder der Fokus-Wächter dich unterbricht.'; box.append(p); }
+  const nf = d.notfall || [], fk = d.fokus || [], sp = d.sperren || [];
+  $('momentsPill').textContent = nf.length + fk.length + sp.length ? `${nf.length} Notfall · ${sp.length} gesperrt · ${fk.length} Fokus` : 'keine';
+  if (!nf.length && !fk.length && !sp.length) { const p = document.createElement('p'); p.className = 'empty'; p.textContent = 'Hier erscheint automatisch, wenn du den Notfall-Knopf drückst oder der Fokus-Wächter dich unterbricht.'; box.append(p); }
   nf.forEach((e, i) => {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
@@ -313,6 +313,13 @@ function renderMoments() {
     let tt = null; ta.oninput = () => { e.gedanken = ta.value; clearTimeout(tt); tt = setTimeout(() => L.diary('noteMoment', { date: cur, i, gedanken: ta.value }), 400); };
     el.append(h, ta); box.append(el);
   });
+  for (const e of sp) {
+    const el = document.createElement('div'); el.className = 'moment';
+    const h = document.createElement('div'); h.className = 'mh';
+    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">Gesperrte Seite</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : 'explizite Seite'}</span>`;
+    const p = document.createElement('p'); p.className = 'fk'; p.textContent = 'Lumen hat eine Seite gesperrt. Was war in diesem Moment los? Schreib es oben unter „Welt der Gefühle“ oder drück beim nächsten Mal früher den Notfall-Knopf.';
+    el.append(h, p); box.append(el);
+  }
   for (const f of fk) {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
@@ -322,18 +329,18 @@ function renderMoments() {
     el.append(h, p); box.append(el);
   }
   // Überblick der letzten 7 Tage
-  let n = 0, won = 0, foc = 0; const trig = {}, feel = {}, hours = {};
+  let n = 0, won = 0, foc = 0, blk = 0; const trig = {}, feel = {}, hours = {};
   for (let i = 0; i < 7; i++) {
     const x = data.days[addDays(todayKey(), -i)]; if (!x) continue;
     for (const e of x.notfall || []) { n++; if (e.widerstanden) won++; for (const t of e.ausloeser || []) trig[t] = (trig[t] || 0) + 1; for (const t of e.gefuehle || []) feel[t] = (feel[t] || 0) + 1; const hh = +e.zeit.slice(0, 2); const part = hh < 12 ? 'morgens' : hh < 18 ? 'nachmittags' : hh < 22 ? 'abends' : 'spät nachts'; hours[part] = (hours[part] || 0) + 1; }
-    foc += (x.fokus || []).length;
+    foc += (x.fokus || []).length; blk += (x.sperren || []).filter(e => e.art !== 'abend').length;
   }
   const top = Object.entries(trig).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
   const topF = Object.entries(feel).sort((a, b) => b[1] - a[1]).slice(0, 3).map(x => x[0]);
   const when = Object.entries(hours).sort((a, b) => b[1] - a[1])[0];
   $('overview').innerHTML = '';
   const o = document.createElement('div');
-  o.innerHTML = `<h3>Letzte 7 Tage</h3><div class="ostats"><div><b>${n}</b><span>Notfall-Momente</span></div><div><b>${won}</b><span>davon widerstanden</span></div><div><b>${foc}</b><span>Fokus-Unterbrechungen</span></div></div>`;
+  o.innerHTML = `<h3>Letzte 7 Tage</h3><div class="ostats"><div><b>${n}</b><span>Notfall-Momente</span></div><div><b>${won}</b><span>davon widerstanden</span></div><div><b>${blk}</b><span>gesperrte Seiten</span></div></div>`;
   if (top.length || topF.length || when) { const p = document.createElement('p'); p.className = 'oinsight';
     p.textContent = (topF.length ? `Meist fühlst du dich dabei ${topF.join(', ')}. ` : '') + (top.length ? `Häufigste Auslöser: ${top.join(', ')}. ` : '') + (when ? `Am schwierigsten ist es meist ${when[0]}.` : ''); o.append(p); }
   $('overview').append(o);
@@ -350,7 +357,7 @@ L.on('diary-changed', async () => {
   const fresh = await L.diary('get');
   for (const [k, v] of Object.entries(fresh.days || {})) {
     data.days[k] ||= {};
-    for (const f of ['notfall', 'fokus', 'siege']) { if (v[f] != null) data.days[k][f] = v[f]; }
+    for (const f of ['notfall', 'fokus', 'siege', 'sperren']) { if (v[f] != null) data.days[k][f] = v[f]; }
   }
   renderMoments(); renderStreak();
 });

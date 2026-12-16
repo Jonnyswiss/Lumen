@@ -77,7 +77,10 @@ function setupFilter() {
       if (d.resourceType === 'mainFrame' && d.webContents) {
         stats.pages++; countDay('pages');
         const wc = d.webContents;
-        setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED); });
+        let host = ''; try { host = new URL(d.url).hostname.replace(/^www\./, ''); } catch {}
+        const own = (s.blocklist || []).some(b => host === b || host.endsWith('.' + b));
+        if (!own) noteBlocked('explizit', host);
+        setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + (own ? '#eigene' : '#explizit')); });
       }
       return cb({ cancel: true });
     }
@@ -173,7 +176,7 @@ ipcMain.handle('kf', async (e, msg) => {
     }
     case 'imageHidden': stats.images++; countDay('images'); return true;
     case 'blockPage':
-      stats.pages++; countDay('pages');
+      stats.pages++; countDay('pages'); noteBlocked('text', '');
       if (!e.sender.isDestroyed()) e.sender.loadURL(BLOCKED + '#text');
       return true;
     case 'pageBlocked': return true;
@@ -486,6 +489,23 @@ function focusTick() {
   else if (s.focusLongMinutes > 0 && focus.browse >= (risky ? Math.min(20, s.focusLongMinutes) : s.focusLongMinutes) * 60) { focusKind = 'long'; openOverlay('focus', { kind: 'long', minutes: Math.round(focus.browse / 60) }); }
 }
 
+// ---- Gesperrte Seiten im Tagebuch vermerken (ohne Adresse, nur Zeit und Art) ----
+const lastNote = new Map();
+function noteBlocked(art, host) {
+  const key = art + ':' + host;
+  if (Date.now() - (lastNote.get(key) || 0) < 3 * 60000) return; // dieselbe Seite nicht mehrfach
+  lastNote.set(key, Date.now());
+  diaryLog(d => { (d.sperren ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), art }); });
+  broadcastDiary();
+}
+ipcMain.handle('blockedPage', (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/blocked')) return null;
+  if (cmd === 'sos') { startSos(); return true; }
+  if (cmd === 'diary') { openDiary(); return true; }
+  const c = diaryLoad().config || {};
+  return { why: c.why || '', plaene: c.plaene || [], contact: c.contact || '' };
+});
+
 // ---- Tagesübersicht für die Startseite ----
 const DEFAULT_ROUTINE = ['Zähne putzen, Wasser trinken, Bett machen', 'Sport: 30 Liegestützen', 'Morgengebet', 'Bibelstudium 15 Minuten', 'Motivation'];
 ipcMain.handle('startInfo', (e, cmd) => {
@@ -519,9 +539,9 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   if (cmd === 'saveDay' && arg && /^\d{4}-\d\d-\d\d$/.test(arg.date)) {
     // Notfall- und Fokus-Einträge schreibt nur Lumen selbst, sie bleiben erhalten
     const prev = d.days[arg.date] || {}, keep = {};
-    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit']) if (prev[k] != null) keep[k] = prev[k];
+    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren']) if (prev[k] != null) keep[k] = prev[k];
     const next = { ...(arg.day || {}), ...keep };
-    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit']) if (!(k in keep)) delete next[k];
+    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren']) if (!(k in keep)) delete next[k];
     if (Object.keys(next).length) d.days[arg.date] = next; else delete d.days[arg.date];
     diarySave(); return true;
   }
@@ -738,6 +758,7 @@ function riskProfile() {
   for (const [k, x] of Object.entries(dd.days)) {
     const d = new Date(k + 'T12:00:00'); if (d < since) continue;
     for (const e of x.notfall || []) events.push([d.getDay(), +String(e.zeit).slice(0, 2)]);
+    for (const e of x.sperren || []) if (e.art !== 'abend') events.push([d.getDay(), +String(e.zeit).slice(0, 2)]);
     if (x.rein === false && x.fallZeit) events.push([d.getDay(), +String(x.fallZeit).slice(0, 2)]);
   }
   const slots = [], byHour = {}, byWdHour = {};

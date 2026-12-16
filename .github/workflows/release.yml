@@ -1,9 +1,11 @@
-# Baut Lumen für den Mac und veröffentlicht ein signiertes Update, sobald ein Tag wie v1.3.0 hochgeladen wird.
+# Baut Lumen für den Mac und veröffentlicht ein signiertes Update, sobald sich die Version in mac-app/package.json ändert.
 # Einmalig nötig: Repository-Secret LUMEN_SIGNING_KEY mit dem Inhalt des privaten Signaturschlüssels.
 name: Lumen-Update veröffentlichen
 on:
   push:
-    tags: ['v*']
+    branches: [main]
+    paths: ['mac-app/package.json']
+  workflow_dispatch:
 permissions:
   contents: write
 jobs:
@@ -14,18 +16,23 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - name: Version prüfen
+      - name: Version lesen
+        id: v
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          V="${GITHUB_REF_NAME#v}"
-          P=$(node -p "require('./mac-app/package.json').version")
-          test "$V" = "$P" || { echo "Tag $V passt nicht zu package.json $P"; exit 1; }
+          V=$(node -p "require('./mac-app/package.json').version")
+          echo "version=$V" >> "$GITHUB_OUTPUT"
+          if gh release view "v$V" >/dev/null 2>&1; then echo "exists=yes" >> "$GITHUB_OUTPUT"; else echo "exists=no" >> "$GITHUB_OUTPUT"; fi
       - name: Bauen
+        if: steps.v.outputs.exists == 'no'
         working-directory: mac-app
         run: |
           npm ci
           node build/build.mjs
           LUMEN_OUT="$RUNNER_TEMP/out" node build/pack.mjs
       - name: Ad-hoc signieren und packen
+        if: steps.v.outputs.exists == 'no'
         run: |
           curl -sSL -o rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
           tar xzf rc.tgz
@@ -35,16 +42,18 @@ jobs:
           (cd "$RUNNER_TEMP/out/Lumen-darwin-arm64" && zip -qry "$RUNNER_TEMP/release/Lumen-mac-AppleSilicon.zip" Lumen.app)
           (cd "$RUNNER_TEMP/out/Lumen-darwin-x64" && zip -qry "$RUNNER_TEMP/release/Lumen-mac-Intel.zip" Lumen.app)
       - name: Update signieren
+        if: steps.v.outputs.exists == 'no'
         env:
           LUMEN_SIGNING_KEY: ${{ secrets.LUMEN_SIGNING_KEY }}
         run: |
           test -n "$LUMEN_SIGNING_KEY" || { echo "Secret LUMEN_SIGNING_KEY fehlt"; exit 1; }
           umask 077; printf '%s\n' "$LUMEN_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
-          node mac-app/build/release.mjs "${GITHUB_REF_NAME#v}" "${GITHUB_REPOSITORY_OWNER}" "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/release"
+          node mac-app/build/release.mjs "${{ steps.v.outputs.version }}" "${GITHUB_REPOSITORY_OWNER}" "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/release"
           rm -f "$RUNNER_TEMP/key.pem"
       - name: Release erstellen
+        if: steps.v.outputs.exists == 'no'
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create "$GITHUB_REF_NAME" --title "Lumen ${GITHUB_REF_NAME#v}" --notes "Automatisches Update für Lumen." \
+          gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "Lumen ${{ steps.v.outputs.version }}" --notes "Automatisches Update für Lumen." \
             "$RUNNER_TEMP/release/Lumen-mac-AppleSilicon.zip" "$RUNNER_TEMP/release/Lumen-mac-Intel.zip" "$RUNNER_TEMP/release/latest.json"
