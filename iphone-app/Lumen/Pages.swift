@@ -89,6 +89,11 @@ final class Diary {
     }
 
     static func todayKey(_ date: Date = Date()) -> String { Day.key(date) }
+    static func sameRein(_ a: Any?, _ b: Any?) -> Bool {
+        let x = a as? Bool, y = b as? Bool
+        return x == y
+    }
+
     static func noon(_ key: String) -> Date? {
         let p = key.split(separator: "-").compactMap { Int($0) }
         guard p.count == 3 else { return nil }
@@ -310,8 +315,21 @@ final class Diary {
         case "saveDay":
             guard let a = arg as? [String: Any], let date = a["date"] as? String,
                   date.range(of: "^\\d{4}-\\d\\d-\\d\\d$", options: .regularExpression) != nil else { return nil }
+            // Nur heute (und kurz nach Mitternacht der Vortag) darf geändert werden; «rein» erst ab der Abschlusszeit (wie Mac 1.16)
+            let now = Date(), cal = Calendar(identifier: .gregorian)
+            let yesterday = Self.todayKey(cal.date(byAdding: .day, value: -1, to: now)!)
+            let isToday = date == Self.todayKey(now)
+            guard isToday || (date == yesterday && cal.component(.hour, from: now) < 4) else { return false }
             let prev = day(date)
             var next = a["day"] as? [String: Any] ?? [:]
+            if isToday, !Self.sameRein(next["rein"], prev["rein"]) {
+                let per = (next["ende"] as? String).flatMap { $0.range(of: "^\\d{1,2}:\\d{2}$", options: .regularExpression) != nil ? $0 : nil }
+                let ab = (per ?? config["abschlussAb"] as? String ?? "21:00").split(separator: ":").compactMap { Int($0) }
+                let abMin = min(23 * 60 + 30, max(per != nil ? 17 * 60 : 18 * 60, (ab.first ?? 21) * 60 + (ab.count > 1 ? ab[1] : 0)))
+                if cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now) < abMin {
+                    next["rein"] = prev["rein"] ?? NSNull()
+                }
+            }
             for k in Self.ownKeys {
                 if let v = prev[k], !(v is NSNull) { next[k] = v } else { next.removeValue(forKey: k) }
             }
@@ -448,6 +466,8 @@ final class Diary {
             ("lumen.morgen", cfg["morning"] as? String ?? "07:00", "Guten Morgen", "Zeit für deine Morgenroutine und die Ziele für heute.", nil),
             ("lumen.abend", cfg["evening"] as? String ?? "21:30", "Abendreflexion", "Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.", nil),
             // Sonntag (weekday 1): Wochenrückblick
+            ("lumen.ende", "15:00", "Wann endet dein Tag heute?",
+             "Kurz festlegen, ab wann du den Tag im Tagebuch abschliesst. Standard: \(cfg["abschlussAb"] as? String ?? "21:00") Uhr.", nil),
             ("lumen.woche", cfg["weekReview"] as? String ?? "18:00", "Wochenrückblick",
              "Nimm dir fünf Minuten: Was war gut, wofür bist du dankbar, was nimmst du dir vor?", 1)
         ]

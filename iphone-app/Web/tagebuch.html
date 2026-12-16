@@ -14,6 +14,8 @@
 </header>
 
 <main>
+  <div id="endeAsk" class="endeask hidden"><b>Wann endet dein Tag heute?</b> Ab dann kannst du ihn abschliessen. <input type="time" id="endeTime" min="17:00" max="23:30"><button id="endeOk">Passt</button></div>
+  <div id="roNote" class="ronote hidden">🔒 Dieser Tag ist abgeschlossen. Du kannst ihn ansehen, aber nicht mehr ändern.</div>
   <section class="hero">
     <div class="card streak">
       <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ringfg"/></svg>
@@ -47,6 +49,8 @@
       <div class="ph-me" id="phMe"></div>
       <details class="ph-src"><summary>Worauf beruhen diese Phasen?</summary>
         <p>Feste Tageszahlen für diese Sucht sind wissenschaftlich nicht belegt. Die Phasen beruhen auf der allgemeinen Rückfallforschung bei Süchten (die ersten Wochen sind am riskantesten, nach etwa drei Monaten sinkt das Risiko deutlich) und auf Erfahrungen vieler Betroffener. Eine Studie mit 7 Tagen Verzicht fand im Durchschnitt keine Entzugssymptome, bei sehr häufiger Nutzung aber mehr Verlangen. Darum zählt vor allem dein eigenes Muster, das Lumen aus deinem Tagebuch lernt.</p></details>
+      <div class="wissen" id="wissen"><div class="label">Gut zu wissen</div><b id="wH"></b><p id="wT"></p><small id="wQ"></small>
+        <button class="link" id="wMore">Warum es sich lohnt →</button></div>
     </div>
   </section>
 
@@ -263,6 +267,7 @@
   <div class="grid3 tight">
     <div><label class="f">Erinnerung am Morgen</label><input type="time" id="cMorning"></div>
     <div><label class="f">Erinnerung am Abend</label><input type="time" id="cEvening"></div>
+    <div><label class="f">Tag abschliessen ab (18–23 Uhr)</label><input type="time" id="cAbschluss" min="18:00" max="23:30"></div>
     <div><label class="f">Ziel (Tage)</label><input type="text" id="cGoal" inputmode="numeric"></div>
   </div>
   <div class="row-end"><button id="cSave">Speichern</button></div>
@@ -282,5 +287,5 @@
   </div>
 </div></div>
 
-<script src="verses.js"></script><script src="impulse.js"></script><script src="weg.js"></script><script src="bewegung.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
+<script src="verses.js"></script><script src="impulse.js"></script><script src="weg.js"></script><script src="bewegung.js"></script><script src="motivation.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
 <script src="look.js"></script></body></html>

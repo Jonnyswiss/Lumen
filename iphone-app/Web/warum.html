@@ -1,0 +1,42 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Warum es sich lohnt</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:28px 18px 60px}.wrap{max-width:720px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin-bottom:6px}h2{font:600 19px Fraunces,Georgia,serif;margin:26px 0 10px}
+.lead{font-size:15px;color:var(--fg)}
+.tl{position:relative;margin:8px 0 0 10px;padding-left:22px;border-left:2px solid #ecd9b0}
+.tl div{position:relative;margin:0 0 16px}.tl div::before{content:'';position:absolute;left:-30px;top:4px;width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#f6d98f,#a8781f)}
+.tl b{display:block;font:600 15px Fraunces,Georgia,serif}.tl p{margin:2px 0 0;font-size:14px;color:var(--fg)}
+.m{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin:0 0 10px}
+.m b{display:block;font:600 15.5px Fraunces,Georgia,serif;margin-bottom:4px}.m p{margin:0 0 6px;color:var(--fg);font-size:14px;line-height:1.55}.m small{color:var(--mut);font-size:12px}
+.note{font-size:12.5px;color:var(--mut);margin-top:24px}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Warum es sich lohnt</h1>
+<p class="lead">Ehrlich und mit Quellen: was Forschung über Gewohnheiten, Verlangen und Neuanfang zeigt, und was der Glaube dazu sagt. Keine Wunder-Versprechen, aber viel echter Grund zur Hoffnung.</p>
+
+<h2>Was sich mit der Zeit typischerweise verändert</h2>
+<div class="tl">
+  <div><b>Die ersten Tage</b><p>Der Drang kommt oft plötzlich und stark, besonders in gewohnten Situationen. Er kommt in Wellen und geht wieder. Jetzt helfen vor allem klare Wenn-Dann-Pläne und weg vom Auslöser.</p></div>
+  <div><b>Nach zwei bis vier Wochen</b><p>Viele erleben die Wellen seltener oder schwächer. Neue Routinen (Morgengebet, Bewegung, früher schlafen) beginnen zu tragen. Rückschläge sind in dieser Zeit häufig, aber kein Grund aufzugeben.</p></div>
+  <div><b>Nach etwa zwei bis drei Monaten</b><p>In der Gewohnheitsforschung wurden neue Verhaltensweisen im Mittel nach rund 66 Tagen automatisch (Lally et al., 2010). Allgemein sinkt bei Süchten das Rückfallrisiko nach den ersten Monaten deutlich.</p></div>
+  <div><b>Langfristig</b><p>Mehr innere Freiheit, ein ruhigerer Kopf, mehr Zeit und ein freierer Blick auf andere Menschen. Das berichten viele. Wachsam bleiben lohnt sich trotzdem: Die Selbstbeherrschung ist «nie endgültig erworben» (KKK 2342).</p></div>
+</div>
+<p class="note">Feste Tageszahlen für diese Art von Gewohnheit sind wissenschaftlich nicht belegt. Die Zeitangaben sind Richtwerte aus der allgemeinen Gewohnheits- und Suchtforschung und aus Erfahrungen.</p>
+
+<h2 id="hDrang">Im Moment der Versuchung</h2><div id="drang"></div>
+<h2>Nach einem Fall</h2><div id="fall"></div>
+<h2>Dranbleiben</h2><div id="weg"></div>
+<h2>Wofür es sich lohnt</h2><div id="warum"></div>
+<h2>Was der Glaube sagt</h2><div id="glaube"></div>
+<p class="note">Alle Studien sind öffentlich zugänglich und lassen sich mit Autor und Jahr finden. Lumen fasst sie vereinfacht zusammen.</p>
+</div>
+<script src="motivation.js"></script>
+<script>
+for (const m of window.LUMEN_MOTIVATION) {
+  const box = document.getElementById(m.k); if (!box) continue;
+  const d = document.createElement('div'); d.className = 'm';
+  d.innerHTML = '<b></b><p></p><small></small>';
+  d.querySelector('b').textContent = m.h; d.querySelector('p').textContent = m.t; d.querySelector('small').textContent = 'Quelle: ' + m.q;
+  box.append(d);
+}
+</script>
+<script src="look.js"></script></body></html>

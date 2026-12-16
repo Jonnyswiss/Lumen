@@ -110,6 +110,8 @@ final class Guard: ObservableObject {
             Navigation.shared.showStatus = true
         case "move":
             return Diary.shared.noteMove(arg)
+        case "openWarum":
+            Navigation.shared.showWarum = true
         case "closePage", "closeToBrowser":
             Navigation.shared.closePages()
         case "focusDone":
