@@ -29,3 +29,8 @@ body:has(#books) main{padding:18px 16px 60px;overflow:visible}
 .ov-page .yn{flex-direction:column}
 .ov-page .timer b{font-size:28px}
 .ov-page .ovbtns{flex-wrap:wrap}
+/* Startseite */
+body:has(#streakCard) .wrap{padding:16px 14px 40px}
+body:has(#streakCard) .top h1{font-size:24px}
+body:has(#streakCard) .tiles{grid-template-columns:repeat(3,1fr)}
+body:has(#streakCard) .prog span{width:96px}

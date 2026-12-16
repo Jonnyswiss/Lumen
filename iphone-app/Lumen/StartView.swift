@@ -19,54 +19,14 @@ enum Verses {
     }
 }
 
+/// Startseite: die gleiche Seite wie am Mac (start.html), mit Lauf, „Dein Tag“, Wort des Tages und Schnellzugriffen.
 struct StartView: View {
-    @EnvironmentObject var store: AppStore
     @EnvironmentObject var nav: Navigation
-    @State private var query = ""
 
     var body: some View {
-        ZStack {
-            Theme.background
-            ScrollView {
-                VStack(spacing: 22) {
-                    VStack(spacing: 6) {
-                        LumenLogo(size: 92)
-                        Text("Lumen")
-                            .font(.system(size: 40, weight: .semibold))
-                            .foregroundStyle(Theme.text)
-                            .padding(.top, 10)
-                        Text("Geschützt surfen, im Licht.")
-                            .foregroundStyle(Theme.muted)
-                    }
-                    .padding(.top, 28)
-
-                    SearchField(text: $query) {
-                        nav.openInBrowser(query)
-                        query = ""
-                    }
-
-                    BookmarkTiles()
-
-                    let v = Verses.today
-                    VStack(spacing: 6) {
-                        Text("„\(v.text)“")
-                            .font(.system(.body, design: .serif).italic())
-                            .multilineTextAlignment(.center)
-                        Button(v.ref) { if let b = v.bible { nav.openBible(b) } }
-                            .font(.footnote)
-                            .foregroundStyle(Theme.accent)
-                            .disabled(v.bible == nil)
-                    }
-                    .foregroundStyle(Theme.text)
-                    .padding(.horizontal, 8)
-
-                    TodayCard()
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 30)
-            }
-            .scrollDismissesKeyboard(.immediately)
-        }
+        PageContainer(model: nav.startPage)
+            .background(Theme.bg)
+            .onAppear { nav.startPage.run("typeof refresh === 'function' && refresh()") }
     }
 }
 

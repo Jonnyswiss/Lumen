@@ -26,6 +26,7 @@ final class Navigation: ObservableObject {
     @Published var tab: Tab = .start
     @Published var dayPage: DayPage = .journal
     lazy var journal = PageModel(start: "tagebuch.html")
+    lazy var startPage = PageModel(start: "start.html")
     lazy var bible = PageModel(start: "bibel.html")
 
     func openInBrowser(_ input: String) {

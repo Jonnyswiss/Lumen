@@ -1,4 +1,4 @@
-# Lumen fürs iPhone – Version 1.2
+# Lumen fürs iPhone – Version 1.4
 
 Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter Browser mit Bild-, Video- und Textfilter, Startseite mit dem Wort des Tages, Tagebuch mit Morgenroutine, Ave Maria, eigenen Punkten, Abendreflexion und «Schwierige Momente», Bibel (Allioli, ohne Internet), Notfall-Knopf (sperrt den Browser 12 Minuten), Fokus-Wächter (drei Fragen nach 15 Minuten Ablenkung), Frühwarnung für schwierige Zeiten, Meilensteine, eigene Ersatz-Tätigkeiten, Abendruhe, Wochenbericht nur mit Zahlen für die Vertrauensperson, Einstellungen mit dem Passwort der Vertrauensperson und eine Sperrliste für Safari.
 

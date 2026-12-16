@@ -161,6 +161,30 @@ final class Diary {
         save()
     }
 
+    static let defaultRoutine = ["Zähne putzen, Wasser trinken, Bett machen", "Sport: 30 Liegestützen", "Morgengebet",
+                                 "Bibelstudium 15 Minuten", "Motivation"]
+
+    /// Zahlen für die Startseite (startInfo am Mac).
+    func startInfo() -> [String: Any] {
+        let c = config, x = day(Self.todayKey())
+        let cr = c["routine"] as? [String] ?? []
+        let routine = cr.isEmpty ? Self.defaultRoutine : cr
+        let done = x["routine"] as? [String: Any] ?? [:]
+        let extra = (x["routineExtra"] as? [[String: Any]] ?? []).filter { !($0["t"] as? String ?? "").isEmpty }
+        let rDone = routine.filter { done[$0] as? Bool == true }.count + extra.filter { $0["d"] as? Bool == true }.count
+        let rTotal = routine.count + extra.count
+        let tasks = (x["tasks"] as? [[Any]] ?? []).flatMap { $0 }.compactMap { $0 as? [String: Any] }
+            .filter { !($0["t"] as? String ?? "").isEmpty }
+        let p = Risk.pattern()
+        let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
+        let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
+        return ["streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
+                "goal": goal > 0 ? goal : 30, "routine": [rDone, rTotal], "ave": x["ave"] ?? [String: Any](),
+                "tasks": [tasks.filter { $0["d"] as? Bool == true }.count, tasks.count],
+                "open": Array(tasks.filter { $0["d"] as? Bool != true }.compactMap { $0["t"] as? String }.prefix(5)),
+                "leitsatz": x["leitsatz"] as? String ?? "", "rein": x["rein"] ?? NSNull(), "abend": abend]
+    }
+
     /// Offene Aufgaben, Leitsatz, Warum und Vertrauensperson – für Notfall und Fokus-Fragen.
     func focusInfo() -> [String: Any] {
         let today = day(Self.todayKey())
@@ -289,6 +313,13 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         let arg = m["arg"]
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "start" {
+            switch cmd {
+            case "openDiary": Navigation.shared.openJournal(); return (true, nil)
+            case "sos": Guard.shared.startSos(); return (true, nil)
+            default: return (Diary.shared.startInfo(), nil)
+            }
+        }
         return (nil, nil)
     }
 }
@@ -328,10 +359,20 @@ final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
                                     in: nil, in: .page, completionHandler: nil)
     }
 
-    // Links nach aussen gehen in den geschützten Browser.
+    // Links nach aussen gehen in den geschützten Browser, Tagebuch und Bibel in „Mein Tag“.
     func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
         guard let url = navigationAction.request.url else { return .cancel }
-        if url.scheme == "lumen" || url.scheme == "about" { return .allow }
+        if url.scheme == "lumen" {
+            let page = url.lastPathComponent
+            if page == start || webView.url == nil { return .allow }
+            if page == "tagebuch.html" { Navigation.shared.openJournal(); return .cancel }
+            if page == "bibel.html" {
+                if !Diary.shared.sosActive { Navigation.shared.openBible(url.fragment.map { "#" + $0 } ?? "") }
+                return .cancel
+            }
+            return .allow
+        }
+        if url.scheme == "about" { return .allow }
         if url.scheme == "http" || url.scheme == "https" { Navigation.shared.openInBrowser(url: url) }
         return .cancel
     }

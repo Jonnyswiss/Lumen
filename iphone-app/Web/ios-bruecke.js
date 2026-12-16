@@ -9,5 +9,11 @@
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
+  // Startseite (wie window.lumenStart am Mac)
+  window.lumenStart = {
+    today: () => post('start', 'today'),
+    openDiary: () => post('start', 'openDiary'),
+    sos: () => post('start', 'sos')
+  };
   window.__lumenEmit = (ch, data) => (listeners[ch] || []).forEach(fn => { try { fn(data); } catch (e) {} });
 })();

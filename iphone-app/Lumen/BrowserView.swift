@@ -85,6 +85,14 @@ struct BrowserView: View {
                 .background(Theme.card)
                 .clipShape(RoundedRectangle(cornerRadius: 12, style: .continuous))
                 .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(Theme.border))
+                Button { nav.openJournal() } label: {
+                    Text("✎ Tagebuch").font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 10)
+                        .frame(height: 34)
+                        .foregroundStyle(.white)
+                        .background(LinearGradient(colors: [Color(hex: 0xc99a3c), Theme.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
+                        .clipShape(Capsule())
+                }
                 Button { nav.openSOS() } label: {
                     HStack(spacing: 6) {
                         Circle().fill(Color(hex: 0xe9b44c)).frame(width: 8, height: 8)
