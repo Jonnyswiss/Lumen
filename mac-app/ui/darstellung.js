@@ -7,6 +7,7 @@ function render() {
   seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr');
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
   $('anim').checked = look.anim !== false;
+  if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
   $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
   const g = $('gal'); g.textContent = '';
   const none = document.createElement('button'); none.className = 'pic none' + (!look.bild ? ' on' : ''); none.textContent = 'Kein Bild'; none.onclick = () => set({ bild: '' }); g.append(none);
@@ -23,3 +24,6 @@ function render() {
 $('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
 $('anim').onchange = () => set({ anim: $('anim').checked });
 L.look('get').then(l => { look = l || {}; render(); });
+
+$('name').onchange = () => set({ name: $('name').value });
+$('name').onkeydown = e => { if (e.key === 'Enter') $('name').blur(); };

@@ -19,6 +19,7 @@
     h.classList.toggle('anim', look.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (page !== 'browser.html') h.style.zoom = String(ZOOM[look.schrift] || 1);
     if (page === 'start.html') {
+      window.lumenName = look.anzeigeName || ''; if (window.lumenGruss) window.lumenGruss(window.lumenName);
       window.lumenUhrArt = look.uhr || 'digital'; if (window.lumenUhr) window.lumenUhr();
       document.body && document.body.classList.toggle('bild', !!look.bild);
       if (document.body) document.body.style.setProperty('--bild', look.bild ? `url("bilder/${look.bild}.jpg")` : 'none');

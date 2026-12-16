@@ -1845,23 +1845,34 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 const LOOK_DEFAULT = { uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
+// Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
+let nameAuto = null;
+function macVorname() {
+  if (nameAuto !== null) return nameAuto;
+  nameAuto = '';
+  try { if (process.platform === 'darwin') nameAuto = String(require('child_process').execFileSync('/usr/bin/id', ['-F'], { timeout: 2000 })).trim().split(/\s+/)[0] || ''; } catch {}
+  if (/^(root|admin|administrator|user|benutzer)$/i.test(nameAuto)) nameAuto = '';
+  return nameAuto.slice(0, 30);
+}
 function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
 ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
-  if (cmd === 'get') return { ...lookLoad(), bilder: LOOK_BILDER };
-  if (cmd === 'set' && arg && url.startsWith('lumen://app/darstellung')) {
+  if (cmd === 'get') { const l = lookLoad(); return { ...l, anzeigeName: l.name != null ? l.name : macVorname(), bilder: LOOK_BILDER }; }
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = typeof arg.name === 'string' ? { name: arg.name } : {};
+  if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard'))) {
     const l = { ...lookLoad() };
     if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
     if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
     if (['normal', 'gross', 'sehrgross'].includes(arg.schrift)) l.schrift = arg.schrift;
     if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
+    if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
     if ('anim' in arg) l.anim = !!arg.anim;
     if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
-    const out = { ...l, bilder: LOOK_BILDER };
+    const out = { ...l, anzeigeName: l.name != null ? l.name : macVorname(), bilder: LOOK_BILDER };
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('look-changed', out);
     for (const t of tabs) if (!t.view.webContents.isDestroyed() && t.view.webContents.getURL().startsWith('lumen://app/')) t.view.webContents.send('look-changed', out);
     return out;

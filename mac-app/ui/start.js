@@ -1,6 +1,8 @@
 const $ = id => document.getElementById(id);
 const now = new Date(), h = now.getHours();
-$('greet').textContent = h < 11 ? 'Guten Morgen' : h < 14 ? 'Gesegneten Mittag' : h < 18 ? 'Guten Nachmittag' : 'Guten Abend';
+const GRUSS = h < 11 ? 'Guten Morgen' : h < 14 ? 'Gesegneten Mittag' : h < 18 ? 'Guten Nachmittag' : 'Guten Abend';
+window.lumenGruss = name => { $('greet').textContent = GRUSS + (name ? ', ' + name : ''); };
+window.lumenGruss(window.lumenName || '');
 $('date').textContent = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const L = window.lumenStart;
 

@@ -35,6 +35,7 @@ async function saveAll() {
 
 $('next').onclick = async () => {
   const name = steps[i].dataset.step;
+  if (name === 'welcome' && $('vorname').value.trim()) k.look('set', { name: $('vorname').value });
   if (name === 'pin') {
     const a = $('pin1').value, b = $('pin2').value;
     if (a.length < 4) return ($('pinMsg').textContent = 'Bitte mindestens 4 Zeichen.');
