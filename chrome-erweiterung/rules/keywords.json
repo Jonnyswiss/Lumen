@@ -1,0 +1,42 @@
+[
+ {
+  "id": 1,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "extensionPath": "/blocked.html"
+   }
+  },
+  "condition": {
+   "regexFilter": "^https?://[^/?#]*(porn|hentai|xxx|nsfw|xvideo|xhamster|redtube|youporn|camgirl|livejasmin|chaturbate|stripchat|bongacams|erotik|erotic|fetish|bdsm|onlyfans|fansly|seitensprung|sexkontakt|sexdate|swinger|escort)[^/?#]*([/?#:]|$)",
+   "isUrlFilterCaseSensitive": false,
+   "resourceTypes": [
+    "main_frame"
+   ]
+  }
+ },
+ {
+  "id": 2,
+  "priority": 1,
+  "action": {
+   "type": "block"
+  },
+  "condition": {
+   "regexFilter": "^https?://[^/?#]*(porn|hentai|xxx|nsfw|xvideo|xhamster|redtube|youporn|camgirl|livejasmin|chaturbate|stripchat|bongacams|erotik|erotic|fetish|bdsm|onlyfans|fansly|seitensprung|sexkontakt|sexdate|swinger|escort)[^/?#]*([/?#:]|$)",
+   "isUrlFilterCaseSensitive": false,
+   "resourceTypes": [
+    "sub_frame",
+    "image",
+    "media",
+    "script",
+    "stylesheet",
+    "xmlhttprequest",
+    "object",
+    "font",
+    "websocket",
+    "other"
+   ]
+  }
+ }
+]

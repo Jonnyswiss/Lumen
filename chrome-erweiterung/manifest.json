@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "Lumen Inhaltsfilter",
+  "version": "0.3.0",
+  "description": "Filtert unangemessene Inhalte direkt auf dem Gerät: sperrt bekannte Seiten, erzwingt SafeSearch und verwischt anstößige Bilder und Videos.",
+  "minimum_chrome_version": "116",
+  "icons": { "16": "icons/16.png", "32": "icons/32.png", "48": "icons/48.png", "128": "icons/128.png" },
+  "action": { "default_popup": "popup.html", "default_title": "Lumen Inhaltsfilter" },
+  "options_page": "options.html",
+  "background": { "service_worker": "background.js", "type": "module" },
+  "permissions": ["storage", "declarativeNetRequest", "offscreen", "tabs"],
+  "host_permissions": ["<all_urls>"],
+  "content_scripts": [{
+    "matches": ["<all_urls>"],
+    "js": ["content.js"],
+    "css": ["content.css"],
+    "run_at": "document_start",
+    "all_frames": true,
+    "match_about_blank": true
+  }],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "domains", "enabled": true, "path": "rules/domains.json" },
+      { "id": "domains_extended", "enabled": false, "path": "rules/domains_extended.json" },
+      { "id": "keywords", "enabled": true, "path": "rules/keywords.json" },
+      { "id": "safesearch", "enabled": true, "path": "rules/safesearch.json" }
+    ]
+  },
+  "web_accessible_resources": [{ "resources": ["blocked.html"], "matches": ["<all_urls>"] }]
+}

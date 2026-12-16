@@ -1,0 +1,120 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css">
+<style>
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.status{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:8px;background:#fbefd6;color:var(--acc);margin-bottom:10px}
+.status.off{background:#fdf0dc;color:#8a4b00}
+.savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:8px;align-items:center;border-top:1px solid var(--bd)}
+code{font-size:12px}
+</style></head>
+<body><div style="max-width:680px;margin:0 auto;padding:24px 18px 0">
+<h1>Einstellungen</h1>
+<p>Alles wird lokal auf diesem Mac geprüft. Es werden keine Bilder, Texte oder Adressen an einen Server geschickt.</p>
+
+<div id="lock" class="card hidden">
+  <h2>Passwort der Vertrauensperson</h2>
+  <p>Die Einstellungen sind geschützt. Nur die Vertrauensperson kann sie ändern.</p>
+  <form id="unlockForm" style="display:flex;gap:8px"><input type="password" id="unlockPin" placeholder="Passwort" autocomplete="off"><button>Entsperren</button></form>
+  <div id="unlockMsg" class="msg"></div>
+  <div id="summary" style="margin-top:14px"></div>
+</div>
+
+<div id="main" class="hidden">
+  <div class="card">
+    <h2>Schutz vor dem Entfernen</h2>
+    <div id="protStatus" class="status"></div>
+    <p id="protText"></p>
+    <div style="display:flex;gap:8px"><button id="protect">Schutz einrichten</button><button id="unprotect" class="sec hidden">Schutz aufheben</button></div>
+    <div id="protMsg" class="msg"></div>
+  </div>
+
+  <div class="card">
+    <h2>Das Wichtigste</h2>
+    <label>Strenge
+      <select id="strictness"><option value="strict">Streng: verwischt auch leicht bekleidete Personen (empfohlen)</option><option value="normal">Normal: nur eindeutige Bilder und Videos</option></select></label>
+    <div class="grid" style="margin-top:12px">
+      <label>Surfzeit pro Tag in Minuten (0 = unbegrenzt)<input type="text" id="browserMinutes" inputmode="numeric"></label>
+      <div></div>
+      <label>Sperrzeit von (z. B. 22:00)<input type="text" id="quietFrom" placeholder="hh:mm"></label>
+      <label>bis (z. B. 06:00)<input type="text" id="quietTo" placeholder="hh:mm"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Fokus-Wächter</h2>
+    <p>Merkt, wenn lange auf ablenkenden Seiten gesurft wird (Nachrichten, Videos, soziale Netzwerke, Shopping). Dann sperrt Lumen den Browser, bis ein paar Fragen beantwortet sind. Kirchliche Seiten und Inhalte zählen nie als Ablenkung.</p>
+    <label class="row"><input type="checkbox" id="focusGuard"><span>Fokus-Wächter eingeschaltet</span></label>
+    <div class="grid">
+      <label>Unterbrechen nach so vielen Minuten Ablenkung<input type="text" id="focusMinutes" inputmode="numeric"></label>
+      <label>Pause nach so vielen Minuten Surfen am Stück (0 = aus)<input type="text" id="focusLongMinutes" inputmode="numeric"></label>
+    </div>
+    <label style="display:block;margin-top:10px">Weitere ablenkende Seiten (eine pro Zeile)<textarea id="focusSites" style="min-height:60px" placeholder="z. B. beispiel-news.ch"></textarea></label>
+  </div>
+
+  <div class="card">
+    <h2>Abendruhe und schwierige Zeiten</h2>
+    <p>In der Abendruhe sind im Browser nur noch Tagebuch, Bibel, kirchliche Seiten und die Ausnahmen offen.</p>
+    <div class="grid">
+      <label>Abendruhe ab (z. B. 21:30, leer = aus)<input type="text" id="eveningFrom" placeholder="hh:mm"></label>
+      <label>bis (z. B. 06:00)<input type="text" id="eveningTo" placeholder="hh:mm"></label>
+    </div>
+    <label class="row" style="margin-top:8px"><input type="checkbox" id="riskLearning"><span>Schwierige Zeiten lernen<small>Lumen merkt sich, an welchen Tagen und zu welchen Zeiten der Notfall-Knopf gedrückt wird. Dann ist der Filter strenger, der Fokus-Wächter greift früher und es kommt vorher eine Erinnerung.</small></span></label>
+    <p id="riskInfo" style="margin-top:6px"></p>
+  </div>
+
+  <div class="card">
+    <h2>Wochenbericht</h2>
+    <p>Einmal pro Woche bereitet Lumen eine E-Mail an die Vertrauensperson vor. Sie enthält nur Zahlen, nie Tagebuchtexte.</p>
+    <div class="grid">
+      <label>E-Mail der Vertrauensperson<input type="text" id="reportEmail" placeholder="name@beispiel.ch"></label>
+      <label>Wochentag<select id="reportDay"><option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option><option value="6">Samstag</option><option value="0">Sonntag</option></select></label>
+    </div>
+    <pre id="reportPreview" style="white-space:pre-wrap;font:13px/1.5 -apple-system,sans-serif;background:#fffaf0;border:1px solid var(--bd);border-radius:10px;padding:12px;margin:12px 0 8px"></pre>
+    <button class="sec" id="sendReport">Bericht jetzt als E-Mail vorbereiten</button>
+  </div>
+
+  <details class="card"><summary style="cursor:pointer;font-weight:600">Erweitert: Filter im Detail, gesperrte Apps, eigene Listen</summary><div style="margin-top:14px">
+  <div class="card">
+    <h2>Filter</h2>
+    <label class="row"><input type="checkbox" id="enabled"><span>Filter eingeschaltet</span></label>
+    <label class="row"><input type="checkbox" id="blockDomains"><span>Bekannte Erwachsenen-Seiten sperren<small>Rund 45 000 Adressen aus öffentlichen Listen</small></span></label>
+    <label class="row"><input type="checkbox" id="blockExtended"><span>Erweiterte Sperrliste<small>Rund 900 000 weitere Adressen, gründlicher, sperrt aber gelegentlich harmlose Seiten</small></span></label>
+    <label class="row"><input type="checkbox" id="systemWide"><span>Auch in allen anderen Apps sperren<small>Bekannte Erwachsenen-Seiten, eigene Sperrliste und SafeSearch gelten dann für jede App auf dem Mac, nicht nur für Lumen. Wirkt nach „Schutz einrichten".</small></span></label>
+    <label class="row"><input type="checkbox" id="blockKeywords"><span>Adressen mit eindeutigen Stichwörtern sperren</span></label>
+    <label class="row"><input type="checkbox" id="safeSearch"><span>SafeSearch erzwingen<small>Google, Bing, DuckDuckGo, Yahoo, Ecosia und eingeschränkter Modus bei YouTube</small></span></label>
+    <label class="row"><input type="checkbox" id="imageFilter"><span>Bilder mit KI prüfen und anstössige verwischen</span></label>
+    <label class="row"><input type="checkbox" id="videoFilter"><span>Videos erst nach der Prüfung abspielen<small>Prüft laufend Einzelbilder, z. B. bei YouTube</small></span></label>
+    <label class="row"><input type="checkbox" id="textFilter"><span>Texte prüfen<small>Sperrt Seiten mit vielen anzüglichen Begriffen, z. B. Liedtexte. Sachliche Seiten zu Aufklärung, Gesundheit oder Hilfe bleiben offen.</small></span></label>
+  </div>
+
+  <div class="card">
+    <h2>Apps sperren</h2>
+    <p>Diese Apps werden sofort beendet, wenn sie gestartet werden. Ein Name pro Zeile, so wie er im Ordner Programme steht. Andere Browser sind vorausgewählt, damit nur Lumen zum Surfen bleibt.</p>
+    <textarea id="blockedApps" style="min-height:130px"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Eigene Sperrliste</h2><p>Eine Adresse pro Zeile, zum Beispiel <code>beispiel.com</code>.</p>
+    <textarea id="blocklist"></textarea>
+  </div>
+  <div class="card">
+    <h2>Ausnahmen</h2><p>Seiten, die nie gefiltert werden. Bitte sparsam verwenden.</p>
+    <textarea id="allowlist"></textarea>
+  </div>
+
+  <div class="card">
+    <h2>Tageslimits für einzelne Apps</h2>
+    <p>Eine pro Zeile im Format <code>App = Minuten</code>, zum Beispiel <code>Spotify = 60</code>. In der Sperrzeit sind diese Apps ganz gesperrt.</p>
+    <textarea id="appLimits"></textarea>
+  </div>
+  </div></details>
+
+  <div class="card">
+    <h2>Passwort der Vertrauensperson</h2>
+    <p id="pinInfo"></p>
+    <div class="grid"><input type="password" id="newPin" placeholder="Neues Passwort (mind. 4 Zeichen)" autocomplete="new-password"><input type="password" id="newPin2" placeholder="Wiederholen" autocomplete="new-password"></div>
+    <p style="margin-top:8px">Wird beim Speichern übernommen.</p>
+  </div>
+
+  <div class="savebar"><button id="save">Speichern</button><button id="lockNow" class="sec">Sperren</button><span id="saveMsg" class="msg" style="margin:0"></span></div>
+</div></div>
+<script src="settings.js"></script></body></html>

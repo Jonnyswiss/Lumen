@@ -1,0 +1,228 @@
+[
+ {
+  "id": 1,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "safe",
+        "value": "active"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "google.com",
+    "google.ch",
+    "google.de",
+    "google.at",
+    "google.fr",
+    "google.it",
+    "google.li",
+    "google.co.uk",
+    "google.nl",
+    "google.es",
+    "google.be",
+    "google.pt",
+    "google.pl"
+   ],
+   "urlFilter": "/search?",
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame",
+    "xmlhttprequest"
+   ]
+  }
+ },
+ {
+  "id": 2,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "safe",
+        "value": "active"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "google.com",
+    "google.ch",
+    "google.de",
+    "google.at",
+    "google.fr",
+    "google.it",
+    "google.li",
+    "google.co.uk",
+    "google.nl",
+    "google.es",
+    "google.be",
+    "google.pt",
+    "google.pl"
+   ],
+   "urlFilter": "/images?",
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame"
+   ]
+  }
+ },
+ {
+  "id": 3,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "adlt",
+        "value": "strict"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "bing.com"
+   ],
+   "urlFilter": "/search?",
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame",
+    "xmlhttprequest"
+   ]
+  }
+ },
+ {
+  "id": 4,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "kp",
+        "value": "1"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "duckduckgo.com"
+   ],
+   "urlFilter": "q=",
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame"
+   ]
+  }
+ },
+ {
+  "id": 5,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "vm",
+        "value": "r"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "search.yahoo.com"
+   ],
+   "urlFilter": "p=",
+   "resourceTypes": [
+    "main_frame"
+   ]
+  }
+ },
+ {
+  "id": 6,
+  "priority": 1,
+  "action": {
+   "type": "modifyHeaders",
+   "requestHeaders": [
+    {
+     "header": "YouTube-Restrict",
+     "operation": "set",
+     "value": "Strict"
+    }
+   ]
+  },
+  "condition": {
+   "requestDomains": [
+    "youtube.com",
+    "youtube-nocookie.com",
+    "youtubei.googleapis.com",
+    "youtube.googleapis.com"
+   ],
+   "resourceTypes": [
+    "main_frame",
+    "sub_frame",
+    "xmlhttprequest",
+    "other"
+   ]
+  }
+ },
+ {
+  "id": 7,
+  "priority": 1,
+  "action": {
+   "type": "redirect",
+   "redirect": {
+    "transform": {
+     "queryTransform": {
+      "addOrReplaceParams": [
+       {
+        "key": "safesearch",
+        "value": "strict"
+       }
+      ]
+     }
+    }
+   }
+  },
+  "condition": {
+   "requestDomains": [
+    "ecosia.org"
+   ],
+   "urlFilter": "q=",
+   "resourceTypes": [
+    "main_frame"
+   ]
+  }
+ }
+]

@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css">
+<body><div style="max-width:640px;margin:28px auto;padding:0 16px">
+<h1>Lumen Inhaltsfilter</h1><p>Alles wird lokal auf diesem Gerät geprüft. Es werden keine Bilder oder Adressen an einen Server geschickt.</p>
+
+<div id="lock" class="card hidden">
+  <h2>Passwort erforderlich</h2>
+  <p>Die Einstellungen sind geschützt.</p>
+  <form id="unlockForm" style="display:flex;gap:8px"><input type="password" id="unlockPin" placeholder="Passwort" autocomplete="off"><button>Entsperren</button></form>
+  <div id="unlockMsg" class="msg"></div>
+</div>
+
+<div id="main" class="hidden">
+  <div class="card">
+    <h2>Schutz</h2>
+    <label class="row"><input type="checkbox" id="enabled"><span>Filter eingeschaltet</span></label>
+    <label class="row"><input type="checkbox" id="blockDomains"><span>Bekannte Erwachsenen-Seiten sperren<small>Rund 45 000 Adressen aus öffentlichen Listen</small></span></label>
+    <label class="row"><input type="checkbox" id="blockExtended"><span>Erweiterte Sperrliste<small>Rund 900 000 weitere Adressen, gründlicher, sperrt aber gelegentlich harmlose Seiten</small></span></label>
+    <label class="row"><input type="checkbox" id="blockKeywords"><span>Adressen mit eindeutigen Stichwörtern sperren</span></label>
+    <label class="row"><input type="checkbox" id="safeSearch"><span>SafeSearch erzwingen<small>Google, Bing, DuckDuckGo, Yahoo, Ecosia und eingeschränkter Modus bei YouTube</small></span></label>
+    <label class="row"><input type="checkbox" id="imageFilter"><span>Bilder prüfen und anstößige verwischen</span></label>
+    <label class="row"><input type="checkbox" id="videoFilter"><span>Videos prüfen und anstößige verwischen</span></label>
+    <label class="row"><input type="checkbox" id="textFilter"><span>Texte prüfen<small>Sperrt Seiten, deren Text (z. B. Liedtexte, Geschichten) viele anzügliche Begriffe enthält</small></span></label>
+    <div style="margin-top:8px"><label>Strenge der Bildprüfung
+      <select id="strictness"><option value="strict">Streng: verwischt auch freizügige Bilder</option><option value="normal">Normal: nur eindeutige Bilder</option></select></label></div>
+  </div>
+  <div class="card">
+    <h2>Eigene Sperrliste</h2><p>Eine Adresse pro Zeile, zum Beispiel <code>beispiel.com</code>.</p>
+    <textarea id="blocklist"></textarea>
+  </div>
+  <div class="card">
+    <h2>Ausnahmen</h2><p>Seiten, die nie gefiltert werden. Bitte sparsam verwenden.</p>
+    <textarea id="allowlist"></textarea>
+  </div>
+  <div style="display:flex;gap:8px;margin-bottom:14px"><button id="save">Speichern</button><button id="lockNow" class="sec hidden">Sperren</button></div>
+  <div id="saveMsg" class="msg"></div>
+  <div class="card">
+    <h2>Passwort</h2>
+    <p id="pinInfo"></p>
+    <div style="display:flex;gap:8px"><input type="password" id="newPin" placeholder="Neues Passwort (mind. 4 Zeichen)" autocomplete="new-password"><input type="password" id="newPin2" placeholder="Wiederholen" autocomplete="new-password"></div>
+    <div style="display:flex;gap:8px;margin-top:8px"><button id="setPin">Passwort festlegen</button><button id="clearPin" class="sec hidden">Passwort entfernen</button></div>
+    <div id="pinMsg" class="msg"></div>
+  </div>
+</div></div>
+<script src="options.js" type="module"></script></body></html>

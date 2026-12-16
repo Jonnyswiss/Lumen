@@ -1,0 +1,19 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><title>Seite gesperrt</title><link rel="stylesheet" href="style.css">
+<body style="display:grid;place-items:center;min-height:100vh;margin:0">
+<div class="card" style="max-width:440px;text-align:center;padding:32px">
+<img src="128.png" width="56" height="56" alt="" style="border-radius:12px">
+<h1>Diese Seite ist gesperrt</h1>
+<p id="why">Lumen hat diese Seite blockiert, weil sie unangemessene Inhalte enthalten kann.</p>
+<div id="abend" style="display:none;margin:-4px 0 16px"><a class="tile" href="lumen://app/tagebuch.html" style="color:var(--acc)">✎ Tagebuch</a> · <a href="lumen://app/bibel.html" style="color:var(--acc)">📖 Bibel</a> · <a href="https://www.vaticannews.va/de/tagesevangelium.html" style="color:var(--acc)">Tagesevangelium</a></div>
+<button id="back">Zurück</button>
+</div>
+<script>
+if (location.hash === '#abend') {
+  document.querySelector('h1').textContent = 'Abendruhe';
+  document.getElementById('why').textContent = 'Am Abend sind nur noch Tagebuch, Bibel und kirchliche Seiten offen. Zeit, den Tag in Ruhe abzuschliessen.';
+  document.getElementById('abend').style.display = 'block';
+  document.getElementById('back').textContent = 'Zur Startseite';
+}
+if (location.hash === '#text') document.getElementById('why').textContent = 'Lumen hat diese Seite blockiert, weil ihr Text unangemessene Inhalte enthält.';
+document.getElementById('back').onclick = () => location.hash === '#abend' ? location.replace('lumen://app/start.html') : (location.hash === '#text' ? history.length > 2 : history.length > 1) ? history.go(location.hash === '#text' ? -2 : -1) : location.replace('lumen://app/start.html');
+</script></body></html>

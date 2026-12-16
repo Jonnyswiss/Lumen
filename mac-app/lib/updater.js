@@ -1,0 +1,75 @@
+// Automatische Updates, ausgeführt vom Wächter-Dienst (root).
+// Ablauf: Manifest laden → Signatur prüfen (Ed25519) → ZIP laden → SHA-256 prüfen → App ersetzen.
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const crypto = require('crypto');
+const { execFile } = require('child_process');
+
+const APP = '/Applications/Lumen.app';
+const PUBKEY = fs.readFileSync(path.join(__dirname, 'update-key.pem'), 'utf8');
+const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 24 }, (e, out, err) => e ? rej(new Error(err || e.message)) : res(out)));
+
+function cmpVersion(a, b) {
+  const pa = String(a).split('.').map(Number), pb = String(b).split('.').map(Number);
+  for (let i = 0; i < 3; i++) { if ((pa[i] || 0) !== (pb[i] || 0)) return (pa[i] || 0) - (pb[i] || 0); }
+  return 0;
+}
+function signedText(m) {
+  return [m.version, m.arm64 && m.arm64.sha256, m.x64 && m.x64.sha256].join('\n');
+}
+function verifyManifest(m) {
+  if (!m || !m.version || !m.signature) return false;
+  try { return crypto.verify(null, Buffer.from(signedText(m)), PUBKEY, Buffer.from(m.signature, 'base64')); } catch { return false; }
+}
+function installedVersion() {
+  try { return JSON.parse(fs.readFileSync(path.join(APP, 'Contents/Resources/app/package.json'), 'utf8')).version; } catch { return null; }
+}
+function manifestUrl() {
+  try { return JSON.parse(fs.readFileSync(path.join(APP, 'Contents/Resources/app/package.json'), 'utf8')).lumenUpdate.manifest; } catch { return ''; }
+}
+
+async function checkAndInstall(log) {
+  const url = manifestUrl();
+  if (!url) return 'kein Update-Ort eingestellt';
+  const cur = installedVersion();
+  const res = await fetch(url, { redirect: 'follow' });
+  if (!res.ok) return 'Manifest nicht erreichbar: ' + res.status;
+  const m = await res.json();
+  if (!verifyManifest(m)) { log('Update abgelehnt: Signatur ungültig'); return 'Signatur ungültig'; }
+  if (cur && cmpVersion(m.version, cur) <= 0) return 'aktuell (' + cur + ')';
+  const entry = m[process.arch];
+  if (!entry || !/^https:\/\//.test(entry.url)) return 'keine Datei für ' + process.arch;
+
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-update-'));
+  try {
+    const zr = await fetch(entry.url, { redirect: 'follow' });
+    if (!zr.ok) throw new Error('Download ' + zr.status);
+    const buf = Buffer.from(await zr.arrayBuffer());
+    const hash = crypto.createHash('sha256').update(buf).digest('hex');
+    if (hash !== entry.sha256) throw new Error('Prüfsumme stimmt nicht');
+    const zip = path.join(dir, 'lumen.zip');
+    fs.writeFileSync(zip, buf);
+    await sh('/usr/bin/ditto', ['-x', '-k', zip, path.join(dir, 'neu')]);
+    const fresh = path.join(dir, 'neu', 'Lumen.app');
+    const v = JSON.parse(fs.readFileSync(path.join(fresh, 'Contents/Resources/app/package.json'), 'utf8')).version;
+    if (v !== m.version) throw new Error('Version im Paket passt nicht');
+    const backup = path.join(dir, 'alt.app');
+    await sh('/bin/mv', [APP, backup]);
+    try {
+      await sh('/usr/bin/ditto', [fresh, APP]);
+      await sh('/usr/sbin/chown', ['-R', 'root:wheel', APP]);
+      await sh('/bin/chmod', ['-R', 'go-w', APP]);
+    } catch (e) {
+      await sh('/bin/rm', ['-rf', APP]).catch(() => {});
+      await sh('/bin/mv', [backup, APP]);
+      throw e;
+    }
+    log('Update installiert:', cur, '→', m.version);
+    return 'installiert ' + m.version;
+  } finally {
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+}
+
+module.exports = { checkAndInstall, verifyManifest, signedText, cmpVersion };

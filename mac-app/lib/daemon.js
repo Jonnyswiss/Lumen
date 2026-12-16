@@ -1,0 +1,174 @@
+// Lumen-Wächter: läuft als Systemdienst (root) und setzt App-Sperren, Zeitlimits und Sperrzeiten durch.
+// Gestartet von launchd mit ELECTRON_RUN_AS_NODE=1.
+const fs = require('fs');
+const { execFile } = require('child_process');
+
+const DIR = '/Library/Application Support/Lumen';
+const SETTINGS = DIR + '/settings.json';
+const USAGE = DIR + '/usage.json';
+const TICK = 5; // Sekunden
+const GRACE = 120; // Sekunden Nachfrist, bevor der Lumen-Browser hart beendet wird
+
+const path = require('path');
+const dns = require('dns').promises;
+const crypto = require('crypto');
+const HOSTS = '/etc/hosts';
+const BEGIN = '# >>> Lumen (automatisch, nicht bearbeiten)';
+const END = '# <<< Lumen';
+const DATA = path.join(__dirname, '..', 'data');
+
+const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const today = () => new Date().toLocaleDateString('sv-SE');
+const log = (...a) => console.error(new Date().toISOString(), ...a);
+
+function minutesOf(hhmm) {
+  const m = /^(\d{1,2}):(\d{2})$/.exec(hhmm || '');
+  return m ? (+m[1]) * 60 + (+m[2]) : null;
+}
+function inQuietHours(s, now = new Date()) {
+  const from = minutesOf(s.quietFrom), to = minutesOf(s.quietTo);
+  if (from === null || to === null || from === to) return false;
+  const cur = now.getHours() * 60 + now.getMinutes();
+  return from < to ? cur >= from && cur < to : cur >= from || cur < to;
+}
+
+function processes() {
+  return new Promise(resolve => {
+    execFile('/bin/ps', ['-axo', 'pid=,args='], { maxBuffer: 8 * 1024 * 1024 }, (err, out) => {
+      if (err) return resolve([]);
+      resolve(out.split('\n').map(l => {
+        const m = /^\s*(\d+)\s+(.*)$/.exec(l);
+        return m ? { pid: +m[1], args: m[2] } : null;
+      }).filter(Boolean));
+    });
+  });
+}
+
+// Hauptprozess einer App erkennen: …/Name.app/Contents/MacOS/…
+function appOf(args) {
+  const m = /\/([^/]+)\.app\/Contents\/MacOS\/[^/]+(\s|$)/.exec(args);
+  return m ? m[1] : null;
+}
+
+function kill(p, why) {
+  try { process.kill(p.pid, 'SIGTERM'); log('beendet', p.pid, appOf(p.args), why); } catch {}
+  setTimeout(() => { try { process.kill(p.pid, 0); process.kill(p.pid, 'SIGKILL'); } catch {} }, 3000);
+}
+
+// ---------- Systemweite Sperre über /etc/hosts (wirkt in allen Apps) ----------
+const SAFE = [
+  ['forcesafesearch.google.com', ['google.com', 'www.google.com', 'google.ch', 'www.google.ch', 'google.de', 'www.google.de', 'google.at', 'www.google.at', 'google.fr', 'www.google.fr', 'google.it', 'www.google.it', 'google.li', 'www.google.li']],
+  ['restrict.youtube.com', ['www.youtube.com', 'm.youtube.com', 'youtubei.googleapis.com', 'youtube.googleapis.com', 'www.youtube-nocookie.com']],
+  ['strict.bing.com', ['www.bing.com', 'bing.com']],
+  ['safe.duckduckgo.com', ['duckduckgo.com', 'www.duckduckgo.com']]
+];
+let baseList = null;
+let safeIps = {};
+let lastHash = '';
+async function resolveSafe() {
+  for (const [target] of SAFE) {
+    try { const r = await dns.lookup(target, { family: 4 }); safeIps[target] = r.address; } catch {}
+  }
+}
+function buildBlock(s) {
+  if (!baseList) { try { baseList = fs.readFileSync(path.join(DATA, 'domains.txt'), 'utf8').split('\n').filter(Boolean); } catch { baseList = []; } }
+  const allow = new Set((s.allowlist || []).map(d => d.toLowerCase()));
+  const lines = [BEGIN];
+  if (s.safeSearch !== false) {
+    for (const [target, hosts] of SAFE) if (safeIps[target]) for (const h of hosts) lines.push(`${safeIps[target]} ${h}`);
+  }
+  const doms = [...(s.blockDomains !== false ? baseList : []), ...(s.blocklist || [])];
+  for (const d of doms) {
+    if (allow.has(d)) continue;
+    lines.push(`0.0.0.0 ${d}`, `0.0.0.0 www.${d}`);
+  }
+  lines.push(END);
+  return lines.join('\n') + '\n';
+}
+function stripBlock(text) {
+  const a = text.indexOf(BEGIN), b = text.indexOf(END);
+  if (a < 0 || b < 0) return text;
+  return (text.slice(0, a) + text.slice(b + END.length).replace(/^\n/, '')).replace(/\n*$/, '\n');
+}
+function syncHosts(s) {
+  const want = s && s.enabled !== false && s.systemWide !== false ? buildBlock(s) : '';
+  let cur = '';
+  try { cur = fs.readFileSync(HOSTS, 'utf8'); } catch {}
+  const base = stripBlock(cur);
+  const next = want ? base + want : base;
+  const h = crypto.createHash('sha1').update(next).digest('hex');
+  if (h === lastHash && cur === next) return;
+  if (cur !== next) {
+    fs.writeFileSync(HOSTS + '.lumen-tmp', next);
+    fs.renameSync(HOSTS + '.lumen-tmp', HOSTS);
+    execFile('/usr/bin/dscacheutil', ['-flushcache'], () => {});
+    execFile('/usr/bin/killall', ['-HUP', 'mDNSResponder'], () => {});
+    log('hosts aktualisiert', want ? 'aktiv' : 'aus');
+  }
+  lastHash = h;
+}
+
+let usage = readJson(USAGE) || {};
+function saveUsage() {
+  try { fs.writeFileSync(USAGE, JSON.stringify(usage)); fs.chmodSync(USAGE, 0o644); } catch (e) { log('usage', e.message); }
+}
+
+async function tick() {
+  const s = readJson(SETTINGS);
+  try { syncHosts(s); } catch (e) { log('hosts', e.message); }
+  if (!s || s.enabled === false) return;
+  if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0 };
+
+  const quiet = inQuietHours(s);
+  const blocked = new Set((s.blockedApps || []).map(a => a.toLowerCase()));
+  const limits = new Map((s.appLimits || []).filter(l => l && l.app).map(l => [l.app.toLowerCase(), +l.minutes || 0]));
+  const seen = new Set();
+
+  for (const p of await processes()) {
+    if (p.pid === process.pid || p.args.includes('daemon.js')) continue;
+    const app = appOf(p.args);
+    if (!app) continue;
+    const key = app.toLowerCase();
+
+    if (key === 'lumen') {
+      if (!seen.has(key)) { usage.browser = (usage.browser || 0) + TICK; seen.add(key); }
+      const over = s.browserMinutes > 0 && usage.browser > s.browserMinutes * 60 + GRACE;
+      const quietLong = quiet && usage.quietSince && Date.now() - usage.quietSince > GRACE * 1000;
+      if (over || quietLong) kill(p, over ? 'Tageslimit' : 'Sperrzeit');
+      continue;
+    }
+    if (blocked.has(key)) { kill(p, 'gesperrt'); continue; }
+    if (limits.has(key)) {
+      if (!seen.has(key)) { usage.apps[app] = (usage.apps[app] || 0) + TICK; seen.add(key); }
+      if (quiet || usage.apps[app] > limits.get(key) * 60) kill(p, quiet ? 'Sperrzeit' : 'Zeitlimit');
+    }
+  }
+  if (quiet && !usage.quietSince) usage.quietSince = Date.now();
+  if (!quiet) usage.quietSince = 0;
+  usage.quiet = quiet;
+  usage.updated = Date.now();
+  saveUsage();
+}
+
+if (require.main === module) {
+  log('Lumen-Wächter gestartet');
+  resolveSafe().then(() => { lastHash = ''; });
+  setInterval(() => resolveSafe(), 6 * 3600 * 1000);
+  setInterval(() => tick().catch(e => log('Fehler', e.message)), TICK * 1000);
+  // Updates: kurz nach dem Start und dann alle 6 Stunden
+  const updater = require('./updater');
+  const runUpdate = async () => {
+    try {
+      const r = await updater.checkAndInstall(log);
+      if (String(r).startsWith('installiert')) {
+        // Wächter mit der neuen Version neu starten (launchd startet ihn wieder)
+        setTimeout(() => process.exit(0), 1000);
+      }
+    } catch (e) { log('Update-Fehler', e.message); }
+  };
+  setTimeout(runUpdate, 60 * 1000);
+  setInterval(runUpdate, 6 * 3600 * 1000);
+  tick().catch(e => log('Fehler', e.message));
+}
+
+module.exports = { inQuietHours, appOf, buildBlock, stripBlock };

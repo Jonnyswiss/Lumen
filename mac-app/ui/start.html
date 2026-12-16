@@ -1,0 +1,31 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Neuer Tab</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;margin:0}
+body{display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 30%,#fffaf0 0%,#fbf4e8 45%,#f4ead9 100%)}
+.logo{width:104px;height:104px;border-radius:24px;box-shadow:0 12px 30px rgba(184,134,43,.35)}
+h1{font-size:44px;margin:20px 0 4px;letter-spacing:-.5px}
+.sub{color:var(--mut);font-size:16px;margin-bottom:26px}
+form{width:min(560px,90vw)}
+input{width:100%;box-sizing:border-box;font-size:16px;height:52px;border-radius:26px!important;padding:0 22px!important;background:#fffdf9;border:1px solid #eadfcd!important;box-shadow:0 8px 24px rgba(120,90,40,.10);outline:none}
+input:focus{border-color:var(--acc)!important}
+.tiles{display:flex;gap:18px;margin-top:30px}
+.tile{width:96px;text-align:center;font-size:12px;color:var(--mut);text-decoration:none}
+.tile div{width:56px;height:56px;margin:0 auto 8px;border-radius:16px;background:#fffdf9;border:1px solid #eadfcd;display:grid;place-items:center;font-size:22px;color:var(--fg);transition:transform .15s}
+.tile:hover div{transform:translateY(-2px);box-shadow:0 6px 16px rgba(120,90,40,.12)}
+.verse{position:fixed;bottom:30px;left:50%;transform:translateX(-50%);width:min(760px,90vw);text-align:center;font:italic 16px/1.55 Georgia,serif;color:var(--mut)}
+.verse .ref{display:inline-block;margin-left:6px;font:normal 12px -apple-system,sans-serif;color:var(--acc);text-decoration:none}
+</style></head><body>
+<img class="logo" src="128.png" alt="">
+<h1>Lumen</h1>
+<div class="sub">Geschützt surfen, im Licht.</div>
+<form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input name="q" placeholder="Im Web suchen" autofocus></form>
+<div class="tiles">
+  <a class="tile" href="https://catholon.com/"><div>✝︎</div>catholon.com</a>
+  <a class="tile" href="lumen://app/bibel.html"><div>📖</div>Bibel</a>
+  <a class="tile" href="lumen://app/tagebuch.html"><div>✎</div>Tagebuch</a>
+  <a class="tile" href="https://www.vaticannews.va/de/tagesevangelium.html"><div>🕯️</div>Tagesevangelium</a>
+  <a class="tile" href="https://www.srf.ch/news"><div>📰</div>Nachrichten</a>
+</div>
+<div class="verse" id="verse"></div>
+<script src="verses.js"></script><script src="start.js"></script>
+</body></html>

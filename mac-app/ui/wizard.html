@@ -1,0 +1,95 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
+<style>
+body{background:#fff}
+.wrap{padding:34px 40px 24px;display:flex;flex-direction:column;height:100vh;box-sizing:border-box}
+.dots{display:flex;gap:6px;margin-bottom:26px}.dots i{width:28px;height:4px;border-radius:4px;background:var(--bd)}.dots i.on{background:var(--acc)}
+.step{display:none;flex:1}.step.on{display:block}
+h1{font-size:24px;margin-bottom:8px}.lead{font-size:15px;margin-bottom:20px}
+.choices{display:grid;gap:10px}
+.choice{display:block;border:2px solid var(--bd);border-radius:12px;padding:14px 16px;cursor:pointer;text-align:left;background:#fff;color:var(--fg);width:100%}
+.choice b{display:block;font-size:15px;margin-bottom:2px}.choice span{color:var(--mut);font-size:13px}
+.choice.sel{border-color:var(--acc);background:#fbefd6}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:6px 0 18px}
+.chip{border:2px solid var(--bd);background:#fff;color:var(--fg);border-radius:20px;padding:6px 14px}
+.chip.sel{border-color:var(--acc);background:#fbefd6;color:var(--acc)}
+.nav{display:flex;justify-content:space-between;align-items:center;padding-top:14px}
+.big{font-size:15px;padding:10px 22px}
+.link{background:none;border:0;color:var(--mut);text-decoration:underline;padding:0}
+.hero{font-size:54px;margin-bottom:6px}
+</style></head><body><div class="wrap">
+<div class="dots" id="dots"></div>
+
+<section class="step" data-step="welcome">
+  <img src="128.png" width="64" height="64" alt="" style="border-radius:14px;margin-bottom:10px">
+  <h1>Willkommen bei Lumen</h1>
+  <p class="lead">Lumen ist ein geschützter Browser. Er sperrt unangemessene Seiten, verwischt anstössige Bilder und Videos und kann andere Apps und Zeiten begrenzen. Alles wird nur auf diesem Mac geprüft.</p>
+  <p class="lead">Die Einrichtung dauert etwa 3 Minuten. Am besten macht sie deine <b>Vertrauensperson</b>, denn sie legt das Passwort fest.</p>
+</section>
+
+<section class="step" data-step="pin">
+  <h1>Passwort der Vertrauensperson</h1>
+  <p class="lead">Mit diesem Passwort lassen sich die Einstellungen später ändern. Nur die Vertrauensperson sollte es kennen.</p>
+  <label>Passwort (mindestens 4 Zeichen)<input type="password" id="pin1" autocomplete="new-password"></label>
+  <label style="display:block;margin-top:10px">Noch einmal<input type="password" id="pin2" autocomplete="new-password"></label>
+  <div id="pinMsg" class="msg err"></div>
+</section>
+
+<section class="step" data-step="strict">
+  <h1>Wie streng soll Lumen sein?</h1>
+  <p class="lead">Das lässt sich später jederzeit ändern.</p>
+  <div class="choices" data-group="strictness">
+    <button class="choice sel" data-value="strict"><b>Streng (empfohlen)</b><span>Verwischt auch leicht bekleidete Personen und sperrt Seiten mit anzüglichen Texten.</span></button>
+    <button class="choice" data-value="normal"><b>Normal</b><span>Verwischt nur eindeutige Bilder und Videos.</span></button>
+  </div>
+</section>
+
+<section class="step" data-step="apps">
+  <h1>Andere Apps sperren?</h1>
+  <p class="lead" style="margin-bottom:12px">Wenn Safari, Chrome und andere Browser gesperrt sind, bleibt nur Lumen zum Surfen.</p>
+  <div class="choices" data-group="blockBrowsers">
+    <button class="choice sel" data-value="yes"><b>Ja, nur noch Lumen (empfohlen)</b><span>Andere Browser schliessen sich sofort wieder.</span></button>
+    <button class="choice" data-value="no"><b>Nein, andere Browser erlauben</b><span>Der Filter wirkt dann nur in Lumen.</span></button>
+  </div>
+  <p class="lead" style="margin:18px 0 8px"><b>Film- und Video-Apps</b> wie Apple TV, Prime Video oder VLC kann kein Programm filtern, weil macOS ihr Bild schützt.</p>
+  <div class="chips" data-group="streaming">
+    <button class="chip sel" data-value="block">Sperren (empfohlen)</button>
+    <button class="chip" data-value="allow">Erlauben</button>
+  </div>
+</section>
+
+<section class="step" data-step="time">
+  <h1>Zeiten festlegen</h1>
+  <p class="lead">Optional. In der Sperrzeit ist der Browser geschlossen.</p>
+  <b>Sperrzeit in der Nacht</b>
+  <div class="chips" data-group="quiet">
+    <button class="chip sel" data-value="">Keine</button>
+    <button class="chip" data-value="22:00-06:00">22 bis 6 Uhr</button>
+    <button class="chip" data-value="23:00-06:00">23 bis 6 Uhr</button>
+    <button class="chip" data-value="00:00-06:00">0 bis 6 Uhr</button>
+  </div>
+  <b>Surfzeit pro Tag</b>
+  <div class="chips" data-group="minutes">
+    <button class="chip sel" data-value="0">Unbegrenzt</button>
+    <button class="chip" data-value="60">1 Stunde</button>
+    <button class="chip" data-value="120">2 Stunden</button>
+    <button class="chip" data-value="180">3 Stunden</button>
+  </div>
+</section>
+
+<section class="step" data-step="protect">
+  <div class="hero">🔒</div>
+  <h1>Gegen Entfernen schützen</h1>
+  <p class="lead">Jetzt wird Lumen im System verankert. Erst danach wirken App-Sperren und Zeiten, auch wenn Lumen geschlossen ist.</p>
+  <p class="lead">macOS fragt gleich nach dem <b>Administrator-Passwort</b>. Die Vertrauensperson gibt es ein.</p>
+  <div id="protMsg" class="msg"></div>
+</section>
+
+<section class="step" data-step="done">
+  <div class="hero">✅</div>
+  <h1>Fertig eingerichtet</h1>
+  <p class="lead" id="doneText">Lumen schützt dich ab jetzt. Die Einstellungen findest du oben rechts beim Zahnrad.</p>
+</section>
+
+<div class="nav"><button class="link" id="back">Zurück</button><div style="display:flex;gap:14px;align-items:center"><button class="link hidden" id="skip">Später</button><button class="big" id="next">Los geht's</button></div></div>
+</div>
+<script src="wizard.js"></script></body></html>
