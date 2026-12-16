@@ -177,6 +177,7 @@ ipcMain.handle('kf', async (e, msg) => {
     case 'imageHidden': stats.images++; countDay('images'); return true;
     case 'blockPage':
       stats.pages++; countDay('pages'); noteBlocked('text', '');
+      if (!e.sender.isDestroyed()) forgetHistory(e.sender.getURL());
       if (!e.sender.isDestroyed()) e.sender.loadURL(BLOCKED + '#text');
       return true;
     case 'pageBlocked': return true;
@@ -321,6 +322,9 @@ function newTab(url = START) {
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', () => {});
+  wc.on('did-navigate', (e, u) => recordHistory(wc, u));
+  wc.on('did-navigate-in-page', (e, u, main) => { if (main) recordHistory(wc, u); });
+  wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
   activate(t.id);
   return t;
@@ -371,6 +375,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openBookmark': if (arg && arg.startsWith('lumen://app/tagebuch')) { openDiary(); break; } if (t && !locked && !overlay && /^(https?:|lumen:\/\/app\/bibel)/.test(arg)) t.view.webContents.loadURL(arg); break;
     case 'openDownloads': openDownloads(); break;
     case 'openDiary': openDiary(); break;
+    case 'openHistory': openHistory(); break;
     case 'sos': startSos(); break;
     case 'sosWon': if (Date.now() >= sosUntil()) { const e = sosEntry(); if (e) e.widerstanden = true; diaryLog(d => { d.siege = (d.siege || 0) + 1; }); broadcastDiary(); closeOverlay(); } break;
     case 'sosNote': return sosNote(arg);
@@ -504,6 +509,55 @@ ipcMain.handle('blockedPage', (e, cmd) => {
   if (cmd === 'diary') { openDiary(); return true; }
   const c = diaryLoad().config || {};
   return { why: c.why || '', plaene: c.plaene || [], contact: c.contact || '' };
+});
+
+// ---- Verlauf (lokal, 90 Tage) ----
+let histFile = null, hist = null, histT = null, historyWin = null;
+function histLoad() {
+  if (hist) return hist;
+  histFile = path.join(app.getPath('userData'), 'verlauf.json');
+  try { hist = JSON.parse(fs.readFileSync(histFile, 'utf8')); } catch { hist = []; }
+  const cut = Date.now() - 90 * 86400000; hist = hist.filter(h => h.t > cut).slice(-8000);
+  return hist;
+}
+function histSave() { clearTimeout(histT); histT = setTimeout(() => { try { fs.writeFileSync(histFile, JSON.stringify(hist)); } catch {} }, 1500); }
+function recordHistory(wc, url) {
+  if (!/^https?:/.test(url)) return;
+  const h = histLoad(), last = h[h.length - 1];
+  if (last && last.u === url && Date.now() - last.t < 60000) return;
+  h.push({ u: url, ti: wc.getTitle() || '', t: Date.now() });
+  if (h.length > 8000) h.splice(0, h.length - 8000);
+  histSave(); sendHistory();
+}
+function updateHistoryTitle(url, title) {
+  const h = histLoad();
+  for (let i = h.length - 1; i >= Math.max(0, h.length - 20); i--) if (h[i].u === url) { h[i].ti = title; histSave(); return; }
+}
+function forgetHistory(url) {
+  const h = histLoad();
+  for (let i = h.length - 1; i >= Math.max(0, h.length - 30); i--) if (h[i].u === url) h.splice(i, 1);
+  histSave(); sendHistory();
+}
+function sendHistory() { if (historyWin && !historyWin.isDestroyed()) historyWin.webContents.send('history-changed'); }
+function openHistory() {
+  if (historyWin && !historyWin.isDestroyed()) return historyWin.focus();
+  historyWin = new BrowserWindow({ width: 760, height: 820, title: 'Lumen – Verlauf', parent: win || undefined, backgroundColor: '#fbf4e8',
+    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
+  historyWin.setMenuBarVisibility(false);
+  historyWin.loadURL('lumen://app/verlauf.html');
+}
+ipcMain.handle('history', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
+  if (cmd === 'list') return histLoad().slice().reverse();
+  if (cmd === 'open' && /^https?:/.test(arg)) { if (!locked && !overlay) { win && win.show(); newTab(arg); } return true; }
+  // Löschen nur mit dem Passwort der Vertrauensperson (Einstellungen entsperrt)
+  if (cmd === 'canDelete') return !s.pinHash || [...unlockedUntil.values()].some(t => t > Date.now());
+  if (cmd === 'delete' || cmd === 'clear') {
+    if (s.pinHash && ![...unlockedUntil.values()].some(t => t > Date.now())) return { ok: false, error: 'Zum Löschen bitte zuerst die Einstellungen mit dem Passwort der Vertrauensperson entsperren.' };
+    if (cmd === 'clear') histLoad().length = 0; else { const i = histLoad().findIndex(h => h.t === arg); if (i >= 0) hist.splice(i, 1); }
+    histSave(); return { ok: true };
+  }
+  return null;
 });
 
 // ---- Tagesübersicht für die Startseite ----
@@ -928,6 +982,7 @@ function buildMenu() {
       { label: 'Notfall-Hilfe', accelerator: 'CmdOrCtrl+Alt+H', click: () => openOverlay('sos') }] },
     { label: 'Lesezeichen', submenu: [
       { label: 'Lesezeichen setzen oder entfernen', accelerator: 'CmdOrCtrl+D', click: () => win && win.webContents.send('do', 'toggleBookmark') },
+      { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', click: openHistory },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
     { role: 'window', label: 'Fenster', submenu: [{ role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }] }

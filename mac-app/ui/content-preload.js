@@ -333,6 +333,7 @@ var require_content2 = __commonJS({
         "chiesa"
       ]);
       const count = (re, t) => (t.match(re) || []).length;
+      const HELP = /(hilf\p{L}*|helfen|gegen|loskommen|los\s?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|sucht\p{L}*|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stop(?:p(?:en)?)?|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from)/iu;
       const WEAK = /^(heiss\p{L}*|hot|lust|flirt\p{L}*|dating|im bett|nacht mit|intim\p{L}*|sinnlich\p{L}*|leidenschaftlich\p{L}*|bikini\p{L}*|unterwäsche|geil\p{L}*)$/iu;
       function scoreText(t) {
         const ex = count(EXPLICIT, t);
@@ -367,6 +368,12 @@ var require_content2 = __commonJS({
         const density = (b.ex * 5 + b.sex * 2) / Math.max(1, words / 400);
         const serious = ctx2 >= 4 && h.ex === 0 && b.ex <= 2;
         if (serious) return false;
+        let q = "";
+        try {
+          q = new URLSearchParams(location.search).get("q") || new URLSearchParams(location.search).get("p") || "";
+        } catch {
+        }
+        if (HELP.test(head + " " + q) && b.ex <= Math.max(8, words / 120)) return false;
         if (headHit && (h.ex >= 1 || b.ex + b.sex >= 2)) return true;
         if (density < (strict ? 6 : 10)) return false;
         checkSections(document);
@@ -393,7 +400,8 @@ var require_content2 = __commonJS({
           const box = el.closest('article,li,[class*="teaser"],[class*="card"],[class*="story"]') || el;
           const txt = (box.innerText || "").slice(0, 2e3);
           const sc = scoreText(txt);
-          const bad = sc.ctx >= 2 && sc.ex === 0 ? false : sc.ex >= 1 || sc.sex >= (strict ? 1 : 2);
+          const helpful = (sc.ctx >= 2 || HELP.test(txt)) && sc.ex <= 2;
+          const bad = helpful || sc.ctx >= 2 && sc.ex === 0 ? false : sc.ex >= 1 || sc.sex >= (strict ? 1 : 2);
           if (bad) {
             box.setAttribute("data-kf-text", "bad");
             box.querySelectorAll("a").forEach((a) => a.addEventListener("click", (e) => {

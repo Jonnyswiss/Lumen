@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="de"><head><meta charset="utf-8"><title>Lumen – Verlauf</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self' lumen:; script-src lumen:; style-src 'self' lumen: 'unsafe-inline'; img-src lumen: data:">
+<style>
+*{box-sizing:border-box}body{margin:0;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;background:#fbf4e8;color:#26304f}
+header{position:sticky;top:0;background:#fbf4e8;padding:20px 26px 12px;border-bottom:1px solid #ecdfc6;display:flex;gap:12px;align-items:center}
+h1{font:600 22px Georgia,serif;margin:0;flex:1}
+input{border:1px solid #e0d2b6;border-radius:20px;padding:8px 14px;font:inherit;width:260px;background:#fff;color:#26304f}
+button{border:0;border-radius:18px;padding:8px 14px;font:inherit;cursor:pointer;background:#efe3cc;color:#26304f}
+main{padding:6px 26px 40px}h2{font:600 14px -apple-system,sans-serif;color:#a8781f;text-transform:uppercase;letter-spacing:.06em;margin:22px 0 6px}
+.row{display:flex;gap:12px;align-items:center;padding:7px 10px;border-radius:10px;cursor:pointer}
+.row:hover{background:#f3e8d3}.t{color:#8a8470;font-size:13px;width:44px;flex:none}
+.ti{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.h{color:#8a8470;font-size:13px;flex:none;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.x{background:none;color:#b5a888;padding:2px 8px;visibility:hidden}.row:hover .x.ok{visibility:visible}
+.empty{color:#8a8470;text-align:center;margin-top:60px}#msg{font-size:13px;color:#8a8470;margin:10px 0 0}
+</style></head><body>
+<header><h1>Verlauf</h1><input id="q" type="search" placeholder="Verlauf durchsuchen"><button id="clear">Alles löschen</button></header>
+<main><p id="msg"></p><div id="list"></div></main>
+<script src="verlauf.js"></script>
+</body></html>

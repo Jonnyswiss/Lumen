@@ -68,6 +68,7 @@ k.on('bookmarks', renderBookmarks);
 k.on('do', cmd => k.ui(cmd));
 $('star').onclick = () => k.ui('toggleBookmark');
 $('dl').onclick = () => k.ui('openDownloads');
+$('hist').onclick = () => k.ui('openHistory');
 $('diary').onclick = () => k.ui('openDiary');
 k.ui('state').then(st => renderBookmarks(st.bookmarks || []));
 
