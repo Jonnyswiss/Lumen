@@ -46,13 +46,20 @@ form{margin:0 0 24px}
 .tile div{font-size:22px}
 .tile.diary{background:linear-gradient(160deg,#fff8e6,#f6e3b4);border-color:#e6c77f;font-weight:600}
 @media (max-width:900px){.grid,.row2{grid-template-columns:1fr}}
+.streak{position:relative;cursor:pointer;overflow:hidden}
+.streak .cover{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;background:linear-gradient(160deg,#fffdf9,#fbf0da);z-index:2;text-align:center}
+.streak.hidden-mode .cover{display:flex}
+.streak.hidden-mode.crit{background:linear-gradient(160deg,#fffdf9,#fbf0da);border-color:#eadfcd}
+.cover .lock{width:64px;height:64px;border-radius:50%;display:grid;place-items:center;font-size:24px;color:#f3c65e;background:linear-gradient(145deg,#2d3a63,#1d2647);box-shadow:0 8px 20px rgba(38,48,79,.3);margin-bottom:12px}
+.cover h3{margin:0 0 4px}.cover p{color:var(--mut)}
 </style></head><body><div class="wrap">
 <div class="top"><img class="logo" src="128.png" alt=""><div><h1 id="greet">Willkommen</h1><div class="date" id="date"></div></div></div>
 <form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input id="q" name="q" placeholder="Im Web suchen" autofocus></form>
 
 <div class="grid">
-  <div class="c streak" id="streakCard">
-    <div class="label">In Reinheit</div>
+  <div class="c streak hidden-mode" id="streakCard" title="Zum Anzeigen klicken">
+    <div class="cover" id="cover"><div class="lock">✦</div><h3>Mein Weg</h3><p>Zum Anzeigen klicken</p></div>
+    <div class="label">Mein Weg</div>
     <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ring"/></svg><div class="num"><b id="streak">0</b><span>Tage</span></div></div>
     <h3 id="phase"></h3><p id="goal"></p>
     <div class="warn" id="warn" style="display:none"></div>

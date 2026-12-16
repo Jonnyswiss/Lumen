@@ -35,3 +35,14 @@ function refresh() { if (L) L.today().then(t => {
   for (const o of t.open) { const li = document.createElement('li'); li.textContent = o; li.onclick = () => L.openDiary(); ul.append(li); }
 }); }
 refresh(); setInterval(refresh, 20000); window.addEventListener('focus', refresh);
+
+// Tage nur auf Klick zeigen, nach 20 Sekunden oder beim Verlassen wieder verbergen
+let hideT = null;
+const hideStreak = () => $('streakCard').classList.add('hidden-mode');
+$('streakCard').onclick = () => {
+  const card = $('streakCard');
+  if (card.classList.toggle('hidden-mode')) return;
+  clearTimeout(hideT); hideT = setTimeout(hideStreak, 20000);
+};
+window.addEventListener('blur', hideStreak);
+document.addEventListener('visibilitychange', () => { if (document.hidden) hideStreak(); });
