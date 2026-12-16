@@ -68,3 +68,12 @@ $('wegBtn').onclick = e => {
 document.addEventListener('click', e => { if (!$('weg').contains(e.target)) hideWeg(); });
 window.addEventListener('blur', hideWeg);
 document.addEventListener('visibilitychange', () => { if (document.hidden) hideWeg(); });
+
+// Wetter klein oben, Tippen öffnet «Wetter und Karte»
+$('wx').onclick = () => L && L.wetterOpen && L.wetterOpen();
+function wetter() { if (L && L.wetter) L.wetter().then(w => {
+  if (!w || !w.ort) { $('wxT').textContent = ''; $('wxOrt').textContent = 'Wetter'; return; }
+  $('wxOrt').textContent = w.ort; $('wxT').textContent = w.temp != null ? w.temp + '°' : ''; if (w.icon) $('wxIc').textContent = w.icon;
+  $('wx').title = (w.text ? w.text + ' in ' : '') + w.ort;
+}); }
+wetter(); setInterval(wetter, 60000); window.addEventListener('focus', wetter);

@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js', 'wetter.html', 'wetter.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -23,6 +23,18 @@ if (src / 'bilder').exists():
     if (dst / 'bilder').exists():
         shutil.rmtree(dst / 'bilder')
     shutil.copytree(src / 'bilder', dst / 'bilder')
+# Karte (Leaflet)
+if (src / 'karte').exists():
+    if (dst / 'karte').exists():
+        shutil.rmtree(dst / 'karte')
+    shutil.copytree(src / 'karte', dst / 'karte')
+# Wettertexte und Symbole aus main.js (WX_CODES) als JSON
+import json as _json, re as _re, subprocess as _sp
+_m = _re.search(r'const WX_CODES = (\{[\s\S]*?\});', (src.parent / 'main.js').read_text(encoding='utf-8'))
+if _m:
+    _codes = _sp.run(['node', '-e', 'process.stdout.write(JSON.stringify(eval("(" + process.argv[1] + ")")))', _m.group(1)],
+                     capture_output=True, text=True, check=True).stdout
+    (dst / 'wetter-codes.json').write_text(_codes, encoding='utf-8')
 # Schriften (Fraunces, Nunito)
 if (src / 'fonts').exists():
     if (dst / 'fonts').exists():
@@ -44,7 +56,7 @@ for f in ['content.js', 'content.css']:
 
 HEAD = ('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<script src="ios-bruecke.js"></script>')
-for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html', 'kalender.html', 'darstellung.html', 'warum.html', 'heute.html', 'fokuszeiten.html']:
+for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html', 'kalender.html', 'darstellung.html', 'warum.html', 'heute.html', 'fokuszeiten.html', 'wetter.html']:
     p = dst / page
     s = p.read_text(encoding='utf-8')
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)
@@ -64,6 +76,9 @@ IPHONE_TEXTE = {
         ('Unter Lumen → Status', 'Unter Einstellungen → Status'),
         ('Entfernen geht nur mit ihrem Einverständnis: Antrag in den Einstellungen, 24 Stunden Bedenkzeit, nochmals bestätigen, dann nennt sie dir ihren Code.',
          'Damit Lumen nicht einfach gelöscht wird, kann sie in der Bildschirmzeit das Löschen von Apps sperren (Einstellungen → Mehr Schutz).'),
+    ],
+    'wetter.js': [
+        ('in den Systemeinstellungen unter Datenschutz → Ortungsdienste', 'in den iPhone-Einstellungen unter Datenschutz → Ortungsdienste'),
     ],
     'hilfe.html': [
         (r'<details><summary>Wie kommen Updates\?</summary>.*?</details>',

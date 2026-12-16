@@ -37,6 +37,8 @@ final class Navigation: ObservableObject {
     @Published var showWarum = false
     @Published var showHeute = false
     @Published var showFokus = false
+    @Published var showWetter = false
+    lazy var wetterPage = PageModel(start: "wetter.html")
     lazy var fokusPage = PageModel(start: "fokuszeiten.html")
     lazy var heutePage = PageModel(start: "heute.html")
     lazy var warumPage = PageModel(start: "warum.html")
@@ -50,6 +52,7 @@ final class Navigation: ObservableObject {
         showWarum = false
         showHeute = false
         showFokus = false
+        showWetter = false
         showHelp = false
         showStatus = false
     }
@@ -147,6 +150,9 @@ struct RootView: View {
             SheetPage(model: nav.calendarPage)
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showWetter) {
+            SheetPage(model: nav.wetterPage)
         }
         .sheet(isPresented: $nav.showFokus) {
             SheetPage(model: nav.fokusPage)

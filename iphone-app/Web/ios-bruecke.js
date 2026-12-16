@@ -11,6 +11,7 @@
     calendar: (cmd, arg) => post('calendar', cmd, arg),
     look: (cmd, arg) => post('look', cmd, arg),
     fokus: (cmd, arg) => post('fokus', cmd, arg),
+    wetter: (cmd, arg) => post('wetter', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -22,7 +23,9 @@
     calendar: () => post('start', 'calendar'),
     look: () => post('start', 'look'),
     heute: () => post('start', 'heute'),
-    fokus: () => post('start', 'fokus')
+    fokus: () => post('start', 'fokus'),
+    wetter: () => post('wetter', 'kurz'),
+    wetterOpen: () => post('wetter', 'open')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
@@ -34,5 +37,16 @@
   };
   // Fenster schliessen (z. B. Ende der Einführung) = Blatt schliessen
   window.close = () => post('ui', 'closePage');
+  // Standort über die App (CoreLocation) statt navigator.geolocation
+  const geo = {
+    getCurrentPosition(ok, fail) {
+      post('wetter', 'pos').then(r => {
+        if (r && typeof r.lat === 'number') ok({ coords: { latitude: r.lat, longitude: r.lon, accuracy: 1000 }, timestamp: Date.now() });
+        else if (fail) fail({ code: (r && r.error) || 2, message: '' });
+      });
+    },
+    watchPosition() { return 0; }, clearWatch() {}
+  };
+  try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch (e) {}
   window.__lumenEmit = (ch, data) => (listeners[ch] || []).forEach(fn => { try { fn(data); } catch (e) {} });
 })();
