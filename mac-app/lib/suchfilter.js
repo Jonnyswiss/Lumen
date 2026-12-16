@@ -65,13 +65,19 @@ function bad(q) {
   return a.replace(SCHWACH, ' ').replace(/[^\p{L}]+/gu, '').length === 0;
 }
 
+// Nur Werte, die wie eingetippte Sprache aussehen (keine Kennungen, Signaturen oder Zufallszeichen)
+function sprache(v) {
+  if (!v || v.length > 200 || !/\p{L}/u.test(v)) return false;
+  return v.split(/[\s+]+/).filter(Boolean).every(w => { const z = (w.match(/\d/g) || []).length; return w.length <= 30 && (z === 0 || (z <= 2 && w.length <= 7)); });
+}
 // Suchbegriff aus einer Adresse holen (Suchmaschinen und gängige Suchfelder)
 const PARAMS = ['q', 'query', 'search_query', 'search', 'searchterm', 'searchTerm', 'term', 'keyword', 'keywords', 'k', 'p', 's', 'text', 'wd', 'field-keywords', 'suche', 'suchbegriff', 'qs'];
 function queryOf(urlStr) {
   let u; try { u = new URL(urlStr); } catch { return ''; }
   if (u.protocol !== 'http:' && u.protocol !== 'https:') return '';
   const out = [];
-  for (const k of PARAMS) { const v = u.searchParams.get(k); if (v && /\p{L}/u.test(v) && v.length < 300) out.push(v); }
+  if (/(^|\.)(googlevideo\.com|ytimg\.com|gstatic\.com|googleusercontent\.com)$/.test(u.hostname)) return ''; // Medien und Bilder, keine Suchen
+  for (const k of PARAMS) { const v = u.searchParams.get(k); if (v && sprache(v)) out.push(v); }
   // Pfad-Suchen: /search/<begriff>, /suche/…, /tag(s)/…, /hashtag/…, /explore/tags/…
   const m = /\/(?:search|suche|tags?|hashtag|topics?|keyword|results)\/([^/?#]{2,120})/i.exec(u.pathname);
   if (m) { try { out.push(decodeURIComponent(m[1]).replace(/[-_+]/g, ' ')); } catch {} }

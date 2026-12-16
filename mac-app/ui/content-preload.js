@@ -304,6 +304,12 @@ var require_content2 = __commonJS({
         if (cfg.strictness === "strict") return explicit >= 0.3 || s.sexy >= 0.45 || explicit + s.sexy >= 0.6 ? "bad" : "ok";
         return explicit >= 0.55 || s.sexy >= 0.85 ? "bad" : "ok";
       }
+      function videoVerdict(s) {
+        if (!s) return "ok";
+        const explicit = s.porn + s.hentai;
+        if (cfg.strictness === "strict") return explicit >= 0.35 || s.sexy >= 0.7 || explicit + s.sexy >= 0.8 ? "bad" : "ok";
+        return explicit >= 0.55 || s.sexy >= 0.85 ? "bad" : "ok";
+      }
       let shopPage = false;
       function detectShop() {
         if (shopPage || !cfg.shop || !document.body) return shopPage;
@@ -407,7 +413,18 @@ var require_content2 = __commonJS({
           } else if (v.poster) {
             r = await send({ type: "classify", src: v.poster });
           } else return;
-          const vd = r && r.ok ? verdict(r.scores) : unknownVerdict();
+          if (!r || !r.ok) {
+            v.__kfFail = (v.__kfFail || 0) + 1;
+            if (v.__kfFail >= 4 && !v.hasAttribute("data-kf")) setState(v, unknownVerdict());
+            return;
+          }
+          v.__kfFail = 0;
+          const vd = videoVerdict(r.scores);
+          if (vd === "bad" && v.getAttribute("data-kf") === "ok" && !v.__kfBad) {
+            v.__kfBad = 1;
+            return;
+          }
+          v.__kfBad = vd === "bad" ? (v.__kfBad || 0) + 1 : 0;
           if (vd === "bad") {
             v.__kfOk = 0;
             setState(v, "bad");
@@ -429,7 +446,11 @@ var require_content2 = __commonJS({
           const wasMuted = v.muted;
           v.pause();
           for (let i = 0; i < 40 && v.readyState < 2; i++) await new Promise((r) => setTimeout(r, 150));
-          await sampleVideo(v, true);
+          for (let k = 0; k < 4 && !v.hasAttribute("data-kf"); k++) {
+            await sampleVideo(v, true);
+            if (!v.hasAttribute("data-kf")) await new Promise((r) => setTimeout(r, 600));
+          }
+          if (v.getAttribute("data-kf") !== "ok" && v.getAttribute("data-kf") !== "bad") await sampleVideo(v, true);
           v.__kfHold = false;
           if (v.getAttribute("data-kf") === "ok") {
             v.muted = wasMuted;

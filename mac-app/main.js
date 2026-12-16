@@ -71,7 +71,7 @@ function serveDl(req, token) {
 function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const r = filter.check(d.url, effS(), DATA);
-    if (s.enabled && /^(mainFrame|subFrame|xhr|fetch|other)$/.test(d.resourceType) && suchfilter.badUrl(d.url)) {
+    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(d.url)) {
       if (d.resourceType === 'mainFrame') suchSperre(d.webContents);
       return cb({ cancel: true });
     }
@@ -115,7 +115,7 @@ function setupFilter() {
   });
   ses.webRequest.onBeforeSendHeaders({ urls: ['https://*/*'] }, (d, cb) => {
     if (s.enabled && s.safeSearch && filter.needsYouTubeRestrict(d.url)) {
-      d.requestHeaders['YouTube-Restrict'] = 'Strict';
+      d.requestHeaders['YouTube-Restrict'] = 'Moderate'; // «Strict» sperrte auch viele harmlose Videos; Bild- und Videofilter laufen zusätzlich
     }
     cb({ requestHeaders: d.requestHeaders });
   });
