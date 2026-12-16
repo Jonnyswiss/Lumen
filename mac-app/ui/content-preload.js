@@ -511,7 +511,8 @@ if (location.href.startsWith("lumen://app/blocked")) {
   require("electron").contextBridge.exposeInMainWorld("lumenBlocked", {
     info: () => ipcRenderer.invoke("blockedPage"),
     sos: () => ipcRenderer.invoke("blockedPage", "sos"),
-    diary: () => ipcRenderer.invoke("blockedPage", "diary")
+    diary: () => ipcRenderer.invoke("blockedPage", "diary"),
+    release: (pin, mode) => ipcRenderer.invoke("blockedPage", { release: { pin: String(pin), mode: mode === "always" ? "always" : "hour" } })
   });
 }
 window.__kfBlockPage = () => ipcRenderer.invoke("kf", { type: "blockPage" });

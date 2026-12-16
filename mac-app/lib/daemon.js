@@ -155,7 +155,7 @@ if (require.main === module) {
   resolveSafe().then(() => { lastHash = ''; });
   setInterval(() => resolveSafe(), 6 * 3600 * 1000);
   setInterval(() => tick().catch(e => log('Fehler', e.message)), TICK * 1000);
-  // Updates: kurz nach dem Start und dann alle 6 Stunden
+  // Updates: kurz nach dem Start und dann stündlich
   const updater = require('./updater');
   const runUpdate = async () => {
     try {
@@ -167,7 +167,7 @@ if (require.main === module) {
     } catch (e) { log('Update-Fehler', e.message); }
   };
   setTimeout(runUpdate, 60 * 1000);
-  setInterval(runUpdate, 6 * 3600 * 1000);
+  setInterval(runUpdate, 3600 * 1000); // stündlich
   tick().catch(e => log('Fehler', e.message));
 }
 

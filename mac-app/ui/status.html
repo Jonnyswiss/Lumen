@@ -1,0 +1,23 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Status</title><link rel="stylesheet" href="style.css">
+<style>
+body{margin:0;background:#fbf4e8;color:#26304f;font:15px/1.45 -apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:560px;margin:0 auto;padding:30px 24px 40px}
+h1{font:600 26px Georgia,serif;margin:0 0 4px}.sub{color:#8a8470;margin:0 0 20px}
+.sum{border-radius:16px;padding:16px 18px;margin-bottom:18px;display:flex;gap:14px;align-items:center;font-weight:600}
+.sum.ok{background:#e8f1e1;color:#2f5a2a}.sum.warn{background:#fbe9d6;color:#8a4a12}.sum i{font-style:normal;font-size:24px}
+.card{background:#fffdf9;border:1px solid #eadfcd;border-radius:16px;padding:6px 18px;margin-bottom:14px}
+.card h2{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:12px 0 4px}
+.row{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-top:1px solid #f3ead9}
+.row:first-of-type{border-top:0}.row span:last-child{text-align:right;color:#5d6273}
+.dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:7px;vertical-align:1px}
+.g{background:#5f9b4f}.o{background:#d99a4e}.r{background:#c0493a}.n{background:#c9bfa9}
+.hint{font-size:13px;color:#8a8470;margin:6px 0 10px}
+button{border:0;border-radius:12px;padding:10px 16px;background:#a8781f;color:#fff;font:inherit;font-weight:600;cursor:pointer}
+</style></head><body><main>
+<h1>Status</h1><p class="sub">Läuft alles, was dich schützt?</p>
+<div class="sum" id="sum"></div>
+<div class="card"><h2>Filter</h2><div id="filter"></div></div>
+<div class="card"><h2>Schutz auf dem Mac</h2><div id="schutz"></div></div>
+<div class="card"><h2>Version und Daten</h2><div id="daten"></div></div>
+<p style="text-align:right"><button id="reload">Neu prüfen</button></p>
+</main><script src="status.js"></script></body></html>

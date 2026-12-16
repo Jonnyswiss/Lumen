@@ -17,6 +17,13 @@ h1{font:600 27px/1.25 Georgia,"Times New Roman",serif;margin:0 0 8px}
 #sos{background:#26304f;border-color:#26304f}
 .note{font-size:12px;color:var(--mut);margin-top:16px}
 .links{margin:-4px 0 18px}.links a{color:var(--acc);margin:0 6px}
+.rel{margin-top:18px;border-top:1px solid #eee3cf;padding-top:12px}
+.rel summary{cursor:pointer;color:var(--mut);font-size:13px;list-style:none}.rel summary::-webkit-details-marker{display:none}
+.rel .in{text-align:left;margin-top:12px;background:#fffaf0;border:1px solid #f1e3c6;border-radius:14px;padding:14px 16px}
+.rel p{margin:0 0 10px;font-size:13.5px;color:var(--fg)}
+.rel input{width:100%;box-sizing:border-box;margin-bottom:10px}
+.rel .row{display:flex;gap:8px}.rel .row button{flex:1;padding:10px;border-radius:11px;font-size:13.5px}
+.rel .err{color:#b0412e;margin:8px 0 0}
 .hidden{display:none!important}
 </style></head><body>
 <div class="box">
@@ -33,6 +40,14 @@ h1{font:600 27px/1.25 Georgia,"Times New Roman",serif;margin:0 0 8px}
     <button class="sec" id="home">Zur Startseite</button>
   </div>
   <p class="note" id="note"></p>
+  <details class="rel hidden" id="rel"><summary>Seite fälschlich gesperrt? Freigabe durch die Vertrauensperson</summary>
+    <div class="in">
+      <p>Nur die Vertrauensperson gibt hier ihr Passwort ein. Seite: <b id="relHost"></b></p>
+      <input type="password" id="relPin" placeholder="Passwort der Vertrauensperson" autocomplete="off">
+      <div class="row"><button class="sec" id="relHour">1 Stunde freigeben</button><button id="relAlways">Immer erlauben</button></div>
+      <p class="err" id="relErr"></p>
+    </div>
+  </details>
 </div>
 <script src="blocked.js"></script>
 </body></html>

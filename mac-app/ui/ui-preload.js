@@ -1,6 +1,7 @@
 const { contextBridge, ipcRenderer } = require('electron');
 contextBridge.exposeInMainWorld('lumen', {
   ui: (cmd, arg) => ipcRenderer.invoke('ui', cmd, arg),
+  status: () => ipcRenderer.invoke('status'),
   history: (cmd, arg) => ipcRenderer.invoke('history', cmd, arg),
   diary: (cmd, arg) => ipcRenderer.invoke('diary', cmd, arg),
   settings: (cmd, arg) => ipcRenderer.invoke('settings', cmd, arg),
