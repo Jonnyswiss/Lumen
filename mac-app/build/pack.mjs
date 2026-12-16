@@ -8,6 +8,6 @@ for (const arch of ['arm64','x64']) {
     name: 'Lumen', appBundleId: 'ch.lumen.app', appVersion: VERSION, appCategoryType: 'public.app-category.utilities',
     icon: path.join(APP, 'build', 'Lumen.icns'), prune: true,
     ignore: [/^\/build($|\/)/, /^\/node_modules($|\/)/, /^\/out($|\/)/], electronVersion: '45.7.0',     // Damit macOS Lumen in der Liste "Standard-Webbrowser" anzeigt
-    extendInfo: { NSAppleEventsUsageDescription: 'Lumen zeigt deine Termine aus dem Kalender im Lumen-Kalender an.', CFBundleURLTypes: [{ CFBundleURLName: 'Web-Adresse', CFBundleTypeRole: 'Viewer', CFBundleURLSchemes: ['http', 'https'] }], CFBundleDocumentTypes: [{ CFBundleTypeName: 'HTML-Dokument', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', LSItemContentTypes: ['public.html', 'public.xhtml'] }] } });
+    extendInfo: { NSAppleEventsUsageDescription: 'Lumen zeigt deine Termine aus dem Kalender im Lumen-Kalender an.', NSLocationUsageDescription: 'Lumen zeigt das Wetter und die Karte für deinen Standort an. Der Standort bleibt auf deinem Mac.', NSLocationWhenInUseUsageDescription: 'Lumen zeigt das Wetter und die Karte für deinen Standort an. Der Standort bleibt auf deinem Mac.', CFBundleURLTypes: [{ CFBundleURLName: 'Web-Adresse', CFBundleTypeRole: 'Viewer', CFBundleURLSchemes: ['http', 'https'] }], CFBundleDocumentTypes: [{ CFBundleTypeName: 'HTML-Dokument', CFBundleTypeRole: 'Viewer', LSHandlerRank: 'Alternate', LSItemContentTypes: ['public.html', 'public.xhtml'] }] } });
   console.log(out);
 }

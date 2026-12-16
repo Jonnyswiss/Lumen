@@ -348,7 +348,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -1115,6 +1115,68 @@ ipcMain.handle('passwoerter', async (e, cmd, arg) => { // nur die Seite «Passw�
   return null;
 });
 
+// ---------- Wetter und Karte (Open-Meteo, OpenStreetMap: ohne Konto, Standort bleibt auf dem Mac) ----------
+let wx = null, wxFile = null;
+const WX_CODES = { 0: ['Klar', '☀️'], 1: ['Meist klar', '🌤️'], 2: ['Teils bewölkt', '⛅'], 3: ['Bedeckt', '☁️'], 45: ['Nebel', '🌫️'], 48: ['Reifnebel', '🌫️'],
+  51: ['Leichter Niesel', '🌦️'], 53: ['Niesel', '🌦️'], 55: ['Starker Niesel', '🌧️'], 56: ['Gefrierender Niesel', '🌧️'], 57: ['Gefrierender Niesel', '🌧️'],
+  61: ['Leichter Regen', '🌦️'], 63: ['Regen', '🌧️'], 65: ['Starker Regen', '🌧️'], 66: ['Gefrierender Regen', '🌧️'], 67: ['Gefrierender Regen', '🌧️'],
+  71: ['Leichter Schneefall', '🌨️'], 73: ['Schneefall', '🌨️'], 75: ['Starker Schneefall', '❄️'], 77: ['Schneegriesel', '🌨️'],
+  80: ['Regenschauer', '🌦️'], 81: ['Regenschauer', '🌧️'], 82: ['Heftige Schauer', '⛈️'], 85: ['Schneeschauer', '🌨️'], 86: ['Schneeschauer', '❄️'],
+  95: ['Gewitter', '⛈️'], 96: ['Gewitter mit Hagel', '⛈️'], 99: ['Gewitter mit Hagel', '⛈️'] };
+function wxLoad() {
+  if (wx) return wx;
+  wxFile = path.join(app.getPath('userData'), 'wetter.json');
+  try { wx = JSON.parse(fs.readFileSync(wxFile, 'utf8')); } catch { wx = {}; }
+  return wx;
+}
+const wxSave = () => { try { fs.writeFileSync(wxFile, JSON.stringify(wx)); } catch {} };
+async function wxJson(url) {
+  const r = await net.fetch(url, { headers: { 'User-Agent': 'Lumen/' + app.getVersion() + ' (Mac-App)' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status); return r.json();
+}
+async function wxRefresh(force) {
+  const w = wxLoad();
+  if (!w.ort) return w;
+  if (!force && w.daten && Date.now() - w.t < 30 * 60000) return w;
+  try {
+    const { lat, lon } = w.ort;
+    const d = await wxJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=7`);
+    w.daten = d; w.t = Date.now(); wxSave();
+  } catch (e) { w.fehler = String(e.message || e); }
+  return w;
+}
+function wxShort() {
+  const w = wxLoad(), c = w.daten && w.daten.current;
+  if (!w.ort) return { ort: null };
+  if (!c) return { ort: w.ort.name };
+  const k = WX_CODES[c.weather_code] || ['', '🌡️'];
+  return { ort: w.ort.name, temp: Math.round(c.temperature_2m), text: k[0], icon: c.is_day === 0 && c.weather_code <= 1 ? '🌙' : k[1] };
+}
+ipcMain.handle('wetter', async (e, cmd, arg) => {
+  const u = e.sender.getURL() || '';
+  if (!/^lumen:\/\/app\/(wetter|start)/.test(u)) return null;
+  const w = wxLoad();
+  if (cmd === 'kurz') { wxRefresh().then(() => {}); return wxShort(); }
+  if (cmd === 'open') { openPage('wetter'); return true; }
+  if (!u.startsWith('lumen://app/wetter')) return null;
+  if (cmd === 'get') { await wxRefresh(); return { ort: w.ort || null, daten: w.daten || null, t: w.t || 0, codes: WX_CODES }; }
+  if (cmd === 'suche' && typeof arg === 'string' && arg.trim()) {
+    try { const r = await wxJson('https://geocoding-api.open-meteo.com/v1/search?count=6&language=de&name=' + encodeURIComponent(arg.trim().slice(0, 80)));
+      return (r.results || []).map(x => ({ name: x.name, region: [x.admin1, x.country].filter(Boolean).join(', '), lat: x.latitude, lon: x.longitude })); } catch { return []; }
+  }
+  if (cmd === 'setOrt' && arg && isFinite(arg.lat) && isFinite(arg.lon)) {
+    let name = String(arg.name || '').slice(0, 80);
+    if (!name) { // Ortsname aus der Position (OpenStreetMap)
+      try { const r = await wxJson(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=de&lat=${(+arg.lat).toFixed(3)}&lon=${(+arg.lon).toFixed(3)}`);
+        const a = r.address || {}; name = a.city || a.town || a.village || a.municipality || a.county || 'Mein Standort'; } catch { name = 'Mein Standort'; }
+    }
+    w.ort = { name, lat: Math.round(+arg.lat * 1000) / 1000, lon: Math.round(+arg.lon * 1000) / 1000, auto: !!arg.auto };
+    w.daten = null; w.t = 0; await wxRefresh(true); wxSave();
+    return { ort: w.ort, daten: w.daten, t: w.t, codes: WX_CODES };
+  }
+  return null;
+});
+
 function openDiary() { diaryWin = innerPage('tagebuch'); }
 let diaryTimer = null;
 function scheduleDiaryReminders() {
@@ -1683,6 +1745,9 @@ app.whenReady().then(() => {
   s = settings.load();
   ses = session.fromPartition('persist:lumen');
   serveUi(session.defaultSession);
+  // Standort nur für die Lumen-Seite «Wetter und Karte»
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm !== 'geolocation' || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/wetter')));
+  session.defaultSession.setPermissionCheckHandler((wc, perm, origin, d) => perm !== 'geolocation' || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/wetter'));
   serveUi(ses);
   setupFilter();
   loadBookmarks();

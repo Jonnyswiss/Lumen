@@ -744,7 +744,9 @@ if (location.href.startsWith("lumen://app/start")) {
     calendar: () => ipcRenderer.invoke("startInfo", "calendar"),
     look: () => ipcRenderer.invoke("startInfo", "look"),
     heute: () => ipcRenderer.invoke("startInfo", "heute"),
-    fokus: () => ipcRenderer.invoke("startInfo", "fokus")
+    fokus: () => ipcRenderer.invoke("startInfo", "fokus"),
+    wetter: () => ipcRenderer.invoke("wetter", "kurz"),
+    wetterOpen: () => ipcRenderer.invoke("wetter", "open")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {
