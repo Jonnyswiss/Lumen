@@ -21,7 +21,9 @@
   function videoVerdict(s) {
     if (!s) return 'ok';
     const explicit = s.porn + s.hentai;
-    if (cfg.strictness === 'strict') return (explicit >= 0.35 || s.sexy >= 0.7 || explicit + s.sexy >= 0.8) ? 'bad' : 'ok';
+    // Musik- und Tanzvideos (von der YouTube-Prüfung markiert): freizügige Kleidung schon ab mittlerer Wertung
+    if (globalThis.__lumenYtStreng) return (explicit >= 0.25 || s.sexy >= 0.35 || explicit + s.sexy >= 0.5) ? 'bad' : 'ok';
+    if (cfg.strictness === 'strict') return (explicit >= 0.35 || s.sexy >= 0.6 || explicit + s.sexy >= 0.75) ? 'bad' : 'ok';
     return (explicit >= 0.55 || s.sexy >= 0.85) ? 'bad' : 'ok';
   }
   // ---------- Online-Shop erkennen (Produktdaten, Warenkorb, Preise) ----------
@@ -114,6 +116,7 @@
       if (!r || !r.ok) { v.__kfFail = (v.__kfFail || 0) + 1; if (v.__kfFail >= 4 && !v.hasAttribute('data-kf')) setState(v, unknownVerdict()); return; }
       v.__kfFail = 0;
       const vd = videoVerdict(r.scores);
+      if (vd === 'bad' && globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) { setState(v, 'bad'); globalThis.__lumenVideoBad(); return; }
       // Ein laufendes, freigegebenes Video wird erst nach zwei auffälligen Bildern hintereinander verwischt
       if (vd === 'bad' && v.getAttribute('data-kf') === 'ok' && !v.__kfBad) { v.__kfBad = 1; return; }
       v.__kfBad = vd === 'bad' ? (v.__kfBad || 0) + 1 : 0;

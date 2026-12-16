@@ -15,7 +15,12 @@ async function liste() {
     const k = document.createElement('div'); k.className = 'knopfe';
     const b1 = document.createElement('button'); b1.textContent = 'Heute beginnen'; b1.onclick = async () => { await P('beginnen', { id: p.id }); laden(); };
     const b2 = document.createElement('button'); b2.className = 'sec'; b2.textContent = 'Morgen beginnen'; b2.onclick = async () => { await P('beginnen', { id: p.id, morgen: true }); laden(); };
-    k.append(b1, b2); c.append(h, u, t, k); box.append(c);
+    const b3 = document.createElement('button'); b3.className = 'sec'; b3.textContent = 'Ich bin schon weiter';
+    const ein = document.createElement('span'); ein.className = 'hidden'; ein.innerHTML = 'Heute ist Tag <input type="number" min="1" style="width:70px"> ';
+    const ok = document.createElement('button'); ok.textContent = 'Einsteigen'; ein.append(ok);
+    b3.onclick = () => { ein.classList.remove('hidden'); ein.querySelector('input').max = p.tage; ein.querySelector('input').focus(); };
+    ok.onclick = async () => { const n = parseInt(ein.querySelector('input').value, 10); if (!(n >= 1 && n <= p.tage)) return; await P('beginnen', { id: p.id, tag: n }); laden(); };
+    k.append(b1, b2, b3, ein); c.append(h, u, t, k); box.append(c);
   }
 }
 
@@ -23,9 +28,9 @@ function weg(s) {
   const w = $('weg'); w.innerHTML = '';
   for (const t of s.tage) {
     const i = document.createElement('i'); i.textContent = t.n;
-    if (t.done) i.className = 'd'; else if (t.vorbei) i.className = 'm';
+    if (t.done) i.className = 'd'; else if (t.ausgelassen) i.className = 'x'; else if (t.vorbei) i.className = 'm';
     if (t.n === s.n) i.classList.add('h');
-    i.title = t.titel ? `Tag ${t.n}: ${t.titel}` + (t.vorbei && !t.done ? ' (verpasst)' : '') : `Tag ${t.n} öffnet sich an seinem Tag`;
+    i.title = t.titel ? `Tag ${t.n}: ${t.titel}` + (t.ausgelassen && !t.done ? ' (vor deinem Einstieg)' : t.vorbei && !t.done ? ' (verpasst)' : '') : `Tag ${t.n} öffnet sich an seinem Tag`;
     w.append(i);
   }
 }
@@ -71,3 +76,6 @@ $('bestJa').onclick = async () => { await P('beenden'); $('best').classList.add(
 $('uDruck').onclick = () => window.print();
 $('uNeu').onclick = async () => { await P('beenden'); laden(); };
 laden();
+
+$('tagAnders').onclick = () => { $('tagBox').classList.remove('hidden'); $('tagNr').max = stand ? stand.len : 90; $('tagNr').value = stand && stand.n > 0 ? stand.n : 1; $('tagNr').focus(); };
+$('tagOk').onclick = async () => { const n = parseInt($('tagNr').value, 10); if (!(n >= 1 && n <= (stand ? stand.len : 90))) return; await P('tagSetzen', n); $('tagBox').classList.add('hidden'); laden(); };

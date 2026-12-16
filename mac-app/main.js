@@ -683,13 +683,15 @@ function focusTick() {
 }
 
 // ---- Suche mit unpassenden Begriffen: sofort sperren (ohne Suchbegriff zu speichern) ----
-function suchSperre(wc) {
+function suchSperre(wc, art = 'suche') {
   if (!wc || wc.isDestroyed()) return;
-  stats.pages++; countDay('pages'); noteBlocked('suche', '');
-  setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#suche'); });
+  stats.pages++; countDay('pages'); noteBlocked(art, '');
+  setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#' + art); });
 }
 ipcMain.on('suchsperre', e => { if (s.enabled) suchSperre(e.sender); });
+ipcMain.on('videosperre', e => { if (s.enabled && /(^|\.)youtube\.com$/.test(pwLib.hostOf(e.sender.getURL() || '') || '')) suchSperre(e.sender, 'video'); });
 // Seiten-Suchfelder fragen hier nach (der Begriff wird nur geprüft, nicht gespeichert)
+ipcMain.on('videopruefung', (e, a) => { e.returnValue = s.enabled && a && typeof a === 'object' ? suchfilter.videoUrteil(a.titel, a.kanal, a.text) : 'ok'; });
 ipcMain.on('suchpruefung', (e, q) => { e.returnValue = !!(s.enabled && typeof q === 'string' && suchfilter.bad(q)); });
 
 // ---- Gesperrte Seiten im Tagebuch vermerken (ohne Adresse, nur Zeit und Art) ----
@@ -745,11 +747,10 @@ ipcMain.handle('history', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
   if (cmd === 'list') return histLoad().slice().reverse();
   if (cmd === 'open' && /^https?:/.test(arg)) { if (!locked && !overlay) { win && win.show(); newTab(arg); } return true; }
-  // Löschen nur mit dem Passwort der Vertrauensperson (Einstellungen entsperrt)
-  if (cmd === 'canDelete') return !s.pinHash || [...unlockedUntil.values()].some(t => t > Date.now());
+  // Löschen frei (Wunsch der Person); der Wochenbericht nennt nur, wie oft gelöscht wurde
+  if (cmd === 'canDelete') return true;
   if (cmd === 'delete' || cmd === 'clear') {
-    if (s.pinHash && ![...unlockedUntil.values()].some(t => t > Date.now())) return { ok: false, error: 'Zum Löschen bitte zuerst die Einstellungen mit dem Passwort der Vertrauensperson entsperren.' };
-    if (cmd === 'clear') histLoad().length = 0; else { const i = histLoad().findIndex(h => h.t === arg); if (i >= 0) hist.splice(i, 1); }
+    if (cmd === 'clear') { if (histLoad().length) countDay('verlaufGeloescht'); histLoad().length = 0; } else { const i = histLoad().findIndex(h => h.t === arg); if (i >= 0) { hist.splice(i, 1); countDay('verlaufEintraege'); } }
     histSave(); return { ok: true };
   }
   return null;
@@ -802,7 +803,16 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'beginnen' && arg && defs[arg.id]) {
     const t = new Date(); if (arg.morgen) t.setDate(t.getDate() + 1);
     if (dd.programm && dd.programm.start) (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length });
-    dd.programm = { id: arg.id, start: todayStr(t), done: {} }; save(); return true;
+    const tag = Math.max(1, Math.min(defs[arg.id].tage.length, parseInt(arg.tag, 10) || 1));
+    if (tag > 1) t.setDate(t.getDate() - (tag - 1));
+    dd.programm = { id: arg.id, start: todayStr(t), done: {}, ...(tag > 1 ? { ab: tag } : {}) }; save(); return true;
+  }
+  if (cmd === 'tagSetzen' && dd.programm && progState(dd)) { // man steigt nicht immer bei Tag 1 ein
+    const len = progState(dd).len, tag = Math.max(1, Math.min(len, parseInt(arg, 10) || 1));
+    const t = new Date(); t.setDate(t.getDate() - (tag - 1));
+    dd.programm.start = todayStr(t); dd.programm.ab = Math.min(dd.programm.ab || tag, tag);
+    for (const k of Object.keys(dd.programm.done || {})) if (+k > tag) delete dd.programm.done[k];
+    save(); return true;
   }
   if (cmd === 'beenden') { if (dd.programm) { (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length, abgebrochen: todayStr() }); delete dd.programm; diarySave(); broadcastDiary(); } return true; }
   if (cmd === 'tagebuch') { openDiary(); return true; }
@@ -812,7 +822,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
     if (!st) return { aktiv: false, frueher: dd.programmeFrueher || [] };
     const { pr, def, len, n } = st, heute = n >= 1 && n <= len ? n : null;
     if (n > len && !pr.gesehen) { pr.gesehen = true; save(); }
-    const tage = def.tage.map((x, i) => ({ n: i + 1, titel: i + 1 <= Math.min(n, len) ? x.t : null, done: !!(pr.done || {})[i + 1], vorbei: i + 1 < n }));
+    const tage = def.tage.map((x, i) => ({ n: i + 1, titel: i + 1 <= Math.min(n, len) ? x.t : null, done: !!(pr.done || {})[i + 1], vorbei: i + 1 < n, ausgelassen: i + 1 < (pr.ab || 1) }));
     let abschnitt = ''; for (const [ab, name] of def.abschnitte || []) if ((heute || len) >= ab) abschnitt = name;
     return { aktiv: true, id: pr.id, titel: def.titel, untertitel: def.untertitel, start: pr.start, len, n, abschnitt, heute: heute ? def.tage[heute - 1] : null, aufgabe: !!((pr.aufgabe || {})[heute]), tage, fertig: n > len || (n === len && !!(pr.done || {})[len]), erledigt: Object.keys(pr.done || {}).length };
   }
@@ -2002,7 +2012,7 @@ function weekReport(endKey = todayStr()) {
     if (x.rein === true) { r.rein++; if (x.vorher) r.vorher = (r.vorher || 0) + 1; } else if (x.rein === false) r.gefallen++; else r.offen++;
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
-    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus']) r[k] += y[k] || 0;
+    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
     r.bewegung = (r.bewegung || 0) + (x.bewegung || []).length; const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
   r.antrag = removalState();
@@ -2020,6 +2030,7 @@ function reportText(r) {
     `Gesperrte Seiten: ${r.pages}, verwischte Bilder: ${r.images}\n` +
     `Surfzeit im Lumen-Browser: ${Math.floor(r.minutes / 60)} Std. ${r.minutes % 60} Min.\n` +
     `Seiten freigegeben (mit deinem Passwort): ${r.freigaben || 0}\n` +
+    ((r.verlaufGeloescht || r.verlaufEintraege) ? `Verlauf gelöscht: ${r.verlaufGeloescht || 0}-mal ganz${r.verlaufEintraege ? `, ${r.verlaufEintraege} einzelne Einträge` : ''}\n` : '') +
     `Einstellungen geändert: ${r.aenderungen || 0}${r.gelockert ? `, davon Schutz gelockert: ${r.gelockert}` : ''}\n` +
     (r.geloescht ? `ACHTUNG: Lumen wurde ${r.geloescht}-mal gelöscht und vom Wächter sofort wiederhergestellt.\n` : '') +
     (r.antraege ? `Antrag zum Entfernen von Lumen gestellt: ${r.antraege}-mal\n` : '') +

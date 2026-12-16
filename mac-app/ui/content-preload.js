@@ -425,6 +425,51 @@ ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important
       }).catch(() => {
       });
     }
+    if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+      let zuletzt = "";
+      const txt = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? (el.textContent || "").trim() : "";
+      };
+      const pruefen = () => {
+        globalThis.__lumenYtStreng = false;
+        const v = /^\/watch/.test(location.pathname) && new URLSearchParams(location.search).get("v");
+        document.querySelectorAll("ytd-video-renderer,ytd-rich-item-renderer,ytd-compact-video-renderer,yt-lockup-view-model").forEach((r) => {
+          if (r.__lumenGeprueft) return;
+          const t = (r.querySelector("#video-title,h3,a[title]") || {}).textContent || "";
+          if (!t.trim()) return;
+          r.__lumenGeprueft = true;
+          const k = (r.querySelector("ytd-channel-name,#channel-name") || {}).textContent || "";
+          if (ipcRenderer2.sendSync("videopruefung", { titel: t, kanal: k, text: "" }) === "bad") r.style.display = "none";
+        });
+        if (!v) {
+          zuletzt = "";
+          return;
+        }
+        const titel = txt("ytd-watch-metadata h1") || document.title.replace(/ - YouTube$/, "");
+        if (!titel || /^\(?\d*\)?\s*YouTube$/.test(titel)) return;
+        const kanal = txt("ytd-watch-metadata ytd-channel-name a") || txt("#owner #channel-name");
+        const text = txt("ytd-watch-metadata #description-inline-expander") || txt("#description");
+        const u = ipcRenderer2.sendSync("videopruefung", { titel, kanal, text });
+        if (u === "bad") {
+          const vid = document.querySelector("video");
+          if (vid) vid.pause();
+          ipcRenderer2.send("videosperre");
+          return;
+        }
+        globalThis.__lumenYtStreng = u === "streng";
+        zuletzt = v;
+      };
+      globalThis.__lumenVideoBad = () => {
+        if (globalThis.__lumenYtStreng) {
+          const vid = document.querySelector("video");
+          if (vid) vid.pause();
+          ipcRenderer2.send("videosperre");
+        }
+      };
+      document.addEventListener("yt-navigate-finish", () => setTimeout(pruefen, 400));
+      setInterval(pruefen, 1200);
+    }
   }
 });
 
@@ -450,7 +495,8 @@ var require_content2 = __commonJS({
       function videoVerdict(s) {
         if (!s) return "ok";
         const explicit = s.porn + s.hentai;
-        if (cfg.strictness === "strict") return explicit >= 0.35 || s.sexy >= 0.7 || explicit + s.sexy >= 0.8 ? "bad" : "ok";
+        if (globalThis.__lumenYtStreng) return explicit >= 0.25 || s.sexy >= 0.35 || explicit + s.sexy >= 0.5 ? "bad" : "ok";
+        if (cfg.strictness === "strict") return explicit >= 0.35 || s.sexy >= 0.6 || explicit + s.sexy >= 0.75 ? "bad" : "ok";
         return explicit >= 0.55 || s.sexy >= 0.85 ? "bad" : "ok";
       }
       let shopPage = false;
@@ -563,6 +609,11 @@ var require_content2 = __commonJS({
           }
           v.__kfFail = 0;
           const vd = videoVerdict(r.scores);
+          if (vd === "bad" && globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) {
+            setState(v, "bad");
+            globalThis.__lumenVideoBad();
+            return;
+          }
           if (vd === "bad" && v.getAttribute("data-kf") === "ok" && !v.__kfBad) {
             v.__kfBad = 1;
             return;

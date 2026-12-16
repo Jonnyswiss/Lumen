@@ -85,4 +85,17 @@ function queryOf(urlStr) {
 }
 function badUrl(urlStr) { const q = queryOf(urlStr); return !!q && bad(q); }
 
-module.exports = { bad, badUrl, queryOf, normal };
+// YouTube-Videos: Titel, Kanal und Beschreibung prüfen.
+// 'bad' = ganzes Video sperren, 'streng' = Musik-/Tanzvideo, Bilder strenger prüfen, 'ok' = normal prüfen.
+const KLEIDUNG = /(bikini|badeanzug|swim ?suit|swimwear|lingerie|dessous|unterw(ä|ae)sche|underwear|hot ?pants|crop ?top|bauchfrei|try[- ]?on|haul.*(bikini|dessous|lingerie)|twerk|booty|sexy|stripper|strip ?dance|pole ?dance|lap ?dance|bodypaint|thirst ?trap|onlyfans|asmr.*(girlfriend|kiss)|leggings ?(try|haul)|yoga ?pants|beach ?body|bikini ?body|hot ?girls?|hottest)/i;
+const NAMEN = /(katja ?krasavice|shakira)/i;
+const MUSIK = /(official( [\w-]+)?( music)? video|music ?video|musikvideo|videoclip|clip officiel|\(official\)|\[official\]|official mv|\bm\/?v\b|vevo|dance ?video|choreo(graphy|grafie)?|dance cover|tanzvideo|live performance|reggaeton|perreo)/i;
+function videoUrteil(titel, kanal, text) {
+  const t = String(titel || '').slice(0, 300), k = String(kanal || '').slice(0, 120), d = String(text || '').slice(0, 1500);
+  if (bad(t) || KLEIDUNG.test(t) || NAMEN.test(t + ' ' + k)) return 'bad';
+  if (KLEIDUNG.test(d.slice(0, 400))) return 'bad';
+  if (MUSIK.test(t + ' ' + k) || MUSIK.test(d.slice(0, 300))) return 'streng';
+  return 'ok';
+}
+
+module.exports = { bad, badUrl, queryOf, normal, videoUrteil };

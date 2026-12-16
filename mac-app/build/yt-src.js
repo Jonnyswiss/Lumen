@@ -42,3 +42,35 @@ if (/(^|\.)youtube\.com$/.test(location.hostname)) {
     setInterval(tick, 1500); tick();
   }).catch(() => {});
 }
+// Videoprüfung auf YouTube (läuft immer, auch ohne «YouTube in Ruhe»):
+// Titel, Kanal und Beschreibung prüfen. Freizügiges sperrt das ganze Video,
+// bei Musik- und Tanzvideos prüft der Bildfilter strenger und sperrt schon beim ersten auffälligen Bild.
+if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+  let zuletzt = '';
+  const txt = sel => { const el = document.querySelector(sel); return el ? (el.textContent || '').trim() : ''; };
+  const pruefen = () => {
+    globalThis.__lumenYtStreng = false;
+    const v = /^\/watch/.test(location.pathname) && new URLSearchParams(location.search).get('v');
+    // Suchergebnisse: Einträge mit freizügigem Titel ausblenden
+    document.querySelectorAll('ytd-video-renderer,ytd-rich-item-renderer,ytd-compact-video-renderer,yt-lockup-view-model').forEach(r => {
+      if (r.__lumenGeprueft) return;
+      const t = (r.querySelector('#video-title,h3,a[title]') || {}).textContent || '';
+      if (!t.trim()) return;
+      r.__lumenGeprueft = true;
+      const k = (r.querySelector('ytd-channel-name,#channel-name') || {}).textContent || '';
+      if (ipcRenderer.sendSync('videopruefung', { titel: t, kanal: k, text: '' }) === 'bad') r.style.display = 'none';
+    });
+    if (!v) { zuletzt = ''; return; }
+    const titel = txt('ytd-watch-metadata h1') || document.title.replace(/ - YouTube$/, '');
+    if (!titel || /^\(?\d*\)?\s*YouTube$/.test(titel)) return;
+    const kanal = txt('ytd-watch-metadata ytd-channel-name a') || txt('#owner #channel-name');
+    const text = txt('ytd-watch-metadata #description-inline-expander') || txt('#description');
+    const u = ipcRenderer.sendSync('videopruefung', { titel, kanal, text });
+    if (u === 'bad') { const vid = document.querySelector('video'); if (vid) vid.pause(); ipcRenderer.send('videosperre'); return; }
+    globalThis.__lumenYtStreng = u === 'streng';
+    zuletzt = v;
+  };
+  globalThis.__lumenVideoBad = () => { if (globalThis.__lumenYtStreng) { const vid = document.querySelector('video'); if (vid) vid.pause(); ipcRenderer.send('videosperre'); } };
+  document.addEventListener('yt-navigate-finish', () => setTimeout(pruefen, 400));
+  setInterval(pruefen, 1200);
+}
