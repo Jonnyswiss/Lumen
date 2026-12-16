@@ -29,8 +29,10 @@ window.lumenSvg = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height=
 // Werkzeuge nach Thema (für Seitenleiste und «Alle Werkzeuge»)
 window.LUMEN_NAMEN = { home: 'Start', tagebuch: 'Tagebuch', heute: 'Heute', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', timer: 'Timer', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg' };
 window.LUMEN_GRUPPEN = [
+  ['Mein Weg', [['tagebuch', 'Ziele, Abend, Dankbarkeit'], ['programm', 'Dein Plan für jeden Tag'], ['heute', 'Lesungen und Heilige'], ['bibel', 'Allioli-Bibel'], ['statistik', 'Dein Weg in Zahlen']]],
   ['Alltag', [['kalender', 'Termine und Kirchenjahr'], ['mail', 'Posteingang'], ['aufgaben', 'Erinnerungen'], ['karte', 'Orte und Wege'], ['wetter', 'Heute und morgen'], ['nachrichten', 'Ruhige Nachrichten']]],
   ['Lernen und Arbeiten', [['dokumente', 'PDFs lesen'], ['uebersetzer', 'Texte übersetzen'], ['nachschlagen', 'Wörter erklären'], ['timer', 'Lernzeit und Wecker']]],
   ['Schutz', [['fokuszeiten', 'Ablenkung sperren'], ['passwoerter', 'Sicher gespeichert']]],
-  ['Für dich', [['statistik', 'Dein Weg in Zahlen'], ['darstellung', 'Bild und Schrift']]]
+  ['Darstellung', [['darstellung', 'Bild und Schrift']]]
 ];
+window.LUMEN_START_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];

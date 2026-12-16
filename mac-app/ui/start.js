@@ -22,7 +22,14 @@ $('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statist
 $('fz').onclick = () => L && L.fokus && L.fokus();
 $('prg').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
 // Symbole unter der Heute-Karte öffnen die Bereiche direkt
-for (const a of document.querySelectorAll('.ic[data-seite]')) a.onclick = e => { e.preventDefault(); L && L.seite && L.seite(a.dataset.seite); };
+async function symbole() {
+  const l = (L && L.symbole && await L.symbole()) || window.LUMEN_START_STANDARD;
+  $('symbole').innerHTML = l.map(k => `<a class="ic" href="#" data-seite="${k}"${k === 'programm' ? ' id="progTile"' : ''}><div class="${window.LUMEN_TON[k]}">${window.lumenSvg(k, 24)}</div>${k === 'programm' ? '<i class="dotp" id="prgDot"></i>' : ''}${window.LUMEN_NAMEN[k]}</a>`).join('');
+  if ($('prgDot')) $('prgDot').style.display = window._prgPunkt ? 'block' : 'none';
+  for (const a of document.querySelectorAll('.ic[data-seite]')) a.onclick = e => { e.preventDefault(); L && L.seite && L.seite(a.dataset.seite); };
+}
+symbole();
+$('anpassen').onclick = e => { e.preventDefault(); L && L.seite && L.seite('werkzeuge'); };
 
 // Wort für heute als Band unten
 const w = lumenWord();
@@ -56,7 +63,7 @@ function refresh() { if (L) L.today().then(t => {
   if (pg && !pg.bald) { prg.style.display = 'flex'; prg.className = 'prg' + (pg.erledigt ? ' ok' : '');
     if (pg.fertig) { $('prgN').textContent = '✓'; $('prgR').style.strokeDashoffset = 0; $('prgL').textContent = pg.titel + ' · geschafft'; $('prgT').textContent = 'Deine Urkunde wartet'; }
     else { $('prgN').textContent = pg.n; $('prgR').style.strokeDashoffset = 119.4 * (1 - pg.n / pg.len); $('prgL').textContent = `${pg.titel} · Tag ${pg.n}`; $('prgT').textContent = '«' + pg.tag + '»'; } } else prg.style.display = 'none';
-  $('prgDot').style.display = pg && !pg.bald && !pg.fertig && !pg.erledigt ? 'block' : 'none';
+  window._prgPunkt = !!(pg && !pg.bald && !pg.fertig && !pg.erledigt); if ($('prgDot')) $('prgDot').style.display = window._prgPunkt ? 'block' : 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');
   $('frage').textContent = fr;
   if (t.open.length) $('frage').textContent = (fr ? fr + ' · ' : '') + 'Noch offen: ' + t.open.slice(0, 2).join(', ') + (t.open.length > 2 ? ' …' : '');
