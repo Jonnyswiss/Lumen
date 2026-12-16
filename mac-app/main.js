@@ -579,6 +579,11 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
     }
     case 'lock': unlockedUntil.delete(wc.id); return { ok: true };
     case 'report': { if (!isUnlocked(wc)) return { ok: false }; const r = weekReport(); const p = riskProfile(); return { ok: true, report: r, text: reportText(r), risk: describeSlots(p) }; }
+    case 'apps': {
+      if (!isUnlocked(wc)) return { ok: false };
+      return { ok: true, apps: await listMacApps() };
+    }
+    case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
     case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: sendReport(true) };
     case 'save': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
@@ -791,6 +796,39 @@ function riskTick() {
       body: (why ? 'Denk an dein Warum: ' + why + ' ' : '') + 'Lumen ist jetzt strenger. Plane etwas Gutes für diese Zeit.' });
     n.on('click', openDiary); n.show();
   }
+}
+
+// ---------- Apps auf diesem Mac auflisten (für Schalter in den Einstellungen) ----------
+const APP_NAMES_DE = { TV: 'Apple TV', Books: 'Bücher', Music: 'Musik', Photos: 'Fotos', Messages: 'Nachrichten', Mail: 'Mail', Maps: 'Karten',
+  Podcasts: 'Podcasts', News: 'News', Notes: 'Notizen', Reminders: 'Erinnerungen', Calendar: 'Kalender', Contacts: 'Kontakte', 'Photo Booth': 'Photo Booth',
+  'App Store': 'App Store', 'System Settings': 'Systemeinstellungen', Preview: 'Vorschau', Calculator: 'Rechner', Clock: 'Uhr', Weather: 'Wetter',
+  Stocks: 'Aktien', Freeform: 'Freeform', 'Image Playground': 'Image Playground', 'QuickTime Player': 'QuickTime Player', Chess: 'Schach', 'Home': 'Home',
+  'Find My': 'Wo ist?', Shortcuts: 'Kurzbefehle', 'Voice Memos': 'Sprachmemos', Games: 'Spiele', Journal: 'Journal', Passwords: 'Passwörter', Phone: 'Telefon',
+  'iPhone Mirroring': 'iPhone-Synchronisierung', Tips: 'Tipps', 'Font Book': 'Schriftsammlung', Dictionary: 'Lexikon', TextEdit: 'TextEdit', Stickies: 'Notizzettel' };
+// Diese Apps braucht der Mac oder Lumen selbst, sie lassen sich nicht sperren
+const APP_PROTECTED = new Set(['lumen', 'finder', 'system settings', 'systemeinstellungen', 'terminal', 'activity monitor']);
+async function listMacApps() {
+  const dirs = (process.env.LUMEN_APP_DIRS || '/Applications:/System/Applications:/Applications/Utilities:/System/Applications/Utilities:' + path.join(app.getPath('home'), 'Applications')).split(':');
+  const blocked = new Set((s.blockedApps || []).map(a => a.toLowerCase()));
+  const found = new Map();
+  for (const dir of dirs) {
+    let names = []; try { names = fs.readdirSync(dir); } catch { continue; }
+    for (const n of names) {
+      if (!n.endsWith('.app')) continue;
+      const name = n.slice(0, -4), key = name.toLowerCase();
+      if (found.has(key)) continue;
+      found.set(key, { name, label: APP_NAMES_DE[name] || name, path: path.join(dir, n), system: dir.startsWith('/System'), locked: APP_PROTECTED.has(key) });
+    }
+  }
+  const list = [...found.values()].sort((a, b) => a.label.localeCompare(b.label, 'de'));
+  await Promise.all(list.map(async a => {
+    try { a.icon = (await app.getFileIcon(a.path, { size: 'large' })).toDataURL(); } catch { a.icon = ''; }
+    a.blocked = blocked.has(a.name.toLowerCase());
+    delete a.path;
+  }));
+  // auch gesperrte Apps zeigen, die (noch) nicht installiert sind
+  for (const b of s.blockedApps || []) if (!found.has(b.toLowerCase())) list.push({ name: b, label: APP_NAMES_DE[b] || b, icon: '', blocked: true, missing: true });
+  return list;
 }
 
 function inQuiet() {

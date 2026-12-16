@@ -25,6 +25,7 @@ async function render() {
   for (const b of BOOL) $(b).checked = !!s[b];
   $('strictness').value = s.strictness;
   $('blockedApps').value = s.blockedApps.join('\n');
+  loadApps();
   $('browserMinutes').value = s.browserMinutes || 0;
   $('quietFrom').value = s.quietFrom || '';
   $('quietTo').value = s.quietTo || '';
@@ -97,3 +98,42 @@ k.on('settings-changed', render);
 render();
 
 $('sendReport').onclick = async () => { const r = await k.settings('sendReport'); $('sendReport').textContent = r.ok ? 'E-Mail ist vorbereitet ✓' : 'Bitte zuerst E-Mail eintragen und speichern'; };
+
+// ---------- Apps mit Schaltern ----------
+let APPS = [], appFilter = 'all';
+async function loadApps() {
+  const r = await k.settings('apps');
+  if (!r || !r.ok) return;
+  APPS = r.apps; renderApps();
+}
+function currentBlocked() { return $('blockedApps').value.split('\n').map(x => x.trim()).filter(Boolean); }
+function renderApps() {
+  const q = $('appSearch').value.trim().toLowerCase();
+  const blocked = new Set(currentBlocked().map(x => x.toLowerCase()));
+  const box = $('apps'); box.innerHTML = '';
+  let nb = 0;
+  for (const a of APPS) {
+    const isB = blocked.has(a.name.toLowerCase()); if (isB) nb++;
+    if (q && !a.label.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q)) continue;
+    if (appFilter === 'blocked' && !isB) continue;
+    if (appFilter === 'allowed' && isB) continue;
+    const el = document.createElement('div'); el.className = 'appi' + (isB ? ' blocked' : '');
+    const ic = a.icon ? Object.assign(document.createElement('img'), { src: a.icon, alt: '' }) : Object.assign(document.createElement('span'), { className: 'ph' });
+    const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = a.label;
+    const sm = document.createElement('small'); sm.textContent = a.locked ? 'immer erlaubt' : a.missing ? 'nicht installiert' : isB ? 'gesperrt' : 'erlaubt'; nm.append(sm);
+    const sw = document.createElement('button'); sw.className = 'sw' + (isB ? ' off' : ''); sw.title = isB ? 'Erlauben' : 'Sperren'; sw.disabled = !!a.locked;
+    sw.onclick = () => {
+      let list = currentBlocked().filter(x => x.toLowerCase() !== a.name.toLowerCase());
+      if (!isB) list.push(a.name);
+      $('blockedApps').value = list.join('\n'); renderApps();
+      say($('saveMsg'), 'Noch nicht gespeichert. Unten auf „Speichern“ klicken.');
+    };
+    el.append(ic, nm, sw); box.append(el);
+  }
+  $('appCount').textContent = `${APPS.length} Apps, ${nb} gesperrt`;
+  if (!box.children.length) box.innerHTML = '<p>Keine passende App.</p>';
+}
+$('appSearch').oninput = renderApps;
+$('blockedApps').addEventListener('input', renderApps);
+document.querySelectorAll('#appFilter button').forEach(b => b.onclick = () => { appFilter = b.dataset.f; document.querySelectorAll('#appFilter button').forEach(x => x.classList.toggle('on', x === b)); renderApps(); });
+$('openST').onclick = () => k.settings('openScreenTime');

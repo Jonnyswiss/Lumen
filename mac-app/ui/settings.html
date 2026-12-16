@@ -5,6 +5,18 @@
 .status.off{background:#fdf0dc;color:#8a4b00}
 .savebar{position:sticky;bottom:0;background:var(--bg);padding:12px 0;display:flex;gap:8px;align-items:center;border-top:1px solid var(--bd)}
 code{font-size:12px}
+
+.appbar{display:flex;gap:10px;align-items:center;margin-bottom:8px}.appbar input{flex:1}.appcount{font-size:12px;color:var(--mut);white-space:nowrap}
+.appfilter{display:flex;gap:6px;margin-bottom:10px}.appfilter button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:14px;padding:4px 12px;font-size:12.5px}.appfilter button.on{background:var(--fg);border-color:var(--fg);color:#fff}
+.apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:8px;max-height:430px;overflow:auto;padding:2px}
+.appi{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;background:#fffdf9}
+.appi img,.appi .ph{width:34px;height:34px;flex:none;border-radius:8px}.appi .ph{background:#efe6d6}
+.appi .nm{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto;font-size:13px;line-height:1.25}.appi .nm small{display:block;color:var(--mut);font-size:11px}
+.appi.blocked{background:#fbefe9;border-color:#e8c4b4}.appi.blocked img{filter:grayscale(1);opacity:.6}
+.sw{position:relative;width:40px;height:23px;flex:none;border-radius:12px;background:#4f9a5a;cursor:pointer;transition:background .2s;border:0;padding:0}
+.sw::after{content:'';position:absolute;top:3px;left:20px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
+.sw.off{background:#b4533f}.sw.off::after{left:3px}.sw:disabled{opacity:.4;cursor:default}
+.inapp{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f3f1fa;border:1px solid #dfe3f0}.inapp p{margin:6px 0 10px;color:var(--fg);font-size:13px}
 </style></head>
 <body><div style="max-width:680px;margin:0 auto;padding:24px 18px 0">
 <h1>Einstellungen</h1>
@@ -36,6 +48,19 @@ code{font-size:12px}
       <div></div>
       <label>Sperrzeit von (z. B. 22:00)<input type="text" id="quietFrom" placeholder="hh:mm"></label>
       <label>bis (z. B. 06:00)<input type="text" id="quietTo" placeholder="hh:mm"></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Apps auf diesem Mac</h2>
+    <p>Mit dem Schalter erlaubst oder sperrst du jede App. Gesperrte Apps werden sofort beendet, auch wenn Lumen geschlossen ist. Danach unten auf „Speichern“ klicken.</p>
+    <div class="appbar"><input type="text" id="appSearch" placeholder="App suchen …"><span class="appcount" id="appCount"></span></div>
+    <div class="appfilter" id="appFilter"><button data-f="all" class="on">Alle</button><button data-f="blocked">Gesperrt</button><button data-f="allowed">Erlaubt</button></div>
+    <div class="apps" id="apps"><p>Apps werden geladen …</p></div>
+    <div class="inapp">
+      <b>Apple TV, Bücher und Musik erlauben, aber nur passende Inhalte?</b>
+      <p>In diese Apps kann Lumen nicht hineinschauen, ihre Inhalte sind von Apple verschlüsselt. Dafür hat macOS einen eigenen Altersfilter. So geht es: Bildschirmzeit öffnen → „Inhalt &amp; Datenschutz“ einschalten → „Store-Einschränkungen“: Filme und TV-Sendungen auf „ab 12“ oder strenger, „Explizite Bücher“ und „Explizite Musik, Podcasts &amp; News“ ausschalten, „Musikvideos“ ausschalten. Dann einen Bildschirmzeit-Code festlegen, den nur die Vertrauensperson kennt.</p>
+      <button class="sec" id="openST">Bildschirmzeit öffnen</button>
     </div>
   </div>
 
