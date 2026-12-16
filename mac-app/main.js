@@ -359,7 +359,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -436,7 +436,20 @@ function newTab(url = START) {
   wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) newTab(url); return { action: 'deny' }; });
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
-  wc.on('context-menu', () => {});
+  wc.on('context-menu', (ev, p) => { // Rechtsklick: Nachschlagen, Übersetzen, Kopieren
+    const sel = String(p.selectionText || '').trim().slice(0, 4000), items = [];
+    if (sel) {
+      const kurz = sel.length > 28 ? sel.slice(0, 26) + '…' : sel;
+      if (sel.split(/\s+/).length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', sel) });
+      items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) }, { type: 'separator' }, { label: 'Kopieren', role: 'copy' });
+    } else if (p.isEditable) items.push({ label: 'Ausschneiden', role: 'cut' }, { label: 'Kopieren', role: 'copy' }, { label: 'Einsetzen', role: 'paste' });
+    else {
+      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Neu laden', click: () => wc.reload() });
+      if (/^https?:/.test(wc.getURL())) items.push({ type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+    }
+    if (p.linkURL && /^https?:/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link in neuem Tab öffnen', click: () => newTab(p.linkURL) }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) });
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
+  });
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
   wc.on('did-navigate-in-page', (e, u, main) => { if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
@@ -527,6 +540,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
       break;
     }
     case 'downloads': return downloads.map(publicDl);
+    case 'openDok': { const d = downloads.find(x => x.id === arg); if (d && d.path && /\.(pdf|txt|md)$/i.test(d.path)) { dkLoad(); dkErlaubt.add(d.path); openPageQ('dokumente', d.path); } break; }
     case 'showDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.showItemInFolder(d.path); break; }
     case 'openDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.openPath(d.path); break; }
     case 'zoom': if (t) { const wc = t.view.webContents; wc.setZoomLevel(arg === 0 ? 0 : wc.getZoomLevel() + arg); } break;
@@ -1452,6 +1466,103 @@ ipcMain.handle('aufgaben', (e, cmd, arg) => {
   if (cmd === 'loeschen') { a.liste = a.liste.filter(y => y.id !== arg); agSave(); return a.liste; }
   if (cmd === 'aufraeumen') { a.liste = a.liste.filter(y => !y.erledigt); agSave(); return a.liste; }
   if (cmd === 'tagebuch') { openDiary(); return true; }
+  return null;
+});
+// ---------- Nachschlagen und Übersetzen ----------
+let pageQ = {};
+function openPageQ(name, q) { if (locked || overlay) return; pageQ[name] = String(q || '').slice(0, 4000); openPage(name); }
+const TX_SPRACHEN = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', la: 'Latein', hr: 'Kroatisch', uk: 'Ukrainisch' };
+async function txStueck(text, ziel, quelle = 'auto') {
+  const u = `https://translate.googleapis.com/translate_a/single?client=gtx&dt=t&sl=${quelle}&tl=${ziel}&q=` + encodeURIComponent(text);
+  const r = await net.fetch(u, { headers: { 'User-Agent': 'Mozilla/5.0' } });
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  const j = await r.json();
+  return { text: (j[0] || []).map(x => x[0] || '').join(''), von: j[2] || quelle };
+}
+async function txListe(texte, ziel) { // viele kurze Texte (Webseite) in Paketen übersetzen, Zeilen bleiben zugeordnet
+  const out = new Array(texte.length); let i = 0;
+  while (i < texte.length) {
+    const pack = []; let len = 0;
+    while (i < texte.length && len + texte[i].length < 3500 && pack.length < 80) { pack.push(i); len += texte[i].length + 1; i++; }
+    if (!pack.length) { pack.push(i); i++; }
+    const r = await txStueck(pack.map(k => texte[k].replace(/\n/g, ' ').slice(0, 3500)).join('\n'), ziel);
+    const zeilen = r.text.split('\n');
+    pack.forEach((k, n) => { out[k] = zeilen.length === pack.length ? zeilen[n] : null; });
+  }
+  return out;
+}
+async function seiteUebersetzen(wc, ziel) {
+  const SAMMLE = `(() => { const out = [], nodes = []; const w = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: n => { const p = n.parentElement; if (!p || /^(SCRIPT|STYLE|NOSCRIPT|TEXTAREA|CODE|PRE)$/.test(p.tagName) || p.isContentEditable) return 2; return n.nodeValue.trim().length > 1 ? 1 : 2; } });
+    let n; while ((n = w.nextNode()) && nodes.length < 2500) { nodes.push(n); out.push(n.nodeValue.trim()); } window.__lumenTx = nodes; return out; })()`;
+  try {
+    const texte = await wc.executeJavaScript(SAMMLE);
+    if (!texte.length) return;
+    const tr = await txListe(texte, ziel);
+    await wc.executeJavaScript(`(() => { const t = ${JSON.stringify(tr)}; (window.__lumenTx || []).forEach((n, i) => { if (t[i]) n.nodeValue = n.nodeValue.replace(n.nodeValue.trim(), t[i]); });
+      const b = document.createElement('div'); b.textContent = 'Von Lumen übersetzt · Neu laden zeigt das Original'; b.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:2147483647;background:#26304f;color:#fff;font:600 12px -apple-system,sans-serif;padding:8px 12px;border-radius:12px;opacity:.92'; document.body.append(b); setTimeout(() => b.remove(), 6000); })()`);
+  } catch (e) { if (Notification.isSupported()) new Notification({ title: 'Übersetzen nicht möglich', body: 'Der Übersetzungsdienst ist gerade nicht erreichbar.' }).show(); }
+}
+ipcMain.handle('uebersetzer', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/uebersetzer')) return null;
+  if (cmd === 'start') { const q = pageQ.uebersetzer || ''; pageQ.uebersetzer = ''; return { q, sprachen: TX_SPRACHEN }; }
+  if (cmd === 'text' && arg && typeof arg.text === 'string' && TX_SPRACHEN[arg.ziel]) {
+    try { const r = await txStueck(arg.text.slice(0, 5000), arg.ziel, TX_SPRACHEN[arg.von] ? arg.von : 'auto'); return { text: textfilter.bad(r.text, true) ? '(Der übersetzte Text wurde vom Filter ausgeblendet.)' : r.text, von: r.von }; }
+    catch { return { fehler: 'Der Übersetzungsdienst ist gerade nicht erreichbar.' }; }
+  }
+  if (cmd === 'seite' && TX_SPRACHEN[arg]) { const t = active(); if (!t || !/^https?:/.test(t.view.webContents.getURL())) return { fehler: 'Öffne zuerst die Webseite, die du übersetzen willst, in einem Tab.' }; closeInner(); seiteUebersetzen(t.view.webContents, arg); return { ok: true }; }
+  return null;
+});
+ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/nachschlagen')) return null;
+  if (cmd === 'start') { const q = pageQ.nachschlagen || ''; pageQ.nachschlagen = ''; return { q }; }
+  if (cmd === 'lexikon' && typeof arg === 'string' && arg.trim()) { shell.openExternal('dict://' + encodeURIComponent(arg.trim().slice(0, 80))); return true; }
+  if (cmd === 'suche' && typeof arg === 'string' && arg.trim()) {
+    const w = arg.trim().slice(0, 80);
+    if (textfilter.bad(w, true)) return { gesperrt: true };
+    const res = { wort: w, eintraege: [] };
+    const hol = async (lang) => {
+      try { const r = await wxJson(`https://${lang}.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(w.replace(/ /g, '_'))}?redirect=true`);
+        if (r && r.extract && r.type !== 'disambiguation' && !textfilter.bad(r.extract, true)) res.eintraege.push({ quelle: 'Wikipedia (' + lang + ')', titel: r.title, text: r.extract, beschreibung: r.description || '', url: r.content_urls && r.content_urls.desktop && r.content_urls.desktop.page });
+        else if (r && r.type === 'disambiguation') res.mehrdeutig = true;
+      } catch {}
+    };
+    await hol('de'); if (!res.eintraege.length) await hol('en');
+    try { const r = await wxJson(`https://de.wiktionary.org/w/api.php?action=query&format=json&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles=${encodeURIComponent(w)}`);
+      const pg = Object.values((r.query || {}).pages || {})[0];
+      if (pg && pg.extract) { const m = /Bedeutungen:\s*\n([\s\S]*?)\n\s*(Abkürzungen|Herkunft|Synonyme|Sinnverwandte|Gegenwörter|Beispiele):/.exec(pg.extract); const bed = (m ? m[1] : '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6).join('\n');
+        if (bed && !textfilter.bad(bed, true)) res.eintraege.unshift({ quelle: 'Wiktionary', titel: pg.title, text: bed, url: 'https://de.wiktionary.org/wiki/' + encodeURIComponent(pg.title) }); }
+    } catch {}
+    return res;
+  }
+  return null;
+});
+// ---------- Dokumente (PDF und Text) lesen, markieren, Notizen ----------
+let dkFile = null, dk = null; const dkErlaubt = new Set();
+const dkLoad = () => { if (dk) return dk; dkFile = path.join(app.getPath('userData'), 'dokumente.json'); try { dk = JSON.parse(fs.readFileSync(dkFile, 'utf8')); } catch { dk = {}; } dk.zuletzt ||= []; dk.notizen ||= {}; for (const z of dk.zuletzt) dkErlaubt.add(z.pfad); return dk; };
+const dkSave = () => { try { fs.writeFileSync(dkFile, JSON.stringify(dk)); } catch {} };
+const DK_EXT = /\.(pdf|txt|md)$/i;
+function dkKey(p) { try { const st = fs.statSync(p); return path.basename(p) + '|' + st.size; } catch { return path.basename(p); } }
+function dkDownloads() {
+  const dir = app.getPath('downloads'); let out = [];
+  try { for (const n of fs.readdirSync(dir)) if (DK_EXT.test(n)) { const p = path.join(dir, n); try { const st = fs.statSync(p); if (st.isFile()) out.push({ pfad: p, name: n, zeit: st.mtimeMs, groesse: st.size }); } catch {} } } catch {}
+  out = out.sort((a, b) => b.zeit - a.zeit).slice(0, 40); for (const x of out) dkErlaubt.add(x.pfad); return out;
+}
+ipcMain.handle('dokumente', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/dokumente')) return null;
+  const d = dkLoad();
+  if (cmd === 'liste') { const q = pageQ.dokumente; pageQ.dokumente = ''; return { zuletzt: d.zuletzt.filter(z => fs.existsSync(z.pfad)), downloads: dkDownloads(), oeffne: q || null }; }
+  if (cmd === 'waehlen') { const r = await dialog.showOpenDialog(win, { title: 'Dokument öffnen', properties: ['openFile'], filters: [{ name: 'Dokumente', extensions: ['pdf', 'txt', 'md'] }] }); if (r.canceled || !r.filePaths[0]) return null; dkErlaubt.add(r.filePaths[0]); return r.filePaths[0]; }
+  if (cmd === 'lesen' && typeof arg === 'string' && dkErlaubt.has(arg) && DK_EXT.test(arg)) {
+    try { const st = fs.statSync(arg); if (st.size > 200 * 1024 * 1024) return { fehler: 'Die Datei ist zu gross.' };
+      const buf = fs.readFileSync(arg), k = dkKey(arg);
+      d.zuletzt = [{ pfad: arg, name: path.basename(arg), zeit: Date.now(), seite: (d.zuletzt.find(z => z.pfad === arg) || {}).seite || 1 }, ...d.zuletzt.filter(z => z.pfad !== arg)].slice(0, 30); dkSave();
+      return { name: path.basename(arg), art: /\.pdf$/i.test(arg) ? 'pdf' : 'text', daten: /\.pdf$/i.test(arg) ? new Uint8Array(buf) : buf.toString('utf8'), key: k, notizen: d.notizen[k] || [], seite: d.zuletzt[0].seite };
+    } catch { return { fehler: 'Die Datei konnte nicht gelesen werden.' }; }
+  }
+  if (cmd === 'notizen' && arg && typeof arg.key === 'string' && Array.isArray(arg.liste)) { d.notizen[arg.key] = arg.liste.slice(0, 2000).map(n => ({ id: String(n.id), seite: +n.seite || 1, rects: (n.rects || []).slice(0, 60).map(r => r.map(Number)), text: String(n.text || '').slice(0, 2000), notiz: String(n.notiz || '').slice(0, 4000), farbe: ['gelb', 'gruen', 'blau', 'rosa'].includes(n.farbe) ? n.farbe : 'gelb', zeit: +n.zeit || Date.now() })); dkSave(); return true; }
+  if (cmd === 'seite' && arg && typeof arg.pfad === 'string') { const z = d.zuletzt.find(x => x.pfad === arg.pfad); if (z) { z.seite = +arg.seite || 1; dkSave(); } return true; }
+  if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
+  if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
   return null;
 });
 // ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------

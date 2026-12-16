@@ -15,6 +15,7 @@ function render(list) {
     if (d.done) {
       const o = document.createElement('button'); o.textContent = 'Öffnen'; o.onclick = () => k.ui('openDownload', d.id);
       const f = document.createElement('button'); f.className = 'sec'; f.textContent = 'Im Finder'; f.onclick = () => k.ui('showDownload', d.id);
+      if (/\.(pdf|txt|md)$/i.test(d.name)) { const l = document.createElement('button'); l.textContent = 'In Lumen lesen'; l.onclick = () => k.ui('openDok', d.id); acts.append(l); }
       acts.append(o, f);
     }
     el.append(ic, info, acts); box.append(el);

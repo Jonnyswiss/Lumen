@@ -12,5 +12,5 @@ document.getElementById('wk').onclick = () => { document.getElementById('sub').c
 L.on('side', d => {
   const cur = d.inner || (/^lumen:\/\/app\/start/.test(d.url) ? 'home' : /^lumen:\/\/app\/bibel/.test(d.url) ? 'bibel' : '');
   for (const b of document.querySelectorAll('.it[data-s]')) b.classList.toggle('on', b.dataset.s === cur);
-  if (['aufgaben', 'timer', 'wetter', 'fokuszeiten', 'passwoerter'].includes(cur)) { document.getElementById('sub').classList.add('show'); document.getElementById('pf').classList.add('offen'); }
+  if (['uebersetzer', 'nachschlagen', 'dokumente', 'aufgaben', 'timer', 'wetter', 'fokuszeiten', 'passwoerter'].includes(cur)) { document.getElementById('sub').classList.add('show'); document.getElementById('pf').classList.add('offen'); }
 });
