@@ -131,6 +131,13 @@ struct SettingsForm: View {
     Section {
         Toggle("Bilder prüfen", isOn: binding(\.imageFilter))
         Toggle("Videos prüfen", isOn: binding(\.videoFilter))
+        Toggle(isOn: binding(\.youtubeRuhig)) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("YouTube in Ruhe")
+                Text("Keine Empfehlungen auf der Startseite und neben dem Video, keine Shorts, kein automatisches nächstes Video, keine Kommentare. Suche, Abos und das Video selbst bleiben.")
+                    .font(.caption).foregroundStyle(Theme.muted)
+            }
+        }
         Toggle(isOn: binding(\.shopMode)) {
             VStack(alignment: .leading, spacing: 2) {
                 Text("Einkaufen in Kleidergeschäften")

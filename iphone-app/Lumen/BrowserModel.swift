@@ -71,6 +71,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         ucc.addUserScript(WKUserScript(source: Self.contentScript(), injectionTime: .atDocumentStart,
                                        forMainFrameOnly: false, in: world))
         ucc.addScriptMessageHandler(WeakReplyHandler(self), contentWorld: world, name: "lumen")
+        // «YouTube in Ruhe»: gleiches Skript wie am Mac
+        ucc.addUserScript(WKUserScript(source: Web.text("youtube.js"), injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world))
 
         let wv = WKWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = self
@@ -332,6 +334,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
                     "video": s.enabled && s.videoFilter && !allowed,
                     "text": s.enabled && s.textFilter && !allowed,
                     "strictness": (s.strict || Risk.now(leadMinutes: 0) != nil) ? "strict" : "normal",
+                    "yt": s.enabled && s.youtubeRuhig,
                     "shop": s.shopMode && Risk.now(leadMinutes: 0) == nil && !Evening.active(s)] as [String: Any]
         case "classify":
             return await Classifier.shared.classify(src: m["src"] as? String ?? "", dataUrl: m["dataUrl"] as? String)
@@ -362,6 +365,16 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         if isMain, store.settings.enabled, Evening.active(store.settings), !Evening.allowed(url, store.settings) {
             showBlocked(.evening)
             return .cancel
+        }
+        // YouTube in Ruhe: Shorts als normales Video öffnen
+        if isMain, store.settings.enabled, store.settings.youtubeRuhig,
+           let host = url.host?.lowercased(), ["youtube.com", "www.youtube.com", "m.youtube.com"].contains(host),
+           url.path.hasPrefix("/shorts/") {
+            let id = url.path.dropFirst("/shorts/".count).prefix { $0.isLetter || $0.isNumber || $0 == "_" || $0 == "-" }
+            if id.count >= 6, let w = URL(string: "https://\(host)/watch?v=\(id)") {
+                webView.load(URLRequest(url: w))
+                return .cancel
+            }
         }
         let decision = DomainFilter.shared.check(url, effectiveSettings())
         // Feste Fokuszeit: nur gewählte Seiten (oder keine Ablenkungen)

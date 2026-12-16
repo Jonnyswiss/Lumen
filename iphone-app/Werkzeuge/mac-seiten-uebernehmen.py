@@ -35,6 +35,20 @@ if _m:
     _codes = _sp.run(['node', '-e', 'process.stdout.write(JSON.stringify(eval("(" + process.argv[1] + ")")))', _m.group(1)],
                      capture_output=True, text=True, check=True).stdout
     (dst / 'wetter-codes.json').write_text(_codes, encoding='utf-8')
+# «YouTube in Ruhe» (mac-app/build/yt-src.js) mit kleiner Brücke statt Electron
+yt = src.parent / 'build' / 'yt-src.js'
+if yt.exists():
+    t = yt.read_text(encoding='utf-8')
+    t = t.replace("const { ipcRenderer, webFrame } = require('electron');",
+        "const ipcRenderer = { invoke: (ch, m) => window.webkit.messageHandlers.lumen.postMessage(m) };\n"
+        "const webFrame = { insertCSS: css => { const st = document.createElement('style'); st.textContent = css + IOS_CSS; (document.head || document.documentElement).appendChild(st); } };\n"
+        "// zusätzlich für die Handy-Seite m.youtube.com\n"
+        "const IOS_CSS = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,'"
+        " + 'ytm-browse[page-subtype=\"home\"] ytm-rich-grid-renderer, ytm-item-section-renderer[section-identifier=\"related-items\"], ytm-autonav-toggle-button-container,'"
+        " + 'ytm-pivot-bar-item-renderer:has(.pivot-shorts) { display: none !important; }';")
+    assert 'require(' not in t, 'yt-src.js: unbekannter Aufbau'
+    t = t.replace("document.querySelector('ytd-page-manager')", "document.querySelector('ytd-page-manager') || document.querySelector('ytm-browse')")
+    (dst / 'youtube.js').write_text('(() => {\n' + t + '\n})();\n', encoding='utf-8')
 # Schriften (Fraunces, Nunito)
 if (src / 'fonts').exists():
     if (dst / 'fonts').exists():

@@ -1,0 +1,50 @@
+(() => {
+// «YouTube in Ruhe»: keine Empfehlungen, keine Shorts, kein Autoplay, keine Kommentare.
+// Suche, Abos und das Video selbst bleiben. Der Bild- und Videofilter läuft wie überall weiter.
+const ipcRenderer = { invoke: (ch, m) => window.webkit.messageHandlers.lumen.postMessage(m) };
+const webFrame = { insertCSS: css => { const st = document.createElement('style'); st.textContent = css + IOS_CSS; (document.head || document.documentElement).appendChild(st); } };
+// zusätzlich für die Handy-Seite m.youtube.com
+const IOS_CSS = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,' + 'ytm-browse[page-subtype="home"] ytm-rich-grid-renderer, ytm-item-section-renderer[section-identifier="related-items"], ytm-autonav-toggle-button-container,' + 'ytm-pivot-bar-item-renderer:has(.pivot-shorts) { display: none !important; }';
+const CSS = `
+ytd-browse[page-subtype="home"] #primary, ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
+#secondary #related, ytd-watch-next-secondary-results-renderer, #related.ytd-watch-flexy,
+.ytp-endscreen-content, .ytp-ce-element, .ytp-autonav-endscreen, .ytp-pause-overlay, .ytp-suggestion-set,
+ytd-reel-shelf-renderer, ytd-rich-shelf-renderer[is-shorts], ytd-rich-section-renderer:has(ytd-rich-shelf-renderer[is-shorts]),
+ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, grid-shelf-view-model:has(ytm-shorts-lockup-view-model),
+ytd-guide-entry-renderer:has(a[title="Shorts"]), ytd-mini-guide-entry-renderer[aria-label="Shorts"],
+yt-tab-shape[tab-title="Shorts"], ytd-video-renderer:has(a[href^="/shorts/"]),
+ytd-guide-section-renderer:has(a[href^="/feed/explore"]), ytd-guide-entry-renderer:has(a[href^="/feed/trending"]),
+ytd-comments#comments, #comments, ytd-merch-shelf-renderer, ytd-ad-slot-renderer, #masthead-ad,
+.ytp-autonav-toggle-button-container { display: none !important; }
+ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important; padding: 0 !important; }
+`;
+function homeNote() {
+  if (location.pathname !== '/' || document.getElementById('lumen-yt-home')) return;
+  const host = document.querySelector('ytd-browse[page-subtype="home"]') || document.querySelector('ytd-page-manager') || document.querySelector('ytm-browse');
+  if (!host) return;
+  const d = document.createElement('div'); d.id = 'lumen-yt-home';
+  d.style.cssText = 'max-width:560px;margin:80px auto;padding:28px 30px;border-radius:20px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:15px/1.55 -apple-system,Helvetica,sans-serif;text-align:center';
+  const h = document.createElement('div'); h.textContent = 'YouTube in Ruhe'; h.style.cssText = 'font:600 22px Georgia,serif;margin-bottom:8px';
+  const p = document.createElement('p'); p.textContent = 'Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder öffne deine Abos.';
+  const a = document.createElement('a'); a.href = '/feed/subscriptions'; a.textContent = 'Meine Abos öffnen'; a.style.cssText = 'display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600';
+  d.append(h, p, a); host.prepend(d);
+}
+function noAutoplay() {
+  const b = document.querySelector('.ytp-autonav-toggle-button[aria-checked="true"]');
+  if (b) b.click();
+}
+function shorts() {
+  const m = /^\/shorts\/([\w-]{6,})/.exec(location.pathname);
+  if (m) location.replace('/watch?v=' + m[1]);
+}
+if (/(^|\.)youtube\.com$/.test(location.hostname)) {
+  ipcRenderer.invoke('kf', { type: 'getPageConfig', host: location.hostname }).then(c => {
+    if (!c || !c.yt) return;
+    webFrame.insertCSS(CSS);
+    const tick = () => { shorts(); homeNote(); noAutoplay(); const n = document.getElementById('lumen-yt-home'); if (n && location.pathname !== '/') n.remove(); };
+    document.addEventListener('yt-navigate-finish', tick);
+    setInterval(tick, 1500); tick();
+  }).catch(() => {});
+}
+
+})();
