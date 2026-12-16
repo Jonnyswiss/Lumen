@@ -388,6 +388,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openSettings': openSettings(); break;
     case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); break;
     case 'restart': app.relaunch(); app.exit(0); break;
+    case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
     case 'toggleBookmark': {
       if (!t) break;
       const url = t.view.webContents.getURL();
@@ -1212,6 +1213,28 @@ function checkUpdateReady() {
     if (v && START_VERSION && v !== START_VERSION && win && !win.isDestroyed()) win.webContents.send('update-ready', v);
   } catch {}
 }
+// Der Wächter kündigt ein Update an: Countdown zeigen, Tabs merken, sauber beenden
+let updateQuitAt = 0;
+function sessionFile() { return path.join(app.getPath('userData'), 'sitzung.json'); }
+function quitForUpdate() {
+  try { fs.writeFileSync(sessionFile(), JSON.stringify({ at: Date.now(), urls: tabs.map(t => t.view.webContents.getURL()).filter(u => /^https?:|^lumen:\/\/app\/bibel/.test(u)).slice(0, 20) })); } catch {}
+  app.quit();
+}
+function checkUpdateComing() {
+  if (updateQuitAt) return;
+  let p = null; try { p = JSON.parse(fs.readFileSync(path.join(settings.SYSTEM_DIR, 'update.json'), 'utf8')); } catch { return; }
+  if (!p || Date.now() - p.at > 5 * 60000) return;
+  updateQuitAt = Date.now() + 30000;
+  if (win && !win.isDestroyed()) win.webContents.send('update-coming', { version: p.version, seconds: 30 });
+  if (Notification.isSupported()) new Notification({ title: 'Lumen wird aktualisiert', body: `Version ${p.version}: Lumen schliesst sich in 30 Sekunden und öffnet sich danach wieder mit deinen Tabs.` }).show();
+  setTimeout(quitForUpdate, 30000);
+}
+function restoreSession() {
+  try {
+    const f = JSON.parse(fs.readFileSync(sessionFile(), 'utf8')); fs.unlinkSync(sessionFile());
+    if (Date.now() - f.at < 15 * 60000) pendingUrls.push(...(f.urls || []));
+  } catch {}
+}
 function checkTime() {
   checkUpdateReady();
   if (settings.isProtected()) reloadSettings();
@@ -1276,6 +1299,7 @@ function createWindow() {
   win.on('resize', layout);
   win.on('closed', () => { win = null; tabs.length = 0; });
   win.webContents.once('did-finish-load', () => {
+    restoreSession();
     newTab(process.env.LUMEN_START_URL || START);
     for (const u of pendingUrls.splice(0)) newTab(u);
     checkTime();
@@ -1296,6 +1320,7 @@ app.whenReady().then(() => {
   createClassifier();
   createWindow();
   setInterval(checkTime, 15000);
+  setInterval(checkUpdateComing, 4000);
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(usageTick, 30000);

@@ -29,7 +29,7 @@ function manifestUrl() {
   try { return JSON.parse(fs.readFileSync(path.join(APP, 'Contents/Resources/app/package.json'), 'utf8')).lumenUpdate.manifest; } catch { return ''; }
 }
 
-async function checkAndInstall(log) {
+async function checkAndInstall(log, hooks = {}) {
   const url = manifestUrl();
   if (!url) return 'kein Update-Ort eingestellt';
   const cur = installedVersion();
@@ -54,6 +54,8 @@ async function checkAndInstall(log) {
     const fresh = path.join(dir, 'neu', 'Lumen.app');
     const v = JSON.parse(fs.readFileSync(path.join(fresh, 'Contents/Resources/app/package.json'), 'utf8')).version;
     if (v !== m.version) throw new Error('Version im Paket passt nicht');
+    // Lumen zuerst sauber schliessen lassen (Hinweis mit Countdown in der App), erst dann ersetzen
+    if (hooks.beforeReplace) await hooks.beforeReplace(m.version);
     const backup = path.join(dir, 'alt.app');
     await sh('/bin/mv', [APP, backup]);
     try {
@@ -66,7 +68,11 @@ async function checkAndInstall(log) {
       throw e;
     }
     log('Update installiert:', cur, '→', m.version);
+    if (hooks.afterReplace) await hooks.afterReplace(true).catch(() => {});
     return 'installiert ' + m.version;
+  } catch (e) {
+    if (hooks.afterReplace) await hooks.afterReplace(false).catch(() => {});
+    throw e;
   } finally {
     fs.rmSync(dir, { recursive: true, force: true });
   }

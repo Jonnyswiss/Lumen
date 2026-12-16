@@ -49,7 +49,13 @@ $('newTab').onclick = () => k.ui('newTab');
 $('settings').onclick = () => k.ui('openSettings');
 k.ui('state').then(st => { tabs = st.tabs; render(); showLock({ locked: st.locked, usage: st.usage }); });
 k.on('update-ready', () => $('update').classList.remove('hidden'));
-$('update').onclick = () => k.ui('restart');
+let updCount = null;
+$('update').onclick = () => k.ui(updCount ? 'updateNow' : 'restart');
+k.on('update-coming', u => {
+  let n = u.seconds || 30; const b = $('update'); b.classList.remove('hidden');
+  const show = () => { b.textContent = `Update ${u.version}: Neustart in ${n} s · jetzt`; };
+  show(); clearInterval(updCount); updCount = setInterval(() => { n = Math.max(0, n - 1); show(); }, 1000);
+});
 
 let dragUrl = null;
 function renderBookmarks(list) {

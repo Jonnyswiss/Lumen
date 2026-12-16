@@ -150,7 +150,32 @@ async function tick() {
   saveUsage();
 }
 
+// ---------- Update ohne Absturz: Lumen ankündigen, schliessen lassen, danach wieder öffnen ----------
+const PENDING = DIR + '/update.json';
+let reopen = false;
+const lumenProcs = async () => (await processes()).filter(p => p.pid !== process.pid && !p.args.includes('daemon.js') && (appOf(p.args) || '').toLowerCase() === 'lumen');
+const updateHooks = {
+  async beforeReplace(version) {
+    const running = await lumenProcs();
+    reopen = running.length > 0;
+    if (!reopen) return;
+    try { fs.writeFileSync(PENDING, JSON.stringify({ version, at: Date.now() })); fs.chmodSync(PENDING, 0o644); } catch {}
+    // Die App zeigt 30 s Countdown und beendet sich selbst; spätestens nach 75 s wird sie beendet
+    for (let i = 0; i < 38; i++) { await new Promise(r => setTimeout(r, 2000)); if (!(await lumenProcs()).length) break; }
+    for (const p of await lumenProcs()) kill(p, 'Update');
+    await new Promise(r => setTimeout(r, 3500));
+  },
+  async afterReplace() {
+    try { fs.unlinkSync(PENDING); } catch {}
+    if (!reopen) return;
+    reopen = false;
+    let uid = 0; try { uid = fs.statSync('/dev/console').uid; } catch {}
+    if (uid > 0) execFile('/bin/launchctl', ['asuser', String(uid), '/usr/bin/sudo', '-u', '#' + uid, '/usr/bin/open', '-a', '/Applications/Lumen.app'], () => {});
+  }
+};
+
 if (require.main === module) {
+  try { fs.unlinkSync(PENDING); } catch {}
   log('Lumen-Wächter gestartet');
   resolveSafe().then(() => { lastHash = ''; });
   setInterval(() => resolveSafe(), 6 * 3600 * 1000);
@@ -159,7 +184,7 @@ if (require.main === module) {
   const updater = require('./updater');
   const runUpdate = async () => {
     try {
-      const r = await updater.checkAndInstall(log);
+      const r = await updater.checkAndInstall(log, updateHooks);
       if (String(r).startsWith('installiert')) {
         // Wächter mit der neuen Version neu starten (launchd startet ihn wieder)
         setTimeout(() => process.exit(0), 1000);
