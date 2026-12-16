@@ -208,10 +208,15 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         guard let url = lastBlocked, let host = url.host?.lowercased() else { return ["ok": false, "error": "Keine gesperrte Seite gefunden."] }
         guard store.hasPin else { return ["ok": false, "error": "Es ist noch kein Passwort der Vertrauensperson festgelegt."] }
         let wasUnlocked = store.isUnlocked && store.hasPin
-        guard await store.unlock(pin) else { return ["ok": false, "error": "Das Passwort stimmt nicht."] }
+        let byCode = RemoteCode.verify(pin)
+        if byCode {
+            store.forgetChanges()
+        } else {
+            guard await store.unlock(pin) else { return ["ok": false, "error": "Passwort oder Code stimmt nicht."] }
+        }
         let clean = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
         if always {
-            store.updateSettings { s in if !s.allowlist.contains(clean) { s.allowlist.append(clean) } }
+            store.updateSettings(force: byCode) { s in if !s.allowlist.contains(clean) { s.allowlist.append(clean) } }
         } else {
             tempAllow[clean] = Date().addingTimeInterval(3600)
             updateRules()
@@ -226,6 +231,12 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         try? await Task.sleep(nanoseconds: 600_000_000)
         open(url: url)
         return ["ok": true]
+    }
+
+    /// Lesemodus: nur der Text der Seite, ohne Bilder und Ablenkung (wie am Mac).
+    func toggleReader() {
+        guard blocked == nil, Guard.shared.mode == nil, let s = webView.url?.scheme, s == "http" || s == "https" else { return }
+        webView.evaluateJavaScript(Web.text("reader.js"), in: nil, in: world) { _ in }
     }
 
     var lastBlockedHost: String {

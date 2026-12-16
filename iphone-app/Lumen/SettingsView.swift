@@ -279,6 +279,7 @@ struct SettingsForm: View {
             section8
             section9
             section10
+            if store.hasPin { RemoteCodeSection() }
             section11
         }
         .scrollContentBackground(.hidden)

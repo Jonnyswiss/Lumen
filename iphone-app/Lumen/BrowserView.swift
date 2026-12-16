@@ -145,6 +145,10 @@ struct BrowserView: View {
             Spacer()
             Button { showBookmarks = true } label: { Image(systemName: "book") }
             Spacer()
+            Button { model.toggleReader() } label: { Image(systemName: "doc.plaintext") }
+                .disabled(!model.hasPage || model.blocked != nil)
+                .accessibilityLabel("Lesemodus")
+            Spacer()
             Button { nav.showHistory = true } label: { Image(systemName: "clock.arrow.circlepath") }
             Spacer()
             Button { model.goHome(); nav.tab = .start } label: { Image(systemName: "house") }

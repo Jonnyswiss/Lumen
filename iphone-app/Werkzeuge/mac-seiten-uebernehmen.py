@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -18,6 +18,18 @@ for f in FILES:
 if (dst / 'bibel').exists():
     shutil.rmtree(dst / 'bibel')
 shutil.copytree(src / 'bibel', dst / 'bibel')
+# Schriften (Fraunces, Nunito)
+if (src / 'fonts').exists():
+    if (dst / 'fonts').exists():
+        shutil.rmtree(dst / 'fonts')
+    shutil.copytree(src / 'fonts', dst / 'fonts')
+# Lesemodus: Skript aus mac-app/lib/reader.js (dort als Text in module.exports)
+rd = src.parent / 'lib' / 'reader.js'
+if rd.exists():
+    import subprocess
+    body = subprocess.run(['node', '-e', 'process.stdout.write(require(process.argv[1]))', str(rd)],
+                          capture_output=True, text=True, check=True).stdout
+    (dst / 'reader.js').write_text(body, encoding='utf-8')
 
 # Inhaltsfilter der Chrome-Erweiterung (gleicher Code wie am Mac)
 ext = src.parent.parent / 'chrome-erweiterung' / 'src'

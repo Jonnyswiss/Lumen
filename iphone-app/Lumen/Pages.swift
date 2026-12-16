@@ -15,7 +15,7 @@ enum Web {
 final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
     static let types: [String: String] = [
         "html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json",
-        "png": "image/png", "svg": "image/svg+xml", "txt": "text/plain"
+        "png": "image/png", "svg": "image/svg+xml", "txt": "text/plain", "woff2": "font/woff2"
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -30,7 +30,7 @@ final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
         }
         let mime = Self.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
         let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
-                                   headerFields: ["Content-Type": mime + "; charset=utf-8",
+                                   headerFields: ["Content-Type": mime.hasPrefix("font/") || mime.hasPrefix("image/png") ? mime : mime + "; charset=utf-8",
                                                   "Content-Length": String(data.count),
                                                   "Cache-Control": "no-cache"])!
         task.didReceive(resp)

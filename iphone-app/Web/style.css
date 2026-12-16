@@ -1,5 +1,7 @@
+@font-face{font-family:'Fraunces';src:url('fonts/fraunces-latin-wght-normal.woff2') format('woff2');font-weight:100 900;font-display:block}
+@font-face{font-family:'Nunito';src:url('fonts/nunito-latin-wght-normal.woff2') format('woff2');font-weight:200 1000;font-display:block}
 :root{--fg:#26304f;--mut:#857a6a;--acc:#a8781f;--bg:#fbf4e8;--card:#fffdf9;--bd:#eadfcd;--bad:#a33b2b}
-*{box-sizing:border-box}body{font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg);margin:0}
+*{box-sizing:border-box}body{font:14px/1.45 Nunito,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:var(--fg);background:var(--bg);margin:0}
 h1{font-size:20px;margin:0 0 4px}h2{font-size:15px;margin:0 0 10px}p{margin:0 0 10px;color:var(--mut)}
 .card{background:var(--card);border:1px solid var(--bd);border-radius:14px;box-shadow:0 4px 16px rgba(120,90,40,.06);padding:16px;margin:0 0 14px}
 label.row{display:flex;gap:10px;align-items:flex-start;padding:6px 0;cursor:pointer}label.row small{display:block;color:var(--mut)}

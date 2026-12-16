@@ -5,13 +5,13 @@ body{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:c
 .breath{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#f6d98f 0%,#e9b44c 45%,rgba(233,180,76,0) 72%);animation:br 8s ease-in-out infinite}
 .breath img{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 16px rgba(38,48,79,.3)}
 @keyframes br{0%,100%{transform:scale(.88)}50%{transform:scale(1.08)}}
-h1{font:600 27px/1.25 Georgia,"Times New Roman",serif;margin:0 0 8px}
+h1{font:600 27px/1.25 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 8px}
 .lead{color:var(--mut);font-size:15.5px;margin:0 auto 20px;max-width:480px}
 .why,.plans{text-align:left;border-radius:14px;padding:12px 16px;margin:0 0 12px}
 .why{background:#fffaf0;border:1px solid #f1e3c6}.why b,.plans b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
-.why b{color:var(--acc)}.why p{margin:0;font:italic 16px/1.5 Georgia,serif;color:var(--fg)}
-.plans{background:#26304f;color:#fff}.plans b{color:#f3c65e}.plans p{color:#fff;margin:3px 0;font:15px/1.5 Georgia,serif}.plans span{color:#f3d58c}
-.prayer{font:italic 15px/1.6 Georgia,serif;color:var(--fg);margin:16px 0 20px}
+.why b{color:var(--acc)}.why p{margin:0;font:italic 16px/1.5 Fraunces,Georgia,serif;color:var(--fg)}
+.plans{background:#26304f;color:#fff}.plans b{color:#f3c65e}.plans p{color:#fff;margin:3px 0;font:15px/1.5 Fraunces,Georgia,serif}.plans span{color:#f3d58c}
+.prayer{font:italic 15px/1.6 Fraunces,Georgia,serif;color:var(--fg);margin:16px 0 20px}
 .btns{display:flex;flex-direction:column;gap:9px}
 .btns button{padding:13px;border-radius:13px;font-size:15px;font-weight:600}
 #sos{background:#26304f;border-color:#26304f}
@@ -42,8 +42,8 @@ h1{font:600 27px/1.25 Georgia,"Times New Roman",serif;margin:0 0 8px}
   <p class="note" id="note"></p>
   <details class="rel hidden" id="rel"><summary>Seite fälschlich gesperrt? Freigabe durch die Vertrauensperson</summary>
     <div class="in">
-      <p>Nur die Vertrauensperson gibt hier ihr Passwort ein. Seite: <b id="relHost"></b></p>
-      <input type="password" id="relPin" placeholder="Passwort der Vertrauensperson" autocomplete="off">
+      <p>Nur die Vertrauensperson: ihr Passwort eingeben oder, aus der Ferne, den 6-stelligen Code aus ihrer Code-App. Seite: <b id="relHost"></b></p>
+      <input type="password" id="relPin" placeholder="Passwort oder 6-stelliger Code" autocomplete="off">
       <div class="row"><button class="sec" id="relHour">1 Stunde freigeben</button><button id="relAlways">Immer erlauben</button></div>
       <p class="err" id="relErr"></p>
     </div>

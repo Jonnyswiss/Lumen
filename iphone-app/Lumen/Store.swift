@@ -184,9 +184,9 @@ final class AppStore: ObservableObject {
     }
 
     /// Nur während der Einrichtung oder wenn entsperrt.
-    func updateSettings(_ change: (inout FilterSettings) -> Void) {
-        guard isUnlocked || !setupDone else { return }
-        if setupDone && changeBase == nil { changeBase = settings }
+    func updateSettings(force: Bool = false, _ change: (inout FilterSettings) -> Void) {
+        guard force || isUnlocked || !setupDone else { return }
+        if setupDone && changeBase == nil && !force { changeBase = settings }
         var s = settings
         change(&s)
         s.allowlist = Self.cleanDomains(s.allowlist)
