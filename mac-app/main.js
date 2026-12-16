@@ -23,6 +23,7 @@ let ses = null;        // Sitzung für Webseiten
 let win = null;        // Browserfenster
 let settingsWin = null;
 let classifierWin = null;
+let splash = null;      // Startbild-Ansicht beim Öffnen
 let overlay = null;    // null | 'sos' | 'focus'
 let locked = null;     // null | 'quiet' | 'limit'
 const tabs = [];       // { id, view }
@@ -398,6 +399,7 @@ function newTab(url = START) {
   const t = { id: nextTabId++, view };
   tabs.push(t);
   win.contentView.addChildView(view);
+  if (splash) win.contentView.addChildView(splash); // Startbild bleibt oben
   const wc = view.webContents;
   wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) newTab(url); return { action: 'deny' }; });
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
@@ -1581,12 +1583,31 @@ function createWindow() {
     webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
   });
   win.loadURL('lumen://app/browser.html');
+  // Startbild: das App-Symbol, bis die Startseite bereit ist
+  splash = new WebContentsView({ webPreferences: { sandbox: true, devTools: false } });
+  splash.setBackgroundColor('#fbf4e8');
+  win.contentView.addChildView(splash);
+  splash.webContents.loadURL('lumen://app/splash.html');
+  const fitSplash = () => { if (splash && win) { const [w, h] = win.getContentSize(); splash.setBounds({ x: 0, y: 0, width: w, height: h }); } };
+  fitSplash(); win.on('resize', fitSplash);
+  const t0 = Date.now();
+  const endSplash = () => {
+    if (!splash) return;
+    const sp = splash;
+    setTimeout(() => {
+      try { sp.webContents.executeJavaScript("document.body.classList.add('weg')"); } catch {}
+      setTimeout(() => { if (splash === sp) splash = null; try { win && win.contentView.removeChildView(sp); sp.webContents.close(); } catch {} }, 450);
+    }, Math.max(0, 1100 - (Date.now() - t0)));
+  };
+  setTimeout(endSplash, 6000); // spätestens nach 6 Sekunden
   win.on('resize', layout);
   win.on('closed', () => { win = null; tabs.length = 0; });
   win.webContents.once('did-finish-load', () => {
     restoreSession();
     newTab(process.env.LUMEN_START_URL || START);
     for (const u of pendingUrls.splice(0)) newTab(u);
+    const act = tabs.find(t => t.id === activeId);
+    if (act && !act.view.webContents.isDestroyed()) act.view.webContents.once('did-finish-load', () => setTimeout(endSplash, 150)); else endSplash();
     checkTime();
     if (!s.setupDone || process.env.LUMEN_WIZARD) openWizard();
   });
