@@ -26,6 +26,7 @@ async function render() {
   $('strictness').value = s.strictness;
   $('blockedApps').value = s.blockedApps.join('\n');
   loadApps();
+  remoteRender(s);
   $('browserMinutes').value = s.browserMinutes || 0;
   $('quietFrom').value = s.quietFrom || '';
   $('quietTo').value = s.quietTo || '';
@@ -137,3 +138,23 @@ $('appSearch').oninput = renderApps;
 $('blockedApps').addEventListener('input', renderApps);
 document.querySelectorAll('#appFilter button').forEach(b => b.onclick = () => { appFilter = b.dataset.f; document.querySelectorAll('#appFilter button').forEach(x => x.classList.toggle('on', x === b)); renderApps(); });
 $('openST').onclick = () => k.settings('openScreenTime');
+
+// ---------- Freigabe aus der Ferne ----------
+function remoteRender(s) {
+  $('remoteState').textContent = s.remoteCodes ? '✓ Eingerichtet. Freigaben per Code sind möglich.' : 'Noch nicht eingerichtet.';
+  $('remoteSetup').textContent = s.remoteCodes ? 'Neu einrichten (alter Code wird ungültig)' : 'Freigabe-Codes einrichten';
+  $('remoteRemove').classList.toggle('hidden', !s.remoteCodes);
+}
+$('remoteSetup').onclick = async () => {
+  $('remoteMsg').textContent = 'Einen Moment …';
+  const r = await k.settings('remoteSetup');
+  if (!r || !r.ok) { $('remoteMsg').textContent = (r && r.error) || 'Nicht möglich.'; return; }
+  $('remoteMsg').textContent = '';
+  $('remoteShow').classList.remove('hidden'); $('remoteKey').textContent = r.key;
+  window.lumenQR($('remoteQR'), r.uri);
+  remoteRender({ remoteCodes: true });
+};
+const hideRemote = () => { $('remoteShow').classList.add('hidden'); $('remoteKey').textContent = ''; const c = $('remoteQR'); c.getContext('2d').clearRect(0, 0, c.width, c.height); };
+$('remoteDone').onclick = hideRemote;
+window.addEventListener('blur', hideRemote);
+$('remoteRemove').onclick = async () => { const r = await k.settings('remoteRemove'); $('remoteMsg').textContent = r && r.ok ? 'Entfernt.' : ((r && r.error) || ''); if (r && r.ok) remoteRender({ remoteCodes: false }); };

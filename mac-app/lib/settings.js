@@ -149,4 +149,20 @@ async function unprotect() {
     'Lumen: Zum Aufheben des Schutzes ist das Passwort der Vertrauensperson (Administrator) nötig.');
 }
 
-module.exports = { DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, withPin, SYSTEM_DIR, USAGE_FILE };
+// Schlüssel für Freigabe-Codes: nur root-lesbar ablegen (Admin-Passwort nötig)
+const REMOTE_KEY = path.join(SYSTEM_DIR, 'freigabe.key');
+const REMOTE_CODES = path.join(SYSTEM_DIR, 'codes.json');
+async function saveRemoteKey(hex) {
+  const tmp = path.join(require('os').tmpdir(), `lumen-k-${process.pid}-${Date.now()}`);
+  fs.writeFileSync(tmp, hex, { mode: 0o600 });
+  try {
+    await runAsAdmin(`/bin/cp ${shQuote(tmp)} ${shQuote(REMOTE_KEY)} && /usr/sbin/chown root:wheel ${shQuote(REMOTE_KEY)} && /bin/chmod 600 ${shQuote(REMOTE_KEY)}`,
+      'Lumen: Zum Einrichten der Freigabe-Codes ist das Passwort der Vertrauensperson (Administrator) nötig.');
+  } finally { fs.rmSync(tmp, { force: true }); }
+}
+async function removeRemoteKey() {
+  await runAsAdmin(`/bin/rm -f ${shQuote(REMOTE_KEY)} ${shQuote(REMOTE_CODES)}`, 'Lumen: Zum Entfernen der Freigabe-Codes ist das Passwort der Vertrauensperson (Administrator) nötig.');
+}
+function readRemoteCodes() { return readJson(REMOTE_CODES); }
+
+module.exports = { saveRemoteKey, removeRemoteKey, readRemoteCodes, REMOTE_KEY, REMOTE_CODES, DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, withPin, SYSTEM_DIR, USAGE_FILE };

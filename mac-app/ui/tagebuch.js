@@ -30,7 +30,7 @@ function day(k = cur) {
 function isEmpty(d) {
   return !d || (!Object.values(d.routine || {}).some(Boolean) && !(d.tasks || []).flat().some(x => x.t) &&
     !(d.own || []).some(x => x.t) && !(d.routineExtra || []).some(x => x.t) && !Object.values(d.ave || {}).some(Boolean) && !d.notizen &&
-    !d.leitsatz && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
+    !d.leitsatz && !d.impuls && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
 }
 
 function save() {
@@ -162,6 +162,9 @@ async function renderPhase() {
   for (const x of PHASES) { const d = document.createElement('div'); d.className = day > x[1] ? 'done' : (x === ph ? 'now' : ''); d.innerHTML = `<i></i>${x[1] > 9999 ? '90+' : x[0] + '–' + x[1]}`; $('phBar').append(d); }
   const me = $('phMe');
   $('phase').classList.toggle('crit', !!p.critical);
+  const imp = lumenImpulse(day, keyToDate(cur), !!p.critical);
+  $('impG').textContent = imp.gedanke; $('impF').textContent = imp.frage;
+  $('impuls').classList.toggle('krit', imp.kritisch); $('impLabel').textContent = imp.kritisch ? 'Impuls für einen schwierigen Tag' : 'Impuls für heute';
   $('phLabel').textContent = p.critical ? 'Achtung: kritische Phase' : 'Dein Weg';
   if (p.critical) me.textContent = `Dein Muster: Bisher wurde es meist nach etwa ${p.median} Tagen schwer (zwischen ${p.min} und ${p.max}). Heute ist Tag ${day}. Lumen ist heute strenger. Plane den Tag gut, meide deine Auslöser und melde dich bei deiner Vertrauensperson.`;
   else if (p.falls >= 2) me.textContent = `Dein Muster: Bisher wurde es meist nach etwa ${p.median} Tagen schwer (zwischen ${p.min} und ${p.max}). ` + (day < p.median - 2 ? `Ab Tag ${Math.max(1, p.median - 2)} ist Lumen besonders wachsam.` : 'Du bist über deine bisherige Grenze hinaus. Grossartig, bleib dran!');
@@ -301,6 +304,7 @@ $('pureYes').onclick = () => { const d = day(); d.rein = d.rein === true ? null 
 $('pureNo').onclick = () => { const d = day(); d.rein = d.rein === false ? null : false; renderPure(); save(); if (cur === todayKey()) L.diary('fall', d.rein === false); setTimeout(renderPhase, 800); };
 
 for (let i = 0; i < 3; i++) $('dank' + i).addEventListener('input', e => { const d = day(); d.dank ||= ['', '', '']; d.dank[i] = e.target.value; save(); });
+$('impA').addEventListener('input', e => { day().impuls = e.target.value; save(); });
 for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).addEventListener('input', e => { day()[id] = e.target.value; save(); });
 
 // ---------- Schwierige Momente und Überblick ----------
@@ -376,6 +380,7 @@ function render() {
   renderMood('moodM', 'moodM'); renderMood('moodA', 'moodA');
   for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).value = d[id] || '';
   for (let i = 0; i < 3; i++) $('dank' + i).value = (d.dank || [])[i] || '';
+  $('impA').value = d.impuls || '';
   renderZeit(d);
   const why = cfg().why;
   $('whyBox').classList.toggle('hidden', !why); $('whyTxt').textContent = why || '';

@@ -150,6 +150,17 @@ async function tick() {
   saveUsage();
 }
 
+// ---------- Freigabe-Codes: nur Hashes der gerade gültigen Codes veröffentlichen ----------
+const totp = require('./totp');
+let lastCodesW = -1;
+function writeCodes() {
+  let hex = ''; try { hex = fs.readFileSync(DIR + '/freigabe.key', 'utf8').trim(); } catch { try { fs.unlinkSync(DIR + '/codes.json'); } catch {} lastCodesW = -1; return; }
+  const w = totp.windowNow(); if (w === lastCodesW) return;
+  const key = Buffer.from(hex, 'hex'), salt = crypto.randomBytes(12).toString('base64');
+  const list = [w - 1, w, w + 1].map(x => ({ w: x, h: totp.hashCode(totp.code(key, x), salt, x) }));
+  try { fs.writeFileSync(DIR + '/codes.json.tmp', JSON.stringify({ salt, list })); fs.chmodSync(DIR + '/codes.json.tmp', 0o644); fs.renameSync(DIR + '/codes.json.tmp', DIR + '/codes.json'); lastCodesW = w; } catch (e) { log('codes', e.message); }
+}
+
 // ---------- Update ohne Absturz: Lumen ankündigen, schliessen lassen, danach wieder öffnen ----------
 const PENDING = DIR + '/update.json';
 let reopen = false;
@@ -180,6 +191,7 @@ if (require.main === module) {
   resolveSafe().then(() => { lastHash = ''; });
   setInterval(() => resolveSafe(), 6 * 3600 * 1000);
   setInterval(() => tick().catch(e => log('Fehler', e.message)), TICK * 1000);
+  setInterval(writeCodes, 3000); writeCodes();
   // Updates: kurz nach dem Start und dann stündlich
   const updater = require('./updater');
   const runUpdate = async () => {

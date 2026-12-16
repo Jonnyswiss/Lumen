@@ -32,7 +32,7 @@ const stats = { pages: 0, images: 0 };
 
 function publicSettings() {
   const { pinHash, pinSalt, ...rest } = s;
-  return { ...rest, hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
+  return { ...rest, remoteCodes: fs.existsSync(settings.REMOTE_KEY), hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
 }
 function reloadSettings() {
   const before = JSON.stringify(s);
@@ -162,6 +162,18 @@ function hostAllowed(host) {
   host = (host || '').toLowerCase().replace(/^www\./, '');
   return effS().allowlist.some(d => host === d || host.endsWith('.' + d));
 }
+// ---- Freigabe-Code aus der Ferne (Code-App der Vertrauensperson) ----
+const totp = require('./lib/totp');
+const usedCodes = new Set();
+function verifyRemoteCode(c) {
+  const r = settings.readRemoteCodes(); if (!r || !Array.isArray(r.list)) return false;
+  const now = totp.windowNow();
+  for (const e of r.list) {
+    if (Math.abs(e.w - now) > 1 || usedCodes.has(e.w + ':' + c)) continue;
+    if (totp.hashCode(c, r.salt, e.w) === e.h) { usedCodes.add(e.w + ':' + c); return true; }
+  }
+  return false;
+}
 // ---- Freigaben durch die Vertrauensperson ----
 const lastBlocked = new Map();   // webContents-ID -> zuletzt gesperrte Adresse (nur im Speicher)
 const tempAllow = new Map();     // Host -> erlaubt bis
@@ -174,7 +186,9 @@ async function releaseBlocked(wc, arg) {
   const url = lastBlocked.get(wc.id);
   if (!url) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
   if (!s.pinHash) return { ok: false, error: 'Es ist noch kein Passwort der Vertrauensperson festgelegt.' };
-  if (!settings.checkPin(s, String(arg.pin || ''))) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: 'Das Passwort stimmt nicht.' }; }
+  const given = String(arg.pin || '').trim();
+  const byCode = /^\d{6}$/.test(given.replace(/\s/g, '')) && verifyRemoteCode(given.replace(/\s/g, ''));
+  if (!byCode && !settings.checkPin(s, given)) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: 'Passwort oder Code stimmt nicht.' }; }
   let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
   if (arg.mode === 'always') {
     const next = { ...s, allowlist: [...new Set([...(s.allowlist || []), host])] };
@@ -408,6 +422,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openDownloads': openDownloads(); break;
     case 'openDiary': openDiary(); break;
     case 'openHistory': openHistory(); break;
+    case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -912,6 +927,19 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if (!isUnlocked(wc)) return { ok: false };
       return { ok: true, apps: await listMacApps() };
     }
+    case 'remoteSetup': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      if (process.platform !== 'darwin' || !settings.isProtected() || !settings.daemonInstalled()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
+      const key = crypto.randomBytes(20);
+      try { await settings.saveRemoteKey(key.toString('hex')); } catch (err) { return { ok: false, error: 'Nicht eingerichtet: ' + err.message }; }
+      const b32 = totp.base32(key);
+      return { ok: true, uri: `otpauth://totp/Lumen:Freigabe?secret=${b32}&issuer=Lumen&algorithm=SHA1&digits=6&period=30`, key: b32.match(/.{1,4}/g).join(' ') };
+    }
+    case 'remoteRemove': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      try { await settings.removeRemoteKey(); } catch (err) { return { ok: false, error: err.message }; }
+      return { ok: true };
+    }
     case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
     case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: sendReport(true) };
     case 'save': {
@@ -1282,6 +1310,7 @@ function buildMenu() {
     { label: 'Lesezeichen', submenu: [
       { label: 'Lesezeichen setzen oder entfernen', accelerator: 'CmdOrCtrl+D', click: () => win && win.webContents.send('do', 'toggleBookmark') },
       { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', click: openHistory },
+      { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
     { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }] },

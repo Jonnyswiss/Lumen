@@ -97,6 +97,23 @@ code{font-size:12px}
     <button class="sec" id="sendReport">Bericht jetzt als E-Mail vorbereiten</button>
   </div>
 
+  <div class="card" id="remoteCard">
+    <h2>Freigabe aus der Ferne</h2>
+    <p>Die Vertrauensperson richtet Lumen einmal in einer Code-App auf ihrem Handy ein (z. B. Apple Passwörter oder Google Authenticator). Danach kann sie eine gesperrte Seite freigeben, indem sie dir den 6-stelligen Code nennt. Es braucht kein Konto und keinen Server. Der Schlüssel wird nur jetzt einmal gezeigt und liegt danach geschützt im Systembereich.</p>
+    <p><b>Wichtig:</b> Nur die Vertrauensperson sollte diesen Schritt machen und den Code scannen.</p>
+    <p id="remoteState" style="font-weight:600"></p>
+    <div id="remoteShow" class="hidden" style="text-align:center;margin:10px 0">
+      <canvas id="remoteQR" style="border-radius:12px;border:1px solid var(--bd)"></canvas>
+      <p style="margin:8px 0 2px">Oder Schlüssel von Hand eingeben:</p>
+      <code id="remoteKey" style="font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.05em"></code>
+      <p style="margin-top:10px">iPhone: Kamera auf den Code richten → «Passwörter» öffnen → Bestätigungscode hinzufügen.</p>
+      <button id="remoteDone">Fertig, Code ausblenden</button>
+    </div>
+    <button class="sec" id="remoteSetup">Freigabe-Codes einrichten</button>
+    <button class="sec hidden" id="remoteRemove">Freigabe-Codes entfernen</button>
+    <p id="remoteMsg"></p>
+  </div>
+
   <details class="card"><summary style="cursor:pointer;font-weight:600">Erweitert: Filter im Detail, gesperrte Apps, eigene Listen</summary><div style="margin-top:14px">
   <div class="card">
     <h2>Filter</h2>
@@ -142,4 +159,4 @@ code{font-size:12px}
 
   <div class="savebar"><button id="save">Speichern</button><button id="lockNow" class="sec">Sperren</button><span id="saveMsg" class="msg" style="margin:0"></span></div>
 </div></div>
-<script src="settings.js"></script></body></html>
+<script src="qr.js"></script><script src="settings.js"></script></body></html>

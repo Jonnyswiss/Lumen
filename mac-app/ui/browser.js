@@ -92,6 +92,7 @@ k.on('do', cmd => k.ui(cmd));
 $('star').onclick = () => k.ui('toggleBookmark');
 $('dl').onclick = () => k.ui('openDownloads');
 $('hist').onclick = () => k.ui('openHistory');
+$('reader').onclick = () => k.ui('reader');
 $('diary').onclick = () => k.ui('openDiary');
 k.ui('state').then(st => renderBookmarks(st.bookmarks || []));
 

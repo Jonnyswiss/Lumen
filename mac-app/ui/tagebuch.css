@@ -247,3 +247,9 @@ button.small{padding:5px 12px;font-size:12.5px}
 button.ghost{background:#efe3cc;color:var(--fg)}
 
 .emptyHint{font-size:14px;color:var(--mut);margin:4px 0 8px}.emptyHint a{color:var(--acc);font-weight:600}
+
+.impuls{background:linear-gradient(160deg,#fffaf0,#fbefd6);border-color:#efdcb3;margin-bottom:16px}
+.impuls.krit{background:linear-gradient(160deg,#fff4ec,#fbe1cf);border-color:#efc6a8}
+.impG{font:italic 17px/1.55 Fraunces,Georgia,serif;color:var(--fg);margin:2px 0 8px}
+.impF{font-weight:700;color:var(--fg);margin:0 0 8px}
+#impA{font:15px/1.55 Nunito,-apple-system,sans-serif;min-height:0;background:#fffdf8}

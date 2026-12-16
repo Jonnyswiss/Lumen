@@ -26,6 +26,7 @@ function refresh() { if (L) L.today().then(t => {
   $('pT').style.width = pct(t.tasks) + '%'; $('tT').textContent = t.tasks[1] ? `${t.tasks[0]}/${t.tasks[1]}` : '–';
   const beads = $('beads'); beads.innerHTML = '';
   for (const k of ['m', 't', 'a']) { const g = document.createElement('div'); for (let i = 1; i <= 3; i++) { const b = document.createElement('i'); if (i <= (t.ave[k] || 0)) b.className = 'on'; g.append(b); } beads.append(g); }
+  if (window.lumenImpulse) $('impF').textContent = lumenImpulse(t.day, new Date(), !!t.critical).frage;
   if (t.leitsatz) { $('motto').style.display = 'block'; $('motto').textContent = '„' + t.leitsatz + '“'; }
   if (h >= 18 && !t.abend) { $('todayTitle').textContent = 'Zeit für den Abend'; $('diaryLabel').textContent = 'Abendreflexion schreiben'; }
   else if (h < 11 && t.routine[0] < t.routine[1]) { $('todayTitle').textContent = 'Starte gut in den Tag'; $('diaryLabel').textContent = 'Morgenroutine abhaken'; }
