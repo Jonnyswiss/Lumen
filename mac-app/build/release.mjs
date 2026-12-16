@@ -11,10 +11,13 @@ m.signature = crypto.sign(null, Buffer.from(text), readKey(keyFile)).toString('b
 fs.writeFileSync(dir + '/latest.json', JSON.stringify(m, null, 2));
 console.log(JSON.stringify(m, null, 2));
 
-// Schlüssel tolerant lesen: Zeilenumbrüche oder Leerzeichen gehen beim Einfügen ins GitHub-Secret oft verloren.
+// Schlüssel tolerant lesen: beim Einfügen ins GitHub-Secret gehen oft Zeilenumbrüche verloren
+// oder Bindestriche werden zu Gedankenstrichen. Ein Ed25519-Schlüssel (PKCS#8) beginnt immer gleich.
 function readKey(file) {
-  const raw = fs.readFileSync(file, 'utf8');
-  const body = raw.replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/[^A-Za-z0-9+/=]/g, '');
-  if (/PUBLIC/.test(raw)) throw new Error('Im Secret steht der öffentliche Schlüssel. Bitte den privaten Schlüssel einfügen.');
-  return crypto.createPrivateKey({ key: Buffer.from(body, 'base64'), format: 'der', type: 'pkcs8' });
+  const flat = fs.readFileSync(file, 'utf8').replace(/\s+/g, '');
+  const m = flat.match(/MC4CAQAwBQYDK2VwBCIEI[A-Za-z0-9+/]{43}=?/);
+  if (m) return crypto.createPrivateKey({ key: Buffer.from(m[0], 'base64'), format: 'der', type: 'pkcs8' });
+  const hint = /MCowBQYDK2VwAyEA/.test(flat) ? 'Es ist der öffentliche Schlüssel, nicht der private.'
+    : `Kein privater Ed25519-Schlüssel erkannt (${flat.length} Zeichen).`;
+  throw new Error('Secret LUMEN_SIGNING_KEY: ' + hint + ' Bitte den ganzen Inhalt von update-signaturschluessel.pem einfügen.');
 }
