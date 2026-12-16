@@ -1,0 +1,153 @@
+// Löschschutz (läuft im Wächter, root):
+// 1. Eine Reserve-Kopie von Lumen liegt root-geschützt im Systemordner; der Wächter läuft aus dieser Kopie.
+//    Wird /Applications/Lumen.app gelöscht, legt der Wächter Lumen sofort wieder hin und vermerkt es im Wochenbericht.
+// 2. Antrag zum Entfernen: beantragen → 24 Std. warten → nochmals bestätigen und an die Vertrauensperson senden →
+//    die Vertrauensperson nennt einen gültigen Freigabe-Code → erst dann entfernt der Wächter Lumen vollständig.
+//    Die App legt dafür nur kleine Aufträge in einen Briefkasten-Ordner; Zeit und Code prüft allein der Wächter.
+const fs = require('fs');
+const path = require('path');
+const { execFile } = require('child_process');
+const totp = require('./totp');
+
+const WAIT = 24 * 3600 * 1000;           // Bedenkzeit
+const SENT_EXPIRES = 7 * 24 * 3600 * 1000; // ohne Antwort verfällt der Antrag nach 7 Tagen
+const MAX_TRIES = 5;                     // falsche Codes pro Stunde
+
+const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
+const defaultSh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 24 }, (e, out, err) => e ? rej(new Error(err || e.message)) : res(out)));
+
+function create(opts = {}) {
+  const DIR = opts.dir || '/Library/Application Support/Lumen';
+  const APP = opts.app || '/Applications/Lumen.app';
+  const PLIST = opts.plist || '/Library/LaunchDaemons/ch.lumen.waechter.plist';
+  const RESERVE = path.join(DIR, 'reserve', 'Lumen.app');
+  const INBOX = path.join(DIR, 'antrag');
+  const STATE = path.join(DIR, 'entfernen.json');
+  const EVENTS = path.join(DIR, 'ereignisse.json');
+  const KEY = path.join(DIR, 'freigabe.key');
+  const sh = opts.sh || defaultSh;
+  const log = opts.log || (() => {});
+  const now = opts.now || (() => Date.now());
+  const isRoot = opts.root ?? (process.getuid && process.getuid() === 0);
+  let paused = false, busy = false;
+  const usedWindows = new Set();
+
+  const versionOf = p => { const j = readJson(path.join(p, 'Contents/Resources/app/package.json')); return j && j.version; };
+  const writePublic = (f, data) => { fs.writeFileSync(f + '.tmp', JSON.stringify(data)); fs.chmodSync(f + '.tmp', 0o644); fs.renameSync(f + '.tmp', f); };
+  const day = () => new Date(now()).toLocaleDateString('sv-SE');
+
+  function event(kind) {
+    const e = readJson(EVENTS) || {}; e[kind] ||= {}; e[kind][day()] = (e[kind][day()] || 0) + 1;
+    try { writePublic(EVENTS, e); } catch (err) { log('ereignis', err.message); }
+  }
+
+  function setupInbox() {
+    try { fs.mkdirSync(INBOX, { recursive: true }); fs.chmodSync(INBOX, 0o1733); } catch (e) { log('briefkasten', e.message); }
+  }
+
+  // Reserve auf dem Stand von /Applications halten (nur nach einem Update oder beim ersten Mal)
+  async function ensureReserve() {
+    if (paused || busy || !fs.existsSync(APP)) return false;
+    const va = versionOf(APP);
+    if (!va || va === versionOf(RESERVE)) return false;
+    const tmp = RESERVE + '.neu';
+    await sh('/bin/rm', ['-rf', tmp]);
+    fs.mkdirSync(path.dirname(RESERVE), { recursive: true });
+    await sh('/usr/bin/ditto', [APP, tmp]);
+    if (isRoot) await sh('/usr/sbin/chown', ['-R', 'root:wheel', path.dirname(RESERVE)]);
+    await sh('/bin/rm', ['-rf', RESERVE + '.alt']);
+    if (fs.existsSync(RESERVE)) fs.renameSync(RESERVE, RESERVE + '.alt');
+    fs.renameSync(tmp, RESERVE);
+    await sh('/bin/rm', ['-rf', RESERVE + '.alt']);
+    log('Reserve aktualisiert auf', va);
+    return true;
+  }
+
+  // Den Dienst beim nächsten Start aus der Reserve laufen lassen (überlebt so das Löschen der App)
+  function pointPlistToReserve() {
+    if (!fs.existsSync(RESERVE)) return false;
+    let t; try { t = fs.readFileSync(PLIST, 'utf8'); } catch { return false; }
+    if (!t.includes(APP + '/Contents/')) return false;
+    fs.writeFileSync(PLIST, t.split(APP + '/Contents/').join(RESERVE + '/Contents/'));
+    log('Dienst läuft künftig aus der Reserve');
+    return true;
+  }
+
+  // Gelöschte App sofort zurücklegen
+  async function guard() {
+    if (paused || busy || fs.existsSync(APP) || !fs.existsSync(RESERVE)) return false;
+    busy = true;
+    try {
+      await sh('/usr/bin/ditto', [RESERVE, APP]);
+      if (isRoot) { await sh('/usr/sbin/chown', ['-R', 'root:wheel', APP]); await sh('/bin/chmod', ['-R', 'go-w', APP]); }
+      event('geloescht');
+      log('Lumen war gelöscht und wurde wiederhergestellt');
+      return true;
+    } finally { busy = false; }
+  }
+
+  function state() { return readJson(STATE); }
+  function saveState(st) { if (st) writePublic(STATE, st); else { try { fs.unlinkSync(STATE); } catch {} } }
+
+  function validCode(c) {
+    let hex = ''; try { hex = fs.readFileSync(KEY, 'utf8').trim(); } catch { return false; }
+    if (!/^\d{6}$/.test(c)) return false;
+    const key = Buffer.from(hex, 'hex'), w = totp.windowNow(now());
+    for (const x of [w - 1, w, w + 1]) {
+      if (!usedWindows.has(x) && crypto.timingSafeEqual(Buffer.from(totp.code(key, x)), Buffer.from(c))) { usedWindows.add(x); return true; }
+    }
+    return false;
+  }
+
+  // Aufträge aus dem Briefkasten abarbeiten
+  async function inbox() {
+    let names = []; try { names = fs.readdirSync(INBOX); } catch { return; }
+    let st = state();
+    if (st && st.status === 'gesendet' && now() - st.gesendetAm > SENT_EXPIRES) { st = null; saveState(null); log('Antrag verfallen'); }
+    for (const n of names.sort()) {
+      const f = path.join(INBOX, n);
+      let job = null;
+      try { const stt = fs.lstatSync(f); if (stt.isFile() && stt.size < 2000) job = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+      try { fs.unlinkSync(f); } catch {}
+      if (!job || typeof job.cmd !== 'string') continue;
+      const t = now();
+      if (job.cmd === 'start' && !st) { st = { status: 'wartet', seit: t }; event('antrag'); log('Antrag zum Entfernen gestellt'); }
+      else if (job.cmd === 'abbrechen' && st) { st = null; log('Antrag zurückgezogen'); }
+      else if (job.cmd === 'senden' && st && st.status === 'wartet' && t - st.seit >= WAIT) { st = { ...st, status: 'gesendet', gesendetAm: t }; log('Antrag an Vertrauensperson gesendet'); }
+      else if (job.cmd === 'code' && st && st.status === 'gesendet') {
+        const hour = Math.floor(t / 3600000);
+        if (st.fehlStunde !== hour) { st.fehlStunde = hour; st.fehl = 0; }
+        if ((st.fehl || 0) >= MAX_TRIES) { st.antwort = { ergebnis: 'zuviele', at: t }; }
+        else if (validCode(String(job.code || ''))) { st = { ...st, status: 'bestaetigt', antwort: { ergebnis: 'ok', at: t } }; saveState(st); await uninstall(); return; }
+        else { st.fehl = (st.fehl || 0) + 1; st.antwort = { ergebnis: 'falsch', at: t }; }
+      }
+      saveState(st);
+    }
+  }
+
+  // Lumen vollständig entfernen (nur nach bestätigtem Antrag). Das Tagebuch im Benutzerordner bleibt.
+  async function uninstall() {
+    busy = true; paused = true;
+    log('Lumen wird auf Wunsch entfernt (Antrag von der Vertrauensperson bestätigt)');
+    if (opts.dryRun) return;
+    const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
+    const script = [
+      `/usr/bin/pkill -f ${q(APP + '/Contents/MacOS/')}`,
+      `sleep 2`,
+      `/bin/rm -rf ${q(APP)}`,
+      `/usr/bin/sed -i '' '/# >>> Lumen/,/# <<< Lumen/d' /etc/hosts`,
+      `/usr/bin/dscacheutil -flushcache`, `/usr/bin/killall -HUP mDNSResponder`,
+      `/bin/rm -f ${q(PLIST)}`,
+      `/bin/rm -rf ${q(DIR)}`,
+      `/bin/launchctl bootout system/ch.lumen.waechter`
+    ].map(c => c + ' 2>/dev/null').join('; ');
+    await sh('/bin/sh', ['-c', script]).catch(e => log('Entfernen', e.message));
+  }
+
+  return {
+    RESERVE, INBOX, STATE, EVENTS, versionOf, ensureReserve, pointPlistToReserve, guard, inbox, setupInbox, state, uninstall,
+    pause(v) { paused = !!v; }, get busy() { return busy; }, WAIT, SENT_EXPIRES
+  };
+}
+const crypto = require('crypto');
+module.exports = { create, WAIT, SENT_EXPIRES };

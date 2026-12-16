@@ -158,3 +158,46 @@ const hideRemote = () => { $('remoteShow').classList.add('hidden'); $('remoteKey
 $('remoteDone').onclick = hideRemote;
 window.addEventListener('blur', hideRemote);
 $('remoteRemove').onclick = async () => { const r = await k.settings('remoteRemove'); $('remoteMsg').textContent = r && r.ok ? 'Entfernt.' : ((r && r.error) || ''); if (r && r.ok) remoteRender({ remoteCodes: false }); };
+
+// ---------- Antrag zum Entfernen ----------
+const rmFmt = ms => new Date(ms).toLocaleString('de-CH', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const rmLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} Std. ${m % 60} Min.` : `${m} Min.`; };
+function rmButton(label, fn, sec) { const b = document.createElement('button'); b.textContent = label; if (sec) b.className = 'sec'; b.onclick = fn; $('rmActions').append(b); return b; }
+async function rmDo(cmd, arg) {
+  say($('rmMsg'), 'Einen Moment …');
+  const r = await k.settings(cmd, arg);
+  if (!r || !r.ok) { say($('rmMsg'), (r && r.error) || 'Nicht möglich.', true); return null; }
+  say($('rmMsg'), ''); rmRender(r); return r;
+}
+function rmRender(i) {
+  const st = $('rmStatus'), a = $('rmActions'); a.textContent = ''; st.classList.remove('off');
+  if (!i.protected) { st.classList.add('off'); st.textContent = 'Der Schutz vor dem Entfernen ist noch nicht eingerichtet. Im Moment lässt sich Lumen ohne Weiteres löschen. Deine Vertrauensperson richtet ihn mit ihrem Passwort hier in den Einstellungen ein.'; return; }
+  const s = i.state;
+  if (!s) { st.textContent = 'Geschützt. Ein gelöschtes Lumen legt der Wächter sofort wieder hin und vermerkt es im Wochenbericht.'; rmButton('Entfernen beantragen …', () => { $('rmActions').textContent = ''; st.textContent = 'Willst du wirklich beantragen, Lumen zu entfernen? Du kannst den Antrag jederzeit zurückziehen.'; rmButton('Ja, Antrag stellen', () => rmDo('removalStart')); rmButton('Doch nicht', () => rmRender(i), true); }, true); return; }
+  if (s.status === 'wartet') {
+    const left = s.readyAt - Date.now();
+    if (left > 0) {
+      st.textContent = `Antrag gestellt am ${rmFmt(s.seit)}. Bedenkzeit: noch ${rmLeft(left)} Ab ${rmFmt(s.readyAt)} kannst du ihn an deine Vertrauensperson senden.`;
+      rmButton('Antrag zurückziehen', () => rmDo('removalCancel'));
+      return;
+    }
+    st.textContent = 'Die 24 Stunden Bedenkzeit sind vorbei. Willst du den Antrag jetzt wirklich an deine Vertrauensperson senden?';
+    rmButton(i.email ? 'Ja, E-Mail an Vertrauensperson vorbereiten' : 'Ja, Text für die Nachricht kopieren', () => rmDo('removalSend'));
+    if (i.email) rmButton('Text kopieren (für iMessage)', () => rmDo('removalSend', 'copy'), true);
+    rmButton('Nein, Antrag zurückziehen', () => rmDo('removalCancel'), true);
+    return;
+  }
+  if (s.status === 'gesendet') {
+    st.textContent = `Antrag am ${rmFmt(s.gesendetAm)} an deine Vertrauensperson gesendet. ` + (i.codes ? 'Wenn sie einverstanden ist, nennt sie dir ihren aktuellen 6-stelligen Lumen-Code. Gib ihn hier ein.' : 'Sie muss vorbeikommen und hier mit ihrem Passwort den Schutz aufheben (Freigabe-Codes sind nicht eingerichtet).') + ' Ohne Antwort verfällt der Antrag nach 7 Tagen.';
+    if (i.codes) {
+      const inp = document.createElement('input'); inp.placeholder = '6-stelliger Code'; inp.inputMode = 'numeric'; inp.maxLength = 7; inp.style.maxWidth = '160px'; a.append(inp);
+      rmButton('Bestätigen und Lumen entfernen', async () => { if (await rmDo('removalCode', inp.value)) say($('rmMsg'), 'Code bestätigt. Lumen wird jetzt entfernt …'); });
+    }
+    rmButton(i.email ? 'Nachricht nochmals öffnen' : 'Text nochmals kopieren', () => rmDo('removalSend'), true);
+    rmButton('Antrag zurückziehen', () => rmDo('removalCancel'), true);
+    return;
+  }
+  st.textContent = 'Antrag bestätigt. Lumen wird entfernt …';
+}
+async function rmLoad() { try { rmRender(await k.settings('removalGet')); } catch {} }
+rmLoad(); setInterval(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') rmLoad(); }, 30000);

@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog } = require('electron');
+const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -982,6 +982,33 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       try { await settings.removeRemoteKey(); } catch (err) { return { ok: false, error: err.message }; }
       return { ok: true };
     }
+    case 'removalGet': return removalInfo();
+    case 'removalStart': case 'removalCancel': case 'removalSend': case 'removalCode': {
+      const info = removalInfo();
+      if (!info.protected || !info.inbox) return { ok: false, error: 'Der Schutz vor dem Entfernen ist auf diesem Mac nicht eingerichtet.' };
+      if (!info.watcher) return { ok: false, error: 'Der Lumen-Wächter antwortet gerade nicht. Bitte in einer Minute nochmals versuchen.' };
+      try {
+        if (cmd === 'removalStart') { removalJob({ cmd: 'start' }); await removalWait(st => st && st.status); }
+        if (cmd === 'removalCancel') { removalJob({ cmd: 'abbrechen' }); await removalWait(st => !st); }
+        if (cmd === 'removalSend') {
+          const st = info.state; if (!st || st.status !== 'wartet' && st.status !== 'gesendet') return { ok: false, error: 'Kein Antrag offen.' };
+          if (st.status === 'wartet' && Date.now() < st.readyAt) return { ok: false, error: 'Die Bedenkzeit ist noch nicht vorbei.' };
+          if (st.status === 'wartet') { removalJob({ cmd: 'senden' }); await removalWait(x => x && x.status === 'gesendet'); }
+          const text = removalText(info.codes);
+          if (arg === 'copy') clipboard.writeText(text);
+          else if (info.email) shell.openExternal(`mailto:${encodeURIComponent(info.email)}?subject=${encodeURIComponent('Lumen: Antrag zum Entfernen')}&body=${encodeURIComponent(text)}`);
+          else clipboard.writeText(text);
+        }
+        if (cmd === 'removalCode') {
+          const before = (info.state && info.state.antwort && info.state.antwort.at) || 0;
+          removalJob({ cmd: 'code', code: String(arg || '').replace(/\D/g, '').slice(0, 6) });
+          const st = await removalWait(x => !x || x.status === 'bestaetigt' || (x.antwort && x.antwort.at > before));
+          if (st && st.antwort && st.antwort.ergebnis === 'falsch') return { ok: false, error: 'Dieser Code stimmt nicht oder ist abgelaufen.' };
+          if (st && st.antwort && st.antwort.ergebnis === 'zuviele') return { ok: false, error: 'Zu viele falsche Codes. Bitte in einer Stunde nochmals.' };
+        }
+      } catch (err) { return { ok: false, error: 'Nicht möglich: ' + err.message }; }
+      return { ok: true, ...removalInfo() };
+    }
     case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
     case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: sendReport(true) };
     case 'save': {
@@ -1081,6 +1108,29 @@ function watcherTick() {
   if (process.platform !== 'darwin' || !settings.isProtected()) return;
   if (!settings.daemonInstalled() || !watcherAlive()) countDay('waechterAus');
 }
+// ---------- Antrag zum Entfernen (die Prüfung macht allein der Wächter) ----------
+const REMOVAL_DIR = settings.SYSTEM_DIR;
+function removalEvents() { try { return JSON.parse(fs.readFileSync(path.join(REMOVAL_DIR, 'ereignisse.json'), 'utf8')) || {}; } catch { return {}; } }
+function removalState() { try { return JSON.parse(fs.readFileSync(path.join(REMOVAL_DIR, 'entfernen.json'), 'utf8')); } catch { return null; } }
+function removalJob(job) {
+  const dir = path.join(REMOVAL_DIR, 'antrag');
+  fs.writeFileSync(path.join(dir, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`), JSON.stringify(job));
+}
+const REMOVAL_WAIT = 24 * 3600 * 1000;
+function removalInfo() {
+  const prot = process.platform === 'darwin' && settings.isProtected() && settings.daemonInstalled();
+  const st = removalState();
+  return { protected: prot, watcher: prot && watcherAlive(), inbox: fs.existsSync(path.join(REMOVAL_DIR, 'antrag')), codes: !!settings.readRemoteCodes(), email: s.reportEmail || '',
+    state: st && { status: st.status, seit: st.seit, readyAt: st.seit + REMOVAL_WAIT, gesendetAm: st.gesendetAm || 0, antwort: st.antwort || null }, now: Date.now() };
+}
+function removalText(codes) {
+  return 'Hallo\n\nVor mehr als 24 Stunden habe ich beantragt, Lumen von meinem Mac zu entfernen. Ich habe es mir überlegt und bestätige den Antrag jetzt nochmals.\n\n' +
+    (codes ? 'Wenn du einverstanden bist, ruf mich bitte an und nenn mir den aktuellen 6-stelligen Lumen-Code aus deiner Code-App. Er gilt nur etwa eine Minute. '
+           : 'Wenn du einverstanden bist, komm bitte vorbei und gib in Lumen unter Einstellungen dein Passwort ein, um den Schutz aufzuheben. ') +
+    'Wenn du nicht einverstanden bist, schick einfach nichts. Dann bleibt Lumen, und der Antrag verfällt nach 7 Tagen.\n\nDanke, dass du mich begleitest.';
+}
+async function removalWait(test, ms = 9000) { const end = Date.now() + ms; while (Date.now() < end) { await new Promise(r => setTimeout(r, 500)); const st = removalState(); if (test(st)) return st; } return removalState(); }
+
 function weekReport(endKey = todayStr()) {
   const b = berichtLoad(), dd = diaryLoad();
   const r = { from: '', to: endKey, rein: 0, gefallen: 0, offen: 0, notfall: 0, widerstanden: 0, fokus: 0, pages: 0, images: 0, minutes: 0, freigaben: 0, aenderungen: 0, gelockert: 0, waechterAus: 0 };
@@ -1093,7 +1143,9 @@ function weekReport(endKey = todayStr()) {
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
     for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus']) r[k] += y[k] || 0;
+    const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
+  r.antrag = removalState();
   r.streak = (() => { let n = 0; const d = new Date(); if (!(dd.days[todayStr(d)] || {}).rein) d.setDate(d.getDate() - 1); while ((dd.days[todayStr(d)] || {}).rein === true) { n++; d.setDate(d.getDate() - 1); } return n; })();
   return r;
 }
@@ -1108,6 +1160,9 @@ function reportText(r) {
     `Surfzeit im Lumen-Browser: ${Math.floor(r.minutes / 60)} Std. ${r.minutes % 60} Min.\n` +
     `Seiten freigegeben (mit deinem Passwort): ${r.freigaben || 0}\n` +
     `Einstellungen geändert: ${r.aenderungen || 0}${r.gelockert ? `, davon Schutz gelockert: ${r.gelockert}` : ''}\n` +
+    (r.geloescht ? `ACHTUNG: Lumen wurde ${r.geloescht}-mal gelöscht und vom Wächter sofort wiederhergestellt.\n` : '') +
+    (r.antraege ? `Antrag zum Entfernen von Lumen gestellt: ${r.antraege}-mal\n` : '') +
+    (r.antrag && r.antrag.status === 'gesendet' ? `Offener Antrag zum Entfernen: wartet auf deine Antwort\n` : '') +
     (r.waechterAus ? `ACHTUNG: Der Lumen-Wächter war ${r.waechterAus} Min. nicht aktiv.\n` : settings.isProtected() ? `Lumen-Wächter: lief die ganze Zeit\n` : `Geschützter Modus: nicht eingerichtet\n`) + `\n` +
     `Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat.`;
 }

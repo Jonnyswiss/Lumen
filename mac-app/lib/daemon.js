@@ -164,8 +164,10 @@ function writeCodes() {
 const PENDING = DIR + '/update.json';
 let reopen = false;
 const lumenProcs = async () => (await processes()).filter(p => p.pid !== process.pid && !p.args.includes('daemon.js') && (appOf(p.args) || '').toLowerCase() === 'lumen');
+const schutz = require('./schutz').create({ log });
 const updateHooks = {
   async beforeReplace(version) {
+    schutz.pause(true);
     const running = await lumenProcs();
     reopen = running.length > 0;
     if (!reopen) return;
@@ -176,6 +178,7 @@ const updateHooks = {
     await new Promise(r => setTimeout(r, 3500));
   },
   async afterReplace() {
+    schutz.pause(false);
     try { fs.unlinkSync(PENDING); } catch {}
     if (!reopen) return;
     reopen = false;
@@ -191,12 +194,27 @@ if (require.main === module) {
   setInterval(() => resolveSafe(), 6 * 3600 * 1000);
   setInterval(() => tick().catch(e => log('Fehler', e.message)), TICK * 1000);
   setInterval(writeCodes, 3000); writeCodes();
+  // Löschschutz: Reserve-Kopie, gelöschte App zurücklegen, Anträge zum Entfernen
+  schutz.setupInbox();
+  const ownVersion = (() => { try { return require('../package.json').version; } catch { return ''; } })();
+  (async () => {
+    try {
+      await schutz.ensureReserve();
+      schutz.pointPlistToReserve();
+      // Läuft der Wächter aus einer älteren Reserve, nach dem Auffrischen mit der neuen Version neu starten
+      const rv = schutz.versionOf(schutz.RESERVE);
+      if (__dirname.startsWith(schutz.RESERVE) && rv && ownVersion && rv !== ownVersion) { log('Neustart mit', rv); setTimeout(() => process.exit(0), 500); }
+    } catch (e) { log('Reserve', e.message); }
+  })();
+  setInterval(() => schutz.guard().catch(e => log('Löschschutz', e.message)), 4000);
+  setInterval(() => schutz.inbox().catch(e => log('Antrag', e.message)), 3000);
   // Updates: kurz nach dem Start und dann stündlich
   const updater = require('./updater');
   const runUpdate = async () => {
     try {
       const r = await updater.checkAndInstall(log, updateHooks);
       if (String(r).startsWith('installiert')) {
+        await schutz.ensureReserve().catch(e => log('Reserve', e.message));
         // Wächter mit der neuen Version neu starten (launchd startet ihn wieder)
         setTimeout(() => process.exit(0), 1000);
       }

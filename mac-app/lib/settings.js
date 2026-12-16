@@ -107,8 +107,10 @@ async function save(s) {
 
 // Schutz einrichten: Einstellungen in den Systemordner, Hintergrunddienst installieren.
 async function protect(s, appPath) {
-  const exe = path.join(appPath, 'Contents', 'MacOS', 'Lumen');
-  const daemonJs = path.join(appPath, 'Contents', 'Resources', 'app', 'lib', 'daemon.js');
+  // Der Wächter läuft aus einer root-geschützten Reserve-Kopie; so überlebt er das Löschen der App und legt sie zurück.
+  const reserve = path.join(SYSTEM_DIR, 'reserve', 'Lumen.app');
+  const exe = path.join(reserve, 'Contents', 'MacOS', 'Lumen');
+  const daemonJs = path.join(reserve, 'Contents', 'Resources', 'app', 'lib', 'daemon.js');
   const plist = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
 <plist version="1.0"><dict>
@@ -128,6 +130,11 @@ async function protect(s, appPath) {
     `/usr/sbin/chown -R root:wheel ${q(SYSTEM_DIR)}`,
     `/bin/chmod 755 ${q(SYSTEM_DIR)}`,
     `/bin/chmod 644 ${q(SYSTEM_FILE)}`,
+    `/bin/rm -rf ${q(reserve)}`, `/bin/mkdir -p ${q(path.dirname(reserve))}`,
+    `/usr/bin/ditto ${q(appPath)} ${q(reserve)}`,
+    `/usr/sbin/chown -R root:wheel ${q(path.dirname(reserve))} ${q(appPath)}`,
+    `/bin/chmod -R go-w ${q(appPath)}`,
+    `/bin/mkdir -p ${q(path.join(SYSTEM_DIR, 'antrag'))}`, `/bin/chmod 1733 ${q(path.join(SYSTEM_DIR, 'antrag'))}`,
     `/bin/launchctl bootout system/ch.lumen.waechter 2>/dev/null; true`,
     `/bin/cp ${q(path.join(tmpDir, 'daemon.plist'))} ${q(DAEMON_PLIST)}`,
     `/usr/sbin/chown root:wheel ${q(DAEMON_PLIST)}`,
