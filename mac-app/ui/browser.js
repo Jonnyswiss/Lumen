@@ -51,18 +51,35 @@ k.ui('state').then(st => { tabs = st.tabs; render(); showLock({ locked: st.locke
 k.on('update-ready', () => $('update').classList.remove('hidden'));
 $('update').onclick = () => k.ui('restart');
 
+let dragUrl = null;
 function renderBookmarks(list) {
   const bar = $('bmbar'); bar.textContent = '';
   if (!list.length) { const e = document.createElement('span'); e.className = 'empty'; e.textContent = 'Mit ☆ legst du Lesezeichen an.'; bar.append(e); return; }
-  for (const b of list) {
+  list.forEach((b, idx) => {
     const el = document.createElement('div'); el.className = 'bm'; el.title = b.url;
     const fav = document.createElement('span'); fav.className = 'fav'; fav.textContent = '●';
     const t = document.createElement('span'); t.textContent = b.title;
     const rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '×'; rm.title = 'Lesezeichen entfernen';
     rm.onclick = e => { e.stopPropagation(); k.ui('removeBookmark', b.url); };
     el.onclick = () => k.ui('openBookmark', b.url);
+    // Reihenfolge per Ziehen ändern
+    el.draggable = true;
+    el.ondragstart = e => { dragUrl = b.url; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.url); };
+    el.ondragend = () => { dragUrl = null; el.classList.remove('dragging'); bar.querySelectorAll('.drop-l,.drop-r').forEach(x => x.classList.remove('drop-l', 'drop-r')); };
+    el.ondragover = e => {
+      if (!dragUrl || dragUrl === b.url) return; e.preventDefault();
+      const r = el.getBoundingClientRect(), after = e.clientX > r.left + r.width / 2;
+      el.classList.toggle('drop-r', after); el.classList.toggle('drop-l', !after);
+    };
+    el.ondragleave = () => el.classList.remove('drop-l', 'drop-r');
+    el.ondrop = e => {
+      e.preventDefault(); if (!dragUrl || dragUrl === b.url) return;
+      const from = list.findIndex(x => x.url === dragUrl), r = el.getBoundingClientRect();
+      let to = idx + (e.clientX > r.left + r.width / 2 ? 1 : 0); if (from < to) to--;
+      k.ui('moveBookmark', { url: dragUrl, to });
+    };
     el.append(fav, t, rm); bar.append(el);
-  }
+  });
 }
 k.on('bookmarks', renderBookmarks);
 k.on('do', cmd => k.ui(cmd));

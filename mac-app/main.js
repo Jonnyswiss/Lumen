@@ -372,6 +372,12 @@ ipcMain.handle('ui', (e, cmd, arg) => {
       saveBookmarks(); sendTabs(); break;
     }
     case 'removeBookmark': { const i = bookmarks.findIndex(b => b.url === arg); if (i >= 0) { bookmarks.splice(i, 1); saveBookmarks(); sendTabs(); } break; }
+    case 'moveBookmark': {
+      const from = bookmarks.findIndex(b => b.url === (arg && arg.url));
+      const to = Math.max(0, Math.min(bookmarks.length - 1, Number(arg && arg.to)));
+      if (from >= 0 && Number.isInteger(to) && from !== to) { const [b] = bookmarks.splice(from, 1); bookmarks.splice(to, 0, b); saveBookmarks(); sendTabs(); }
+      break;
+    }
     case 'openBookmark': if (arg && arg.startsWith('lumen://app/tagebuch')) { openDiary(); break; } if (t && !locked && !overlay && /^(https?:|lumen:\/\/app\/bibel)/.test(arg)) t.view.webContents.loadURL(arg); break;
     case 'openDownloads': openDownloads(); break;
     case 'openDiary': openDiary(); break;
