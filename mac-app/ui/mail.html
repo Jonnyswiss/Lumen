@@ -1,0 +1,56 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Mail</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%;margin:0}body{display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
+.top h1{font:600 22px Fraunces,Georgia,serif;margin:0;flex:1}
+.seg{display:flex;gap:4px}.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:18px;padding:5px 12px;font-size:13px}.seg button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
+.main{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
+.liste{overflow-y:auto;border-right:1px solid var(--bd);background:#fffaf0}
+.m{padding:11px 16px;border-bottom:1px solid #f1e7d3;cursor:pointer}
+.m:hover{background:#fbf1de}.m.on{background:#f6ead2}
+.m .r1{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.m .r1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m .r1 span{color:var(--mut);font-size:12px;flex:none}
+.m .su{font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
+.m.neu .r1 b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#a8781f;margin-right:6px}
+.info{padding:10px 16px;font-size:12.5px;color:var(--mut)}
+.lesen{overflow-y:auto;padding:20px 26px;min-width:0}
+.lesen h2{font:600 21px Fraunces,Georgia,serif;margin:0 0 6px}
+.meta{font-size:13px;color:var(--mut);margin-bottom:12px}
+.hinweis{font-size:12.5px;background:#fff8e6;border:1px solid #ecd9b0;border-radius:10px;padding:7px 12px;margin-bottom:12px}
+iframe{width:100%;border:0;min-height:300px;background:#fff;border-radius:12px}
+pre.text{white-space:pre-wrap;font:14.5px/1.6 Nunito,-apple-system,sans-serif;margin:0}
+.links{margin-top:14px}.links button{display:block;background:none;border:0;color:var(--acc);padding:3px 0;font-size:13px;text-align:left}
+.leer{display:grid;place-items:center;height:100%;color:var(--mut);font-size:14px;text-align:center}
+.setup{max-width:520px;margin:30px auto;padding:0 18px}
+.setup label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}.setup input{width:100%;box-sizing:border-box}
+.row2{display:grid;grid-template-columns:1fr 90px;gap:8px}
+.err{color:#93352a;font-size:13px;min-height:18px;margin-top:8px}
+.compose{position:fixed;inset:0;background:rgba(38,48,79,.25);display:none;align-items:center;justify-content:center;z-index:9}
+.compose.show{display:flex}
+.compose .card{width:min(640px,92vw);margin:0}
+.compose input,.compose textarea{width:100%;box-sizing:border-box;margin-top:8px}
+.compose textarea{min-height:220px;font:14px/1.5 Nunito,-apple-system,sans-serif}
+</style></head><body>
+<div class="top"><h1>Mail</h1><div class="seg" id="seg"><button data-v="post" class="on">Posteingang</button><button data-v="werbung">Werbung</button></div>
+  <button id="neu">Neue Mail</button><button class="sec" id="reload" title="Aktualisieren">↻</button></div>
+<div class="setup hidden" id="setup">
+  <div class="card"><h2 style="font:600 20px Fraunces,Georgia,serif;margin:0 0 6px">Mail einrichten</h2>
+  <p class="small" style="font-size:13.5px">Lumen holt deine Mails direkt von deinem Anbieter. Bilder werden vor dem Anzeigen geprüft, Werbung kommt in ein eigenes Fach. Das Passwort wird mit dem Schlüsselbund verschlüsselt.</p>
+  <p class="hinweis"><b>iCloud:</b> Du brauchst ein App-Passwort, nicht dein normales Apple-Passwort. Auf <b>account.apple.com</b> anmelden → «Anmelden und Sicherheit» → «App-spezifische Passwörter» → neues Passwort «Lumen» erstellen und hier eingeben. Bei Gmail heisst es ebenfalls «App-Passwort».</p>
+  <label>Dein Name (Absender)</label><input id="sName">
+  <label>E-Mail-Adresse</label><input id="sUser" type="email" autocomplete="off">
+  <label>App-Passwort</label><input id="sPass" type="password" autocomplete="new-password">
+  <details id="sMore"><summary class="small" style="font-size:13px;margin-top:10px">Server (wird meist automatisch erkannt)</summary>
+    <label>Eingang (IMAP)</label><div class="row2"><input id="sImap"><input id="sImapP" value="993"></div>
+    <label>Ausgang (SMTP)</label><div class="row2"><input id="sSmtp"><input id="sSmtpP" value="587"></div></details>
+  <div style="margin-top:14px"><button id="sSave">Verbinden</button></div><div class="err" id="sErr"></div></div>
+</div>
+<div class="main" id="main">
+  <div class="liste" id="liste"></div>
+  <div class="lesen" id="lesen"><div class="leer">Wähle links eine Mail.</div></div>
+</div>
+<div class="compose" id="compose"><div class="card">
+  <b id="cTitle">Neue Mail</b>
+  <input id="cTo" placeholder="An" autocomplete="off"><input id="cSub" placeholder="Betreff"><textarea id="cText"></textarea>
+  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="cSend">Senden</button><button class="sec" id="cCancel">Abbrechen</button><span class="err" id="cErr" style="margin:0"></span></div>
+</div></div>
+<script src="mail.js"></script><script src="look.js"></script></body></html>

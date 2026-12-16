@@ -352,7 +352,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -361,6 +361,7 @@ function innerPage(name) {
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
   view.webContents.loadURL('lumen://app/' + name + '.html');
+  view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const shim = {
     webContents: view.webContents,
     isDestroyed: () => view.webContents.isDestroyed() || !inner || inner.view !== view,
@@ -446,6 +447,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
     case 'reload': if (t) t.view.webContents.reload(); break;
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
+    case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
     case 'closeTab': closeTab(arg); break;
     case 'activate': closeInner(); activate(arg); break;
     case 'openSettings': openSettings(); break;
@@ -477,6 +479,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openWarum': openPage('warum'); break;
     case 'openPasswoerter': openPage('passwoerter'); break;
+    case 'openMail': openPage('mail'); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -678,6 +681,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'look') { openPage('darstellung', 'Lumen – Darstellung', 720, 820); return true; }
   if (cmd === 'heute') { openPage('heute'); return true; }
   if (cmd === 'fokus') { openPage('fokuszeiten'); return true; }
+  if (cmd === 'mail') { openPage('mail'); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -1181,6 +1185,101 @@ ipcMain.handle('wetter', async (e, cmd, arg) => {
   return null;
 });
 
+// ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------
+let mailLib = null; const mailM = () => mailLib || (mailLib = require('./lib/mail-bundle.js'));
+const textfilter = require('./lib/textfilter');
+const MAIL_PRESETS = {
+  'icloud.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587], 'me.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587], 'mac.com': ['imap.mail.me.com', 993, 'smtp.mail.me.com', 587],
+  'gmail.com': ['imap.gmail.com', 993, 'smtp.gmail.com', 465], 'googlemail.com': ['imap.gmail.com', 993, 'smtp.gmail.com', 465],
+  'outlook.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'hotmail.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'live.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587],
+  'gmx.ch': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.net': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.de': ['imap.gmx.net', 993, 'mail.gmx.net', 587],
+  'bluewin.ch': ['imaps.bluewin.ch', 993, 'smtpauths.bluewin.ch', 465], 'yahoo.com': ['imap.mail.yahoo.com', 993, 'smtp.mail.yahoo.com', 465] };
+let mailFile = null, mailAcc = null;
+function mailLoad() {
+  if (mailAcc !== null) return mailAcc;
+  mailFile = path.join(app.getPath('userData'), 'mail.json');
+  try { mailAcc = JSON.parse(fs.readFileSync(mailFile, 'utf8')); } catch { mailAcc = {}; }
+  return mailAcc;
+}
+function mailKonto() {
+  const a = mailLoad(); if (!a.user || !a.pass) return null;
+  let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {}
+  return pass ? { ...a, pass } : null;
+}
+const mailErr = e => { const m = String((e && (e.responseText || e.message)) || e); return /auth|login|credentials|password|AUTHENTICATIONFAILED|535/i.test(m) ? 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und App-Passwort.' : /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(m) ? 'Der Mail-Server ist nicht erreichbar. Bist du online?' : 'Fehler: ' + m.slice(0, 160); };
+async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
+  let html = msg.html || '', shown = 0, hidden = 0;
+  const strict = s.strictness === 'strict' || riskNow(0);
+  html = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<(iframe|object|embed|form|link|meta|base)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
+  const cid = new Map(msg.attachments.filter(a => a.cid && a.data).map(a => [a.cid, a]));
+  const srcs = [...new Set([...html.matchAll(/<img[^>]+src\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]))].slice(0, 40);
+  const repl = new Map();
+  for (const src of srcs) {
+    let bytes = null, type = '';
+    try {
+      if (/^cid:/i.test(src)) { const a = cid.get(src.slice(4).replace(/^<|>$/g, '')); if (a) { bytes = Buffer.from(a.data, 'base64'); type = a.type; } }
+      else if (/^https?:/i.test(src) && s.enabled !== false) {
+        const r = await net.fetch(src, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (r.ok) { type = r.headers.get('content-type') || ''; bytes = Buffer.from(await r.arrayBuffer()); }
+      }
+    } catch {}
+    if (!bytes || bytes.length > 5e6) { repl.set(src, ''); continue; }
+    let ok = bytes.length < 2500; // Zähl-Pixel und winzige Symbole
+    if (!ok) { try { const r = await classifyBytes(bytes, type); ok = r.ok && verdictOf(r.scores) !== 'bad'; if (!ok && !r.ok) ok = !strict; } catch { ok = false; } }
+    if (ok) { shown++; repl.set(src, `data:${/^image\//.test(type) ? type.split(';')[0] : 'image/png'};base64,${bytes.toString('base64')}`); }
+    else { hidden++; repl.set(src, ''); }
+  }
+  const PH = 'data:image/svg+xml;base64,' + Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" width="160" height="40"><rect width="160" height="40" rx="8" fill="#f6ead2"/><text x="80" y="25" font-family="sans-serif" font-size="12" fill="#8a7a5f" text-anchor="middle">Bild ausgeblendet</text></svg>').toString('base64');
+  html = html.replace(/(<img[^>]+src\s*=\s*["'])([^"']+)(["'])/gi, (m, a, src, b) => a + (repl.get(src) || PH) + b);
+  html = html.replace(/url\(\s*["']?https?:[^)]*\)/gi, 'none');
+  return { html, shown, hidden };
+}
+ipcMain.handle('mail', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/mail')) return null;
+  const a = mailLoad();
+  try {
+    if (cmd === 'konto') return a.user ? { user: a.user, name: a.name || '', imapHost: a.imapHost, smtpHost: a.smtpHost, ok: !!mailKonto() } : null;
+    if (cmd === 'preset') { const d = String(arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
+    if (cmd === 'setKonto' && arg && arg.user && arg.pass) {
+      if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
+      const k = { name: String(arg.name || '').slice(0, 80), user: String(arg.user).trim(), imapHost: String(arg.imapHost || '').trim(), imapPort: +arg.imapPort || 993, smtpHost: String(arg.smtpHost || '').trim(), smtpPort: +arg.smtpPort || 587 };
+      await mailM().test({ ...k, pass: String(arg.pass) });
+      mailAcc = { ...k, pass: safeStorage.encryptString(String(arg.pass)).toString('base64') };
+      fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 });
+      return { ok: true };
+    }
+    if (cmd === 'abmelden') { mailAcc = {}; try { fs.unlinkSync(mailFile); } catch {} return true; }
+    const k = mailKonto(); if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
+    if (cmd === 'ordner') return { ok: true, list: await mailM().folders(k) };
+    if (cmd === 'liste') {
+      const l = await mailM().list(k, arg && arg.folder, 60);
+      const strict = s.strictness === 'strict' || riskNow(0);
+      let gefiltert = 0;
+      const out = l.filter(m => { const bad = s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict); if (bad) gefiltert++; return !bad; })
+        .map(m => ({ uid: m.uid, subject: m.subject, von: m.from.name || m.from.address || '', adresse: m.from.address || '', date: m.date, seen: m.seen, werbung: m.werbung || m.spam }));
+      return { ok: true, list: out, gefiltert };
+    }
+    if (cmd === 'lesen' && arg && arg.uid) {
+      const m = await mailM().get(k, arg.folder, arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
+      const strict = s.strictness === 'strict' || riskNow(0);
+      if (s.enabled !== false && textfilter.bad(m.subject + ' ' + (m.text || '').slice(0, 20000), strict)) { stats.pages++; countDay('pages'); noteBlocked('text', ''); return { ok: true, gesperrt: true, subject: '' }; }
+      const c = m.html ? await mailCleanHtml(m) : { html: '', shown: 0, hidden: 0 };
+      if (c.hidden) { stats.images += c.hidden; countDay('images'); }
+      const links = []; const seen = new Set();
+      for (const x of (m.html || '').matchAll(/<a\b[^>]*href\s*=\s*["'](https?:[^"']+)["'][^>]*>([\s\S]*?)<\/a>/gi)) {
+        const t = x[2].replace(/<[^>]+>/g, '').replace(/\s+/g, ' ').trim().slice(0, 80); if (seen.has(x[1]) || links.length >= 25) continue; seen.add(x[1]);
+        let h = ''; try { h = new URL(x[1]).hostname.replace(/^www\./, ''); } catch { continue; } links.push({ url: x[1], text: t || h, host: h });
+      }
+      for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
+      return { ok: true, links, subject: m.subject, from: m.from, to: m.to, date: m.date, html: c.html, text: m.html ? '' : m.text, hidden: c.hidden, messageId: m.messageId, references: m.references };
+    }
+    if (cmd === 'senden' && arg && arg.to) {
+      await mailM().send(k, { to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
+      return { ok: true };
+    }
+  } catch (err) { return { ok: false, error: mailErr(err) }; }
+  return null;
+});
+
 function openDiary() { diaryWin = innerPage('tagebuch'); }
 let diaryTimer = null;
 function scheduleDiaryReminders() {
@@ -1673,6 +1772,7 @@ function buildMenu() {
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
+      { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
       { role: 'quit', label: 'Lumen beenden' }] },

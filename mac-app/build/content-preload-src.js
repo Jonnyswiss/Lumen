@@ -17,7 +17,8 @@ if (location.href.startsWith('lumen://app/start')) {
     heute: () => ipcRenderer.invoke('startInfo', 'heute'),
     fokus: () => ipcRenderer.invoke('startInfo', 'fokus'),
     wetter: () => ipcRenderer.invoke('wetter', 'kurz'),
-    wetterOpen: () => ipcRenderer.invoke('wetter', 'open')
+    wetterOpen: () => ipcRenderer.invoke('wetter', 'open'),
+    mail: () => ipcRenderer.invoke('startInfo', 'mail')
   });
 }
 if (location.href.startsWith('lumen://app/blocked')) {
