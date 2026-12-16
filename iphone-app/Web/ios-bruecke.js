@@ -25,7 +25,8 @@
     heute: () => post('start', 'heute'),
     fokus: () => post('start', 'fokus'),
     wetter: () => post('wetter', 'kurz'),
-    wetterOpen: () => post('wetter', 'open')
+    wetterOpen: () => post('wetter', 'open'),
+    statistik: () => post('start', 'statistik')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
@@ -33,6 +34,7 @@
     sos: () => post('blocked', 'sos'),
     diary: () => post('blocked', 'diary'),
     fokusEnde: () => post('blocked', 'fokusEnde'),
+    schlafPlus: () => post('blocked', 'schlafPlus'),
     release: (pin, mode) => post('blocked', 'release', { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' })
   };
   // Fenster schliessen (z. B. Ende der Einführung) = Blatt schliessen

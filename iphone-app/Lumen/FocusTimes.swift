@@ -13,18 +13,48 @@ enum FocusTimes {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u.appendingPathComponent("fokuszeiten.json")
     }()
-    private static var cache: [[String: Any]]?
+    private static var cache: [String: Any]?
+    private static var schlafPlus: (tag: String, bis: Date) = ("", .distantPast)
     /// id -> Tag, an dem die Fokuszeit vorzeitig beendet wurde
     private static var ended: [String: String] = [:]
 
-    static var zeiten: [[String: Any]] {
+    private static var stored: [String: Any] {
         if let cache { return cache }
-        var z: [[String: Any]] = []
-        if let d = try? Data(contentsOf: file), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
-            z = o["zeiten"] as? [[String: Any]] ?? []
+        var o: [String: Any] = [:]
+        if let d = try? Data(contentsOf: file), let x = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { o = x }
+        cache = o
+        return o
+    }
+    static var zeiten: [[String: Any]] { stored["zeiten"] as? [[String: Any]] ?? [] }
+
+    // MARK: Schlafenszeit (wie Mac 1.24)
+
+    static func schlafCfg() -> [String: Any] {
+        let z = stored["schlaf"] as? [String: Any] ?? [:]
+        return ["an": z["an"] as? Bool ?? false, "ab": hm(z["ab"]) ?? "22:30", "bis": hm(z["bis"]) ?? "06:30"]
+    }
+
+    static func inSchlaf(_ now: Date = Date()) -> Bool {
+        let c = schlafCfg()
+        guard AppStore.shared.settings.enabled, c["an"] as? Bool == true, now >= schlafPlus.bis else { return false }
+        let f = mins(c["ab"] as? String ?? ""), t = mins(c["bis"] as? String ?? "")
+        guard f != t else { return false }
+        let cal = Calendar(identifier: .gregorian)
+        let m = cal.component(.hour, from: now) * 60 + cal.component(.minute, from: now)
+        return f < t ? m >= f && m < t : m >= f || m < t
+    }
+
+    /// Einmal pro Nacht 30 Minuten verlängern, wird vermerkt
+    static func extendSleep() -> [String: Any] {
+        let tag = Diary.todayKey(Date().addingTimeInterval(-6 * 3600))
+        if schlafPlus.tag == tag { return ["ok": false, "error": "Heute wurde schon verlängert. Gute Nacht!"] }
+        schlafPlus = (tag, Date().addingTimeInterval(30 * 60))
+        Diary.shared.log { d in
+            var list = d["fokus"] as? [[String: Any]] ?? []
+            list.append(["zeit": Diary.timeNow(), "art": "schlaf-verlaengert", "ziel": "Schlafenszeit", "hilft": false, "naechster": ""])
+            d["fokus"] = list
         }
-        cache = z
-        return z
+        return ["ok": true, "url": BrowserModel.shared.lastBlockedURL?.absoluteString ?? ""]
     }
 
     private static func mins(_ v: String) -> Int {
@@ -88,11 +118,17 @@ enum FocusTimes {
     static func handle(_ cmd: String, _ arg: Any?, page: String) -> Any? {
         switch cmd {
         case "list":
-            return ["zeiten": zeiten, "aktiv": active().map { $0 as Any } ?? NSNull()] as [String: Any]
+            return ["zeiten": zeiten, "aktiv": active().map { $0 as Any } ?? NSNull(), "schlaf": schlafCfg(), "imSchlaf": inSchlaf()] as [String: Any]
         case "save" where page == "fokuszeiten.html":
-            let z = Array((arg as? [Any] ?? []).compactMap(clean).prefix(30))
-            cache = z
-            if let d = try? JSONSerialization.data(withJSONObject: ["zeiten": z]) {
+            let list = arg as? [Any] ?? (arg as? [String: Any])?["zeiten"] as? [Any] ?? []
+            let z = Array(list.compactMap(clean).prefix(30))
+            var o = stored
+            o["zeiten"] = z
+            if let c = (arg as? [String: Any])?["schlaf"] as? [String: Any] {
+                o["schlaf"] = ["an": c["an"] as? Bool ?? false, "ab": hm(c["ab"]) ?? "22:30", "bis": hm(c["bis"]) ?? "06:30"]
+            }
+            cache = o
+            if let d = try? JSONSerialization.data(withJSONObject: o) {
                 try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
             }
             scheduleNotifications()
@@ -122,8 +158,21 @@ enum FocusTimes {
     static func scheduleNotifications() {
         let center = UNUserNotificationCenter.current()
         center.getPendingNotificationRequests { reqs in
-            let old = reqs.map(\.identifier).filter { $0.hasPrefix("lumen.fokuszeit.") }
+            let old = reqs.map(\.identifier).filter { $0.hasPrefix("lumen.fokuszeit.") || $0 == "lumen.schlaf" }
             center.removePendingNotificationRequests(withIdentifiers: old)
+        }
+        // 15 Minuten vor der Schlafenszeit erinnern
+        let sc = schlafCfg()
+        if sc["an"] as? Bool == true, let ab = sc["ab"] as? String {
+            let m = (mins(ab) - 15 + 1440) % 1440
+            let content = UNMutableNotificationContent()
+            content.title = "Bald Schlafenszeit"
+            content.body = "Um \(ab) Uhr ist Schlafenszeit. Schliess den Tag im Tagebuch ab und leg den Bildschirm weg."
+            var dc = DateComponents()
+            dc.hour = m / 60
+            dc.minute = m % 60
+            center.add(UNNotificationRequest(identifier: "lumen.schlaf", content: content,
+                                             trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
         }
         for z in zeiten where z["an"] as? Bool != false {
             guard let von = hm(z["von"]), let bis = hm(z["bis"]) else { continue }

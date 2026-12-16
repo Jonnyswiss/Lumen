@@ -189,6 +189,43 @@ final class Diary {
     /// Neue Tagebücher starten leer: die Routine legt jede Person selbst fest (wie Mac 1.9).
     static let defaultRoutine: [String] = []
 
+    static let ziele = ["ave": "Alle drei Ave Maria", "bewegung": "Bewegung", "routine": "Ganze Morgenroutine",
+                        "dank": "Dankbarkeit notiert", "tagebuch": "Abend im Tagebuch", "browser": "Browserzeit unter 1 Std."]
+
+    /// Wochenziel vom letzten Sonntag und der Stand dieser Woche (wie Mac 1.24)
+    func wochenziel() -> Any {
+        let cal = Calendar(identifier: .gregorian), now = Date()
+        let wd = cal.component(.weekday, from: now) - 1
+        let sun = cal.date(byAdding: .day, value: -(wd == 0 ? 7 : wd), to: now)!
+        if wd == 0, let z0 = (day(Self.todayKey(now))["woche"] as? [String: Any])?["ziel"] as? [String: Any],
+           let art = z0["art"] as? String, let titel = Self.ziele[art] {
+            return ["art": art, "titel": titel, "n": z0["n"] ?? 0, "ist": 0, "neu": true]
+        }
+        guard let z = (day(Self.todayKey(sun))["woche"] as? [String: Any])?["ziel"] as? [String: Any],
+              let art = z["art"] as? String, let titel = Self.ziele[art] else { return NSNull() }
+        let routine = config["routine"] as? [String] ?? Self.defaultRoutine
+        var ist = 0
+        for i in 1...7 {
+            let d = cal.date(byAdding: .day, value: i, to: sun)!
+            if cal.startOfDay(for: d) > cal.startOfDay(for: now) { break }
+            let k = Self.todayKey(d), x = day(k)
+            let ave = x["ave"] as? [String: Any] ?? [:], rt = x["routine"] as? [String: Any] ?? [:]
+            switch art {
+            case "ave": if ["m", "t", "a"].allSatisfy({ ((ave[$0] as? NSNumber)?.intValue ?? 0) >= 3 }) { ist += 1 }
+            case "bewegung": ist += (x["bewegung"] as? [Any] ?? []).count
+            case "routine": if !routine.isEmpty && routine.allSatisfy({ rt[$0] as? Bool == true }) { ist += 1 }
+            case "dank": if (x["dank"] as? [Any] ?? []).contains(where: { ($0 as? String).map { !$0.isEmpty } ?? false }) { ist += 1 }
+            case "tagebuch":
+                let has = { (key: String) in (x[key] as? String).map { !$0.isEmpty } ?? (x[key] != nil && !(x[key] is NSNull)) }
+                if has("gefuehle") || has("minus") || has("plus") || x["rein"] is Bool { ist += 1 }
+            case "browser":
+                if let s = ((x["zeit"] as? [String: Any])?["surf"] as? NSNumber)?.intValue, s < 3600, k != Self.todayKey(now) { ist += 1 }
+            default: break
+            }
+        }
+        return ["art": art, "titel": titel, "n": z["n"] ?? 0, "ist": ist]
+    }
+
     /// Zahlen für die Startseite (startInfo am Mac).
     func startInfo() -> [String: Any] {
         let c = config, x = day(Self.todayKey())
@@ -202,7 +239,7 @@ final class Diary {
         let p = Risk.pattern()
         let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
         let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
-        return ["fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
+        return ["wochenziel": wochenziel(), "fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
                 "goal": goal > 0 ? goal : 30, "routine": [rDone, rTotal], "ave": x["ave"] ?? [String: Any](),
                 "tasks": [tasks.filter { $0["d"] as? Bool == true }.count, tasks.count],
                 "open": Array(tasks.filter { $0["d"] as? Bool != true }.compactMap { $0["t"] as? String }.prefix(5)),
@@ -515,6 +552,8 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             switch cmd {
             case "sos": Guard.shared.startSos(); return (true, nil)
             case "diary": Navigation.shared.openJournal(); return (true, nil)
+            case "schlafPlus":
+                return (FocusTimes.extendSleep(), nil)
             case "fokusEnde":
                 return (FocusTimes.end(), nil)
             case "release":
@@ -535,6 +574,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "look": Navigation.shared.showLook = true; return (true, nil)
             case "heute": Navigation.shared.showHeute = true; return (true, nil)
             case "fokus": Navigation.shared.showFokus = true; return (true, nil)
+            case "statistik": Navigation.shared.showStatistik = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }
