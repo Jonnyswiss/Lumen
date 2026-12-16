@@ -39,6 +39,8 @@ final class Navigation: ObservableObject {
     @Published var showFokus = false
     @Published var showWetter = false
     @Published var showStatistik = false
+    @Published var showProgramm = false
+    lazy var programmPage = PageModel(start: "programm.html")
     lazy var statistikPage = PageModel(start: "statistik.html")
     lazy var wetterPage = PageModel(start: "wetter.html")
     lazy var fokusPage = PageModel(start: "fokuszeiten.html")
@@ -56,6 +58,7 @@ final class Navigation: ObservableObject {
         showFokus = false
         showWetter = false
         showStatistik = false
+        showProgramm = false
         showHelp = false
         showStatus = false
     }
@@ -153,6 +156,10 @@ struct RootView: View {
             SheetPage(model: nav.calendarPage)
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showProgramm) {
+            SheetPage(model: nav.programmPage)
+                .onAppear { nav.programmPage.load("programm.html") }
         }
         .sheet(isPresented: $nav.showStatistik) {
             SheetPage(model: nav.statistikPage)

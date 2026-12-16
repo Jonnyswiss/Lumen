@@ -12,6 +12,7 @@
     look: (cmd, arg) => post('look', cmd, arg),
     fokus: (cmd, arg) => post('fokus', cmd, arg),
     wetter: (cmd, arg) => post('wetter', cmd, arg),
+    programm: (cmd, arg) => post('programm', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -26,7 +27,8 @@
     fokus: () => post('start', 'fokus'),
     wetter: () => post('wetter', 'kurz'),
     wetterOpen: () => post('wetter', 'open'),
-    statistik: () => post('start', 'statistik')
+    statistik: () => post('start', 'statistik'),
+    programm: () => post('start', 'programm')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {

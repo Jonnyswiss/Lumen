@@ -239,7 +239,7 @@ final class Diary {
         let p = Risk.pattern()
         let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
         let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
-        return ["wochenziel": wochenziel(), "fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
+        return ["programm": Program.info(), "wochenziel": wochenziel(), "fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
                 "goal": goal > 0 ? goal : 30, "routine": [rDone, rTotal], "ave": x["ave"] ?? [String: Any](),
                 "tasks": [tasks.filter { $0["d"] as? Bool == true }.count, tasks.count],
                 "open": Array(tasks.filter { $0["d"] as? Bool != true }.compactMap { $0["t"] as? String }.prefix(5)),
@@ -481,11 +481,18 @@ final class Diary {
         save()
     }
 
+    /// Einen Eintrag oben im Tagebuch setzen (z. B. „programm“); nil entfernt ihn.
+    func setTop(_ key: String, _ value: Any?) {
+        data[key] = value
+        save()
+    }
+
     /// Ergebnis des iCloud-Abgleichs übernehmen.
     func applySync(_ merged: [String: Any]) {
         data["days"] = merged["days"]
         data["config"] = merged["config"]
         data["milestones"] = merged["milestones"]
+        if let p = merged["programm"] { data["programm"] = p }
         if data["days"] as? [String: Any] == nil { data["days"] = [String: Any]() }
         save(sync: false)
     }
@@ -542,6 +549,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "programm" { return (Program.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "wetter" { return (await Weather.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "fokus" { return (FocusTimes.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "look" { return (Look.handle(cmd, arg, fromLookPage: message.webView?.url?.lastPathComponent == "darstellung.html"), nil) }
@@ -575,6 +583,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "heute": Navigation.shared.showHeute = true; return (true, nil)
             case "fokus": Navigation.shared.showFokus = true; return (true, nil)
             case "statistik": Navigation.shared.showStatistik = true; return (true, nil)
+            case "programm": Navigation.shared.showProgramm = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }

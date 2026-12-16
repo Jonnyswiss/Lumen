@@ -224,6 +224,7 @@ enum Sync {
             days[k] = m
         }
         out["days"] = days
+        if let bp = b["programm"] as? [String: Any], num(bp["_t"]) > num((a["programm"] as? [String: Any])?["_t"]) { out["programm"] = bp }
         if let bc = b["config"] as? [String: Any], num(bc["_t"]) > num((a["config"] as? [String: Any])?["_t"]) { out["config"] = bc }
         var seen = Set<String>()
         out["milestones"] = ((a["milestones"] as? [Any] ?? []) + (b["milestones"] as? [Any] ?? [])).filter { seen.insert("\($0)").inserted }
