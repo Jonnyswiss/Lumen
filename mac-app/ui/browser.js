@@ -31,8 +31,8 @@ function showUsage(u) {
 function showLock(d) {
   const on = !!d.locked;
   $('lock').classList.toggle('hidden', !on);
-  if (d.locked === 'quiet') { $('lockTitle').textContent = 'Sperrzeit'; $('lockText').textContent = d.quietTo ? `Der Browser ist bis ${d.quietTo} Uhr gesperrt.` : 'Der Browser ist gerade gesperrt.'; }
-  if (d.locked === 'limit') { $('lockTitle').textContent = 'Zeitlimit für heute erreicht'; $('lockText').textContent = 'Morgen geht es weiter.'; }
+  if (d.locked === 'quiet') { $('lockTitle').textContent = 'Sperrzeit'; $('lockText').textContent = (d.quietTo ? `Der Browser ist bis ${d.quietTo} Uhr gesperrt.` : 'Der Browser ist gerade gesperrt.') + ' Tagebuch (⌥⌘T) bleibt offen.'; }
+  if (d.locked === 'limit') { $('lockTitle').textContent = 'Zeitlimit für heute erreicht'; $('lockText').textContent = 'Deine Surfzeit für heute ist aufgebraucht. Morgen geht es weiter. Tagebuch (⌥⌘T) und Notfall-Hilfe bleiben offen.'; }
   showUsage(d.usage);
 }
 

@@ -132,9 +132,8 @@ async function tick() {
 
     if (key === 'lumen') {
       if (!seen.has(key)) { usage.browser = (usage.browser || 0) + TICK; seen.add(key); }
-      const over = s.browserMinutes > 0 && usage.browser > s.browserMinutes * 60 + GRACE;
-      const quietLong = quiet && usage.quietSince && Date.now() - usage.quietSince > GRACE * 1000;
-      if (over || quietLong) kill(p, over ? 'Tageslimit' : 'Sperrzeit');
+      // Lumen nie beenden: Bei Tageslimit oder Sperrzeit sperrt sich Lumen selbst und zeigt einen Hinweis
+      // (die App ist root-geschützt). So bleibt auch Tagebuch und Notfall-Hilfe erreichbar.
       continue;
     }
     if (blocked.has(key)) { kill(p, 'gesperrt'); continue; }
