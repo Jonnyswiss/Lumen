@@ -13,7 +13,7 @@ if (window.lumenKirchenjahr) {
   $('kj').append(i, parts.join(' · '));
 }
 const H = (window.LUMEN_HEILIGE || {})[(now.getMonth() + 1) + '-' + now.getDate()];
-if (H) { $('hName').textContent = H[0]; $('hText').textContent = H[1]; }
+if (H) { $('hName').textContent = H[0]; $('hText').textContent = H[1]; requestAnimationFrame(() => { if ($('hName').getBoundingClientRect().height > 60) $('hText').style.webkitLineClamp = '3'; }); }
 else if (kj) { $('hName').textContent = kj.fest || kj.zeit; }
 const mehr = $('mehr'), chips = ['Lesung', 'Psalm', 'Evangelium'];
 for (const c of chips.reverse()) { const s = document.createElement('span'); s.textContent = c; mehr.prepend(s); }

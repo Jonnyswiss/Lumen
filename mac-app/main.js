@@ -366,17 +366,18 @@ let inner = null; // { name, view, shim }
 const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
-  if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
+  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
   const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
   view.webContents.loadURL('lumen://app/' + name + '.html');
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  const vwc = view.webContents; // nach dem Schliessen ist view.webContents nicht mehr gesetzt
   const shim = {
-    webContents: view.webContents,
-    isDestroyed: () => view.webContents.isDestroyed() || !inner || inner.view !== view,
-    focus: () => { if (!view.webContents.isDestroyed()) view.webContents.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
+    webContents: vwc,
+    isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
+    focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
     isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
   };
   inner = { name, view, shim };
