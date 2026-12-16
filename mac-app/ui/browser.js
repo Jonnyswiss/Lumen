@@ -17,7 +17,7 @@ function render() {
   if (a) {
     $('back').disabled = !a.canBack; $('forward').disabled = !a.canForward;
     if (document.activeElement !== $('addr')) $('addr').value = a.url;
-    $('star').textContent = a.bookmarked ? '★' : '☆'; $('star').classList.toggle('on', !!a.bookmarked);
+    $('star').classList.toggle('on', !!a.bookmarked);
   }
 }
 function showUsage(u) {
