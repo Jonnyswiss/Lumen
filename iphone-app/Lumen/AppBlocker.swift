@@ -54,18 +54,18 @@ final class AppBlocker: ObservableObject {
         managed.application.denyAppRemoval = true
         // Inhalte ab 18 in Apple-Apps (Bücher, Apple TV, Musik, Podcasts, App Store, Safari)
         if adultContent {
-            managed.media.maxAllowedTVShowRating = 400          // Apple-Skala: Filme ab 18 gesperrt (Annahme, auf dem Gerät prüfen)
-            managed.media.maxAllowedMovieRating = 400
+            managed.media.maxTVShowRating = 400          // Apple-Skala: Filme ab 18 gesperrt (Annahme, auf dem Gerät prüfen)
+            managed.media.maxMovieRating = 400
             managed.media.denyExplicitContent = true            // Musik, Podcasts, Bücher
             managed.media.denyBookstoreErotica = true
-            managed.appStore.maxAllowedRating = 600             // Apple-Skala: Apps bis 17+, keine 18+-Apps
+            managed.appStore.maxRating = 600             // Apple-Skala: Apps bis 17+, keine 18+-Apps
             managed.webContent.blockedByFilter = .auto()        // Safari: Websites für Erwachsene
         } else {
-            managed.media.maxAllowedTVShowRating = nil
-            managed.media.maxAllowedMovieRating = nil
+            managed.media.maxTVShowRating = nil
+            managed.media.maxMovieRating = nil
             managed.media.denyExplicitContent = nil
             managed.media.denyBookstoreErotica = nil
-            managed.appStore.maxAllowedRating = nil
+            managed.appStore.maxRating = nil
             managed.webContent.blockedByFilter = nil
         }
         if let d = try? JSONEncoder().encode(selection) { try? d.write(to: file, options: .atomic) }

@@ -168,7 +168,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.goBack()
     }
     func goForward() { webView.goForward() }
-    func reload() { blocked == nil ? webView.reload() : goBack() }
+    func reload() { if blocked == nil { webView.reload() } else { goBack() } }
     func stop() { webView.stopLoading() }
     func goHome() {
         blocked = nil
