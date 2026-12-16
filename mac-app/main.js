@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification } = require('electron');
+const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog } = require('electron');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -443,6 +443,7 @@ function focusInfo() {
     alternativen: (c.alternativen && c.alternativen.length ? c.alternativen : DEFAULT_ALTERNATIVES), alternative: (sosEntry() || {}).alternative || '', plaene: Array.isArray(c.plaene) ? c.plaene : [] };
 }
 function todayStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+const SERVER_KEYS = ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren', 'zeit'];
 function diaryLog(fn) { const dd = diaryLoad(), k = todayStr(); dd.days[k] ||= {}; fn(dd.days[k]); diarySave(); }
 // Notfall: sperrt den Browser 12 Minuten lang ganz (übersteht auch einen Neustart)
 const SOS_MIN = 12;
@@ -595,13 +596,13 @@ function diaryLoad() {
 function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {} }
 ipcMain.handle('diary', (e, cmd, arg) => {
   const d = diaryLoad();
-  if (cmd === 'get') return d;
+  if (cmd === 'get') { flushUsage(); return d; }
   if (cmd === 'saveDay' && arg && /^\d{4}-\d\d-\d\d$/.test(arg.date)) {
     // Notfall- und Fokus-Einträge schreibt nur Lumen selbst, sie bleiben erhalten
     const prev = d.days[arg.date] || {}, keep = {};
-    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren']) if (prev[k] != null) keep[k] = prev[k];
+    for (const k of SERVER_KEYS) if (prev[k] != null) keep[k] = prev[k];
     const next = { ...(arg.day || {}), ...keep };
-    for (const k of ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren']) if (!(k in keep)) delete next[k];
+    for (const k of SERVER_KEYS) if (!(k in keep)) delete next[k];
     if (Object.keys(next).length) d.days[arg.date] = next; else delete d.days[arg.date];
     diarySave(); return true;
   }
@@ -615,9 +616,73 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   if (cmd === 'pattern') return streakPattern();
   if (cmd === 'milestone' && Number.isInteger(arg)) { d.milestones ||= []; if (!d.milestones.includes(arg)) d.milestones.push(arg); diarySave(); return true; }
   if (cmd === 'fall') { const k = todayStr(); d.days[k] ||= {}; d.days[k].fallZeit = arg ? new Date().toTimeString().slice(0, 5) : undefined; diarySave(); return true; }
+  if (cmd === 'backup') return diaryBackup(e.sender, arg);
+  if (cmd === 'restore') return diaryRestore(e.sender, arg);
   if (cmd === 'openBible') { if (Date.now() < sosUntil()) return false; if (!locked) { win && win.show(); newTab('lumen://app/bibel.html' + (arg || '')); } return true; }
   return null;
 });
+// ---- Tagebuch-Sicherung: AES-256-GCM, Schlüssel per scrypt aus eigenem Passwort ----
+const crypto = require('crypto');
+async function diaryBackup(sender, pw) {
+  if (typeof pw !== 'string' || pw.length < 6) return { ok: false, error: 'Das Passwort braucht mindestens 6 Zeichen.' };
+  flushUsage();
+  const w = BrowserWindow.fromWebContents(sender);
+  const r = await dialog.showSaveDialog(w, { title: 'Tagebuch sichern', defaultPath: path.join(app.getPath('documents'), 'Lumen-Tagebuch-' + todayStr() + '.lumensicherung'), filters: [{ name: 'Lumen-Sicherung', extensions: ['lumensicherung'] }] });
+  if (r.canceled || !r.filePath) return { ok: false };
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(pw, salt, 32, { N: 1 << 15, maxmem: 64 << 20 });
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([c.update(JSON.stringify(diaryLoad())), c.final()]);
+  const out = { lumen: 'tagebuch', v: 1, salt: salt.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64') };
+  try { fs.writeFileSync(r.filePath, JSON.stringify(out)); } catch (err) { return { ok: false, error: 'Konnte nicht speichern: ' + err.message }; }
+  const dd = diaryLoad(); dd.config = { ...(dd.config || {}), lastBackup: todayStr() }; diarySave();
+  return { ok: true, file: path.basename(r.filePath) };
+}
+async function diaryRestore(sender, pw) {
+  if (typeof pw !== 'string' || !pw) return { ok: false, error: 'Bitte das Passwort der Sicherung eingeben.' };
+  const w = BrowserWindow.fromWebContents(sender);
+  const r = await dialog.showOpenDialog(w, { title: 'Sicherung laden', properties: ['openFile'], filters: [{ name: 'Lumen-Sicherung', extensions: ['lumensicherung'] }] });
+  if (r.canceled || !r.filePaths[0]) return { ok: false };
+  let restored;
+  try {
+    const f = JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8'));
+    if (f.lumen !== 'tagebuch') throw new Error();
+    const key = crypto.scryptSync(pw, Buffer.from(f.salt, 'base64'), 32, { N: 1 << 15, maxmem: 64 << 20 });
+    const dc = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(f.iv, 'base64'));
+    dc.setAuthTag(Buffer.from(f.tag, 'base64'));
+    restored = JSON.parse(Buffer.concat([dc.update(Buffer.from(f.data, 'base64')), dc.final()]).toString('utf8'));
+    if (!restored || typeof restored.days !== 'object') throw new Error();
+  } catch { return { ok: false, error: 'Die Sicherung liess sich nicht öffnen. Stimmt das Passwort?' }; }
+  const cur = diaryLoad();
+  // Zusammenführen: Tage aus der Sicherung ergänzen, vorhandene Tage hier bleiben
+  let added = 0;
+  for (const [k, v] of Object.entries(restored.days)) if (!cur.days[k]) { cur.days[k] = v; added++; }
+  if (!cur.config || !Object.keys(cur.config).length) cur.config = restored.config || {};
+  cur.milestones = [...new Set([...(cur.milestones || []), ...(restored.milestones || [])])];
+  diarySave(); broadcastDiary();
+  return { ok: true, added };
+}
+
+// ---- Bildschirmzeit: Zeit im Browser und auf Ablenkungsseiten pro Tag (ohne Adressen) ----
+const usage = { surf: 0, abl: 0, day: null };
+function usageTick() {
+  if (!win || win.isDestroyed() || !win.isFocused() || win.isMinimized() || locked || overlay) return;
+  const t = active(); const url = t ? t.view.webContents.getURL() : '';
+  if (!/^https?:/.test(url)) return;
+  if (usage.day && usage.day !== todayStr()) flushUsage();
+  usage.day = todayStr(); usage.surf += 30;
+  let host = ''; try { host = new URL(url).hostname; } catch {}
+  const title = t.view.webContents.getTitle() || '';
+  const church = hostIn(host, CHURCH_SITES) || CHURCH_WORDS.test(title);
+  if (!church && hostIn(host, DISTRACT.concat(s.focusSites || []))) usage.abl += 30;
+}
+function flushUsage() {
+  if (!usage.day || (!usage.surf && !usage.abl)) return;
+  const dd = diaryLoad(); dd.days[usage.day] ||= {};
+  const z = dd.days[usage.day].zeit ||= { surf: 0, ablenkung: 0 };
+  z.surf += usage.surf; z.ablenkung += usage.abl; usage.surf = 0; usage.abl = 0;
+  diarySave();
+}
+
 function openDiary() {
   if (diaryWin && !diaryWin.isDestroyed()) { diaryWin.show(); return diaryWin.focus(); }
   diaryWin = new BrowserWindow({
@@ -1027,6 +1092,9 @@ app.whenReady().then(() => {
   setInterval(checkTime, 15000);
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
+  setInterval(usageTick, 30000);
+  setInterval(() => { flushUsage(); }, 5 * 60000);
+  app.on('before-quit', flushUsage);
   setInterval(() => { reportTick(); riskTick(); }, 30000); setTimeout(() => { reportTick(); riskTick(); }, 5000);
   setTimeout(() => { if (sosUntil() > Date.now()) openOverlay('sos'); }, 1500);
   app.on('activate', () => { if (!win) createWindow(); });
