@@ -812,7 +812,8 @@ if (location.href.startsWith("lumen://app/start")) {
     wetter: () => ipcRenderer.invoke("wetter", "kurz"),
     wetterOpen: () => ipcRenderer.invoke("wetter", "open"),
     mail: () => ipcRenderer.invoke("startInfo", "mail"),
-    statistik: () => ipcRenderer.invoke("startInfo", "statistik")
+    statistik: () => ipcRenderer.invoke("startInfo", "statistik"),
+    programm: () => ipcRenderer.invoke("startInfo", "programm")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {

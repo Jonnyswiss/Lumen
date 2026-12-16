@@ -23,6 +23,7 @@ $('fokusTile').onclick = e => { e.preventDefault(); L && L.fokus && L.fokus(); }
 $('mailTile').onclick = e => { e.preventDefault(); L && L.mail && L.mail(); };
 $('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statistik(); };
 $('fz').onclick = () => L && L.fokus && L.fokus();
+$('prg').onclick = $('progTile').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
 $('calTile').onclick = e => { e.preventDefault(); L && L.calendar(); };
 
 // Wort für heute als Band unten
@@ -53,6 +54,8 @@ function refresh() { if (L) L.today().then(t => {
   if (wz && !wz.neu) { $('wzT').textContent = wz.titel.length > 14 ? 'Wochenziel' : wz.titel; $('wzT').title = wz.titel; $('pW').style.width = Math.min(100, Math.round(100 * wz.ist / wz.n)) + '%'; $('tW').textContent = `${wz.ist}/${wz.n}`; }
   const fz = $('fz');
   if (t.fokus) { fz.style.display = 'block'; fz.className = 'fz' + (t.fokus.aktiv ? ' aktiv' : ''); fz.textContent = t.fokus.aktiv ? `Fokuszeit: ${t.fokus.titel} bis ${t.fokus.bis} Uhr` : `Heute ${t.fokus.von}–${t.fokus.bis} Uhr: ${t.fokus.titel}`; } else fz.style.display = 'none';
+  const pg = t.programm, prg = $('prg');
+  if (pg && !pg.bald) { prg.style.display = 'flex'; prg.className = 'prg' + (pg.erledigt || pg.fertig ? ' ok' : ''); $('prgT').textContent = pg.fertig ? 'Programm abgeschlossen: deine Urkunde wartet' : (pg.erledigt ? 'Heutiger Impuls gelesen: ' : 'Heutiger Impuls: ') + (pg.tag ? '«' + pg.tag + '»' : ''); } else prg.style.display = 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');
   $('frage').textContent = fr;
   if (t.open.length) $('frage').textContent = (fr ? fr + ' · ' : '') + 'Noch offen: ' + t.open.slice(0, 2).join(', ') + (t.open.length > 2 ? ' …' : '');

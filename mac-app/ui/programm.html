@@ -1,0 +1,93 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Programme</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:28px 18px 70px}.wrap{max-width:760px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}
+.small{font-size:13px;color:var(--mut)}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:22px 24px;margin-top:16px}
+.wahl h2{font:600 22px Fraunces,Georgia,serif;margin:0 0 2px}.wahl .unt{color:#a8781f;font-weight:600;font-size:14px}
+.wahl p{line-height:1.6;margin:10px 0 14px}
+.knopfe{display:flex;gap:10px;flex-wrap:wrap}
+.bald{opacity:.6}.bald h3{font:600 17px Fraunces,Georgia,serif;margin:0}
+.grid2{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.kopf{display:flex;align-items:flex-end;gap:16px}.kopf .sp{flex:1}
+.lab{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:#a8781f;font-weight:700}
+.tagnr{font:600 34px/1.1 Fraunces,Georgia,serif;margin-top:4px}
+.bar{height:8px;border-radius:6px;background:#efe6d6;overflow:hidden;margin-top:12px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e9c675,#a8781f);border-radius:6px}
+.heute h2{font:600 30px/1.2 Fraunces,Georgia,serif;margin:4px 0 14px}
+.vers{margin:0 0 18px;padding:16px 20px;border-left:4px solid #a8781f;background:#fbf4e8;border-radius:0 14px 14px 0}
+.vers q{display:block;font:500 21px/1.45 Fraunces,Georgia,serif;quotes:"«" "»"}.vers cite{display:block;margin-top:8px;font-size:13px;color:var(--mut);font-style:normal}
+.heute p.imp{font-size:16.5px;line-height:1.7;margin:0 0 18px}
+.box{border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-bottom:12px;background:#fff}
+.box .lab{margin-bottom:6px}.box div.t{font-size:15.5px;line-height:1.55}
+.auf{display:flex;gap:12px;align-items:flex-start;cursor:pointer}.auf input{width:20px;height:20px;margin-top:2px;accent-color:#a8781f;flex:none}
+.gebet{font:italic 500 17px/1.6 Fraunces,Georgia,serif;color:var(--fg);text-align:center;margin:20px 6px 6px}
+.ab{display:flex;justify-content:center;margin-top:18px}
+.ab button{font-size:16px;padding:12px 24px}
+.fertigtext{text-align:center;color:#5c7d4f;font-weight:600;margin-top:16px}
+.weg{display:grid;grid-template-columns:repeat(15,1fr);gap:5px;margin-top:10px}
+.weg i{aspect-ratio:1;border-radius:6px;background:#efe6d6;display:flex;align-items:center;justify-content:center;font-size:10px;color:#b9ab92;font-style:normal}
+.weg i.d{background:#a8781f;color:#fff}.weg i.m{background:#ecc9bd;color:#9a5a49}.weg i.h{outline:2px solid #26304f;outline-offset:1px;background:#fff;color:#26304f;font-weight:700}
+.leg{font-size:12px;color:var(--mut);margin-top:8px}
+.ende{margin-top:26px;text-align:center}.ende a{color:var(--mut);font-size:13px;cursor:pointer;text-decoration:underline}
+.urkunde{position:relative;text-align:center;padding:46px 40px 40px;background:#fffdf7;border:2px solid #d9b76a;border-radius:8px;box-shadow:0 0 0 8px #fbf4e8,0 0 0 10px #d9b76a,0 20px 50px rgba(120,90,30,.18);margin:30px 10px}
+.urkunde img{width:72px;height:72px;border-radius:16px}
+.urkunde .u1{font:600 15px Nunito,sans-serif;letter-spacing:.3em;text-transform:uppercase;color:#a8781f;margin-top:14px}
+.urkunde h2{font:600 40px/1.15 Fraunces,Georgia,serif;margin:10px 0 6px}
+.urkunde .u2{font-size:16px;color:var(--mut)}
+.urkunde .u3{font:600 22px Fraunces,Georgia,serif;margin:22px 0 4px}
+.urkunde q{display:block;font:italic 500 18px/1.5 Fraunces,Georgia,serif;margin:22px auto 4px;max-width:480px;quotes:"«" "»"}
+.siegel{position:absolute;right:28px;bottom:26px;width:82px;height:82px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#f3d98b,#c39433 60%,#9c7322);color:#fff;font:600 13px/1.1 Fraunces,Georgia,serif;display:flex;align-items:center;justify-content:center;text-align:center;box-shadow:0 6px 14px rgba(120,90,30,.35);transform:rotate(-8deg)}
+.bestaetigen{margin-top:10px}
+@media print{body{padding:0}.wrap>*:not(#fertig){display:none!important}#fertig>*:not(.urkunde){display:none!important}.urkunde{box-shadow:none;margin:40px}}
+</style></head><body><div class="wrap">
+<div id="wahl">
+  <h1>Programme</h1>
+  <p class="small">Ein geführter Weg mit Bibelwort, Impuls, Aufgabe und Gebet. Jeder Tag öffnet sich erst an seinem Tag. Alles bleibt auf deinem Mac.</p>
+  <div id="liste"></div>
+  <h3 style="font:600 18px Fraunces,Georgia,serif;margin:28px 0 0">Bald</h3>
+  <div class="grid2">
+    <div class="card bald"><h3>Fastenzeit</h3><p class="small">40 Tage bis Ostern</p></div>
+    <div class="card bald"><h3>Advent</h3><p class="small">Auf Weihnachten zu</p></div>
+    <div class="card bald"><h3>Novenen</h3><p class="small">Neun Tage Gebet</p></div>
+  </div>
+</div>
+
+<div id="aktiv" class="hidden">
+  <div class="kopf"><div><div class="lab" id="aLab"></div><div class="tagnr" id="aTag"></div></div><div class="sp"></div><div class="small" id="aStand"></div></div>
+  <div class="bar"><i id="aBar" style="width:0"></i></div>
+  <div class="card heute" id="heute">
+    <div class="lab" id="hAbschnitt"></div>
+    <h2 id="hTitel"></h2>
+    <div class="vers"><q id="hVers"></q><cite id="hRef"></cite></div>
+    <p class="imp" id="hImp"></p>
+    <div class="box"><div class="lab">Heutige Aufgabe</div><label class="auf"><input type="checkbox" id="hAufCb"><div class="t" id="hAuf"></div></label></div>
+    <div class="box"><div class="lab">Frage für dein Tagebuch</div><div class="t" id="hFrage"></div><button class="sec" id="hTb" style="margin-top:10px;font-size:13px;padding:6px 12px">Im Tagebuch notieren</button></div>
+    <div class="gebet" id="hGebet"></div>
+    <div class="ab"><button id="hFertig">Tag abschliessen</button></div>
+    <div class="fertigtext hidden" id="hGut"></div>
+  </div>
+  <div class="card hidden" id="morgen"><h2 style="font:600 24px Fraunces,Georgia,serif;margin:0">Dein Weg beginnt morgen</h2><p>Morgen öffnet sich Tag 1. Schön, dass du dich entschieden hast.</p></div>
+  <div class="card">
+    <div class="lab">Dein Weg</div>
+    <div class="weg" id="weg"></div>
+    <div class="leg">■ gold = abgeschlossen · ■ rosa = verpasst · umrandet = heute · die übrigen Tage öffnen sich an ihrem Tag</div>
+  </div>
+  <div class="ende"><a id="beenden">Programm beenden</a><div class="bestaetigen hidden" id="best"><p class="small">Wirklich beenden? Dein Fortschritt wird als frühere Runde gespeichert.</p><button class="sec" id="bestNein">Nein, weitergehen</button> <button id="bestJa">Ja, beenden</button></div></div>
+</div>
+
+<div id="fertig" class="hidden">
+  <div class="urkunde">
+    <img src="128.png" alt="">
+    <div class="u1">Urkunde</div>
+    <h2 id="uTitel"></h2>
+    <div class="u2" id="uZeit"></div>
+    <div class="u3" id="uZahl"></div>
+    <q>Ich habe den guten Kampf gekämpft, den Lauf vollendet, die Treue bewahrt.</q><div class="small">2 Tim 4,7</div>
+    <div class="siegel">Treu<br>bis zum<br>Ziel</div>
+  </div>
+  <p style="text-align:center;line-height:1.6">Gott sei Dank! Du bist den ganzen Weg gegangen. Das ist kein Ende, sondern ein neuer Anfang.<br>Erzähl deiner Vertrauensperson davon und feiere es.</p>
+  <div class="knopfe" style="justify-content:center"><button id="uDruck">Urkunde drucken oder als PDF sichern</button><button class="sec" id="uNeu">Neues Programm wählen</button></div>
+</div>
+</div>
+<script src="programm.js"></script><script src="look.js"></script></body></html>

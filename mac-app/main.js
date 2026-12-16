@@ -357,7 +357,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Programme', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -699,6 +699,51 @@ function wochenziel(dd) {
   }
   return { art: z.art, titel: ZIELE[z.art], n: z.n, ist };
 }
+// Programme (z. B. 90 Tage Reinheit): jeder Tag öffnet sich nur an seinem Kalendertag
+let progCache = null;
+function progDefs() { if (!progCache) { try { progCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')); } catch { progCache = {}; } } return progCache; }
+function dayDiff(a, b) { const p = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
+function progState(dd) {
+  const pr = dd.programm, def = pr && progDefs()[pr.id];
+  if (!def || !/^\d{4}-\d\d-\d\d$/.test(pr.start || '')) return null;
+  const len = def.tage.length, n = dayDiff(pr.start, todayStr()) + 1;
+  return { pr, def, len, n };
+}
+function progInfo(dd) {
+  const st = progState(dd); if (!st) return null;
+  const { pr, def, len, n } = st;
+  if (n < 1) return { titel: def.titel, bald: true };
+  if (n > len) return pr.gesehen ? null : { titel: def.titel, fertig: true };
+  return { titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n] };
+}
+ipcMain.handle('programm', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/programm')) return null;
+  const dd = diaryLoad(), defs = progDefs();
+  const save = () => { dd.programm._t = Date.now(); diarySave(); broadcastDiary(); };
+  if (cmd === 'beginnen' && arg && defs[arg.id]) {
+    const t = new Date(); if (arg.morgen) t.setDate(t.getDate() + 1);
+    if (dd.programm && dd.programm.start) (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length });
+    dd.programm = { id: arg.id, start: todayStr(t), done: {} }; save(); return true;
+  }
+  if (cmd === 'beenden') { if (dd.programm) { (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length, abgebrochen: todayStr() }); delete dd.programm; diarySave(); broadcastDiary(); } return true; }
+  if (cmd === 'tagebuch') { openDiary(); return true; }
+  const st = progState(dd);
+  if (cmd === 'liste') return Object.entries(defs).map(([id, d]) => ({ id, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length }));
+  if (cmd === 'stand') {
+    if (!st) return { aktiv: false, frueher: dd.programmeFrueher || [] };
+    const { pr, def, len, n } = st, heute = n >= 1 && n <= len ? n : null;
+    if (n > len && !pr.gesehen) { pr.gesehen = true; save(); }
+    const tage = def.tage.map((x, i) => ({ n: i + 1, titel: i + 1 <= Math.min(n, len) ? x.t : null, done: !!(pr.done || {})[i + 1], vorbei: i + 1 < n }));
+    let abschnitt = ''; for (const [ab, name] of def.abschnitte || []) if ((heute || len) >= ab) abschnitt = name;
+    return { aktiv: true, id: pr.id, titel: def.titel, untertitel: def.untertitel, start: pr.start, len, n, abschnitt, heute: heute ? def.tage[heute - 1] : null, aufgabe: !!((pr.aufgabe || {})[heute]), tage, fertig: n > len || (n === len && !!(pr.done || {})[len]), erledigt: Object.keys(pr.done || {}).length };
+  }
+  if (!st) return false;
+  const { pr, len, n } = st;
+  if (n < 1 || n > len) return false;
+  if (cmd === 'erledigt') { (pr.done ||= {})[n] = Date.now(); save(); return true; }
+  if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
+  return false;
+});
 ipcMain.handle('startInfo', (e, cmd) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -709,6 +754,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'fokus') { openPage('fokuszeiten'); return true; }
   if (cmd === 'mail') { openPage('mail'); return true; }
   if (cmd === 'statistik') { openPage('statistik'); return true; }
+  if (cmd === 'programm') { openPage('programm'); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -717,7 +763,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
-    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd) };
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd), programm: progInfo(dd) };
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
@@ -897,6 +943,7 @@ function mergeDiary(a, b) {
   }
   if (b.config && ((b.config._t || 0) > ((a.config || {})._t || 0))) out.config = b.config;
   out.milestones = [...new Set([...(a.milestones || []), ...(b.milestones || [])])];
+  if (b.programm && (b.programm._t || 0) > ((a.programm || {})._t || 0)) out.programm = b.programm;
   return out;
 }
 function syncSoon() { const st = syncState(); if (!st.on || syncing) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 15000); }
@@ -910,7 +957,7 @@ function syncNow() {
       const f = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8'));
       if (f.salt !== st.salt) throw new Error('Die Datei in iCloud wurde mit einem anderen Passwort erstellt. Bitte den Abgleich neu einschalten.');
       merged = mergeDiary(diaryLoad(), decryptDiary(f, key));
-      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones;
+      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.programm) diary.programm = merged.programm;
       try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {}
     }
     fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true });
@@ -1822,6 +1869,7 @@ function buildMenu() {
       { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: openSettings },
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
+      { label: 'Programme …', click: () => openPage('programm') },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
