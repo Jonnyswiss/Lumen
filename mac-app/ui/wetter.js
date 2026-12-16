@@ -81,3 +81,4 @@ $('q').oninput = () => {
   }, 350);
 };
 W('get').then(r => { zeige(r); if (!r || !r.ort || r.ort.auto) standort(); });
+document.getElementById('grossKarte').onclick = () => window.lumen.ui('openKarte');

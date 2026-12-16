@@ -357,7 +357,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Programme', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Programme', karte: 'Karte', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -485,6 +485,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openWarum': openPage('warum'); break;
     case 'openPasswoerter': openPage('passwoerter'); break;
     case 'openMail': openPage('mail'); break;
+    case 'openKarte': openPage('karte'); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -744,7 +745,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
   return false;
 });
-ipcMain.handle('startInfo', (e, cmd) => {
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
@@ -755,6 +757,8 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'mail') { openPage('mail'); return true; }
   if (cmd === 'statistik') { openPage('statistik'); return true; }
   if (cmd === 'programm') { openPage('programm'); return true; }
+  if (cmd === 'karte') { openPage('karte'); return true; }
+  if (cmd === 'werkzeug' && WERKZEUGE.includes(arg)) { openPage(arg); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -1284,6 +1288,63 @@ ipcMain.handle('wetter', async (e, cmd, arg) => {
   return null;
 });
 
+// ---------- Karte (OpenStreetMap: Suche Nominatim, Routen FOSSGIS-OSRM, ÖV transport.opendata.ch; ohne Konto) ----------
+let kaFile = null, ka = null;
+const kaLoad = () => { if (ka) return ka; kaFile = path.join(app.getPath('userData'), 'karte.json'); try { ka = JSON.parse(fs.readFileSync(kaFile, 'utf8')); } catch { ka = {}; } return ka; };
+const kaSave = () => { try { fs.writeFileSync(kaFile, JSON.stringify(ka)); } catch {} };
+const KA_MODE = { fuss: 'routed-foot', velo: 'routed-bike', auto: 'routed-car' };
+const KA_BAD = /\b(sex|erotik|erotic|bordell|brothel|laufhaus|nachtclub|night ?club|strip|swinger|escort|cabaret|kontaktbar|sauna ?club|fkk|adult|love ?hotel|porn)/i;
+const KA_BAD_TYP = ['brothel', 'stripclub', 'swingerclub', 'erotic', 'love_hotel', 'nightclub'];
+const kaBad = x => KA_BAD.test((x.display_name || '') + ' ' + (x.name || '')) || KA_BAD_TYP.includes(x.type) || textfilter.bad(x.display_name || '', true);
+const kaOk = x => x && isFinite(x.lat) && isFinite(x.lon) && Math.abs(x.lat) <= 90 && Math.abs(x.lon) <= 180;
+function kaName(r) {
+  const a = r.address || {};
+  const name = r.name || a.road || a.pedestrian || r.display_name.split(',')[0];
+  const strasse = [a.road || a.pedestrian, a.house_number].filter(Boolean).join(' ');
+  const ort = [a.postcode, a.city || a.town || a.village || a.municipality].filter(Boolean).join(' ');
+  return { name, adresse: [strasse !== name ? strasse : '', ort, a.country].filter(Boolean).join(', '), art: r.type || r.category || '' };
+}
+ipcMain.handle('karte', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/karte')) return null;
+  const k = kaLoad();
+  if (cmd === 'start') { const w = wxLoad(); return { ansicht: k.ansicht || null, ort: w.ort || null, zuletzt: k.zuletzt || [], ebene: k.ebene || 'karte' }; }
+  if (cmd === 'merken' && arg) { if (arg.ansicht && kaOk(arg.ansicht)) k.ansicht = { lat: +arg.ansicht.lat, lon: +arg.ansicht.lon, z: Math.min(19, Math.max(2, +arg.ansicht.z || 12)) }; if (arg.ebene === 'luft' || arg.ebene === 'karte') k.ebene = arg.ebene; kaSave(); return true; }
+  if (cmd === 'zuletzt' && arg && kaOk(arg)) { k.zuletzt = [{ name: String(arg.name || '').slice(0, 100), adresse: String(arg.adresse || '').slice(0, 160), lat: +arg.lat, lon: +arg.lon }, ...(k.zuletzt || []).filter(x => x.name !== arg.name)].slice(0, 8); kaSave(); return true; }
+  if (cmd === 'vergessen') { k.zuletzt = []; kaSave(); return true; }
+  if (cmd === 'suche' && arg && typeof arg.q === 'string' && arg.q.trim()) {
+    let u = 'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&limit=8&accept-language=de&q=' + encodeURIComponent(arg.q.trim().slice(0, 120));
+    if (kaOk(arg.nahe || {})) { const { lat, lon } = arg.nahe; u += `&viewbox=${lon - 0.6},${lat + 0.4},${lon + 0.6},${lat - 0.4}`; }
+    try { const r = await wxJson(u); return r.filter(x => !kaBad(x)).map(x => ({ ...kaName(x), lat: +x.lat, lon: +x.lon, bbox: x.boundingbox })); } catch { return { fehler: true }; }
+  }
+  if (cmd === 'wo' && kaOk(arg || {})) {
+    try { const r = await wxJson(`https://nominatim.openstreetmap.org/reverse?format=jsonv2&addressdetails=1&zoom=18&accept-language=de&lat=${(+arg.lat).toFixed(5)}&lon=${(+arg.lon).toFixed(5)}`);
+      if (kaBad(r)) return { name: 'Gewählter Ort', adresse: '', lat: +arg.lat, lon: +arg.lon };
+      return { ...kaName(r), lat: +arg.lat, lon: +arg.lon }; } catch { return { name: 'Gewählter Ort', adresse: '', lat: +arg.lat, lon: +arg.lon }; }
+  }
+  if (cmd === 'route' && arg && KA_MODE[arg.art] && kaOk(arg.von || {}) && kaOk(arg.nach || {})) {
+    const { von, nach } = arg;
+    try { const r = await wxJson(`https://routing.openstreetmap.de/${KA_MODE[arg.art]}/route/v1/driving/${(+von.lon).toFixed(6)},${(+von.lat).toFixed(6)};${(+nach.lon).toFixed(6)},${(+nach.lat).toFixed(6)}?overview=full&geometries=geojson&steps=true&alternatives=false`);
+      const rt = r.routes && r.routes[0]; if (!rt) return { fehler: 'Keine Route gefunden.' };
+      const schritte = rt.legs[0].steps.map(st => ({ typ: st.maneuver.type, richtung: st.maneuver.modifier || '', name: st.name || '', ref: st.ref || '', m: Math.round(st.distance), exit: st.maneuver.exit || 0 }));
+      return { m: Math.round(rt.distance), s: Math.round(rt.duration), linie: rt.geometry.coordinates.map(([x, y]) => [y, x]), schritte };
+    } catch { return { fehler: 'Die Route konnte nicht berechnet werden. Bist du mit dem Internet verbunden?' }; }
+  }
+  if (cmd === 'oev' && arg && kaOk(arg.von || {}) && kaOk(arg.nach || {})) {
+    const station = async p => { const r = await wxJson(`https://transport.opendata.ch/v1/locations?type=station&x=${(+p.lat).toFixed(5)}&y=${(+p.lon).toFixed(5)}`); const st = (r.stations || []).find(x => x.id); return st ? { id: st.id, name: st.name } : null; };
+    try {
+      const [a, b] = await Promise.all([station(arg.von), station(arg.nach)]);
+      if (!a || !b) return { fehler: 'Für diese Orte gibt es keine Haltestelle. Der ÖV-Fahrplan gilt für die Schweiz.' };
+      let u = `https://transport.opendata.ch/v1/connections?limit=5&from=${encodeURIComponent(a.id)}&to=${encodeURIComponent(b.id)}`;
+      if (/^\d{4}-\d\d-\d\d$/.test(arg.datum || '')) u += '&date=' + arg.datum;
+      if (/^\d\d:\d\d$/.test(arg.zeit || '')) u += '&time=' + arg.zeit + (arg.ankunft ? '&isArrivalTime=1' : '');
+      const r = await wxJson(u);
+      const tt = s => s ? s.slice(11, 16) : '';
+      return { von: a.name, nach: b.name, verbindungen: (r.connections || []).map(c => ({ ab: tt(c.from.departure), an: tt(c.to.arrival), dauer: c.duration, umst: c.transfers, gleis: c.from.platform || '',
+        teile: (c.sections || []).map(x => x.journey ? { linie: [x.journey.category, x.journey.number].filter(Boolean).join(' ').trim() || x.journey.name, richtung: x.journey.to, von: x.departure.station.name, ab: tt(x.departure.departure), gleis: x.departure.platform || '', nach: x.arrival.station.name, an: tt(x.arrival.arrival) } : { fuss: true, min: x.walk && x.walk.duration ? Math.round(x.walk.duration / 60) : null, nach: x.arrival.station.name }) })) };
+    } catch { return { fehler: 'Der Fahrplan ist gerade nicht erreichbar.' }; }
+  }
+  return null;
+});
 // ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------
 let mailLib = null; const mailM = () => mailLib || (mailLib = require('./lib/mail-bundle.js'));
 const textfilter = require('./lib/textfilter');
@@ -1870,6 +1931,7 @@ function buildMenu() {
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
       { label: 'Programme …', click: () => openPage('programm') },
+      { label: 'Karte …', accelerator: 'Alt+CmdOrCtrl+L', click: () => openPage('karte') },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
@@ -1950,8 +2012,8 @@ app.whenReady().then(() => {
   ses = session.fromPartition('persist:lumen');
   serveUi(session.defaultSession);
   // Standort nur für die Lumen-Seite «Wetter und Karte»
-  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm !== 'geolocation' || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/wetter')));
-  session.defaultSession.setPermissionCheckHandler((wc, perm, origin, d) => perm !== 'geolocation' || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/wetter'));
+  session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm !== 'geolocation' || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/wetter') || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/karte')));
+  session.defaultSession.setPermissionCheckHandler((wc, perm, origin, d) => perm !== 'geolocation' || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/wetter') || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/karte'));
   serveUi(ses);
   setupFilter();
   loadBookmarks();

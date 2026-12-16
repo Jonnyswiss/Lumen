@@ -20,7 +20,9 @@ if (location.href.startsWith('lumen://app/start')) {
     wetterOpen: () => ipcRenderer.invoke('wetter', 'open'),
     mail: () => ipcRenderer.invoke('startInfo', 'mail'),
     statistik: () => ipcRenderer.invoke('startInfo', 'statistik'),
-    programm: () => ipcRenderer.invoke('startInfo', 'programm')
+    programm: () => ipcRenderer.invoke('startInfo', 'programm'),
+    karte: () => ipcRenderer.invoke('startInfo', 'karte'),
+    werkzeug: n => ipcRenderer.invoke('startInfo', 'werkzeug', n)
   });
 }
 if (location.href.startsWith('lumen://app/blocked')) {
