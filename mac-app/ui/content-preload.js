@@ -815,7 +815,8 @@ if (location.href.startsWith("lumen://app/start")) {
     statistik: () => ipcRenderer.invoke("startInfo", "statistik"),
     programm: () => ipcRenderer.invoke("startInfo", "programm"),
     karte: () => ipcRenderer.invoke("startInfo", "karte"),
-    werkzeug: (n) => ipcRenderer.invoke("startInfo", "werkzeug", n)
+    werkzeug: (n) => ipcRenderer.invoke("startInfo", "werkzeug", n),
+    seite: (n) => ipcRenderer.invoke("startInfo", "seite", n)
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {

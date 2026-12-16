@@ -363,7 +363,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute', werkzeuge: 'Alle Werkzeuge' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -409,7 +409,7 @@ function layout() {
     sideView.setVisible(!(locked || overlay));
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
-    try { sideView.webContents.send('side', { inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { favs: wzFavs(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
@@ -420,11 +420,34 @@ function createSide() {
   sideView.webContents.on('did-finish-load', layout);
   win.contentView.addChildView(sideView); layout();
 }
+// Lieblingswerkzeuge in der Seitenleiste (werkzeuge.json im Benutzerordner)
+const WZ_WAHL = ['aufgaben', 'timer', 'dokumente', 'uebersetzer', 'nachschlagen', 'wetter', 'nachrichten', 'fokuszeiten', 'passwoerter', 'statistik', 'darstellung'];
+let wzCache = null;
+function wzFavs() {
+  if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).favs; } catch {} }
+  if (!Array.isArray(wzCache)) wzCache = ['aufgaben', 'timer', 'dokumente'];
+  return wzCache.filter(k => WZ_WAHL.includes(k)).slice(0, 6);
+}
+ipcMain.handle('werkzeuge', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
+  if (cmd === 'favs') return wzFavs();
+  if (cmd === 'setzen' && Array.isArray(arg)) {
+    wzCache = [...new Set(arg.filter(k => WZ_WAHL.includes(k)))].slice(0, 6);
+    try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ favs: wzCache })); } catch {}
+    layout(); return wzCache;
+  }
+  return null;
+});
 ipcMain.handle('side', (e, cmd) => {
   if (!sideView || e.sender !== sideView.webContents) return null;
   if (cmd === 'auf' || cmd === 'zu') { sideOpen = cmd === 'auf'; layout(); }
   return true;
 });
+function seiteOeffnen(arg) {
+  const t = active();
+  if (locked || overlay) return;
+  if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg)) openPage(arg);
+}
 function newTab(url = START) {
   const view = new WebContentsView({
     webPreferences: {
@@ -526,7 +549,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openMail': openPage('mail'); break;
     case 'openKarte': openPage('karte'); break;
     case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
-    case 'seite': if (locked || overlay) break; if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg)) openPage(arg); break;
+    case 'seite': seiteOeffnen(arg); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -797,7 +820,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
   return false;
 });
-const SEITEN = ['heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -812,6 +835,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (cmd === 'programm') { openPage('programm'); return true; }
   if (cmd === 'karte') { openPage('karte'); return true; }
   if (cmd === 'werkzeug' && WERKZEUGE.includes(arg)) { openPage(arg); return true; }
+  if (cmd === 'seite' && ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte', 'werkzeuge'].includes(arg)) { seiteOeffnen(arg); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;

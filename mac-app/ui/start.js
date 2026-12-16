@@ -18,11 +18,11 @@ else if (kj) { $('hName').textContent = kj.fest || kj.zeit; }
 const mehr = $('mehr'), chips = ['Lesung', 'Psalm', 'Evangelium'];
 for (const c of chips.reverse()) { const s = document.createElement('span'); s.textContent = c; mehr.prepend(s); }
 $('heuteCard').onclick = e => { e.preventDefault(); L && L.heute && L.heute(); };
-$('lookTile').onclick = e => { e.preventDefault(); L && L.look(); };
 $('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statistik(); };
 $('fz').onclick = () => L && L.fokus && L.fokus();
-$('prg').onclick = $('progTile').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
-$('calTile').onclick = e => { e.preventDefault(); L && L.calendar(); };
+$('prg').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
+// Symbole unter der Heute-Karte öffnen die Bereiche direkt
+for (const a of document.querySelectorAll('.ic[data-seite]')) a.onclick = e => { e.preventDefault(); L && L.seite && L.seite(a.dataset.seite); };
 
 // Wort für heute als Band unten
 const w = lumenWord();
@@ -70,7 +70,7 @@ refresh(); setInterval(refresh, 20000); window.addEventListener('focus', refresh
 let hideT = null;
 const hideWeg = () => $('weg').classList.remove('show');
 $('wegBtn').onclick = e => {
-  e.stopPropagation(); $('wkPop').classList.remove('show');
+  e.stopPropagation();
   if (!$('weg').classList.toggle('show')) return;
   clearTimeout(hideT); hideT = setTimeout(hideWeg, 20000);
 };
@@ -87,7 +87,3 @@ function wetter() { if (L && L.wetter) L.wetter().then(w => {
 }); }
 wetter(); setInterval(wetter, 60000); window.addEventListener('focus', wetter);
 
-// Werkzeuge gesammelt hinter einem Symbol, damit die Startseite ruhig bleibt
-$('wkBtn').onclick = e => { e.stopPropagation(); hideWeg(); $('wkPop').classList.toggle('show'); };
-for (const b of document.querySelectorAll('#wkGrid button')) b.onclick = e => { e.stopPropagation(); $('wkPop').classList.remove('show'); L && L.werkzeug && L.werkzeug(b.dataset.w); };
-document.addEventListener('click', e => { if (!$('wkPop').contains(e.target)) $('wkPop').classList.remove('show'); });
