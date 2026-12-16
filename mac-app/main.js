@@ -871,6 +871,16 @@ function kirchenweg(d = new Date()) {
     const n = Math.round((t - adv1) / 864e5) + 1, len = Math.round((new Date(y, 11, 24) - adv1) / 864e5) + 1;
     return { id: 'advent-' + y, titel: A.titel, untertitel: A.untertitel, n, len, tag: A.tage[i] };
   }
+  const F = kwCache.fasten;
+  if (F) { // Aschermittwoch bis Karsamstag (46 Tage)
+    const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30, i2 = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i2 - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
+    const ostern = new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1), asche = new Date(ostern.getFullYear(), ostern.getMonth(), ostern.getDate() - 46);
+    const o = Math.round((t - asche) / 864e5);
+    if (o >= 0 && o < 46) {
+      const md = (d.getMonth() + 1) + '-' + d.getDate(), fest = F.fest && F.fest[md] && o < 39 ? F.fest[md] : null; // Josef, Verkündigung (nicht in der Karwoche)
+      return { id: 'fasten-' + y, titel: F.titel, untertitel: F.untertitel, n: o + 1, len: 46, tag: fest || F.tage[o] };
+    }
+  }
   return null;
 }
 ipcMain.handle('programm', (e, cmd, arg) => {

@@ -312,5 +312,541 @@
 "g": "Jesus, du bist geboren. Komm in mein Herz. Amen."
 }
 ]
+},
+"fasten": {
+"titel": "Fastenzeit-Weg",
+"untertitel": "40 Tage mit Christus auf Ostern zu",
+"tage": [
+{
+"t": "Bedenke, Mensch",
+"v": [
+"Im Schweiße deines Angesichtes sollst du dein Brot essen, bis du zur Erde wiederkehrest, von der du genommen bist; denn du bist Staub und sollst zum Staube zurückkehren.",
+"Gen 3,19"
+],
+"i": "Mit dem Aschenkreuz beginnt die Fastenzeit. Es erinnert daran, dass wir vergänglich sind, aber auch daran, dass Gott uns aus Staub geformt hat und liebt.",
+"a": "Lass dir heute das Aschenkreuz auflegen oder bete still: Herr, ich kehre zu dir um.",
+"f": "Was will ich in diesen 40 Tagen loslassen?",
+"g": "Herr, ich beginne diesen Weg mit dir. Schenk mir ein neues Herz. Amen."
+},
+{
+"t": "Wähle das Leben",
+"v": [
+"Himmel und Erde rufe ich heute zu Zeugen an, dass ich euch Leben und Tod, Segen und Fluch, vorgelegt habe. So wähle denn das Leben, damit du lebest, und auch deine Nachkommen;",
+"Dtn 30,19"
+],
+"i": "Gott stellt uns vor eine Wahl: Leben oder Tod, Segen oder Fluch. Jede kleine Entscheidung heute ist ein Schritt in eine Richtung.",
+"a": "Triff heute bewusst eine kleine Entscheidung für das Gute, die dich etwas kostet.",
+"f": "Welche Wahl fällt mir gerade schwer?",
+"g": "Herr, hilf mir, das Leben zu wählen. Amen."
+},
+{
+"t": "Das Fasten, das Gott gefällt",
+"v": [
+"Brich dem Hungrigen dein Brot, führe Arme und Herberglose in dein Haus; wenn du einen Nackten siehst, bekleide ihn und verachte dein Fleisch nicht!",
+"Jes 58,7"
+],
+"i": "Fasten ist mehr als auf Essen verzichten. Gott wünscht sich ein Herz, das teilt und hilft.",
+"a": "Verzichte heute auf etwas und gib das Ersparte jemandem, der es braucht.",
+"f": "Wofür faste ich eigentlich?",
+"g": "Herr, lass mein Fasten zur Liebe werden. Amen."
+},
+{
+"t": "Ich bin gekommen, Sünder zu rufen",
+"v": [
+"Ich bin nicht gekommen die Gerechten zu berufen, sondern Sünder zur Buße.",
+"Lk 5,32"
+],
+"i": "Jesus sucht nicht die Perfekten, sondern die, die wissen, dass sie ihn brauchen. Du darfst so zu ihm kommen, wie du bist.",
+"a": "Sag Jesus heute ehrlich, wo du ihn brauchst.",
+"f": "Wo fühle ich mich unwürdig?",
+"g": "Jesus, Arzt meiner Seele, ich komme zu dir. Amen."
+},
+{
+"t": "In der Wüste",
+"v": [
+"Da ward Jesus vom Geiste in die Wüste geführt, damit er von dem Teufel versucht würde.",
+"Mt 4,1"
+],
+"i": "Jesus geht 40 Tage in die Wüste und wird versucht. Er kennt also die Versuchung von innen. Du bist in deinem Kampf nicht allein.",
+"a": "Lies heute Mt 4,1-11 und achte darauf, wie Jesus jeder Versuchung mit einem Wort Gottes antwortet.",
+"f": "Welche Versuchung kommt bei mir immer wieder?",
+"g": "Jesus, du hast in der Wüste gesiegt. Sei bei mir, wenn ich versucht werde. Amen."
+},
+{
+"t": "Nicht vom Brot allein",
+"v": [
+"Er aber antwortete und sprach: Es steht geschrieben: Nicht vom Brote allein lebt der Mensch, sondern von jedem Worte, das aus dem Munde Gottes hervorgeht.",
+"Mt 4,4"
+],
+"i": "Der Mensch lebt nicht nur von dem, was ihn sofort befriedigt. Tiefer Hunger wird nur von Gott gestillt.",
+"a": "Wenn heute ein Verlangen kommt, halte kurz inne und frag: Was suche ich eigentlich?",
+"f": "Welchen Hunger versuche ich falsch zu stillen?",
+"g": "Herr, du bist das Brot, das wirklich satt macht. Amen."
+},
+{
+"t": "Seid heilig",
+"v": [
+"Rede zu der ganzen Gemeinde der Söhne Israels und sage ihnen: Ihr sollt heilig sein: denn ich bin heilig, der Herr, euer Gott.",
+"Lev 19,2"
+],
+"i": "Heiligkeit ist kein Sonderweg für wenige. Gott traut sie jedem zu, im ganz gewöhnlichen Alltag.",
+"a": "Mach heute eine alltägliche Arbeit besonders gut und mit Liebe.",
+"f": "Wo könnte ich heute heilig sein?",
+"g": "Heiliger Gott, mach mich heilig, so wie du willst. Amen."
+},
+{
+"t": "Ihr habt es mir getan",
+"v": [
+"Und der König wird antworten und zu ihnen sagen: Wahrlich, ich sage euch, so weit ihr es einem dieser meiner geringsten Brüder getan habt, habt ihr es mir getan!",
+"Mt 25,40"
+],
+"i": "Jesus begegnet uns in den Hungrigen, Kranken und Einsamen. Was wir ihnen tun, tun wir ihm.",
+"a": "Besuche oder ruf heute jemanden an, der einsam ist.",
+"f": "Wem gehe ich lieber aus dem Weg?",
+"g": "Herr, lass mich dich in den Menschen erkennen. Amen."
+},
+{
+"t": "Vater unser",
+"v": [
+"Ihr sollt daher also beten: Vater unser, der du bist im Himmel! Geheiliget werde dein Name!",
+"Mt 6,9"
+],
+"i": "Jesus schenkt uns sein eigenes Gebet. Wir dürfen Gott Vater nennen. Jede Bitte ist ein Programm für das Leben.",
+"a": "Bete heute das Vaterunser ganz langsam, Satz für Satz.",
+"f": "Welche Bitte des Vaterunsers spricht mich heute an?",
+"g": "Vater unser im Himmel, dein Wille geschehe in meinem Leben. Amen."
+},
+{
+"t": "Ninive kehrt um",
+"v": [
+"Da sah Gott auf ihr Tun, dass sie sich bekehrten von ihrem bösen Wandel, und Gott erbarmte sich und wandte das Übel ab, das er ihnen angedroht hatte, und ließ es nicht hereinbrechen.",
+"Jona 3,10"
+],
+"i": "Eine ganze Stadt kehrt um, und Gott vergibt. Es ist nie zu spät, neu anzufangen.",
+"a": "Denk an etwas, das du schon lange ändern willst, und mach heute den ersten Schritt.",
+"f": "Wo sage ich mir: Es ist zu spät?",
+"g": "Gott der Barmherzigkeit, ich kehre um. Nimm mich an. Amen."
+},
+{
+"t": "Bittet, und es wird euch gegeben",
+"v": [
+"Bittet, und es wird euch gegeben werden; suchet, und ihr werdet finden; klopfet an, und es wird euch aufgetan werden.",
+"Mt 7,7"
+],
+"i": "Jesus lädt ein, beharrlich zu bitten. Gott ist kein strenger Richter, sondern ein Vater, der gute Gaben schenkt.",
+"a": "Bitte Gott heute ganz konkret um etwas, das du brauchst.",
+"f": "Worum habe ich aufgehört zu bitten?",
+"g": "Vater, ich bitte dich mit Vertrauen. Amen."
+},
+{
+"t": "Auf dem Berg verklärt",
+"v": [
+"Und er ward vor ihnen verklärt; und sein Angesicht leuchtete wie die Sonne, seine Kleider aber wurden weiß wie der Schnee.",
+"Mt 17,2"
+],
+"i": "Mitten auf dem Weg zum Kreuz zeigt Jesus seinen Jüngern seine Herrlichkeit. Gott schenkt Lichtblicke, damit wir durchhalten.",
+"a": "Erinnere dich an einen Moment, in dem du Gottes Nähe gespürt hast, und schreib ihn auf.",
+"f": "Welcher Lichtblick hat mich schon getragen?",
+"g": "Herr, es ist gut, bei dir zu sein. Amen."
+},
+{
+"t": "Versöhne dich",
+"v": [
+"so lass deine Gabe allda vor dem Altare, und gehe hin, und versöhne dich zuvor mit deinem Bruder; und dann komm, und opfere deine Gabe!",
+"Mt 5,24"
+],
+"i": "Bevor wir Gott unsere Gabe bringen, sollen wir uns mit dem Bruder versöhnen. Unfriede mit Menschen steht auch zwischen uns und Gott.",
+"a": "Mach heute einen Schritt der Versöhnung, auch wenn er klein ist.",
+"f": "Mit wem bin ich nicht im Frieden?",
+"g": "Herr, schenk mir den Mut zur Versöhnung. Amen."
+},
+{
+"t": "Liebt eure Feinde",
+"v": [
+"Ich aber sage euch: Liebet eure Feinde, tut Gutes denen, die euch hassen, und betet für die, welche euch verfolgen und verläumden;",
+"Mt 5,44"
+],
+"i": "Das ist eines der schwersten Worte Jesu. Lieben heisst hier nicht Gefühle haben, sondern Gutes wollen und beten.",
+"a": "Bete heute für einen Menschen, der dir wehgetan hat.",
+"f": "Für wen fällt es mir schwer zu beten?",
+"g": "Herr, segne die, die mir schwerfallen. Amen."
+},
+{
+"t": "Auf ihn sollt ihr hören",
+"v": [
+"Während er noch redete, siehe, da überschattete sie eine lichte Wolke. Und siehe, eine Stimme aus der Wolke sprach: Dieser ist mein Sohn, der geliebte, an welchem ich mein Wohlgefallen habe; ihn sollt ihr hören.",
+"Mt 17,5"
+],
+"i": "Die Stimme des Vaters sagt: Auf ihn sollt ihr hören. Viele Stimmen wollen unsere Aufmerksamkeit. Nur eine führt zum Leben.",
+"a": "Verzichte heute eine Stunde lang auf Handy und Nachrichten und lies stattdessen das Evangelium.",
+"f": "Auf welche Stimmen höre ich zu viel?",
+"g": "Jesus, ich will auf dich hören. Amen."
+},
+{
+"t": "Seid barmherzig",
+"v": [
+"Seid also barmherzig, wie auch euer Vater barmherzig ist!",
+"Lk 6,36"
+],
+"i": "Jesus bittet uns, barmherzig zu sein, wie der Vater barmherzig ist. Wer Barmherzigkeit empfängt, kann sie weitergeben.",
+"a": "Verzichte heute darauf, über jemanden schlecht zu reden.",
+"f": "Wo urteile ich zu schnell?",
+"g": "Barmherziger Vater, mach mein Herz weit. Amen."
+},
+{
+"t": "Sie reden, aber tun es nicht",
+"v": [
+"Alles also, was sie immer euch sagen, haltet und tuet; nach ihren Werken aber tuet nicht; denn sie sagen, und tun nicht.",
+"Mt 23,3"
+],
+"i": "Jesus kritisiert, wenn Worte und Taten nicht zusammenpassen. Echtheit zählt mehr als ein frommer Schein.",
+"a": "Tu heute etwas, das du schon lange versprochen hast.",
+"f": "Wo passen bei mir Reden und Tun nicht zusammen?",
+"g": "Herr, mach mich echt. Amen."
+},
+{
+"t": "Dienen statt herrschen",
+"v": [
+"gleichwie des Menschen Sohn nicht gekommen ist, bedient zu werden, sondern zu dienen, und sein Leben als Lösegeld für viele hinzugeben.",
+"Mt 20,28"
+],
+"i": "Der Menschensohn ist nicht gekommen, um sich bedienen zu lassen, sondern um zu dienen. Grösse zeigt sich im Dienen.",
+"a": "Übernimm heute eine Aufgabe, die sonst niemand machen will.",
+"f": "Wo will ich lieber bedient werden?",
+"g": "Jesus, lehre mich zu dienen wie du. Amen."
+},
+{
+"t": "Lebendiges Wasser",
+"v": [
+"sondern das Wasser, das ich ihm geben werde, wird in ihm Quelle eines Wassers werden, das fortströmt in das ewige Leben.",
+"Joh 4,14"
+],
+"i": "Die Frau am Brunnen sucht Wasser und findet Jesus. Er bietet ihr Wasser an, das den Durst für immer stillt.",
+"a": "Trink heute bewusst ein Glas Wasser und danke Gott für das, was dich wirklich nährt.",
+"f": "Wonach dürste ich?",
+"g": "Herr, gib mir von deinem lebendigen Wasser. Amen."
+},
+{
+"t": "Der verlorene Sohn",
+"v": [
+"Und er machte sich auf, und kam zu seinem Vater. Als er aber noch weit entfernt war, sah ihn sein Vater, und ward vom Mitleide gerührt, und lief ihm entgegen, und fiel ihm um den Hals, und küsste ihn.",
+"Lk 15,20"
+],
+"i": "Der Vater sieht den Sohn schon von weitem, läuft ihm entgegen und umarmt ihn. So ist Gott, wenn wir zurückkommen.",
+"a": "Lies das Gleichnis Lk 15,11-32 und stell dir vor, du seist der heimkehrende Sohn.",
+"f": "Was hält mich davon ab, nach Hause zu gehen?",
+"g": "Vater, ich komme zurück. Danke, dass du mir entgegenläufst. Amen."
+},
+{
+"t": "Kein Prophet in seiner Heimat",
+"v": [
+"Er aber sprach: Wahrlich, ich sage euch, kein Prophet ist genehm in seinem Vaterlande!",
+"Lk 4,24"
+],
+"i": "Gerade die, die Jesus am besten kannten, lehnten ihn ab. Manchmal hindert uns Gewohnheit, Gott neu zu sehen.",
+"a": "Schau heute einen vertrauten Menschen bewusst mit neuen Augen an.",
+"f": "Wo habe ich mich an Gott gewöhnt?",
+"g": "Herr, öffne mir die Augen für dich. Amen."
+},
+{
+"t": "Siebenundsiebzigmal",
+"v": [
+"Jesus sprach zu ihm: Nicht sage ich dir: Bis zu sieben Malen, sondern bis zu siebenzigmal sieben Malen.",
+"Mt 18,22"
+],
+"i": "Petrus fragt, wie oft er vergeben soll. Jesus antwortet: ohne Grenze. So vergibt auch Gott uns.",
+"a": "Vergib heute jemandem innerlich, auch wenn er nicht darum gebeten hat.",
+"f": "Wem kann ich noch nicht vergeben?",
+"g": "Herr, vergib mir, wie auch ich vergebe. Amen."
+},
+{
+"t": "Ich bin nicht gekommen aufzuheben",
+"v": [
+"Glaubet nicht, dass ich gekommen sei, das Gesetz oder die Propheten aufzuheben. Ich bin nicht gekommen, sie aufzuheben, sondern zu erfüllen.",
+"Mt 5,17"
+],
+"i": "Gottes Gebote sind kein Gegensatz zu seiner Liebe. Jesus erfüllt sie mit Leben und zeigt ihren Sinn.",
+"a": "Lies heute die Zehn Gebote (Ex 20,1-17) und mach eine kleine Gewissenserforschung.",
+"f": "Welches Gebot fordert mich gerade am meisten?",
+"g": "Herr, dein Gesetz ist Leben. Amen."
+},
+{
+"t": "Der Weinstock und die Reben",
+"v": [
+"Ich bin der Weinstock, ihr seid die Reben. Wer in mir bleibet, und ich in ihm, der bringt viele Frucht; denn ohne mich könnet ihr nichts tun.",
+"Joh 15,5"
+],
+"i": "Ohne Jesus können wir nichts tun. Fruchtbarkeit kommt nicht aus eigener Anstrengung, sondern aus der Verbindung mit ihm.",
+"a": "Nimm dir heute zehn Minuten nur für das Gebet, ohne etwas zu leisten.",
+"f": "Wo versuche ich alles allein?",
+"g": "Herr, lass mich in dir bleiben wie die Rebe am Weinstock. Amen."
+},
+{
+"t": "Gott sieht ins Verborgene",
+"v": [
+"Du aber, wenn du betest, geh in deine Kammer, schließ die Türe, und bete zu deinem Vater im Verborgenen; und dein Vater, der in das Verborgene sieht, wird es dir vergelten.",
+"Mt 6,6"
+],
+"i": "Jesus sagt: Wenn du betest, geh in deine Kammer. Gott sieht, was niemand sonst sieht, auch deinen stillen Kampf.",
+"a": "Such dir heute einen stillen Ort und bete dort fünf Minuten.",
+"f": "Was trage ich im Verborgenen, das Gott sehen darf?",
+"g": "Vater, du siehst ins Verborgene. Ich bin offen vor dir. Amen."
+},
+{
+"t": "Laetare: Freue dich",
+"v": [
+"Freuet euch mit Jerusalem und jubelt in ihm alle, die ihr es liebt; frohlocket mit ihm in Freuden alle, die ihr über dasselbe trauert,",
+"Jes 66,10"
+],
+"i": "Mitten in der Fastenzeit ruft die Kirche: Freue dich! Die Hälfte des Weges ist geschafft, und Ostern kommt näher.",
+"a": "Gönn dir heute eine kleine, gute Freude und danke Gott dafür.",
+"f": "Was ist in diesen Wochen schon gewachsen?",
+"g": "Herr, du bist meine Freude, auch auf dem Weg. Amen."
+},
+{
+"t": "Wer nicht mit mir ist",
+"v": [
+"Wer nicht mit mir ist, der ist wider mich; und wer nicht mit mir sammelt, der zerstreuet.",
+"Lk 11,23"
+],
+"i": "Es gibt keine neutrale Zone im geistlichen Leben. Wer nicht sammelt, zerstreut. Kleine Treue jeden Tag zählt.",
+"a": "Halte heute dein Morgen- und Abendgebet besonders treu.",
+"f": "Wo lebe ich halbherzig?",
+"g": "Herr, ich will ganz auf deiner Seite stehen. Amen."
+},
+{
+"t": "Das erste Gebot",
+"v": [
+"Und du sollst den Herrn, deinen Gott, lieben aus deinem ganzen Herzen, aus deiner ganzen Seele, aus deinem ganzen Gemüte, und aus allen deinen Kräften. Das ist das erste Gebot.",
+"Mk 12,30"
+],
+"i": "Gott lieben mit ganzem Herzen, ganzer Seele, ganzem Verstand und aller Kraft. Und den Nächsten wie sich selbst. Mehr braucht es nicht.",
+"a": "Tu heute eine Sache nur aus Liebe zu Gott, ohne dass es jemand merkt.",
+"f": "Was liebe ich mehr als Gott?",
+"g": "Herr, ich will dich lieben mit allem, was ich bin. Amen."
+},
+{
+"t": "Der Zöllner im Tempel",
+"v": [
+"Der Zöllner aber stand von ferne, und wollte nicht einmal die Augen zum Himmel erheben, sondern schlug an seine Brust, und sprach: Gott sei mir Sünder gnädig!",
+"Lk 18,13"
+],
+"i": "Der Pharisäer zählt seine Leistungen auf, der Zöllner bittet nur um Erbarmen. Er geht gerechtfertigt nach Hause.",
+"a": "Bete heute mehrmals still: Gott, sei mir Sünder gnädig.",
+"f": "Wo vergleiche ich mich mit anderen?",
+"g": "Gott, sei mir Sünder gnädig. Amen."
+},
+{
+"t": "Ich war blind und sehe jetzt",
+"v": [
+"Da sprach er zu ihnen: Ob er ein Sünder ist, weiß ich nicht; eines weiß ich, dass ich blind war, und nun sehe.",
+"Joh 9,25"
+],
+"i": "Jesus heilt einen Blindgeborenen. Er öffnet auch unsere Augen für das, was wir lange nicht sehen wollten.",
+"a": "Bitte Gott heute, dir eine blinde Stelle in deinem Leben zu zeigen.",
+"f": "Was will ich lieber nicht sehen?",
+"g": "Herr, dass ich sehe! Amen."
+},
+{
+"t": "Dein Sohn lebt",
+"v": [
+"Jesus sprach zu ihm: Gehe hin, dein Sohn lebt! Und der Mann glaubte dem Worte, welches ihm Jesus gesagt hatte, und ging.",
+"Joh 4,50"
+],
+"i": "Ein Vater bittet Jesus um Heilung für seinen Sohn und glaubt dem Wort, bevor er es sieht. Glaube heisst, Jesus beim Wort zu nehmen.",
+"a": "Vertrau heute eine Sorge Jesus an und lass sie bei ihm.",
+"f": "Wo fällt es mir schwer, Jesus beim Wort zu nehmen?",
+"g": "Herr, ich glaube deinem Wort. Amen."
+},
+{
+"t": "Willst du gesund werden?",
+"v": [
+"Als Jesus diesen daliegen sah, und wusste, dass er bereits lange Zeit leide, sprach er zu ihm: Willst du gesund werden?",
+"Joh 5,6"
+],
+"i": "Jesus fragt einen Mann, der seit 38 Jahren krank ist: Willst du gesund werden? Die Frage gilt auch uns. Heilung beginnt mit einem Ja.",
+"a": "Sag heute laut oder still: Ja, Herr, ich will heil werden.",
+"f": "Hänge ich vielleicht an etwas, das mich krank macht?",
+"g": "Herr, ich will gesund werden. Heile mich. Amen."
+},
+{
+"t": "Lazarus, komm heraus",
+"v": [
+"Als er dies gesagt hatte, rief er mit lauter Stimme: Lazarus, komm heraus!",
+"Joh 11,43"
+],
+"i": "Jesus weint am Grab seines Freundes und ruft ihn ins Leben zurück. Kein Grab ist zu tief für ihn.",
+"a": "Bring Jesus heute etwas in dir, das sich tot anfühlt.",
+"f": "Was in mir braucht neues Leben?",
+"g": "Jesus, du bist die Auferstehung und das Leben. Ruf mich heraus. Amen."
+},
+{
+"t": "Kann eine Mutter ihr Kind vergessen?",
+"v": [
+"Kann etwa ein Weib ihres Kindes vergessen, dass sie kein Mitleid trage mit dem Sohne ihres Schoßes? Und wenn sie dessen vergäße, so werde ich doch deiner nicht vergessen!",
+"Jes 49,15"
+],
+"i": "Selbst wenn eine Mutter ihr Kind vergässe, Gott vergisst dich nicht. Du bist in seine Hände geschrieben.",
+"a": "Schreib heute den Satz «Ich vergesse dich nicht» auf und leg ihn sichtbar hin.",
+"f": "Wo fühle ich mich vergessen?",
+"g": "Gott, du vergisst mich nie. Danke. Amen."
+},
+{
+"t": "Moses bittet für das Volk",
+"v": [
+"Moses aber bat den Herrn, seinen Gott, und sprach: Herr, warum entbrennt dein Zorn wider dein Volk, welches du mit großer Kraft und mit starker Hand aus dem Lande Ägypten herausgeführt hast?",
+"Ex 32,11"
+],
+"i": "Als das Volk sich von Gott abwendet, tritt Mose für es ein. Fürbitte ist ein grosser Dienst der Liebe.",
+"a": "Bete heute für drei Menschen, die gerade kämpfen.",
+"f": "Für wen sollte ich mehr beten?",
+"g": "Herr, ich bitte dich für die, die mir anvertraut sind. Amen."
+},
+{
+"t": "Niemand hat je so geredet",
+"v": [
+"Die Diener antworteten: Niemals hat ein Mensch so geredet, wie dieser Mensch!",
+"Joh 7,46"
+],
+"i": "Die Wachen kommen zurück und sagen: Noch nie hat ein Mensch so geredet. Jesu Wort berührt die Herzen, auch heute.",
+"a": "Lies heute ein ganzes Kapitel aus einem Evangelium.",
+"f": "Welches Wort Jesu hat mich zuletzt berührt?",
+"g": "Herr, zu wem sollen wir gehen? Du hast Worte ewigen Lebens. Amen."
+},
+{
+"t": "Wer ohne Sünde ist",
+"v": [
+"Als sie nun auf ihre Frage an ihn bestanden, richtete er sich auf, und sprach zu ihnen: Wer ohne Sünde ist unter euch, werfe zuerst den Stein auf sie!",
+"Joh 8,7"
+],
+"i": "Jesus rettet eine Frau vor der Steinigung. Er verurteilt sie nicht und sagt: Geh und sündige nicht mehr. Barmherzigkeit und Neuanfang gehören zusammen.",
+"a": "Wenn möglich, geh diese Woche zur Beichte.",
+"f": "Wo verurteile ich mich selbst härter als Gott?",
+"g": "Herr, du verurteilst mich nicht. Hilf mir, nicht mehr zu sündigen. Amen."
+},
+{
+"t": "Die Wahrheit macht frei",
+"v": [
+"und werdet die Wahrheit erkennen, und die Wahrheit wird euch frei machen.",
+"Joh 8,32"
+],
+"i": "Freiheit heisst nicht, alles tun zu können, sondern nicht mehr Sklave der Sünde zu sein. Christus schenkt diese Freiheit.",
+"a": "Sag heute jemandem, dem du vertraust, ehrlich, womit du kämpfst.",
+"f": "Wovon bin ich noch nicht frei?",
+"g": "Jesus, du bist die Wahrheit. Mach mich frei. Amen."
+},
+{
+"t": "Einer soll für das Volk sterben",
+"v": [
+"und bedenket nicht, dass es besser für euch ist, dass ein Mensch für das Volk stirbt, und nicht das ganze Volk zu Grunde geht.",
+"Joh 11,50"
+],
+"i": "Ohne es zu wissen, sagt Kajaphas die Wahrheit: Jesus stirbt für alle. Gott schreibt auch auf krummen Zeilen gerade.",
+"a": "Schau heute auf ein Kreuz und danke Jesus für seine Hingabe.",
+"f": "Glaube ich, dass Jesus auch für mich gestorben ist?",
+"g": "Jesus, du hast dein Leben für mich gegeben. Danke. Amen."
+},
+{
+"t": "Palmsonntag: Hosanna",
+"v": [
+"Die Scharen aber, welche ihm voran zogen und welche nachfolgten, schrien und sprachen: Hosanna dem Sohne Davids; gesegnet sei, der da kommt im Namen des Herrn; Hosanna in der Höhe!",
+"Mt 21,9"
+],
+"i": "Die Menge jubelt Jesus zu, und wenige Tage später ruft sie: Kreuzige ihn! Die Karwoche fragt: Bleibe ich bei Jesus, auch wenn es schwer wird?",
+"a": "Nimm heute einen gesegneten Palmzweig mit nach Hause und häng ihn an ein Kreuz.",
+"f": "Wo bin ich nur ein Schönwetter-Jünger?",
+"g": "Hosanna dem Sohn Davids! Herr, ich will bei dir bleiben. Amen."
+},
+{
+"t": "Die Salbung in Betanien",
+"v": [
+"Da nahm Maria ein Pfund kostbaren Salböls von echter Narde, und salbte die Füße Jesu, und trocknete seine Füße mit ihren Haaren. Und das Haus ward voll von dem Dufte der Salbe.",
+"Joh 12,3"
+],
+"i": "Maria salbt Jesus mit kostbarem Öl. Was andere Verschwendung nennen, ist Liebe. Für Gott ist nichts zu viel.",
+"a": "Schenk Gott heute bewusst mehr Zeit als sonst, zum Beispiel eine halbe Stunde Gebet.",
+"f": "Was ist mir zu kostbar, um es Gott zu geben?",
+"g": "Herr, nimm, was ich habe, als Zeichen meiner Liebe. Amen."
+},
+{
+"t": "Einer von euch wird mich verraten",
+"v": [
+"Als Jesus dieses gesagt hatte, wurde er im Geiste bewegt, und bezeugte und sprach: Wahrlich, wahrlich, ich sage euch: Einer von euch wird mich verraten!",
+"Joh 13,21"
+],
+"i": "Jesus weiss um Verrat und Verleugnung und liebt seine Jünger trotzdem bis zum Ende. Auch Petrus fällt und darf wieder aufstehen.",
+"a": "Denk heute an einen eigenen Fall und übergib ihn Jesus, ohne dich zu verurteilen.",
+"f": "Glaube ich, dass Jesus mich trotz meiner Fehler liebt?",
+"g": "Herr, du kennst mein Versagen und liebst mich. Danke. Amen."
+},
+{
+"t": "Was wollt ihr mir geben?",
+"v": [
+"und sprach zu ihnen: Was wollet ihr mir geben, und ich werde ihn euch überliefern? Sie aber setzten ihm dreißig Silberlinge aus.",
+"Mt 26,15"
+],
+"i": "Judas verkauft Jesus für dreissig Silberstücke. Auch wir sind manchmal versucht, Gott für etwas Billiges einzutauschen.",
+"a": "Verzichte heute bewusst auf etwas, das dich von Gott wegzieht.",
+"f": "Wofür verkaufe ich manchmal meine Treue?",
+"g": "Jesus, ich will dich nicht verkaufen. Halte mich fest. Amen."
+},
+{
+"t": "Gründonnerstag: Er liebte sie bis zur Vollendung",
+"v": [
+"Vor dem Osterfeste, da Jesus wusste, dass seine Stunde gekommen sei, um aus dieser Welt zum Vater zu gehen nachdem er die Seinigen, die in der Welt waren, geliebt, liebte er sie bis an das Ende.",
+"Joh 13,1"
+],
+"i": "Jesus wäscht seinen Jüngern die Füsse und schenkt die Eucharistie. Am Abend vor seinem Tod gibt er sich ganz.",
+"a": "Geh heute zur Abendmahlsmesse oder bleib eine Weile in Stille bei Jesus.",
+"f": "Wem kann ich heute dienen wie Jesus?",
+"g": "Jesus, du hast dich ganz gegeben. Bleibe bei mir. Amen."
+},
+{
+"t": "Karfreitag: Es ist vollbracht",
+"v": [
+"Da nun Jesus den Essig genommen hatte, sprach er: Es ist vollbracht! Und das Haupt neigend, übergab er seinen Geist.",
+"Joh 19,30"
+],
+"i": "Jesus stirbt am Kreuz. Er trägt alles Leid und alle Schuld. Am Kreuz zeigt sich, wie sehr Gott liebt.",
+"a": "Halte heute um 15 Uhr einen Moment inne und bete vor einem Kreuz.",
+"f": "Was lege ich heute unter das Kreuz?",
+"g": "Wir beten dich an, Herr Jesus Christus, und preisen dich, denn durch dein heiliges Kreuz hast du die Welt erlöst. Amen."
+},
+{
+"t": "Karsamstag: Die grosse Stille",
+"v": [
+"Und er nahm ihn ab, wickelte ihn in Leinwand, und legte ihn in ein ausgehauenes Grab, in das noch niemand gelegt worden war.",
+"Lk 23,53"
+],
+"i": "Jesus liegt im Grab. Die Welt ist still. Maria wartet und glaubt. In der Nacht wird das Licht kommen.",
+"a": "Halte heute eine Zeit der Stille und geh, wenn möglich, in die Osternacht.",
+"f": "Worauf warte ich mit Hoffnung?",
+"g": "Herr, in der Stille warte ich auf dein Licht. Amen."
+}
+],
+"fest": {
+"3-19": {
+"t": "Der heilige Josef",
+"v": [
+"Da nun Joseph vom Schlafe erwachte, tat er, wie ihm der Engel des Herrn befohlen hatte, und nahm sein Weib zu sich.",
+"Mt 1,24"
+],
+"i": "Am 19. März feiert die Kirche den heiligen Josef. Er war treu, keusch und hörte auf Gott, auch wenn er nicht alles verstand.",
+"a": "Bitte heute den heiligen Josef um ein reines Herz.",
+"f": "Wo darf ich wie Josef einfach vertrauen und gehorchen?",
+"g": "Heiliger Josef, keuscher Beschützer, bitte für mich. Amen."
+},
+"3-25": {
+"t": "Verkündigung des Herrn",
+"v": [
+"Maria aber sprach: Siehe, ich bin die Magd des Herrn, mir geschehe, nach deinem Worte! Und der Engel schied von ihr.",
+"Lk 1,38"
+],
+"i": "Am 25. März feiert die Kirche die Verkündigung. Marias Ja hat die Welt verändert. Auch dein Ja zu Gott hat Gewicht.",
+"a": "Sag Gott heute ein bewusstes Ja zu dem, was er von dir will.",
+"f": "Wozu fällt es mir schwer, Ja zu sagen?",
+"g": "Siehe, ich bin der Diener des Herrn. Mir geschehe nach deinem Wort. Amen."
+}
+}
 }
 }
