@@ -46,6 +46,7 @@ final class Guard: ObservableObject {
     func start() {
         Risk.scheduleWarnings()
         Sync.soon(after: 8)
+        FocusTimes.scheduleNotifications()
     }
 
     // MARK: Anzeige

@@ -1,0 +1,32 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Fokuszeiten</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:680px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
+.lead{color:var(--fg);font-size:14.5px}
+.now{margin:14px 0 4px;padding:12px 16px;border-radius:14px;background:#fff8e6;border:1px solid #ecd9b0;font-size:14px}
+.now.aktiv{background:#26304f;color:#fff;border-color:#26304f}
+.z{position:relative}
+.z .head{display:flex;gap:10px;align-items:center}
+.z .head input.t{flex:1;font:600 17px Fraunces,Georgia,serif;border:0;border-bottom:1px dashed var(--bd);border-radius:0;padding:4px 2px;background:transparent}
+.days{display:flex;gap:6px;margin:12px 0 8px;flex-wrap:wrap}
+.days button,.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:18px;padding:5px 11px;font-size:13px}
+.days button.on,.seg button.on{background:var(--fg);border-color:var(--fg);color:#fff}
+.time{display:flex;gap:8px;align-items:center;font-size:14px;margin:6px 0}.time input{width:auto}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 6px}
+textarea{width:100%;box-sizing:border-box;min-height:64px;font-size:13.5px}
+.small{font-size:12.5px;color:var(--mut)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:10px}
+.del{background:none;color:#93352a;border:0;padding:4px;font-size:13px}
+.add{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.add button{border-radius:20px}
+.saved{font-size:12.5px;color:var(--acc);height:16px;margin-top:8px}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Fokuszeiten</h1>
+<p class="lead">Feste Zeiten, in denen du dich auf etwas konzentrierst, zum Beispiel jeden Mittwoch von 14 bis 16 Uhr Lernen. Lumen erinnert dich zu Beginn und lässt in dieser Zeit nur die Seiten offen, die du dafür brauchst.</p>
+<div class="now" id="now">Gerade keine Fokuszeit.</div>
+<div id="list"></div>
+<div class="add" id="add"></div>
+<div class="saved" id="saved"></div>
+<p class="small">Bibel, Tagebuch und kirchliche Seiten bleiben immer offen. Vorzeitig beenden geht auf der Sperrseite nach 30 Sekunden Innehalten und wird im Tagebuch vermerkt.</p>
+</div>
+<script src="fokuszeiten.js"></script><script src="look.js"></script></body></html>

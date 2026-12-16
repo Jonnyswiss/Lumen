@@ -202,7 +202,7 @@ final class Diary {
         let p = Risk.pattern()
         let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
         let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
-        return ["streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
+        return ["fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
                 "goal": goal > 0 ? goal : 30, "routine": [rDone, rTotal], "ave": x["ave"] ?? [String: Any](),
                 "tasks": [tasks.filter { $0["d"] as? Bool == true }.count, tasks.count],
                 "open": Array(tasks.filter { $0["d"] as? Bool != true }.compactMap { $0["t"] as? String }.prefix(5)),
@@ -505,6 +505,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "fokus" { return (FocusTimes.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "look" { return (Look.handle(cmd, arg, fromLookPage: message.webView?.url?.lastPathComponent == "darstellung.html"), nil) }
         if kind == "calendar" { return (await LumenCalendar.handle(cmd, arg), nil) }
         if kind == "status" { return (await StatusInfo.get(), nil) }
@@ -513,13 +514,16 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             switch cmd {
             case "sos": Guard.shared.startSos(); return (true, nil)
             case "diary": Navigation.shared.openJournal(); return (true, nil)
+            case "fokusEnde":
+                return (FocusTimes.end(), nil)
             case "release":
                 let a = arg as? [String: Any] ?? [:]
                 return (await BrowserModel.shared.release(pin: a["pin"] as? String ?? "", always: a["mode"] as? String == "always"), nil)
             default:
                 let c = Diary.shared.config
                 return (["why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? "",
-                         "host": BrowserModel.shared.lastBlockedHost, "canRelease": AppStore.shared.hasPin] as [String: Any], nil)
+                         "host": BrowserModel.shared.lastBlockedHost, "canRelease": AppStore.shared.hasPin,
+                         "fokus": FocusTimes.active().map { ["titel": $0["titel"] ?? "", "bis": $0["bis"] ?? "", "art": $0["art"] ?? ""] as Any } ?? NSNull()] as [String: Any], nil)
             }
         }
         if kind == "start" {
@@ -529,6 +533,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "calendar": Navigation.shared.showCalendar = true; return (true, nil)
             case "look": Navigation.shared.showLook = true; return (true, nil)
             case "heute": Navigation.shared.showHeute = true; return (true, nil)
+            case "fokus": Navigation.shared.showFokus = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }

@@ -13,6 +13,7 @@ enum BlockReason: Equatable {
     case text
     case media
     case evening
+    case fokus
 
     /// Art der Sperrseite aus der Mac-App (blocked.html#…)
     var kind: String {
@@ -21,6 +22,7 @@ enum BlockReason: Equatable {
         case .own: return "eigene"
         case .text: return "text"
         case .evening: return "abend"
+        case .fokus: return "fokus"
         }
     }
 }
@@ -239,6 +241,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.evaluateJavaScript(Web.text("reader.js"), in: nil, in: world) { _ in }
     }
 
+    var lastBlockedURL: URL? { lastBlocked }
+
     var lastBlockedHost: String {
         let h = lastBlocked?.host?.lowercased() ?? ""
         return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
@@ -359,7 +363,13 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             showBlocked(.evening)
             return .cancel
         }
-        switch DomainFilter.shared.check(url, effectiveSettings()) {
+        let decision = DomainFilter.shared.check(url, effectiveSettings())
+        // Feste Fokuszeit: nur gewählte Seiten (oder keine Ablenkungen)
+        if isMain, case .block = decision {} else if isMain, let z = FocusTimes.active(), !FocusTimes.allowed(z, url) {
+            showBlocked(.fokus, url: url)
+            return .cancel
+        }
+        switch decision {
         case .block:
             let own = DomainFilter.hostMatches(DomainFilter.cleanHost(url), store.settings.blocklist)
             if isMain { showBlocked(own ? .own : .address(url.host ?? url.absoluteString), host: url.host ?? "", url: url) }

@@ -10,6 +10,7 @@
     status: () => post('status', 'get'),
     calendar: (cmd, arg) => post('calendar', cmd, arg),
     look: (cmd, arg) => post('look', cmd, arg),
+    fokus: (cmd, arg) => post('fokus', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -20,13 +21,15 @@
     sos: () => post('start', 'sos'),
     calendar: () => post('start', 'calendar'),
     look: () => post('start', 'look'),
-    heute: () => post('start', 'heute')
+    heute: () => post('start', 'heute'),
+    fokus: () => post('start', 'fokus')
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
     info: () => post('blocked', 'info'),
     sos: () => post('blocked', 'sos'),
     diary: () => post('blocked', 'diary'),
+    fokusEnde: () => post('blocked', 'fokusEnde'),
     release: (pin, mode) => post('blocked', 'release', { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' })
   };
   // Fenster schliessen (z. B. Ende der Einführung) = Blatt schliessen
