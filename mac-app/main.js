@@ -1054,6 +1054,7 @@ function buildMenu() {
     { label: 'Lesezeichen', submenu: [
       { label: 'Lesezeichen setzen oder entfernen', accelerator: 'CmdOrCtrl+D', click: () => win && win.webContents.send('do', 'toggleBookmark') },
       { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', click: openHistory },
+      { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
     { role: 'window', label: 'Fenster', submenu: [{ role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }] }
@@ -1098,9 +1099,24 @@ app.whenReady().then(() => {
   setInterval(() => { reportTick(); riskTick(); }, 30000); setTimeout(() => { reportTick(); riskTick(); }, 5000);
   setTimeout(() => { if (sosUntil() > Date.now()) openOverlay('sos'); }, 1500);
   app.on('activate', () => { if (!win) createWindow(); });
+  setTimeout(askDefaultBrowser, 4000);
 });
 // Als Standardbrowser: Links aus anderen Apps im Lumen-Browser öffnen
 let pendingUrls = [];
+function makeDefaultBrowser() {
+  if (process.platform !== 'darwin') return;
+  // macOS fragt dann selbst nach, ob Lumen der Standardbrowser sein soll
+  app.setAsDefaultProtocolClient('http'); app.setAsDefaultProtocolClient('https');
+}
+function askDefaultBrowser() {
+  if (process.platform !== 'darwin' || !app.isPackaged || app.isDefaultProtocolClient('https')) return;
+  const f = path.join(app.getPath('userData'), 'standardbrowser.json');
+  let last = ''; try { last = JSON.parse(fs.readFileSync(f, 'utf8')).asked; } catch {}
+  if (last === todayStr()) return; // höchstens einmal am Tag fragen
+  try { fs.writeFileSync(f, JSON.stringify({ asked: todayStr() })); } catch {}
+  makeDefaultBrowser();
+}
+app.on('open-file', (e, file) => { e.preventDefault(); });
 app.on('open-url', (e, url) => {
   e.preventDefault();
   if (win && tabs.length) { newTab(url); win.focus(); } else pendingUrls.push(url);
