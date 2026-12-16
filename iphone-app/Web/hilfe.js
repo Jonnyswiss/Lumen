@@ -22,5 +22,5 @@ function show() {
   $('next').textContent = i === STEPS.length - 1 ? 'Los geht\'s' : 'Weiter';
 }
 $('prev').onclick = () => { if (i > 0) { i--; show(); } };
-$('next').onclick = () => { if (i < STEPS.length - 1) { i++; show(); } else window.close(); };
+$('next').onclick = () => { if (i < STEPS.length - 1) { i++; show(); } else K.ui('closeToBrowser'); };
 show();

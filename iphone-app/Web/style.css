@@ -12,3 +12,14 @@ input[type=password],input[type=text],textarea,select{font:inherit;border:1px so
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .msg{min-height:20px;margin-top:8px;color:var(--acc)}.msg.err{color:var(--bad)}
 .hidden{display:none!important}
+/* ---------- Abendmodus: wärmer und gedämpfter, wie Kerzenlicht ---------- */
+html::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:#ff9a45;mix-blend-mode:multiply;opacity:0;transition:opacity 1.2s ease}
+html.abend::after{opacity:.26}
+/* ---------- Sanfte Animationen ---------- */
+@keyframes lumenIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes lumenGlow{0%{box-shadow:0 0 0 0 rgba(233,198,117,.9)}70%{box-shadow:0 0 0 10px rgba(233,198,117,0)}100%{box-shadow:0 0 0 0 rgba(233,198,117,0)}}
+html.anim body{animation:lumenIn .35s ease both}
+html.anim .card{animation:lumenIn .45s ease both}
+html.anim .card:nth-child(2){animation-delay:.05s}html.anim .card:nth-child(3){animation-delay:.1s}html.anim .card:nth-child(4){animation-delay:.15s}
+html.anim .bead.on,html.anim .check.on .box,html.anim .move.done .mi{animation:lumenGlow .7s ease-out}
+html.anim button{transition:background .2s,box-shadow .2s,transform .12s,filter .2s}html.anim button:active{transform:scale(.97)}

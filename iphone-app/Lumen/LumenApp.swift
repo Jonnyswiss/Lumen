@@ -33,11 +33,14 @@ final class Navigation: ObservableObject {
     @Published var showHelp = false
     @Published var showStatus = false
     @Published var showCalendar = false
+    @Published var showLook = false
+    lazy var lookPage = PageModel(start: "darstellung.html")
     lazy var calendarPage = PageModel(start: "kalender.html")
     lazy var helpPage = PageModel(start: "hilfe.html")
     lazy var statusPage = PageModel(start: "status.html")
     func closePages() {
         showCalendar = false
+        showLook = false
         showHelp = false
         showStatus = false
     }
@@ -86,10 +89,10 @@ struct SheetPage: View {
         PageContainer(model: model)
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack {
-                    Spacer()
-                    Button("Fertig") { dismiss() }
+                    Button { dismiss() } label: { Label("Fertig", systemImage: "chevron.left") }
                         .font(.body.weight(.semibold))
                         .padding(.horizontal, 18).padding(.vertical, 10)
+                    Spacer()
                 }
                 .background(Theme.bg)
             }
@@ -135,6 +138,9 @@ struct RootView: View {
             SheetPage(model: nav.calendarPage)
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showLook) {
+            SheetPage(model: nav.lookPage)
         }
         .sheet(isPresented: $nav.showStatus) {
             SheetPage(model: nav.statusPage)

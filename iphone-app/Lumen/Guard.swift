@@ -108,7 +108,9 @@ final class Guard: ObservableObject {
         case "openStatus":
             Navigation.shared.showHelp = false
             Navigation.shared.showStatus = true
-        case "closePage":
+        case "move":
+            return Diary.shared.noteMove(arg)
+        case "closePage", "closeToBrowser":
             Navigation.shared.closePages()
         case "focusDone":
             guard mode == "focus", let a = arg as? [String: Any] else { break }

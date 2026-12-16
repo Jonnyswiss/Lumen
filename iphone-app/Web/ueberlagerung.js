@@ -5,13 +5,14 @@ let tmr = null, fState = {};
 function showOverlay(d) {
   const on = !!(d && d.mode);
   $('ov').classList.toggle('hidden', !on);
-  if (!on) { clearInterval(tmr); return; }
+  if (!on) { clearInterval(tmr); $('sosMove').textContent = ''; return; }
   $('ovSos').classList.toggle('hidden', d.mode !== 'sos');
   $('ovFocus').classList.toggle('hidden', d.mode !== 'focus');
   if (d.mode === 'sos') {
     $('sosContact').textContent = d.contact ? `Schreib oder ruf jetzt ${d.contact} an. Ein ehrliches Wort nimmt der Versuchung die Kraft.` : 'Melde dich bei deiner Vertrauensperson. Ein ehrliches Wort nimmt der Versuchung die Kraft.';
     setupSosNote(a => k.ui('sosNote', a), d);
     setupAlternatives(a => k.ui('sosNote', a), d.alternativen || [], d.alternative);
+    if (!$('sosMove').childElementCount) lumenMoveBox($('sosMove'), m => k.ui('move', m), 'notfall');
     window.sosChanged = sel => lumenPlans(d.plaene || [], sel); sosChanged(sosSel);
     lumenWave(a => k.ui('sosNote', a), () => sosSel.drang);
     $('sosWhy').textContent = d.why || 'Trage dein Warum im Tagebuch unter ⚙︎ ein.';
@@ -31,6 +32,7 @@ function showOverlay(d) {
       ? `Du surfst seit ${d.minutes} Minuten am Stück. Bevor es weitergeht, ein paar ehrliche Fragen.`
       : `Du bist seit ${d.minutes} Minuten auf Seiten wie ${d.host || 'Nachrichten oder Videos'}. Ist das gerade wirklich wichtig?`;
     $('fQ').classList.remove('hidden'); $('fCalm').classList.add('hidden');
+    lumenMoveBox($('fMove'), m => k.ui('move', m), 'fokus');
     $('fZiel').value = ''; $('fNext').value = '';
     document.querySelectorAll('.opt').forEach(b => b.classList.remove('on'));
     const box = $('fTasks'); box.innerHTML = '';

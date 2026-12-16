@@ -196,7 +196,7 @@ enum Report {
     struct Week {
         var from = "", to = ""
         var rein = 0, gefallen = 0, offen = 0, notfall = 0, widerstanden = 0, fokus = 0, pages = 0, images = 0, minutes = 0, streak = 0
-        var freigaben = 0, aenderungen = 0, gelockert = 0, vorher = 0
+        var freigaben = 0, aenderungen = 0, gelockert = 0, vorher = 0, bewegung = 0
     }
 
     static func week(end: Date = Date()) -> Week {
@@ -213,6 +213,7 @@ enum Report {
             r.notfall += nf.count
             r.widerstanden += nf.filter { $0["widerstanden"] as? Bool == true }.count
             r.fokus += (x["fokus"] as? [Any] ?? []).count
+            r.bewegung += (x["bewegung"] as? [Any] ?? []).count
             r.pages += (y["pages"] as? NSNumber)?.intValue ?? 0
             r.images += (y["images"] as? NSNumber)?.intValue ?? 0
             r.minutes += ((y["seconds"] as? NSNumber)?.intValue ?? 0) / 60
@@ -241,6 +242,7 @@ enum Report {
             "Fokus-Unterbrechungen: \(r.fokus)\n" +
             "Gesperrte Seiten: \(r.pages), verwischte Bilder: \(r.images)\n" +
             "Surfzeit im Lumen-Browser: \(r.minutes / 60) Std. \(r.minutes % 60) Min.\n" +
+            "Bewegung statt Bildschirm: \(r.bewegung)-mal\n" +
             "Seiten freigegeben (mit deinem Passwort): \(r.freigaben)\n" +
             "Einstellungen geändert: \(r.aenderungen)\(r.gelockert > 0 ? ", davon Schutz gelockert: \(r.gelockert)" : "")\n\n" +
             "Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat."

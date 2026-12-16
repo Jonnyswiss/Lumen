@@ -53,7 +53,7 @@ final class Diary {
         return u.appendingPathComponent("tagebuch.json")
     }()
     /// Notfall- und Fokus-Einträge schreibt nur Lumen selbst.
-    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren", "zeit"]
+    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren", "zeit", "bewegung"]
 
     private init() {
         if let d = try? Data(contentsOf: file),
@@ -220,6 +220,20 @@ final class Diary {
                 "plaene": c["plaene"] as? [Any] ?? []]
     }
 
+    /// Bewegung statt Bildschirm: kurze Übung als erledigt vermerken (aus Notfall, Fokus-Pause oder Tagebuch)
+    func noteMove(_ arg: Any?) -> Bool {
+        guard let a = arg as? [String: Any], let t = a["t"] as? String else { return false }
+        let anlass = a["anlass"] as? String ?? ""
+        log { d in
+            var list = d["bewegung"] as? [Any] ?? []
+            list.append(["t": String(t.prefix(80)), "zeit": Self.timeNow(),
+                         "anlass": ["notfall", "fokus", "risiko", "tagebuch"].contains(anlass) ? anlass : "tagebuch"])
+            d["bewegung"] = list
+        }
+        changed()
+        return true
+    }
+
     /// Eine gesperrte Seite ohne Adresse im Tagebuch vermerken (gleiche Seite höchstens alle 3 Minuten).
     private var lastNote: [String: Date] = [:]
     func noteBlocked(_ art: String, host: String) {
@@ -368,6 +382,17 @@ final class Diary {
             return ["events": p.events, "slots": Risk.describe(p), "learning": AppStore.shared.settings.riskLearning] as [String: Any]
         case "pattern":
             return Risk.pattern()
+        case "move":
+            return noteMove(arg)
+        case "unmove":
+            guard let i = (arg as? NSNumber)?.intValue else { return nil }
+            log { d in
+                var list = d["bewegung"] as? [Any] ?? []
+                if list.indices.contains(i) { list.remove(at: i) }
+                d["bewegung"] = list
+            }
+            changed()
+            return true
         case "milestone":
             guard let n = (arg as? NSNumber)?.intValue else { return nil }
             var list = (data["milestones"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }
@@ -460,6 +485,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "look" { return (Look.handle(cmd, arg, fromLookPage: message.webView?.url?.lastPathComponent == "darstellung.html"), nil) }
         if kind == "calendar" { return (await LumenCalendar.handle(cmd, arg), nil) }
         if kind == "status" { return (await StatusInfo.get(), nil) }
         if kind == "history" { return (History.handle(cmd, arg), nil) }
@@ -481,6 +507,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "openDiary": Navigation.shared.openJournal(); return (true, nil)
             case "sos": Guard.shared.startSos(); return (true, nil)
             case "calendar": Navigation.shared.showCalendar = true; return (true, nil)
+            case "look": Navigation.shared.showLook = true; return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }
@@ -494,8 +521,12 @@ final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
     let webView: WKWebView
     let start: String
 
+    /// Alle eingebauten Seiten (für „look-changed“)
+    static let all = NSHashTable<PageModel>.weakObjects()
+
     init(start: String) {
         self.start = start
+        defer { Self.all.add(self) }
         let config = WKWebViewConfiguration()
         config.setURLSchemeHandler(LumenSchemeHandler(), forURLScheme: "lumen")
         config.userContentController.addScriptMessageHandler(WeakUIHandler(), contentWorld: .page, name: "lumenui")
