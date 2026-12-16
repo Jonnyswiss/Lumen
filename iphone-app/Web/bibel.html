@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Bibel (Allioli)</title>
+<link rel="stylesheet" href="style.css"><style>
+body{display:flex;height:100vh;overflow:hidden}
+nav{width:250px;flex:none;overflow:auto;border-right:1px solid var(--bd);background:var(--card);padding:14px 10px}
+nav h3{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);margin:14px 8px 6px}
+nav a{display:block;padding:4px 8px;border-radius:7px;color:var(--fg);text-decoration:none;cursor:pointer}
+nav a:hover,nav a.on{background:#f4e9d4;color:var(--acc)}
+main{flex:1;overflow:auto;padding:28px 48px 60px}
+.wrap{max-width:720px;margin:0 auto}
+.top{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:6px}
+.top h1{font:600 26px/1.2 Georgia,"Times New Roman",serif}
+.chs{display:flex;flex-wrap:wrap;gap:4px;margin:10px 0 22px}
+.chs a{min-width:30px;text-align:center;padding:3px 6px;border:1px solid var(--bd);border-radius:6px;cursor:pointer;color:var(--fg);text-decoration:none;font-size:12px}
+.chs a.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.txt{font:17px/1.75 Georgia,"Times New Roman",serif}
+.txt sup{color:var(--acc);font:600 11px -apple-system,sans-serif;margin:0 3px 0 6px}
+.txt span.hl{background:#f6e3b4;border-radius:4px}
+.pager{display:flex;justify-content:space-between;margin-top:28px}
+.note{font-size:12px;color:var(--mut);margin-top:30px}
+#q{margin:0 0 6px}
+</style><link rel="stylesheet" href="ios.css"></head><body>
+<nav><input id="q" type="text" placeholder="Stelle, z.B. Joh 3,16"><div id="books"></div></nav>
+<main><div class="wrap">
+<div class="top"><h1 id="title">Die Heilige Schrift</h1></div>
+<div class="chs" id="chs"></div>
+<div class="txt" id="txt"></div>
+<div class="pager"><button class="sec" id="prev">‹ Voriges Kapitel</button><button class="sec" id="next">Nächstes Kapitel ›</button></div>
+<p class="note">Übersetzung aus der Vulgata von Joseph Franz von Allioli, Ausgabe Arndt 1914 (gemeinfrei). Psalmen nach Vulgata-Zählung. Läuft ohne Internet.</p>
+</div></main>
+<script src="bibel.js"></script></body></html>

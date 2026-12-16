@@ -1,0 +1,367 @@
+import Foundation
+import Combine
+import SwiftUI
+import WebKit
+
+// Der geschützte Browser. Gleicher Filter wie am Mac:
+// Adressen werden vor dem Laden geprüft, Bilder und Videos bleiben verschwommen,
+// bis die KI sie freigibt, und Texte werden nach Thema bewertet.
+
+enum BlockReason: Equatable {
+    case address(String)
+    case text
+    case media
+    case evening
+}
+
+private final class WeakReplyHandler: NSObject, WKScriptMessageHandlerWithReply {
+    weak var target: BrowserModel?
+    init(_ target: BrowserModel) { self.target = target }
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard let target else { return (nil, nil) }
+        return (await target.handle(message), nil)
+    }
+}
+
+@MainActor
+final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUIDelegate, WKDownloadDelegate {
+    static let shared = BrowserModel()
+
+    @Published var url: URL?
+    @Published var title = ""
+    @Published var canGoBack = false
+    @Published var canGoForward = false
+    @Published var isLoading = false
+    @Published var progress = 0.0
+    @Published var blocked: BlockReason?
+    @Published var toast: String?
+    @Published var hasPage = false
+
+    let world = WKContentWorld.world(name: "lumen")
+    private(set) lazy var webView: WKWebView = makeWebView()
+    private var observers: [NSKeyValueObservation] = []
+    private var downloads: [ObjectIdentifier: (temp: URL, name: String, isImage: Bool)] = [:]
+    private var store: AppStore { AppStore.shared }
+
+    // MARK: Aufbau
+
+    private func makeWebView() -> WKWebView {
+        let config = WKWebViewConfiguration()
+        config.websiteDataStore = .default()
+        config.allowsInlineMediaPlayback = true
+        config.allowsPictureInPictureMediaPlayback = false
+        config.allowsAirPlayForMediaPlayback = false
+        config.mediaTypesRequiringUserActionForPlayback = .all
+        config.defaultWebpagePreferences.preferredContentMode = .mobile
+
+        let ucc = config.userContentController
+        ucc.addUserScript(WKUserScript(source: Self.contentScript(), injectionTime: .atDocumentStart,
+                                       forMainFrameOnly: false, in: world))
+        ucc.addScriptMessageHandler(WeakReplyHandler(self), contentWorld: world, name: "lumen")
+
+        let wv = WKWebView(frame: .zero, configuration: config)
+        wv.navigationDelegate = self
+        wv.uiDelegate = self
+        wv.allowsLinkPreview = false               // keine ungefilterte Vorschau beim langen Drücken
+        wv.allowsBackForwardNavigationGestures = true
+        wv.backgroundColor = UIColor(Theme.bg)
+        wv.isOpaque = false
+
+        observers = [
+            wv.observe(\.url, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.url = wv.url } },
+            wv.observe(\.title, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.title = wv.title ?? "" } },
+            wv.observe(\.canGoBack, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.canGoBack = wv.canGoBack } },
+            wv.observe(\.canGoForward, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.canGoForward = wv.canGoForward } },
+            wv.observe(\.isLoading, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.isLoading = wv.isLoading } },
+            wv.observe(\.estimatedProgress, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.progress = wv.estimatedProgress } }
+        ]
+
+        Self.setYouTubeRestricted(config.websiteDataStore.httpCookieStore)
+        compileBlockList(into: ucc)
+        return wv
+    }
+
+    /// Das Inhaltsskript der Chrome-Erweiterung, mit einer kleinen Brücke zur App.
+    private static func contentScript() -> String {
+        func res(_ name: String, _ ext: String) -> String { Web.text(name + "." + ext) }
+        let cssJSON = (try? String(data: JSONEncoder().encode(res("content", "css")), encoding: .utf8)) ?? "\"\""
+        return """
+        (() => {
+          const post = m => window.webkit.messageHandlers.lumen.postMessage(m);
+          globalThis.chrome = { runtime: {
+            lastError: undefined,
+            getURL: p => 'about:blank#' + p,
+            sendMessage(m, cb) { post(m).then(r => cb && cb(r), () => cb && cb(null)); }
+          } };
+          window.__kfBlockPage = () => post({ type: 'blockPage' });
+          const css = \(cssJSON);
+          const addCSS = () => {
+            try { const sh = new CSSStyleSheet(); sh.replaceSync(css); document.adoptedStyleSheets = [...document.adoptedStyleSheets, sh]; } catch (e) {}
+            const st = document.createElement('style'); st.textContent = css;
+            (document.head || document.documentElement).appendChild(st);
+          };
+          const start = () => {
+            addCSS();
+        \(res("content", "js"))
+          };
+          if (document.documentElement) start();
+          else new MutationObserver((m, o) => { if (document.documentElement) { o.disconnect(); start(); } })
+            .observe(document, { childList: true });
+        })();
+        """
+    }
+
+    /// YouTube im eingeschränkten Modus.
+    private static func setYouTubeRestricted(_ store: WKHTTPCookieStore) {
+        for domain in [".youtube.com", ".youtube-nocookie.com"] {
+            if let c = HTTPCookie(properties: [.domain: domain, .path: "/", .name: "PREF", .value: "f2=8000000",
+                                               .secure: "TRUE", .expires: Date().addingTimeInterval(3600 * 24 * 365 * 5)]) {
+                store.setCookie(c)
+            }
+        }
+    }
+
+    /// Sperrliste auch für eingebettete Inhalte (Bilder, Videos, Werbung) von gesperrten Seiten.
+    private func compileBlockList(into ucc: WKUserContentController) {
+        let id = "lumen-sperrliste-1"
+        let rs = WKContentRuleListStore.default()
+        rs?.lookUpContentRuleList(forIdentifier: id) { list, _ in
+            if let list { ucc.add(list); return }
+            let json = Web.text("sperrliste.json")
+            guard !json.isEmpty else { return }
+            rs?.compileContentRuleList(forIdentifier: id, encodedContentRuleList: json) { list, _ in
+                if let list { ucc.add(list) }
+            }
+        }
+    }
+
+    // MARK: Bedienung
+
+    func open(_ input: String) {
+        let text = input.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !text.isEmpty else { return }
+        let target: URL?
+        if text.contains("://") {
+            target = URL(string: text)
+        } else if !text.contains(" "), text.contains("."), let u = URL(string: "https://" + text), u.host != nil {
+            target = u
+        } else {
+            var c = URLComponents(string: "https://www.google.com/search")!
+            c.queryItems = [URLQueryItem(name: "q", value: text), URLQueryItem(name: "safe", value: "active")]
+            target = c.url
+        }
+        if let target { open(url: target) }
+    }
+
+    func open(url: URL) {
+        blocked = nil
+        hasPage = true
+        webView.load(URLRequest(url: url))
+    }
+
+    func goBack() {
+        if blocked != nil {
+            blocked = nil
+            if webView.canGoBack { webView.goBack() } else { goHome() }
+            return
+        }
+        webView.goBack()
+    }
+    func goForward() { webView.goForward() }
+    func reload() { blocked == nil ? webView.reload() : goBack() }
+    func stop() { webView.stopLoading() }
+    func goHome() {
+        blocked = nil
+        hasPage = false
+        webView.stopLoading()
+        webView.loadHTMLString("", baseURL: nil)
+    }
+
+    private func showBlocked(_ reason: BlockReason) {
+        blocked = reason
+        if reason != .evening {
+            store.stats.pages += 1
+            Report.count("pages")
+        }
+        webView.stopLoading()
+        webView.loadHTMLString("", baseURL: nil)
+    }
+
+    private func showToast(_ text: String) {
+        toast = text
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 3_500_000_000)
+            if self.toast == text { self.toast = nil }
+        }
+    }
+
+    // MARK: Nachrichten aus der Seite
+
+    func handle(_ message: WKScriptMessage) async -> Any? {
+        guard let m = message.body as? [String: Any], let type = m["type"] as? String else { return nil }
+        let s = store.settings
+        switch type {
+        case "getPageConfig":
+            let host = (m["host"] as? String ?? "").lowercased().replacingOccurrences(of: "^www\\.", with: "", options: .regularExpression)
+            let allowed = DomainFilter.hostMatches(host, s.allowlist)
+            return ["active": s.enabled && s.imageFilter && !allowed,
+                    "video": s.enabled && s.videoFilter && !allowed,
+                    "text": s.enabled && s.textFilter && !allowed,
+                    "strictness": (s.strict || Risk.now(leadMinutes: 0) != nil) ? "strict" : "normal"] as [String: Any]
+        case "classify":
+            return await Classifier.shared.classify(src: m["src"] as? String ?? "", dataUrl: m["dataUrl"] as? String)
+        case "imageHidden":
+            store.stats.images += 1
+            Report.count("images")
+            return true
+        case "blockPage":
+            if message.frameInfo.isMainFrame { showBlocked(.text) }
+            return true
+        default:
+            return nil
+        }
+    }
+
+    // MARK: Navigation
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url else { return .cancel }
+        let scheme = url.scheme?.lowercased() ?? ""
+        if scheme == "about" || scheme == "blob" || scheme == "data" { return .allow }
+        // Keine anderen Apps öffnen (App Store, Telefon, andere Browser …)
+        guard scheme == "http" || scheme == "https" else { return .cancel }
+        if navigationAction.shouldPerformDownload { return .download }
+
+        let isMain = navigationAction.targetFrame?.isMainFrame ?? true
+        // Abendruhe: nur noch kirchliche und immer erlaubte Seiten
+        if isMain, store.settings.enabled, Evening.active(store.settings), !Evening.allowed(url, store.settings) {
+            showBlocked(.evening)
+            return .cancel
+        }
+        switch DomainFilter.shared.check(url, store.settings) {
+        case .block:
+            if isMain { showBlocked(.address(url.host ?? url.absoluteString)) }
+            return .cancel
+        case .redirect(let safe):
+            if isMain {
+                webView.load(URLRequest(url: safe))
+                return .cancel
+            }
+            return .allow
+        case .allow:
+            if isMain { blocked = nil }
+            // „+2“ verhindert, dass Links in fremden Apps (z. B. YouTube-App) aufgehen.
+            return WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationResponse: WKNavigationResponse) async -> WKNavigationResponsePolicy {
+        let mime = navigationResponse.response.mimeType?.lowercased() ?? ""
+        let s = store.settings
+        // Eine Video- oder Bilddatei direkt geöffnet: würde am Filter vorbei abgespielt.
+        if navigationResponse.isForMainFrame, s.enabled, s.videoFilter,
+           mime.hasPrefix("video/") || mime == "application/vnd.apple.mpegurl" || mime == "application/x-mpegurl" {
+            showBlocked(.media)
+            return .cancel
+        }
+        if !navigationResponse.canShowMIMEType { return .download }
+        return .allow
+    }
+
+    func webView(_ webView: WKWebView, navigationAction: WKNavigationAction, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+    func webView(_ webView: WKWebView, navigationResponse: WKNavigationResponse, didBecome download: WKDownload) {
+        download.delegate = self
+    }
+
+    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
+                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
+        // Neue Fenster im gleichen Tab öffnen (der Filter gilt so immer).
+        if navigationAction.targetFrame == nil { webView.load(navigationAction.request) }
+        return nil
+    }
+
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) {
+        if hasPage, blocked == nil { webView.reload() }
+    }
+
+    // MARK: Downloads – nur Dokumente; Bilder werden zuerst geprüft; Videos, Musik und Archive nicht.
+
+    private static let documentTypes: Set<String> = ["pdf", "txt", "rtf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+                                                     "odt", "ods", "odp", "pages", "numbers", "key", "epub", "csv", "ics", "vcf"]
+    private static let imageTypes: Set<String> = ["jpg", "jpeg", "png", "gif", "webp", "heic", "bmp", "tif", "tiff"]
+
+    static var downloadsFolder: URL {
+        let u = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Downloads", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u
+    }
+
+    func download(_ download: WKDownload, decideDestinationUsing response: URLResponse, suggestedFilename: String) async -> URL? {
+        let ext = (suggestedFilename as NSString).pathExtension.lowercased()
+        let mime = response.mimeType?.lowercased() ?? ""
+        let isImage = Self.imageTypes.contains(ext) || mime.hasPrefix("image/")
+        let isDoc = Self.documentTypes.contains(ext)
+        let s = store.settings
+        if !s.enabled || isDoc {
+            return uniqueDestination(Self.downloadsFolder, suggestedFilename)
+        }
+        if isImage {
+            guard s.imageFilter else { return uniqueDestination(Self.downloadsFolder, suggestedFilename) }
+            let temp = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString + "." + (ext.isEmpty ? "img" : ext))
+            downloads[ObjectIdentifier(download)] = (temp, suggestedFilename, true)
+            return temp
+        }
+        if !s.blockMediaDownloads {
+            return uniqueDestination(Self.downloadsFolder, suggestedFilename)
+        }
+        showToast("Dieser Download ist gesperrt. Erlaubt sind Dokumente und geprüfte Bilder.")
+        return nil
+    }
+
+    func downloadDidFinish(_ download: WKDownload) {
+        guard let info = downloads.removeValue(forKey: ObjectIdentifier(download)) else {
+            showToast("Download gespeichert (Dateien-App › Lumen › Downloads).")
+            return
+        }
+        Task { @MainActor in
+            let ok = await Classifier.shared.isImageFileOK(info.temp, strict: store.settings.strict)
+            if ok, let dest = uniqueDestination(Self.downloadsFolder, info.name) {
+                try? FileManager.default.moveItem(at: info.temp, to: dest)
+                showToast("Bild geprüft und gespeichert.")
+            } else {
+                try? FileManager.default.removeItem(at: info.temp)
+                store.stats.images += 1
+                Report.count("images")
+                showToast("Dieses Bild wurde nicht gespeichert.")
+            }
+        }
+    }
+
+    func download(_ download: WKDownload, didFailWithError error: Error, resumeData: Data?) {
+        if let info = downloads.removeValue(forKey: ObjectIdentifier(download)) {
+            try? FileManager.default.removeItem(at: info.temp)
+        }
+    }
+
+    private func uniqueDestination(_ folder: URL, _ name: String) -> URL? {
+        let safe = name.replacingOccurrences(of: "/", with: "-")
+        var url = folder.appendingPathComponent(safe.isEmpty ? "Download" : safe)
+        let base = url.deletingPathExtension().lastPathComponent, ext = url.pathExtension
+        var n = 2
+        while FileManager.default.fileExists(atPath: url.path) {
+            url = folder.appendingPathComponent(ext.isEmpty ? "\(base) \(n)" : "\(base) \(n).\(ext)")
+            n += 1
+        }
+        return url
+    }
+}
+
+/// Zeigt den Browser in SwiftUI an.
+struct WebViewContainer: UIViewRepresentable {
+    @ObservedObject var model: BrowserModel
+    func makeUIView(context: Context) -> WKWebView { model.webView }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}

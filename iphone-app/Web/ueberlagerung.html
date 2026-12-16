@@ -1,0 +1,63 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen</title><link rel="stylesheet" href="style.css"><link rel="stylesheet" href="browser.css"><link rel="stylesheet" href="ios.css"></head><body class="ov-page">
+<div id="ov" class="hidden">
+  <div class="ovcard" id="ovSos">
+    <div class="ovhead"><span class="ovicon">✝︎</span><div><h2>Jetzt nicht. Du schaffst das.</h2><p>Der Drang wird schwächer, wenn du ihm nicht nachgibst. Meistens dauert er nur ein paar Minuten.</p></div></div>
+    <div class="timer"><b id="tmr">12:00</b><span id="tmrTxt">Der Browser bleibt jetzt 12 Minuten gesperrt. Nutze die Zeit für die Schritte unten.</span></div>
+    <div class="note">
+      <label class="q" style="margin-top:0">Wie fühle ich mich gerade?</label>
+      <div class="chips feel" id="sosFeel"></div>
+      <label class="q">Was hat es ausgelöst?</label>
+      <div class="chips trig" id="sosTrig"></div>
+      <label class="q">Wie stark ist der Drang? <b id="sosDrangV" class="drangv">–</b></label>
+      <div class="drang" id="sosDrang"></div>
+      <label class="q">Meine Gedanken</label>
+      <textarea id="sosNote" rows="3" placeholder="Was geht in mir vor? Was ist passiert, bevor der Drang kam? Wird automatisch im Tagebuch gespeichert."></textarea>
+      <span class="hint" id="sosSaved"></span>
+    </div>
+    <div class="plans hidden"><div class="plans-h">Deine Wenn-Dann-Pläne</div><div id="sosPlans"></div></div>
+    <div class="wavebox">
+      <button class="sec" id="waveBtn">〰 Drang-Welle begleiten (3 Minuten)</button>
+      <div id="wave" class="hidden">
+        <div class="wave-c" id="waveCircle">einatmen</div>
+        <p id="waveText"></p><span class="hint" id="waveTime"></span>
+        <div class="drang" id="waveAfter"></div>
+      </div>
+      <p class="waveRes" id="waveResult"></p>
+    </div>
+    <div class="alt">
+      <label class="q">Tu jetzt stattdessen etwas Gutes:</label>
+      <div class="chips alts" id="sosAlt"></div>
+    </div>
+    <ol class="steps">
+      <li><b>Aufstehen und den Ort wechseln.</b> Geh in einen Raum mit anderen Menschen oder nach draussen.</li>
+      <li><b>Bewegen.</b> 20 Liegestützen, kaltes Wasser ins Gesicht, ein kurzer Spaziergang.</li>
+      <li><b>Beten.</b><span class="prayer">Heiliger Erzengel Michael, verteidige uns im Kampfe! Gegen die Bosheit und die Nachstellungen des Teufels sei unser Schutz. «Gott gebiete ihm!», so bitten wir flehentlich. Du aber, Fürst der himmlischen Heerscharen, stosse den Satan und die anderen bösen Geister, die zum Verderben der Seelen die Welt durchziehen, mit der Kraft Gottes in die Hölle. Amen.</span>
+        <span class="prayer">O Maria, ohne Sünde empfangen, bitte für uns, die wir zu dir unsere Zuflucht nehmen.</span></li>
+      <li><b>Jemandem schreiben.</b> <span id="sosContact"></span></li>
+      <li><b>Denk an dein Warum.</b> <span id="sosWhy"></span></li>
+    </ol>
+    <div class="ovbtns"><button class="sec" data-ui="openDiary">Ins Tagebuch</button><span style="flex:1"></span><button id="sosWon" disabled>Ich habe widerstanden ✓</button></div>
+  </div>
+
+  <div class="ovcard hidden" id="ovFocus">
+    <div class="ovhead"><span class="ovicon">☀︎</span><div><h2 id="fTitle">Kurz innehalten</h2><p id="fSub"></p></div></div>
+    <div id="fQ">
+      <label class="q">1. Was wolltest du eigentlich im Internet erledigen?</label>
+      <textarea id="fZiel" rows="2" placeholder="Ehrlich und kurz …"></textarea>
+      <label class="q">2. Bringt dich das, was du gerade tust, deinem Ziel für heute näher?</label>
+      <div class="yn"><button class="opt" data-h="1">Ja, es ist wirklich wichtig</button><button class="opt" data-h="0">Nein, ehrlich gesagt nicht</button></div>
+      <label class="q">3. Was ist jetzt dein nächster Schritt?</label>
+      <div class="chips" id="fTasks"></div>
+      <input type="text" id="fNext" placeholder="z. B. Vortrag weiterarbeiten">
+      <div class="ovbtns"><span class="hint" id="fHint">Beantworte alle drei Fragen.</span><span style="flex:1"></span><button id="fGo" disabled>Weiter</button></div>
+    </div>
+    <div id="fCalm" class="hidden">
+      <div class="calm"><div class="breath"></div><p>Atme dreimal tief durch.</p><blockquote id="fWord"></blockquote><p class="mine" id="fMine"></p></div>
+      <div class="ovbtns"><span class="hint" id="fWait"></span><span style="flex:1"></span>
+        <button class="sec hidden" id="fCont">Weiter surfen (10 Minuten)</button><button id="fBack" disabled>Zurück zum Fokus</button></div>
+    </div>
+  </div>
+</div>
+<div hidden><span id="risk"></span><span id="sosBtn"></span></div>
+<script src="verses.js"></script><script src="sos.js"></script><script src="ueberlagerung.js"></script>
+</body></html>

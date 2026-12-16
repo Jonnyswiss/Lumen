@@ -1,0 +1,220 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Mein Tagebuch</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="tagebuch.css">
+<link rel="stylesheet" href="ios.css"></head><body>
+<header>
+  <div class="brand"><img src="128.png" alt=""><div><h1>Mein Tagebuch</h1><small>Jeden Tag ein Schritt im Licht</small></div></div>
+  <div class="datenav">
+    <button class="nav" id="prev" title="Vortag">‹</button>
+    <div class="date" id="date"></div>
+    <button class="nav" id="next" title="Nächster Tag">›</button>
+    <button class="sec" id="today">Heute</button>
+  </div>
+  <div class="hdr-right"><span id="saved" class="saved"></span><button class="sec small" id="monthBtn">Monatsrückblick</button><button class="icon" id="cfg" title="Anpassen">⚙︎</button></div>
+</header>
+
+<main>
+  <section class="hero">
+    <div class="card streak">
+      <div class="ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="bg"/><circle cx="60" cy="60" r="52" class="fg" id="ringfg"/></svg>
+        <div class="num"><b id="streak">0</b><span>Tage</span></div></div>
+      <div class="streak-txt">
+        <h2>in Reinheit</h2>
+        <p id="streakMsg"></p>
+        <p class="best">Bester Lauf: <b id="best">0</b> Tage · Ziel: <b id="goal">30</b></p>
+      </div>
+      <div class="dots" id="dots" title="Die letzten 30 Tage"></div>
+      <div class="badges" id="badges"></div>
+    </div>
+    <div class="card word">
+      <div class="label">Wort für heute</div>
+      <blockquote id="word"></blockquote>
+      <div class="why hidden" id="whyBox"><div class="label">Mein Warum</div><p id="whyTxt"></p></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="card phase" id="phase">
+      <div class="ph-top"><div><div class="label" id="phLabel">Dein Weg</div><h2 id="phTitle"></h2></div><span class="pill" id="phDay"></span></div>
+      <div class="ph-bar" id="phBar"></div>
+      <p id="phText"></p>
+      <ul class="ph-tips" id="phTips"></ul>
+      <div class="ph-me" id="phMe"></div>
+      <details class="ph-src"><summary>Worauf beruhen diese Phasen?</summary>
+        <p>Feste Tageszahlen für diese Sucht sind wissenschaftlich nicht belegt. Die Phasen beruhen auf der allgemeinen Rückfallforschung bei Süchten (die ersten Wochen sind am riskantesten, nach etwa drei Monaten sinkt das Risiko deutlich) und auf Erfahrungen vieler Betroffener. Eine Studie mit 7 Tagen Verzicht fand im Durchschnitt keine Entzugssymptome, bei sehr häufiger Nutzung aber mehr Verlangen. Darum zählt vor allem dein eigenes Muster, das Lumen aus deinem Tagebuch lernt.</p></details>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="bhead"><span class="sun">☀︎</span><h2>Morgen</h2><span class="pill" id="routinePct">0 %</span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Morgenroutine</h3>
+        <div id="routine" class="checks"></div>
+        <div class="extra" id="routineExtra"></div>
+        <button class="add" id="addRoutine">＋ Heute zusätzlich</button>
+      </div>
+      <div class="card">
+        <h3>Leitsatz des Tages</h3>
+        <textarea id="leitsatz" class="motto" rows="3" placeholder="z. B. Keine Zeit mit «Nichtstun» verbringen."></textarea>
+        <h3 class="mt">Wie geht es mir heute früh?</h3>
+        <div class="mood" id="moodM"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="bhead"><span class="sun">✿</span><h2>Ave Maria durch den Tag</h2><span class="pill" id="avePct">0 von 9</span>
+      <button class="link" id="aveTxt">Gebetstext zeigen</button></div>
+    <div class="card">
+      <div class="ave" id="ave"></div>
+      <p class="prayertxt hidden" id="aveText">Gegrüsset seist du, Maria, voll der Gnade, der Herr ist mit dir. Du bist gebenedeit unter den Frauen, und gebenedeit ist die Frucht deines Leibes, Jesus. Heilige Maria, Mutter Gottes, bitte für uns Sünder jetzt und in der Stunde unseres Todes. Amen.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="bhead"><span class="sun">✦</span><h2>Verantwortung heute</h2><span class="pill" id="taskPct">0 von 0</span>
+      <button class="link" id="carry">Offenes von gestern übernehmen</button></div>
+    <div class="grid3" id="tasks"></div>
+  </section>
+
+  <section class="block">
+    <div class="bhead"><span class="sun">✎</span><h2>Eigene Punkte</h2></div>
+    <div class="card">
+      <div id="own"></div>
+      <button class="add" id="addOwn">＋ Punkt hinzufügen</button>
+      <h3 class="mt">Notizen</h3>
+      <textarea id="notizen" class="journal" rows="5" placeholder="Was dir sonst noch wichtig ist …"></textarea>
+    </div>
+  </section>
+
+  <section class="block" id="momentsBlock">
+    <div class="bhead"><span class="sun">⛨</span><h2>Schwierige Momente</h2><span class="pill" id="momentsPill"></span></div>
+    <div class="card">
+      <div id="moments"></div>
+      <div class="overview" id="overview"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="bhead"><span class="sun">☾</span><h2>Abend</h2></div>
+    <div class="card">
+      <h3>Gewissenserforschung</h3>
+      <div class="grid2 tight">
+        <div><label class="minus">− Was ist mir nicht gelungen?</label><textarea id="minus" rows="4" placeholder="z. B. nicht direkt aufgestanden, Wortwahl …"></textarea></div>
+        <div><label class="plus">+ Was ist gut gelungen? Wofür bin ich dankbar?</label><textarea id="plus" rows="4" placeholder="z. B. Tagesziele erreicht …"></textarea></div>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Welt der Gefühle · Fortschritte der Persönlichkeit</h3>
+      <textarea id="gefuehle" class="journal" rows="9" placeholder="Wie ging es mir heute? Was hat mich bewegt, was habe ich gelernt, wo bin ich gewachsen?"></textarea>
+      <h3 class="mt">Wie geht es mir am Abend?</h3>
+      <div class="mood" id="moodA"></div>
+    </div>
+    <div class="card finish">
+      <h3>Wie war dieser Tag?</h3>
+      <div class="pure">
+        <button class="choice yes" id="pureYes"><span>✓</span>Ein Tag in Reinheit</button>
+        <button class="choice no" id="pureNo"><span>↺</span>Gefallen, ich stehe wieder auf</button>
+      </div>
+      <p class="pureMsg" id="pureMsg"></p>
+    </div>
+  </section>
+  <p class="foot">Dein Tagebuch bleibt nur auf diesem iPhone gespeichert. Niemand sonst sieht es, auch nicht die Person mit dem Lumen-Passwort.</p>
+</main>
+
+<button class="sos" id="sos">Hilfe im Moment der Versuchung</button>
+
+<div class="modal hidden" id="sosModal"><div class="sheet">
+  <button class="close" data-close>×</button>
+  <h2>Jetzt nicht. Du schaffst das.</h2>
+  <p class="lead">Der Drang wird schwächer, wenn du ihm nicht nachgibst. Meistens dauert er nur ein paar Minuten.</p>
+  <div class="timer"><b id="tmr">12:00</b><span id="tmrTxt">Der Browser ist jetzt 12 Minuten gesperrt. Nutze die Zeit für die Schritte unten.</span></div>
+    <div class="note">
+      <label class="f" style="margin-top:0">Wie fühle ich mich gerade?</label>
+      <div class="chips feel" id="sosFeel"></div>
+      <label class="f">Was hat es ausgelöst?</label>
+      <div class="chips trig" id="sosTrig"></div>
+      <label class="f">Wie stark ist der Drang? <b id="sosDrangV" class="drangv">–</b></label>
+      <div class="drang" id="sosDrang"></div>
+      <label class="f">Meine Gedanken</label>
+      <textarea id="sosNote" rows="3" placeholder="Was geht in mir vor? Was ist passiert, bevor der Drang kam? Wird automatisch im Tagebuch gespeichert."></textarea>
+      <span class="hint" id="sosSaved"></span>
+    </div>
+  <div class="plans hidden"><div class="plans-h">Deine Wenn-Dann-Pläne</div><div id="sosPlans"></div></div>
+    <div class="wavebox">
+      <button class="sec" id="waveBtn">〰 Drang-Welle begleiten (3 Minuten)</button>
+      <div id="wave" class="hidden">
+        <div class="wave-c" id="waveCircle">einatmen</div>
+        <p id="waveText"></p><span class="hint" id="waveTime"></span>
+        <div class="drang" id="waveAfter"></div>
+      </div>
+      <p class="waveRes" id="waveResult"></p>
+    </div>
+    <div class="alt">
+      <label class="f">Tu jetzt stattdessen etwas Gutes:</label>
+      <div class="chips alts" id="sosAlt"></div>
+    </div>
+    <ol class="steps">
+    <li><b>Aufstehen und den Ort wechseln.</b> Geh in einen Raum mit anderen Menschen oder nach draussen.</li>
+    <li><b>Bewegen.</b> 20 Liegestützen, kaltes Wasser ins Gesicht, ein kurzer Spaziergang.</li>
+    <li><b>Beten.</b> <span class="prayer">Heiliger Erzengel Michael, verteidige uns im Kampfe! Gegen die Bosheit und die Nachstellungen des Teufels sei unser Schutz. «Gott gebiete ihm!», so bitten wir flehentlich. Du aber, Fürst der himmlischen Heerscharen, stosse den Satan und die anderen bösen Geister, die zum Verderben der Seelen die Welt durchziehen, mit der Kraft Gottes in die Hölle. Amen.</span>
+      <span class="prayer short">O Maria, ohne Sünde empfangen, bitte für uns, die wir zu dir unsere Zuflucht nehmen.</span></li>
+    <li><b>Jemandem schreiben.</b> <span id="sosContact">Melde dich bei deiner Vertrauensperson.</span></li>
+    <li><b>Denk an dein Warum.</b> <span id="sosWhy">Trage es unter ⚙︎ ein.</span></li>
+  </ol>
+</div></div>
+
+<div class="modal hidden" id="msModal"><div class="sheet ms">
+  <button class="close" data-close>×</button>
+  <div class="medal"><b id="msN">7</b><span>Tage</span></div>
+  <h2 id="msTitle"></h2>
+  <blockquote id="msQuote"></blockquote>
+  <div class="ostats" id="msStats"></div>
+  <p class="lead" id="msText"></p>
+  <div class="row-end"><button data-close>Danke, weiter so</button></div>
+</div></div>
+
+<div class="modal hidden" id="monthModal"><div class="sheet month">
+  <button class="close" data-close>×</button>
+  <div class="mnav"><button class="nav" id="mPrev">‹</button><h2 id="mTitle"></h2><button class="nav" id="mNext">›</button></div>
+  <div class="cal" id="mCal"></div>
+  <div class="legend"><span><i class="y"></i>in Reinheit</span><span><i class="n"></i>gefallen</span><span><i></i>nicht eingetragen</span><span><i class="s"></i>Notfall gedrückt</span></div>
+  <div class="ostats four" id="mStats"></div>
+  <div class="grid2 tight mt2">
+    <div class="mcard"><h3>Gefühle in schweren Momenten</h3><div id="mFeel"></div></div>
+    <div class="mcard"><h3>Häufigste Auslöser</h3><div id="mTrig"></div></div>
+  </div>
+  <div class="mcard mt2"><h3>Stimmung im Monat</h3><div class="moodchart" id="mMood"></div></div>
+  <div class="mcard mt2"><h3>Wofür ich dankbar war</h3><ul class="quotes" id="mPlus"></ul></div>
+  <div class="mcard mt2"><h3>Meine Fortschritte, in meinen Worten</h3><ul class="quotes" id="mWords"></ul></div>
+</div></div>
+
+<div class="modal hidden" id="cfgModal"><div class="sheet">
+  <button class="close" data-close>×</button>
+  <h2>Tagebuch anpassen</h2>
+  <label class="f">Morgenroutine (ein Punkt pro Zeile)</label>
+  <textarea id="cRoutine" rows="6"></textarea>
+  <label class="f">Bereiche der Verantwortung (genau drei, durch Komma getrennt)</label>
+  <input type="text" id="cAreas">
+  <label class="f">Mein Warum (wird oben und in der Hilfe angezeigt)</label>
+  <textarea id="cWhy" rows="3" placeholder="Warum will ich frei und rein leben?"></textarea>
+  <label class="f">Meine Wenn-Dann-Pläne</label>
+  <p class="hint" style="margin:0 0 8px">Wähle eine Situation oder ein Gefühl und schreib, was du dann tust. Im Notfall zeigt Lumen den passenden Plan.</p>
+  <div id="cPlans"></div>
+  <button class="add" id="cPlanAdd">＋ Plan hinzufügen</button>
+  <datalist id="wennList"></datalist>
+  <label class="f">Meine guten Alternativen im Notfall (eine pro Zeile)</label>
+  <textarea id="cAlt" rows="4"></textarea>
+  <label class="f">Meine Vertrauensperson (Name oder Nummer)</label>
+  <input type="text" id="cContact">
+  <div class="grid3 tight">
+    <div><label class="f">Erinnerung am Morgen</label><input type="time" id="cMorning"></div>
+    <div><label class="f">Erinnerung am Abend</label><input type="time" id="cEvening"></div>
+    <div><label class="f">Ziel (Tage)</label><input type="text" id="cGoal" inputmode="numeric"></div>
+  </div>
+  <div class="row-end"><button id="cSave">Speichern</button></div>
+</div></div>
+
+<script src="verses.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
+</body></html>

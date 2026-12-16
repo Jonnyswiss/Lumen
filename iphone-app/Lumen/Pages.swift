@@ -1,0 +1,365 @@
+import Foundation
+import SwiftUI
+import UserNotifications
+import WebKit
+
+// Tagebuch und Bibel: die gleichen Seiten wie in der Mac-App, über lumen://app/ geladen.
+
+enum Web {
+    static var folder: URL { Bundle.main.resourceURL!.appendingPathComponent("Web", isDirectory: true) }
+    static func url(_ name: String) -> URL { folder.appendingPathComponent(name) }
+    static func text(_ name: String) -> String { (try? String(contentsOf: url(name), encoding: .utf8)) ?? "" }
+}
+
+/// Liefert die eingebauten Seiten unter lumen://app/… aus (wie am Mac).
+final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
+    static let types: [String: String] = [
+        "html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json",
+        "png": "image/png", "svg": "image/svg+xml", "txt": "text/plain"
+    ]
+
+    func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
+        guard let url = task.request.url, url.host == "app" else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let rel = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        let file = Web.folder.appendingPathComponent(rel.isEmpty ? "tagebuch.html" : rel).standardizedFileURL
+        guard file.path.hasPrefix(Web.folder.standardizedFileURL.path),
+              let data = try? Data(contentsOf: file) else {
+            task.didFailWithError(URLError(.fileDoesNotExist)); return
+        }
+        let mime = Self.types[file.pathExtension.lowercased()] ?? "application/octet-stream"
+        let resp = HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                   headerFields: ["Content-Type": mime + "; charset=utf-8",
+                                                  "Content-Length": String(data.count),
+                                                  "Cache-Control": "no-cache"])!
+        task.didReceive(resp)
+        task.didReceive(data)
+        task.didFinish()
+    }
+
+    func webView(_ webView: WKWebView, stop task: WKURLSchemeTask) {}
+}
+
+/// Tagebuch-Daten: gleiches Format und gleiche Regeln wie am Mac (main.js), nur auf diesem iPhone.
+@MainActor
+final class Diary {
+    static let shared = Diary()
+    private(set) var data: [String: Any]
+    private let file: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Lumen", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u.appendingPathComponent("tagebuch.json")
+    }()
+    /// Notfall- und Fokus-Einträge schreibt nur Lumen selbst.
+    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit"]
+
+    private init() {
+        if let d = try? Data(contentsOf: file),
+           let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] { data = obj }
+        else { data = [:] }
+        if data["days"] as? [String: Any] == nil { data["days"] = [String: Any]() }
+    }
+
+    var config: [String: Any] { data["config"] as? [String: Any] ?? [:] }
+    var days: [String: Any] {
+        get { data["days"] as? [String: Any] ?? [:] }
+        set { data["days"] = newValue }
+    }
+    func day(_ key: String) -> [String: Any] { days[key] as? [String: Any] ?? [:] }
+    func setDay(_ key: String, _ value: [String: Any]?) {
+        var d = days
+        d[key] = value
+        days = d
+    }
+
+    static func todayKey(_ date: Date = Date()) -> String { Day.key(date) }
+    static func timeNow() -> String {
+        let f = DateFormatter()
+        f.dateFormat = "HH:mm"
+        return f.string(from: Date())
+    }
+
+    // MARK: Notfall (12 Minuten Sperre, übersteht auch einen Neustart)
+
+    static let sosMinutes = 12.0
+    static let defaultAlternatives = ["Laufen oder spazieren gehen", "20 Liegestützen", "Jemanden anrufen", "Kalt duschen",
+                                      "Rosenkranz beten", "Aufräumen", "Ein Buch lesen", "Zu den anderen gehen"]
+
+    /// Alles, was die Notfall-Seite über den laufenden Moment wissen muss.
+    func sosState() -> [String: Any] {
+        let e = sosEntry ?? [:]
+        return ["until": sosUntil, "gedanken": e["gedanken"] ?? "", "ausloeser": e["ausloeser"] ?? [String](),
+                "gefuehle": e["gefuehle"] ?? [String](), "drang": e["drang"] ?? 0, "alternative": e["alternative"] ?? ""]
+    }
+    var sosUntil: Double { (data["sosUntil"] as? NSNumber)?.doubleValue ?? 0 }
+    var sosActive: Bool { sosUntil > Date().timeIntervalSince1970 * 1000 }
+
+    private var sosRef: (day: String, i: Int)? {
+        guard let e = data["sosEntry"] as? [String: Any], let d = e["day"] as? String,
+              let i = (e["i"] as? NSNumber)?.intValue else { return nil }
+        return (d, i)
+    }
+    var sosEntry: [String: Any]? {
+        guard let r = sosRef, let list = day(r.day)["notfall"] as? [[String: Any]], r.i < list.count else { return nil }
+        return list[r.i]
+    }
+    private func updateSosEntry(_ change: (inout [String: Any]) -> Void) {
+        guard let r = sosRef else { return }
+        var d = day(r.day)
+        var list = d["notfall"] as? [[String: Any]] ?? []
+        guard r.i < list.count else { return }
+        change(&list[r.i])
+        d["notfall"] = list
+        setDay(r.day, d)
+    }
+
+    func startSos() {
+        if !sosActive {
+            data["sosUntil"] = (Date().timeIntervalSince1970 + Self.sosMinutes * 60) * 1000
+            let k = Self.todayKey()
+            var d = day(k)
+            var list = d["notfall"] as? [[String: Any]] ?? []
+            list.append(["zeit": Self.timeNow(), "gedanken": "", "ausloeser": [String](), "widerstanden": false])
+            d["notfall"] = list
+            setDay(k, d)
+            data["sosEntry"] = ["day": k, "i": list.count - 1] as [String: Any]
+            save()
+        }
+    }
+
+    func sosNote(_ arg: Any?) -> Bool {
+        guard sosEntry != nil, let a = arg as? [String: Any] else { return false }
+        updateSosEntry { e in
+            if let g = a["gedanken"] as? String { e["gedanken"] = String(g.prefix(4000)) }
+            if let t = a["ausloeser"] as? [Any] { e["ausloeser"] = t.prefix(12).map { "\($0)" } }
+            if let t = a["gefuehle"] as? [Any] { e["gefuehle"] = t.prefix(12).map { "\($0)" } }
+            if let t = a["alternative"] as? String { e["alternative"] = String(t.prefix(200)) }
+            if let n = a["drang"] as? NSNumber { e["drang"] = max(0, min(10, Int(n.doubleValue.rounded()))) }
+            if let n = a["drangNachher"] as? NSNumber { e["drangNachher"] = max(0, min(10, Int(n.doubleValue.rounded()))) }
+        }
+        save()
+        changed()
+        return true
+    }
+
+    /// „Ich habe widerstanden“ – erst wenn die Zeit um ist.
+    func sosWon() -> Bool {
+        guard !sosActive else { return false }
+        updateSosEntry { $0["widerstanden"] = true }
+        log { d in d["siege"] = ((d["siege"] as? NSNumber)?.intValue ?? 0) + 1 }
+        changed()
+        return true
+    }
+
+    func log(_ change: (inout [String: Any]) -> Void) {
+        let k = Self.todayKey()
+        var d = day(k)
+        change(&d)
+        setDay(k, d)
+        save()
+    }
+
+    /// Offene Aufgaben, Leitsatz, Warum und Vertrauensperson – für Notfall und Fokus-Fragen.
+    func focusInfo() -> [String: Any] {
+        let today = day(Self.todayKey())
+        let tasks = (today["tasks"] as? [[Any]] ?? []).flatMap { $0 }
+            .compactMap { $0 as? [String: Any] }
+            .filter { ($0["t"] as? String ?? "").isEmpty == false && ($0["d"] as? Bool ?? false) == false }
+            .compactMap { $0["t"] as? String }
+        let c = config
+        let alts = c["alternativen"] as? [String] ?? []
+        return ["tasks": Array(tasks.prefix(9)), "leitsatz": today["leitsatz"] as? String ?? "",
+                "why": c["why"] as? String ?? "", "contact": c["contact"] as? String ?? "",
+                "alternativen": alts.isEmpty ? Self.defaultAlternatives : alts,
+                "alternative": sosEntry?["alternative"] as? String ?? "",
+                "plaene": c["plaene"] as? [Any] ?? []]
+    }
+
+    /// Das Tagebuch neu laden lassen, wenn Lumen selbst etwas eingetragen hat.
+    func changed() {
+        Navigation.shared.journal.emit("diary-changed", nil)
+    }
+
+    func handle(_ cmd: String, _ arg: Any?) -> Any? {
+        switch cmd {
+        case "get":
+            return data
+        case "saveDay":
+            guard let a = arg as? [String: Any], let date = a["date"] as? String,
+                  date.range(of: "^\\d{4}-\\d\\d-\\d\\d$", options: .regularExpression) != nil else { return nil }
+            let prev = day(date)
+            var next = a["day"] as? [String: Any] ?? [:]
+            for k in Self.ownKeys {
+                if let v = prev[k], !(v is NSNull) { next[k] = v } else { next.removeValue(forKey: k) }
+            }
+            setDay(date, next.isEmpty ? nil : next)
+            save()
+            return true
+        case "noteMoment":
+            guard let a = arg as? [String: Any], let date = a["date"] as? String,
+                  let i = (a["i"] as? NSNumber)?.intValue else { return nil }
+            var d = day(date)
+            var list = d["notfall"] as? [[String: Any]] ?? []
+            guard i >= 0, i < list.count else { return nil }
+            list[i]["gedanken"] = String((a["gedanken"] as? String ?? "").prefix(4000))
+            d["notfall"] = list
+            setDay(date, d)
+            save()
+            return true
+        case "saveConfig":
+            guard let c = arg as? [String: Any] else { return nil }
+            data["config"] = c
+            save()
+            scheduleReminders()
+            return true
+        case "sos":
+            Guard.shared.startSos(showBrowser: false)
+            return sosState()
+        case "sosNote":
+            return sosNote(arg)
+        case "risk":
+            let p = Risk.profile()
+            return ["events": p.events, "slots": Risk.describe(p), "learning": AppStore.shared.settings.riskLearning] as [String: Any]
+        case "pattern":
+            return Risk.pattern()
+        case "milestone":
+            guard let n = (arg as? NSNumber)?.intValue else { return nil }
+            var list = (data["milestones"] as? [Any] ?? []).compactMap { ($0 as? NSNumber)?.intValue }
+            if !list.contains(n) { list.append(n) }
+            data["milestones"] = list
+            save()
+            return true
+        case "fall":
+            let k = Self.todayKey()
+            var d = day(k)
+            if (arg as? Bool) == true { d["fallZeit"] = Self.timeNow() } else { d.removeValue(forKey: "fallZeit") }
+            setDay(k, d)
+            save()
+            Risk.scheduleWarnings()
+            return true
+        case "openBible":
+            if sosActive { return false }
+            Navigation.shared.openBible(arg as? String ?? "")
+            return true
+        default:
+            return nil
+        }
+    }
+
+    func save() {
+        guard let d = try? JSONSerialization.data(withJSONObject: data) else { return }
+        try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+    }
+
+    /// Erinnerungen am Morgen und am Abend, wie am Mac (Standard 07:00 und 21:30).
+    func scheduleReminders() {
+        let cfg = config
+        let items: [(String, String, String, String)] = [
+            ("lumen.morgen", cfg["morning"] as? String ?? "07:00", "Guten Morgen", "Zeit für deine Morgenroutine und die Ziele für heute."),
+            ("lumen.abend", cfg["evening"] as? String ?? "21:30", "Abendreflexion", "Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.")
+        ]
+        let center = UNUserNotificationCenter.current()
+        center.removePendingNotificationRequests(withIdentifiers: items.map { $0.0 })
+        center.requestAuthorization(options: [.alert, .sound]) { granted, _ in
+            guard granted else { return }
+            for (id, time, title, body) in items {
+                let parts = time.split(separator: ":").compactMap { Int($0) }
+                guard parts.count == 2 else { continue }
+                let content = UNMutableNotificationContent()
+                content.title = title
+                content.body = body
+                content.sound = .default
+                var dc = DateComponents()
+                dc.hour = parts[0]
+                dc.minute = parts[1]
+                center.add(UNNotificationRequest(identifier: id, content: content,
+                                                 trigger: UNCalendarNotificationTrigger(dateMatching: dc, repeats: true)))
+            }
+        }
+    }
+}
+
+private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
+    func userContentController(_ ucc: WKUserContentController, didReceive message: WKScriptMessage) async -> (Any?, String?) {
+        guard let m = message.body as? [String: Any], let kind = m["kind"] as? String, let cmd = m["cmd"] as? String else {
+            return (nil, nil)
+        }
+        let arg = m["arg"]
+        if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
+        if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        return (nil, nil)
+    }
+}
+
+/// Eine eingebaute Seite (Tagebuch oder Bibel).
+@MainActor
+final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
+    let webView: WKWebView
+    let start: String
+
+    init(start: String) {
+        self.start = start
+        let config = WKWebViewConfiguration()
+        config.setURLSchemeHandler(LumenSchemeHandler(), forURLScheme: "lumen")
+        config.userContentController.addScriptMessageHandler(WeakUIHandler(), contentWorld: .page, name: "lumenui")
+        webView = WKWebView(frame: .zero, configuration: config)
+        super.init()
+        webView.navigationDelegate = self
+        webView.allowsLinkPreview = false
+        webView.isOpaque = false
+        webView.backgroundColor = UIColor(Theme.bg)
+        load(start)
+    }
+
+    func load(_ page: String) {
+        if let u = URL(string: "lumen://app/" + page) { webView.load(URLRequest(url: u)) }
+    }
+
+    func run(_ js: String) {
+        webView.evaluateJavaScript(js, completionHandler: nil)
+    }
+
+    /// Meldet der Seite ein Ereignis (wie ipcRenderer.on am Mac).
+    func emit(_ channel: String, _ payload: Any?) {
+        webView.callAsyncJavaScript("if (window.__lumenEmit) window.__lumenEmit(ch, d)",
+                                    arguments: ["ch": channel, "d": payload ?? NSNull()],
+                                    in: nil, in: .page, completionHandler: nil)
+    }
+
+    // Links nach aussen gehen in den geschützten Browser.
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction) async -> WKNavigationActionPolicy {
+        guard let url = navigationAction.request.url else { return .cancel }
+        if url.scheme == "lumen" || url.scheme == "about" { return .allow }
+        if url.scheme == "http" || url.scheme == "https" { Navigation.shared.openInBrowser(url: url) }
+        return .cancel
+    }
+}
+
+struct PageContainer: UIViewRepresentable {
+    let model: PageModel
+    func makeUIView(context: Context) -> WKWebView { model.webView }
+    func updateUIView(_ uiView: WKWebView, context: Context) {}
+}
+
+struct DayView: View {
+    @EnvironmentObject var nav: Navigation
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Picker("", selection: $nav.dayPage) {
+                Text("Tagebuch").tag(Navigation.DayPage.journal)
+                Text("Bibel").tag(Navigation.DayPage.bible)
+            }
+            .pickerStyle(.segmented)
+            .padding(.horizontal, 16)
+            .padding(.vertical, 8)
+            ZStack {
+                PageContainer(model: nav.journal).opacity(nav.dayPage == .journal ? 1 : 0)
+                PageContainer(model: nav.bible).opacity(nav.dayPage == .bible ? 1 : 0)
+            }
+        }
+        .background(Theme.bg)
+    }
+}

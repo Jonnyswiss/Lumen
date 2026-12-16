@@ -1,0 +1,31 @@
+/* Anpassungen fürs iPhone (die Seiten kommen unverändert aus der Mac-App) */
+html{-webkit-text-size-adjust:100%}
+body{padding-bottom:env(safe-area-inset-bottom)}
+header{flex-wrap:wrap;gap:10px;padding:10px 14px}
+header .brand small{display:none}
+header .brand img{width:32px;height:32px}
+.datenav{order:3;width:100%;justify-content:center}
+.date{min-width:0;font-size:14px}
+main{padding:16px 14px 130px}
+.card{padding:16px}
+.hero,.grid2,.grid3{grid-template-columns:1fr!important}
+.ring{width:96px;height:96px}
+.pure{flex-direction:column}
+.mood button{font-size:10px}
+.sos{right:14px;left:14px;bottom:calc(14px + env(safe-area-inset-bottom));text-align:center}
+.sheet{padding:22px 18px;max-height:85vh}
+textarea,input{font-size:16px!important}
+/* Bibel */
+body:has(#books){display:block;height:auto;overflow:auto}
+nav:has(#books){width:auto;max-height:34vh;border-right:none;border-bottom:1px solid var(--bd)}
+nav #books a{display:inline-block}
+nav #books h3{display:block}
+body:has(#books) main{padding:18px 16px 60px;overflow:visible}
+/* Notfall und Fokus */
+.ov-page #ov{inset:0!important;padding:14px 12px calc(24px + env(safe-area-inset-bottom))}
+.ov-page .ovcard{padding:20px 18px;border-radius:18px}
+.ov-page .ovhead h2{font-size:21px}
+.ov-page .ovicon{width:42px;height:42px}
+.ov-page .yn{flex-direction:column}
+.ov-page .timer b{font-size:28px}
+.ov-page .ovbtns{flex-wrap:wrap}

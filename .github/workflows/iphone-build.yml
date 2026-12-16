@@ -1,0 +1,19 @@
+name: iPhone-App bauen (Prüfung)
+on:
+  push:
+    branches: [iphone-app]
+    paths: ['iphone-app/**', '.github/workflows/iphone-build.yml']
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Xcode-Version
+        run: xcodebuild -version
+      - name: Für den iPhone-Simulator bauen (ohne Signatur)
+        run: |
+          xcodebuild -project iphone-app/Lumen.xcodeproj -target Lumen -configuration Debug \
+            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build > build.log 2>&1 && ok=0 || ok=$?
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | head -150
+          exit $ok
