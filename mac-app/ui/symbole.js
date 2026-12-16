@@ -2,7 +2,7 @@
 window.LUMEN_SYM = {
  home:'<path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/>',
  tagebuch:'<path d="M6 3.5h11a1.5 1.5 0 0 1 1.5 1.5v14a1.5 1.5 0 0 1-1.5 1.5H6z"/><path d="M6 3.5v17M9.5 8h5.5M9.5 11.5h4"/><path d="M14.5 3.5v6l1.5-1.2 1.5 1.2v-6" />',
- heute:'<path d="M3 17h18M6 20.5h12"/><path d="M7 17a5 5 0 0 1 10 0"/><path d="M12 5.5v2.5M5.3 9.3l1.7 1.5M18.7 9.3 17 10.8"/>',
+ heute:'<ellipse cx="12" cy="4.3" rx="5" ry="1.7"/><circle cx="12" cy="11" r="3.6"/><path d="M5 21c.9-3.6 3.7-5.6 7-5.6s6.1 2 7 5.6"/>',
  bibel:'<path d="M5 4.5A1.5 1.5 0 0 1 6.5 3H19v15H6.5A1.5 1.5 0 0 0 5 19.5z"/><path d="M5 19.5A1.5 1.5 0 0 0 6.5 21H19"/><path d="M12 6.5v7.5M9.3 9h5.4"/>',
  programm:'<path d="M5 20.5V4"/><path d="M5 4.5c3-1.5 5 1.5 8 0s4-1 6 0v8c-2-1-3-1.5-6 0s-5-1.5-8 0"/>',
  kalender:'<rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M8 3v4M16 3v4M3.5 10h17"/><circle cx="12" cy="15" r="1.6" fill="currentColor" stroke="none"/>',
@@ -15,6 +15,7 @@ window.LUMEN_SYM = {
  timer:'<circle cx="12" cy="13.5" r="7.5"/><path d="M12 13.5V10M10 2.5h4M18.5 6.5l1.3-1.3"/>',
  wetter:'<circle cx="9" cy="8.5" r="3"/><path d="M9 2.5v1.2M3 8.5h1.2M4.8 4.3l.9.9M13.2 4.3l-.9.9"/><path d="M8.5 20h9a3.5 3.5 0 0 0 .4-7 5 5 0 0 0-9.6 1A3 3 0 0 0 8.5 20z"/>',
  fokuszeiten:'<path d="M7 3h10M7 21h10"/><path d="M8 3c0 5 8 5 8 9s-8 4-8 9M16 3c0 5-8 5-8 9"/><path d="M10 18h4" />',
+ sicherung:'<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/>',
  profil:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
  passwoerter:'<circle cx="7.5" cy="12" r="4.2"/><circle cx="7.5" cy="12" r="1.3"/><path d="M11.7 12H21M17.5 12v3M20 12v2.2"/>',
  nachrichten:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h10A1.5 1.5 0 0 1 17 5.5V19a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M17 9h2.5a.5.5 0 0 1 .5.5V19a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h6M7.5 11.5h6M7.5 15h4"/>',
@@ -25,15 +26,15 @@ window.LUMEN_SYM = {
  alle:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><path d="M16.75 14v5.5M14 16.75h5.5"/>'
 };
 // Farbton je Bereich (warm, gedämpft)
-window.LUMEN_TON = { home:'gold', tagebuch:'gold', heute:'sonne', bibel:'rot', programm:'salbei', kalender:'rot', mail:'blau', karte:'salbei', dokumente:'blau', uebersetzer:'lila', nachschlagen:'lila', aufgaben:'salbei', timer:'terra', wetter:'blau', fokuszeiten:'terra', passwoerter:'navy', profil:'terra', nachrichten:'navy', statistik:'gold', settings:'navy', alle:'gold', darstellung:'lila', weg:'navy' };
+window.LUMEN_TON = { home:'gold', tagebuch:'gold', heute:'sonne', bibel:'rot', programm:'salbei', kalender:'rot', mail:'blau', karte:'salbei', dokumente:'blau', uebersetzer:'lila', nachschlagen:'lila', aufgaben:'salbei', timer:'terra', wetter:'blau', fokuszeiten:'terra', passwoerter:'navy', profil:'terra', sicherung:'salbei', nachrichten:'navy', statistik:'gold', settings:'navy', alle:'gold', darstellung:'lila', weg:'navy' };
 window.lumenSvg = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${window.LUMEN_SYM[k]}</svg>`;
 // Werkzeuge nach Thema (für Seitenleiste und «Alle Werkzeuge»)
-window.LUMEN_NAMEN = { home: 'Start', tagebuch: 'Tagebuch', heute: 'Tagesheiliger', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', timer: 'Timer', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', profil: 'Mein Profil', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg' };
+window.LUMEN_NAMEN = { home: 'Start', tagebuch: 'Tagebuch', heute: 'Tagesheiliger', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', timer: 'Timer', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', profil: 'Mein Profil', sicherung: 'Sicherung', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg' };
 window.LUMEN_GRUPPEN = [
   ['Mein Weg', [['tagebuch', 'Ziele, Abend, Dankbarkeit'], ['programm', 'Dein Plan für jeden Tag'], ['heute', 'Heiliger, Lesungen, Evangelium'], ['bibel', 'Allioli-Bibel'], ['statistik', 'Dein Weg in Zahlen']]],
   ['Alltag', [['kalender', 'Termine und Kirchenjahr'], ['mail', 'Posteingang'], ['aufgaben', 'Erinnerungen'], ['karte', 'Orte und Wege'], ['wetter', 'Heute und morgen'], ['nachrichten', 'Ruhige Nachrichten']]],
   ['Lernen und Arbeiten', [['dokumente', 'PDFs lesen'], ['uebersetzer', 'Texte übersetzen'], ['nachschlagen', 'Wörter erklären'], ['timer', 'Lernzeit und Wecker']]],
-  ['Schutz', [['fokuszeiten', 'Ablenkung sperren'], ['passwoerter', 'Sicher gespeichert'], ['profil', 'Adresse und Zahlung']]],
+  ['Schutz', [['fokuszeiten', 'Ablenkung sperren'], ['passwoerter', 'Sicher gespeichert'], ['profil', 'Adresse und Zahlung'], ['sicherung', 'Umzug auf neuen Mac']]],
   ['Darstellung', [['darstellung', 'Bild und Schrift']]]
 ];
 window.LUMEN_START_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];

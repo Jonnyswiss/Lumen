@@ -1,6 +1,7 @@
 const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
 const pwLib = require('./lib/passwoerter');
 const profilLib = require('./lib/profil');
+const umzugLib = require('./lib/umzug');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -68,20 +69,64 @@ function serveDl(req, token) {
   return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status, headers });
 }
 
+// ---------- Webseiten übersetzen (über den Übersetzungsdienst von Google, translate.goog) ----------
+const UE_SPRACHEN = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['it', 'Italienisch'], ['es', 'Spanisch'], ['pt', 'Portugiesisch'], ['pl', 'Polnisch'], ['hr', 'Kroatisch'], ['sq', 'Albanisch'], ['tr', 'Türkisch']];
+function ohneUebersetzung(url) {
+  try {
+    const u = new URL(url); if (!u.hostname.endsWith('.translate.goog')) return url;
+    const h = u.hostname.slice(0, -'.translate.goog'.length).replace(/--/g, '\u0000').replace(/-/g, '.').replace(/\u0000/g, '-');
+    for (const k of [...u.searchParams.keys()]) if (k.startsWith('_x_tr_')) u.searchParams.delete(k);
+    return 'https://' + h + u.pathname + (u.searchParams.toString() ? '?' + u.searchParams : '') + u.hash;
+  } catch { return url; }
+}
+function mitUebersetzung(url, ziel) {
+  try {
+    const u = new URL(ohneUebersetzung(url)); if (!/^https?:$/.test(u.protocol)) return null;
+    const h = u.hostname.replace(/-/g, '--').replace(/\./g, '-');
+    const t = new URL('https://' + h + '.translate.goog' + u.pathname + u.search + u.hash);
+    t.searchParams.set('_x_tr_sl', 'auto'); t.searchParams.set('_x_tr_tl', ziel); t.searchParams.set('_x_tr_hl', 'de');
+    return t.toString();
+  } catch { return null; }
+}
+let ueAuto = null;
+const ueFile = () => path.join(app.getPath('userData'), 'uebersetzen.json');
+const ueLaden = () => { if (ueAuto === null) { try { ueAuto = JSON.parse(fs.readFileSync(ueFile(), 'utf8')).auto || ''; } catch { ueAuto = ''; } } return ueAuto; };
+function uebersetzenMenu(t) {
+  if (!t) return;
+  const wc = t.view.webContents, url = wc.getURL(), an = url !== ohneUebersetzung(url);
+  if (!/^https?:/.test(url)) return;
+  const items = UE_SPRACHEN.map(([c, n]) => ({ label: 'Auf ' + n + ' übersetzen', click: () => { const z = mitUebersetzung(url, c); if (z) wc.loadURL(z); } }));
+  if (an) items.unshift({ label: 'Original anzeigen', click: () => { wc.__lumenOriginal = ohneUebersetzung(url); wc.loadURL(wc.__lumenOriginal); } }, { type: 'separator' });
+  items.push({ type: 'separator' }, { label: 'Fremdsprachige Seiten automatisch auf Deutsch', type: 'checkbox', checked: ueLaden() === 'de', click: m => { ueAuto = m.checked ? 'de' : ''; try { fs.writeFileSync(ueFile(), JSON.stringify({ auto: ueAuto })); } catch {} } });
+  items.push({ type: 'separator' }, { label: 'Übersetzt wird mit dem Dienst von Google', enabled: false });
+  Menu.buildFromTemplate(items).popup({ window: win });
+}
+// Seite meldet ihre Sprache: bei «automatisch» fremdsprachige Seiten einmal übersetzen
+ipcMain.on('seitensprache', (e, lang) => {
+  const ziel = ueLaden(); if (!ziel || typeof lang !== 'string') return;
+  const l = lang.toLowerCase().slice(0, 2), url = e.sender.getURL();
+  if (!/^[a-z]{2}$/.test(l) || l === ziel || !/^https:/.test(url) || url !== ohneUebersetzung(url)) return;
+  if (!tabs.some(t => t.view.webContents === e.sender)) return;
+  if (/(^|\.)(google\.|youtube\.com|apple\.com|icloud\.com|localhost)/.test(new URL(url).hostname)) return;
+  if (e.sender.__lumenOriginal === url) return; // «Original anzeigen» gewählt
+  const z = mitUebersetzung(url, ziel); if (z) e.sender.loadURL(z);
+});
+
 // ---------- Adressfilter ----------
 function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
-    const r = filter.check(d.url, effS(), DATA);
-    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(d.url)) {
+    const cu = ohneUebersetzung(d.url); // übersetzte Seiten werden wie das Original geprüft
+    const r = filter.check(cu, effS(), DATA);
+    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(cu)) {
       if (d.resourceType === 'mainFrame') suchSperre(d.webContents);
       return cb({ cancel: true });
     }
-    if (d.resourceType === 'mainFrame' && inSchlaf() && !eveningAllowed(d.url)) {
+    if (d.resourceType === 'mainFrame' && inSchlaf() && !eveningAllowed(cu)) {
       const wc = d.webContents;
       if (wc) { lastBlocked.set(wc.id, d.url); setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#schlaf'); }); }
       return cb({ cancel: true });
     }
-    if (d.resourceType === 'mainFrame' && s.enabled && inEvening() && !eveningAllowed(d.url)) {
+    if (d.resourceType === 'mainFrame' && s.enabled && inEvening() && !eveningAllowed(cu)) {
       const wc = d.webContents;
       if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#abend'); });
       return cb({ cancel: true });
@@ -92,7 +137,7 @@ function setupFilter() {
     }
     if (d.resourceType === 'mainFrame' && r !== 'block') {
       const z = fzActive();
-      if (z && !fzAllowed(z, d.url)) {
+      if (z && !fzAllowed(z, cu)) {
         const wc = d.webContents; lastBlocked.set(wc && wc.id, d.url);
         if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#fokus'); });
         return cb({ cancel: true });
@@ -103,7 +148,7 @@ function setupFilter() {
       if (d.resourceType === 'mainFrame' && d.webContents) {
         stats.pages++; countDay('pages');
         const wc = d.webContents;
-        let host = ''; try { host = new URL(d.url).hostname.replace(/^www\./, ''); } catch {}
+        let host = ''; try { host = new URL(cu).hostname.replace(/^www\./, ''); } catch {}
         const own = (s.blocklist || []).some(b => host === b || host.endsWith('.' + b));
         if (!own) noteBlocked('explizit', host);
         lastBlocked.set(wc.id, d.url);
@@ -364,7 +409,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', profil: 'Mein Profil' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -422,7 +467,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'bibel', 'statistik', 'kalender', 'mail', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'bibel', 'statistik', 'kalender', 'mail', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -549,6 +594,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openWarum': openPage('warum'); break;
     case 'openPasswoerter': openPage('passwoerter'); break;
+    case 'uebersetzen': uebersetzenMenu(t); break;
     case 'openMail': openPage('mail'); break;
     case 'openKarte': openPage('karte'); break;
     case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
@@ -833,7 +879,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
   return false;
 });
-const SEITEN = ['profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -934,6 +980,33 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   if (cmd === 'syncStatus') { const st = syncState(); return { on: !!st.on, last: st.last || 0, error: st.error || '', icloud: fs.existsSync(ICLOUD) }; }
   if (cmd === 'restore') return diaryRestore(e.sender, arg);
   if (cmd === 'openBible') { if (Date.now() < sosUntil()) return false; if (!locked) { win && win.show(); newTab('lumen://app/bibel.html' + (arg || '')); } return true; }
+  return null;
+});
+
+// ---- Umzug und Sicherung: alles in einer verschlüsselten Datei (Seite «Sicherung») ----
+ipcMain.handle('umzug', async (e, cmd, pw) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/sicherung')) return null;
+  const w = BrowserWindow.fromWebContents(e.sender) || win, dir = app.getPath('userData');
+  if (typeof pw !== 'string' || pw.length < 8) return { ok: false, error: 'Das Passwort braucht mindestens 8 Zeichen.' };
+  if (cmd === 'sichern') {
+    if (!(await pfBestaetigen(e.sender, 'alle Lumen-Daten mit Passwörtern und Profil sichern'))) return { ok: false, error: 'Nicht bestätigt.' };
+    flushUsage(); diarySave();
+    const r = await dialog.showSaveDialog(w, { title: 'Lumen sichern', defaultPath: path.join(app.getPath('documents'), 'Lumen-Umzug-' + todayStr() + '.lumenumzug'), filters: [{ name: 'Lumen-Umzug', extensions: ['lumenumzug'] }] });
+    if (r.canceled || !r.filePath) return { ok: false };
+    try { const out = umzugLib.packen(dir, safeStorage, pw); fs.writeFileSync(r.filePath, JSON.stringify(out), { mode: 0o600 }); return { ok: true, file: path.basename(r.filePath), anzahl: out.anzahl }; }
+    catch (err) { return { ok: false, error: 'Konnte nicht speichern: ' + err.message }; }
+  }
+  if (cmd === 'laden') {
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Die Verschlüsselung des Macs ist gerade nicht verfügbar.' };
+    const r = await dialog.showOpenDialog(w, { title: 'Lumen-Umzug laden', properties: ['openFile'], filters: [{ name: 'Lumen-Umzug', extensions: ['lumenumzug'] }] });
+    if (r.canceled || !r.filePaths[0]) return { ok: false };
+    let inhalt; try { inhalt = umzugLib.oeffnen(JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), pw); } catch { return { ok: false, error: 'Die Datei liess sich nicht öffnen. Stimmt das Passwort?' }; }
+    const q = await dialog.showMessageBox(w, { type: 'question', buttons: ['Übernehmen und neu starten', 'Abbrechen'], defaultId: 0, cancelId: 1, message: 'Daten übernehmen?', detail: 'Tagebuch-Tage werden ergänzt. Profil, Passwörter, Lesezeichen, Aufgaben und Darstellung werden durch die Sicherung ersetzt. Lumen startet danach neu.' });
+    if (q.response !== 0) return { ok: false };
+    try { umzugLib.einspielen(dir, safeStorage, inhalt); } catch (err) { return { ok: false, error: 'Fehler beim Übernehmen: ' + err.message }; }
+    setTimeout(() => { app.relaunch(); app.exit(0); }, 800);
+    return { ok: true };
+  }
   return null;
 });
 // ---- Tagebuch-Sicherung: AES-256-GCM, Schlüssel per scrypt aus eigenem Passwort ----
@@ -1456,7 +1529,7 @@ ipcMain.handle('karte', async (e, cmd, arg) => {
     const { von, nach } = arg;
     try { const r = await wxJson(`https://routing.openstreetmap.de/${KA_MODE[arg.art]}/route/v1/driving/${(+von.lon).toFixed(6)},${(+von.lat).toFixed(6)};${(+nach.lon).toFixed(6)},${(+nach.lat).toFixed(6)}?overview=full&geometries=geojson&steps=true&alternatives=false`);
       const rt = r.routes && r.routes[0]; if (!rt) return { fehler: 'Keine Route gefunden.' };
-      const schritte = rt.legs[0].steps.map(st => ({ typ: st.maneuver.type, richtung: st.maneuver.modifier || '', name: st.name || '', ref: st.ref || '', m: Math.round(st.distance), exit: st.maneuver.exit || 0 }));
+      const schritte = rt.legs[0].steps.map(st => ({ typ: st.maneuver.type, richtung: st.maneuver.modifier || '', name: st.name || '', ref: st.ref || '', m: Math.round(st.distance), s: Math.round(st.duration), exit: st.maneuver.exit || 0, ort: [st.maneuver.location[1], st.maneuver.location[0]] }));
       return { m: Math.round(rt.distance), s: Math.round(rt.duration), linie: rt.geometry.coordinates.map(([x, y]) => [y, x]), schritte };
     } catch { return { fehler: 'Die Route konnte nicht berechnet werden. Bist du mit dem Internet verbunden?' }; }
   }
@@ -2260,6 +2333,7 @@ function buildMenu() {
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
       { label: 'Mein Profil …', click: () => openPage('profil') },
+      { label: 'Umzug und Sicherung …', click: () => openPage('sicherung') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },

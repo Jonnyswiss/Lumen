@@ -46,6 +46,8 @@ if (location.href.startsWith('lumen://app/')) {
 }
 require('./pw-src.js');
 require('./pf-src.js');
+// Sprache der Seite melden (für «automatisch übersetzen»; nur der Sprachcode)
+if (/^https:$/.test(location.protocol) && window.top === window) window.addEventListener('DOMContentLoaded', () => { const l = document.documentElement.lang; if (l) require('electron').ipcRenderer.send('seitensprache', l); });
 require('./yt-src.js');
 // Suchfelder auf Webseiten: unpassende Begriffe gar nicht erst absenden
 if (/^https?:/.test(location.href)) {

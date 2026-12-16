@@ -10,6 +10,7 @@ contextBridge.exposeInMainWorld('lumen', {
   fokus: (cmd, arg) => ipcRenderer.invoke('fokus', cmd, arg),
   pw: (cmd, arg) => ipcRenderer.invoke('passwoerter', cmd, arg),
   profil: (cmd, arg) => ipcRenderer.invoke('profil', cmd, arg),
+  umzug: (cmd, pw) => ipcRenderer.invoke('umzug', cmd, pw),
   wetter: (cmd, arg) => ipcRenderer.invoke('wetter', cmd, arg),
   mail: (cmd, arg) => ipcRenderer.invoke('mail', cmd, arg),
   karte: (cmd, arg) => ipcRenderer.invoke('karte', cmd, arg),
@@ -26,7 +27,7 @@ contextBridge.exposeInMainWorld('lumen', {
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;

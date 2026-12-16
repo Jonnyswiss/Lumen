@@ -1,0 +1,33 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Umzug und Sicherung</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:680px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 6px}
+.lead{font-size:14.5px}label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}input{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.small{font-size:12.5px;color:var(--mut)}
+.msg{font-size:13.5px;color:var(--acc);min-height:18px;margin-top:8px}ol{padding-left:20px;font-size:14px;line-height:1.6}
+</style></head><body><div class="wrap">
+<h1>Umzug und Sicherung</h1>
+<p class="lead">Sichere alles Persönliche in einer einzigen Datei: Tagebuch, Mein Plan, Profil, Passwörter, Lesezeichen, Aufgaben, Darstellung und Verlauf. Die Datei ist mit deinem eigenen Passwort verschlüsselt. Auf einem neuen Mac lädst du sie hier wieder.</p>
+<div class="card">
+  <h2>Sichern</h2>
+  <label for="pw1">Passwort für die Datei (mindestens 8 Zeichen)</label><input id="pw1" type="password" autocomplete="new-password">
+  <label for="pw2">Passwort wiederholen</label><input id="pw2" type="password" autocomplete="new-password">
+  <div class="bar"><button id="sichern">Alles sichern …</button></div>
+  <p class="small">Merk dir das Passwort gut. Ohne es lässt sich die Sicherung nicht öffnen, auch nicht von Lumen.</p>
+  <div class="msg" id="m1"></div>
+</div>
+<div class="card">
+  <h2>Auf diesen Mac übernehmen</h2>
+  <label for="pw3">Passwort der Sicherung</label><input id="pw3" type="password" autocomplete="off">
+  <div class="bar"><button class="sec" id="laden">Sicherung laden …</button></div>
+  <div class="msg" id="m2"></div>
+</div>
+<div class="card">
+  <h2>So ziehst du auf einen neuen Mac um</h2>
+  <ol><li>Hier am alten Mac «Alles sichern» tippen und die Datei z. B. auf einen USB-Stick oder in iCloud Drive legen.</li>
+  <li>Auf dem neuen Mac Lumen von der GitHub-Seite laden und einrichten.</li>
+  <li>Dort diese Seite öffnen, «Sicherung laden» wählen und das Passwort eingeben.</li></ol>
+  <p class="small">Die Schutz-Einstellungen gehören zu deiner Vertrauensperson und sind nicht in der Datei. Sie richtet den Schutz auf dem neuen Mac wieder ein.</p>
+</div>
+</div>
+<script src="sicherung.js"></script><script src="look.js"></script></body></html>

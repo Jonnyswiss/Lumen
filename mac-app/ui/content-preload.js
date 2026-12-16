@@ -1053,6 +1053,10 @@ if (location.href.startsWith("lumen://app/")) {
 }
 require_pw_src();
 require_pf_src();
+if (/^https:$/.test(location.protocol) && window.top === window) window.addEventListener("DOMContentLoaded", () => {
+  const l = document.documentElement.lang;
+  if (l) require("electron").ipcRenderer.send("seitensprache", l);
+});
 require_yt_src();
 if (/^https?:/.test(location.href)) {
   const suchfeld = (el) => el && el.tagName && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" && /^(search|text|)$/i.test(el.type || "")) && (el.type === "search" || /such|search|query|^q$|keyword|term|find/i.test((el.name || "") + " " + (el.id || "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("role") || "")) || el.form && /search|such/i.test((el.form.action || "") + " " + (el.form.getAttribute("role") || "")));

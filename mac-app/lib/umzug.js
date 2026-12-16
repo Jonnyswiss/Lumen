@@ -1,0 +1,61 @@
+// Umzug und Sicherung: alle persönlichen Lumen-Daten in einer Datei, mit eigenem Passwort verschlüsselt
+// (AES-256-GCM, Schlüssel per scrypt). Passwörter, Profil und Mail-Passwort sind am Mac mit dem Schlüsselbund
+// verschlüsselt, der auf einem neuen Mac anders ist: Sie werden für die Datei entschlüsselt und dort neu verschlüsselt.
+// Filter- und Schutzeinstellungen gehören der Vertrauensperson und sind absichtlich nicht dabei.
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json'];
+const KDF = { N: 1 << 15, maxmem: 64 << 20 };
+
+function lesen(dir, n) { try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; } }
+
+function packen(dir, safeStorage, pw) {
+  const dec = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return null; } };
+  const files = {};
+  for (const n of DATEIEN) { const j = lesen(dir, n); if (j != null) files[n] = j; }
+  // Schlüsselbund-Geheimnisse im Klartext nur innerhalb der verschlüsselten Datei
+  if (files['passwoerter.json'] && Array.isArray(files['passwoerter.json'].items)) files['passwoerter.json'] = { ...files['passwoerter.json'], items: files['passwoerter.json'].items.map(i => ({ ...i, pw: dec(i.pw), klar: true })).filter(i => i.pw != null) };
+  if (files['profil.json']) { const p = files['profil.json']; files['profil.json'] = { klar: true, a: p.a ? dec(p.a) : null, z: p.z ? dec(p.z) : null }; }
+  if (files['mail.json'] && files['mail.json'].pass) files['mail.json'] = { ...files['mail.json'], pass: dec(files['mail.json'].pass) };
+  const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(pw, salt, 32, KDF);
+  const c = crypto.createCipheriv('aes-256-gcm', key, iv);
+  const data = Buffer.concat([c.update(JSON.stringify({ t: Date.now(), files })), c.final()]);
+  return { lumen: 'umzug', v: 1, salt: salt.toString('base64'), iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), data: data.toString('base64'), anzahl: Object.keys(files).length };
+}
+
+function oeffnen(f, pw) {
+  if (!f || f.lumen !== 'umzug') throw new Error('keine Umzugsdatei');
+  const key = crypto.scryptSync(pw, Buffer.from(f.salt, 'base64'), 32, KDF);
+  const dc = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(f.iv, 'base64'));
+  dc.setAuthTag(Buffer.from(f.tag, 'base64'));
+  return JSON.parse(Buffer.concat([dc.update(Buffer.from(f.data, 'base64')), dc.final()]).toString('utf8'));
+}
+
+// Übernehmen: Tagebuch wird zusammengeführt, alles andere ersetzt. Geheimnisse mit dem Schlüsselbund dieses Macs neu verschlüsseln.
+function einspielen(dir, safeStorage, inhalt) {
+  const enc = s => safeStorage.encryptString(String(s)).toString('base64');
+  const files = (inhalt && inhalt.files) || {}; const fertig = [];
+  const schreiben = (n, j) => { fs.writeFileSync(path.join(dir, n), JSON.stringify(j), { mode: 0o600 }); fertig.push(n); };
+  for (const [n, j] of Object.entries(files)) {
+    if (!DATEIEN.includes(n) || j == null || typeof j !== 'object') continue;
+    if (n === 'tagebuch.json') {
+      const cur = lesen(dir, n);
+      if (cur && cur.days && Object.keys(cur.days).length) {
+        for (const [k, v] of Object.entries(j.days || {})) if (!cur.days[k]) cur.days[k] = v;
+        if (!cur.config || !Object.keys(cur.config).length) cur.config = j.config || {};
+        cur.milestones = [...new Set([...(cur.milestones || []), ...(j.milestones || [])])];
+        if (!cur.programm && j.programm) cur.programm = j.programm;
+        schreiben(n, cur); continue;
+      }
+      schreiben(n, j); continue;
+    }
+    if (n === 'passwoerter.json') { schreiben(n, { ...j, items: (j.items || []).filter(i => i.pw != null).map(({ klar, ...i }) => ({ ...i, pw: enc(i.pw) })) }); continue; }
+    if (n === 'profil.json') { schreiben(n, { a: j.a ? enc(j.a) : undefined, z: j.z ? enc(j.z) : undefined, u: Date.now() }); continue; }
+    if (n === 'mail.json') { schreiben(n, j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }
+    schreiben(n, j);
+  }
+  return fertig;
+}
+module.exports = { packen, oeffnen, einspielen, DATEIEN };

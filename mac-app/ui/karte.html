@@ -38,6 +38,15 @@ html,body{height:100%;margin:0;padding:0;overflow:hidden}
 .wrapk{position:relative;flex:1;display:flex}
 .ich{width:16px;height:16px;border-radius:50%;background:#2f6fd6;border:3px solid #fff;box-shadow:0 0 0 6px rgba(47,111,214,.2)}
 .hidden{display:none!important}
+
+.navi{position:absolute;left:56px;right:12px;top:12px;z-index:1000;display:flex;gap:14px;align-items:center;background:#26304f;color:#fff;border-radius:18px;padding:14px 18px;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.navi .pf{font-size:44px;line-height:1;width:54px;text-align:center}
+.navi .tx{flex:1;min-width:0}.navi .tx b{display:block;font:600 24px Fraunces,Georgia,serif}.navi .tx span{font-size:16px;opacity:.9}
+.navi .nx{font-size:13px;opacity:.75;margin-top:3px}
+.navi button{background:rgba(255,255,255,.14);color:#fff;border:0;border-radius:12px;padding:8px 12px;font-size:14px;cursor:pointer}
+.navu{position:absolute;left:12px;bottom:14px;z-index:1000;background:#fffdf9;border:1px solid #eadfcd;border-radius:14px;padding:8px 14px;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.12)}
+.navu b{font:600 17px Fraunces,Georgia,serif;margin-right:8px}
+.navstart{width:100%;margin:6px 0 10px;padding:11px;font-size:15px}
 </style></head><body><div class="app">
 <div class="seite">
   <div class="oben">
@@ -55,6 +64,8 @@ html,body{height:100%;margin:0;padding:0;overflow:hidden}
 </div>
 <div class="wrapk">
   <div id="karte"></div>
+  <div class="navi hidden" id="navi"><div class="pf" id="nPf">↑</div><div class="tx"><b id="nDist"></b><span id="nText"></span><div class="nx" id="nNext"></div></div><button id="nZur" title="Vorheriger Schritt">‹</button><button id="nVor" title="Nächster Schritt">›</button><button id="nTon" title="Ansage ein/aus">🔊</button><button id="nEnde">Beenden</button></div>
+  <div class="navu hidden" id="navu"></div>
   <button class="hier" id="hier" title="Mein Standort"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m3 11 18-8-8 18-2-8z"/></svg></button>
   <div class="ebene"><button data-e="karte" class="on">Karte</button><button data-e="luft">Luftbild</button></div>
 </div>
