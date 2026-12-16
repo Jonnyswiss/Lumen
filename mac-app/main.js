@@ -338,7 +338,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', warum: 'Warum es sich lohnt' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -460,6 +460,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openCalendar': openPage('kalender', 'Lumen – Kalender', 1040, 820); break;
     case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
+    case 'openWarum': openPage('warum'); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
@@ -692,6 +693,17 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   const d = diaryLoad();
   if (cmd === 'get') { flushUsage(); return d; }
   if (cmd === 'saveDay' && arg && /^\d{4}-\d\d-\d\d$/.test(arg.date)) {
+    // Nur heute (und kurz nach Mitternacht der Vortag) darf geändert werden; «rein» erst ab der Abschlusszeit
+    const now = new Date(), y = new Date(now); y.setDate(y.getDate() - 1);
+    const editable = arg.date === todayStr(now) || (arg.date === todayStr(y) && now.getHours() < 4);
+    if (!editable) return false;
+    const prevRein = (d.days[arg.date] || {}).rein;
+    if (arg.day && arg.day.rein !== prevRein && arg.date === todayStr(now)) {
+      const per = /^\d{1,2}:\d{2}$/.test(arg.day.ende || '') ? arg.day.ende : null;
+      const ab = String(per || (d.config || {}).abschlussAb || '21:00').split(':').map(Number);
+      const abMin = Math.min(23 * 60 + 30, Math.max(per ? 17 * 60 : 18 * 60, (ab[0] || 21) * 60 + (ab[1] || 0)));
+      if (now.getHours() * 60 + now.getMinutes() < abMin) arg.day = { ...arg.day, rein: prevRein ?? null };
+    }
     // Notfall- und Fokus-Einträge schreibt nur Lumen selbst, sie bleiben erhalten
     const prev = d.days[arg.date] || {}, keep = {};
     for (const k of SERVER_KEYS) if (prev[k] != null) keep[k] = prev[k];
@@ -962,6 +974,7 @@ function scheduleDiaryReminders() {
     for (const [key, time, title, body] of [
       ['m', cfg.morning ?? '07:00', 'Guten Morgen', 'Zeit für deine Morgenroutine und die Ziele für heute.'],
       ['a', cfg.evening ?? '21:30', 'Abendreflexion', 'Wie war dein Tag? Nimm dir ein paar Minuten für dein Tagebuch.'],
+      ['e', '15:00', 'Wann endet dein Tag heute?', 'Kurz festlegen, ab wann du den Tag im Tagebuch abschliesst. Standard: ' + (cfg.abschlussAb || '21:00') + ' Uhr.'],
       ['w', now.getDay() === 0 ? (cfg.weekReview ?? '18:00') : '', 'Wochenrückblick', 'Nimm dir fünf Minuten: Was war gut, wofür bist du dankbar, was nimmst du dir vor?']]) {
       if (time && hm === time && fired[key] !== day) {
         fired[key] = day;

@@ -104,13 +104,14 @@ let tmr = null, fState = {};
 function showOverlay(d) {
   const on = !!(d && d.mode);
   $('ov').classList.toggle('hidden', !on);
-  if (!on) { clearInterval(tmr); $('sosMove').textContent = ''; return; }
+  if (!on) { clearInterval(tmr); $('sosMove').textContent = ''; $('sosWissen').textContent = ''; return; }
   $('ovSos').classList.toggle('hidden', d.mode !== 'sos');
   $('ovFocus').classList.toggle('hidden', d.mode !== 'focus');
   if (d.mode === 'sos') {
     $('sosContact').textContent = d.contact ? `Schreib oder ruf jetzt ${d.contact} an. Ein ehrliches Wort nimmt der Versuchung die Kraft.` : 'Melde dich bei deiner Vertrauensperson. Ein ehrliches Wort nimmt der Versuchung die Kraft.';
     setupSosNote(a => k.ui('sosNote', a), d);
     setupAlternatives(a => k.ui('sosNote', a), d.alternativen || [], d.alternative);
+    if (!$('sosWissen').childElementCount) { const m = lumenMotivation('drang', Math.floor(Math.random() * 1000)); const w = $('sosWissen'); w.innerHTML = '<div class="q">Gut zu wissen</div><b></b><p></p><small></small>'; w.querySelector('b').textContent = m.h; w.querySelector('p').textContent = m.t; w.querySelector('small').textContent = m.q; }
     if (!$('sosMove').childElementCount) lumenMoveBox($('sosMove'), m => k.ui('move', m), 'notfall');
     window.sosChanged = sel => lumenPlans(d.plaene || [], sel); sosChanged(sosSel);
     lumenWave(a => k.ui('sosNote', a), () => sosSel.drang);

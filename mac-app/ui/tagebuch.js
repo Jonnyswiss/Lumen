@@ -30,7 +30,7 @@ function day(k = cur) {
 function isEmpty(d) {
   return !d || (!Object.values(d.routine || {}).some(Boolean) && !(d.tasks || []).flat().some(x => x.t) &&
     !(d.own || []).some(x => x.t) && !(d.routineExtra || []).some(x => x.t) && !Object.values(d.ave || {}).some(Boolean) && !d.notizen &&
-    !d.leitsatz && !d.impuls && !d.weg && !d.woche && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
+    !d.leitsatz && !d.ende && !d.impuls && !d.weg && !d.woche && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
 }
 
 function save() {
@@ -138,7 +138,8 @@ function showMilestone(m, title, [text, ref]) {
     tasks += (x.tasks || []).flat().filter(t => t && t.t && t.d).length;
   }
   $('msStats').innerHTML = `<div><b>${won}</b><span>Mal widerstanden</span></div><div><b>${ave}</b><span>Ave Maria gebetet</span></div><div><b>${tasks}</b><span>Aufgaben erledigt</span></div>`;
-  $('msText').textContent = 'Gott sei Dank für jeden dieser Tage. Bleib demütig und wachsam, und geh weiter, Tag für Tag.';
+  const mm = lumenMotivation(['weg', 'warum'], m);
+  $('msText').textContent = 'Gott sei Dank für jeden dieser Tage. Bleib demütig und wachsam, und geh weiter, Tag für Tag. ' + mm.t + ' (' + mm.q + ')';
   $('msModal').classList.remove('hidden');
 }
 
@@ -259,14 +260,37 @@ function renderTasks() {
   const d = day(), box = $('tasks'); box.innerHTML = '';
   areas().forEach((name, ai) => {
     const c = document.createElement('div'); c.className = 'card area';
-    const h = document.createElement('h4'); h.innerHTML = `<i>${AREA_ICONS[ai]}</i>`; h.append(name); c.append(h);
+    // Überschrift jederzeit umbenennen (gilt ab heute; frühere Tage behalten ihren Namen)
+    const label = (d.areaNames && d.areaNames[ai]) || name;
+    const h = document.createElement('h4'); h.innerHTML = `<i>${AREA_ICONS[ai]}</i>`;
+    const nm = document.createElement('span'); nm.className = 'aname'; nm.textContent = label; nm.title = 'Zum Umbenennen klicken';
+    const pen = document.createElement('button'); pen.className = 'pen'; pen.title = 'Umbenennen'; pen.textContent = '✎';
+    const edit = () => {
+      const inp = document.createElement('input'); inp.type = 'text'; inp.value = label; inp.className = 'aedit'; inp.maxLength = 40;
+      nm.replaceWith(inp); pen.remove(); inp.focus(); inp.select();
+      let done = false;
+      const fin = async ok => {
+        if (done) return; done = true;
+        const v = inp.value.trim();
+        if (ok && v && v !== label) {
+          const list = areas().slice(); list[ai] = v;
+          data.config = { ...cfg(), areas: list }; await L.diary('saveConfig', data.config);
+          d.areaNames = list.slice(); save();
+        }
+        renderTasks();
+      };
+      inp.onkeydown = e => { if (e.key === 'Enter') fin(true); if (e.key === 'Escape') fin(false); };
+      inp.onblur = () => fin(true);
+    };
+    nm.onclick = edit; pen.onclick = edit;
+    h.append(nm, pen); c.append(h);
     d.tasks[ai].forEach((tk, ti) => {
       const r = document.createElement('div'); r.className = 'task' + (tk.d ? ' on' : '');
       const n = document.createElement('span'); n.className = 'n'; n.textContent = ti + 1;
       const b = document.createElement('span'); b.className = 'box'; b.textContent = '✓';
       b.onclick = () => { if (!tk.t) return; tk.d = !tk.d; r.classList.toggle('on', tk.d); countTasks(); save(); };
       const inp = document.createElement('input'); inp.type = 'text'; inp.value = tk.t; inp.placeholder = ti === 0 ? 'Was ist heute wichtig?' : '';
-      inp.oninput = () => { tk.t = inp.value; countTasks(); save(); };
+      inp.oninput = () => { tk.t = inp.value; if (!d.areaNames) d.areaNames = areas().slice(); countTasks(); save(); };
       r.append(n, b, inp); c.append(r);
     });
     const add = document.createElement('button'); add.className = 'add'; add.textContent = '＋ weitere Aufgabe';
@@ -295,13 +319,57 @@ $('carry').onclick = () => {
 // ---------- Abend ----------
 const PURE_YES = ['Danke, Herr, für diesen Tag. Morgen wieder, mit deiner Hilfe.', 'Ein weiterer Tag in Freiheit. Gott sei Dank!', 'Treu im Kleinen. Darauf lässt sich bauen.'];
 const PURE_NO = 'Fallen ist menschlich, liegen bleiben nicht. Gott wartet auf dich wie der Vater auf den verlorenen Sohn. Geh bald zur Beichte und fang morgen neu an. Du bist nicht allein.';
+// ---------- Tag abschliessen erst am Abend, vergangene Tage nur ansehen ----------
+const hmMin = hm => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + (m || 0); };
+function clampAbschluss(v) { const m = /^\d{1,2}:\d{2}$/.test(v || '') ? hmMin(v) : 21 * 60; const c = Math.min(23 * 60 + 30, Math.max(18 * 60, m)); return String(Math.floor(c / 60)).padStart(2, '0') + ':' + String(c % 60).padStart(2, '0'); }
+const abschlussAb = () => clampAbschluss(cfg().abschlussAb || '21:00');
+function dayState(k) {
+  const t = todayKey(), now = new Date();
+  if (k === t) return 'heute';
+  if (k === addDays(t, -1) && now.getHours() < 4) return 'nachfrist'; // kurz nach Mitternacht darf der Vortag noch abgeschlossen werden
+  return 'zu';
+}
+// Abschlusszeit pro Tag: Standard aus ⚙︎, für heute anpassbar (17:00 bis 23:30)
+function endeHeute(k = cur) { const e = (data.days[k] || {}).ende; if (/^\d{1,2}:\d{2}$/.test(e || '')) { const m = Math.min(23 * 60 + 30, Math.max(17 * 60, hmMin(e))); return String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0'); } return abschlussAb(); }
+function finishOpen(k) {
+  const st = dayState(k); if (st === 'nachfrist') return true; if (st !== 'heute') return false;
+  const n = new Date(); return n.getHours() * 60 + n.getMinutes() >= hmMin(endeHeute(k));
+}
+function renderEndeAsk() {
+  const d = data.days[cur] || {};
+  const show = dayState(cur) === 'heute' && !d.ende && !finishOpen(cur) && d.rein == null;
+  $('endeAsk').classList.toggle('hidden', !show);
+  if (show && document.activeElement !== $('endeTime')) $('endeTime').value = abschlussAb();
+}
+$('endeOk').onclick = () => { const d = day(); d.ende = $('endeTime').value || abschlussAb(); save(); renderEndeAsk(); renderPure(); };
+function applyReadonly() {
+  const ro = dayState(cur) === 'zu';
+  document.querySelector('main').classList.toggle('readonly', ro); $('roNote').classList.toggle('hidden', !ro);
+  document.querySelectorAll('main .block input, main .block textarea, main .block button, main .block select').forEach(el => {
+    if (ro) { if (!el.disabled) { el.dataset.ro = '1'; el.disabled = true; } } else if (el.dataset.ro) { el.disabled = false; delete el.dataset.ro; }
+  });
+}
 function renderPure() {
   const r = day().rein;
+  const open = finishOpen(cur);
+  $('pureYes').disabled = $('pureNo').disabled = !open;
   $('pureYes').classList.toggle('on', r === true); $('pureNo').classList.toggle('on', r === false);
-  $('pureMsg').textContent = r === true ? PURE_YES[keyToDate(cur).getDate() % PURE_YES.length] : r === false ? PURE_NO : '';
+  $('pureMsg').textContent = r === true ? PURE_YES[keyToDate(cur).getDate() % PURE_YES.length] : r === false ? PURE_NO
+    : (!open && dayState(cur) === 'heute' ? `Den Tag schliesst du am Abend ab, heute ab ${endeHeute()} Uhr. Bis dahin: Schritt für Schritt.` : '');
+  if (!open && dayState(cur) === 'heute' && r == null) { const a = document.createElement('button'); a.className = 'link'; a.textContent = ' Zeit ändern'; a.onclick = () => { const d = day(); delete d.ende; $('endeAsk').classList.remove('hidden'); $('endeTime').value = endeHeute(); $('endeTime').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('pureMsg').append(a); }
+  // Nach einem Fall: ehrlicher, aufrichtender Hinweis aus der Forschung (gegen Scham-Spirale)
+  let fh = $('fallHelp'); if (!fh) { fh = document.createElement('div'); fh.id = 'fallHelp'; fh.className = 'fallhelp'; $('pureMsg').after(fh); }
+  if (r === false) { const m = lumenMotivation('fall', keyToDate(cur).getDate()); fh.innerHTML = '<b></b> <span></span><small></small>'; fh.querySelector('b').textContent = m.h + '.'; fh.querySelector('span').textContent = m.t; fh.querySelector('small').textContent = m.q; fh.classList.remove('hidden'); }
+  else fh.classList.add('hidden');
 }
-$('pureYes').onclick = () => { const d = day(); d.rein = d.rein === true ? null : true; renderPure(); save(); setTimeout(renderPhase, 800); };
-$('pureNo').onclick = () => { const d = day(); d.rein = d.rein === false ? null : false; renderPure(); save(); if (cur === todayKey()) L.diary('fall', d.rein === false); setTimeout(renderPhase, 800); };
+function renderWissen() {
+  const n = streakAt(todayKey());
+  const m = lumenMotivation(n < 3 ? ['drang', 'fall', 'glaube'] : n < 30 ? ['drang', 'weg', 'glaube'] : ['weg', 'warum', 'glaube'], Math.floor(keyToDate(cur).getTime() / 864e5));
+  $('wH').textContent = m.h; $('wT').textContent = m.t; $('wQ').textContent = 'Quelle: ' + m.q;
+}
+$('wMore').onclick = () => L.ui('openWarum');
+$('pureYes').onclick = () => { if (!finishOpen(cur)) return; const d = day(); d.rein = d.rein === true ? null : true; renderPure(); save(); setTimeout(renderPhase, 800); };
+$('pureNo').onclick = () => { if (!finishOpen(cur)) return; const d = day(); d.rein = d.rein === false ? null : false; renderPure(); save(); if (cur === todayKey()) L.diary('fall', d.rein === false); setTimeout(renderPhase, 800); };
 
 for (let i = 0; i < 3; i++) $('dank' + i).addEventListener('input', e => { const d = day(); d.dank ||= ['', '', '']; d.dank[i] = e.target.value; save(); });
 $('impA').addEventListener('input', e => { day().impuls = e.target.value; save(); });
@@ -382,10 +450,12 @@ function render() {
   for (let i = 0; i < 3; i++) $('dank' + i).value = (d.dank || [])[i] || '';
   $('impA').value = d.impuls || '';
   renderZeit(d);
-  renderWeg(d); renderWoche(d); renderMove(d);
+  renderWeg(d); renderWoche(d); renderMove(d); renderWissen();
   const why = cfg().why;
   $('whyBox').classList.toggle('hidden', !why); $('whyTxt').textContent = why || '';
+  applyReadonly(); renderEndeAsk();
 }
+setInterval(() => { renderPure(); applyReadonly(); renderEndeAsk(); }, 60000);
 function go(k) { if (k > todayKey()) return; if (isEmpty(data.days[cur])) delete data.days[cur]; cur = k; render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
 $('prev').onclick = () => go(addDays(cur, -1));
 $('next').onclick = () => go(addDays(cur, 1));
@@ -491,6 +561,7 @@ $('cfg').onclick = () => {
   $('wennList').innerHTML = ''; for (const w of [...FEELINGS, ...TRIGGERS]) { const o = document.createElement('option'); o.value = w; $('wennList').append(o); }
   renderPlanEditor();
   $('cWhy').value = c.why || ''; $('cContact').value = c.contact || '';
+  $('cAbschluss').value = c.abschlussAb || '21:00';
   $('cMorning').value = c.morning ?? '07:00'; $('cEvening').value = c.evening ?? '21:30'; $('cGoal').value = c.goal || 30;
   $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString('de-CH') : 'Noch keine Sicherung erstellt.';
   syncStatus();
@@ -505,7 +576,7 @@ $('cSave').onclick = async () => {
     plaene: editPlans.filter(p => p.wenn.trim() && p.dann.trim()).map(p => ({ wenn: p.wenn.trim(), dann: p.dann.trim().replace(/\.$/, '') })),
     alternativen: $('cAlt').value.split('\n').map(x => x.trim()).filter(Boolean),
     why: $('cWhy').value.trim(), contact: $('cContact').value.trim(),
-    morning: $('cMorning').value, evening: $('cEvening').value,
+    morning: $('cMorning').value, evening: $('cEvening').value, abschlussAb: clampAbschluss($('cAbschluss').value),
     goal: Math.max(1, parseInt($('cGoal').value, 10) || 30)
   };
   await L.diary('saveConfig', data.config);
