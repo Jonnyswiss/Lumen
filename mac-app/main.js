@@ -363,7 +363,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Heute', werkzeuge: 'Alle Werkzeuge' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }

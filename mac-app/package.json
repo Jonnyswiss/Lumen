@@ -1,7 +1,7 @@
 {
   "name": "lumen",
   "productName": "Lumen",
-  "version": "1.30.2",
+  "version": "1.30.3",
   "description": "Geschützter Browser mit lokalem Inhaltsfilter, App-Sperren und Zeitlimits",
   "main": "main.js",
   "license": "MIT",
