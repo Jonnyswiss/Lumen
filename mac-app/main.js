@@ -338,7 +338,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', warum: 'Warum es sich lohnt' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -659,6 +659,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'sos') { startSos(); return true; }
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
   if (cmd === 'look') { openPage('darstellung', 'Lumen – Darstellung', 720, 820); return true; }
+  if (cmd === 'heute') { openPage('heute'); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;

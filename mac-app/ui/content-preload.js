@@ -535,7 +535,8 @@ if (location.href.startsWith("lumen://app/start")) {
     openDiary: () => ipcRenderer.invoke("startInfo", "openDiary"),
     sos: () => ipcRenderer.invoke("startInfo", "sos"),
     calendar: () => ipcRenderer.invoke("startInfo", "calendar"),
-    look: () => ipcRenderer.invoke("startInfo", "look")
+    look: () => ipcRenderer.invoke("startInfo", "look"),
+    heute: () => ipcRenderer.invoke("startInfo", "heute")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {
