@@ -1,0 +1,316 @@
+{
+"advent": {
+"titel": "Advent-Weg",
+"untertitel": "Jeden Tag ein Schritt auf Weihnachten zu",
+"tage": [
+{
+"t": "Wachet",
+"v": [
+"Sehet zu, wachet und betet; denn ihr wisset nicht, wann es Zeit ist!",
+"Mk 13,33"
+],
+"i": "Der Advent beginnt mit einem Weckruf. Wachsam sein heisst nicht ängstlich sein, sondern aufmerksam: für Gott, für die Menschen neben dir und für das, was in deinem Herzen geschieht.",
+"a": "Nimm dir heute fünf Minuten Stille, ohne Handy, und frag dich: Wofür will ich in diesem Advent wach sein?",
+"f": "Was schläfert mich im Alltag am meisten ein?",
+"g": "Herr Jesus, du kommst. Weck mich auf, damit ich dich nicht verpasse. Amen."
+},
+{
+"t": "Ein Licht in der Dunkelheit",
+"v": [
+"Das Volk, das in Finsternis wandelte, sah ein großes Licht; über den Bewohnern der Landschaft des Todesschattens strahlte ein Licht auf.",
+"Jes 9,2"
+],
+"i": "Die Tage werden kürzer, und gerade jetzt spricht die Kirche vom Licht. Christus kommt nicht in eine perfekte Welt, sondern in unsere Dunkelheit hinein.",
+"a": "Zünde heute bewusst eine Kerze an und bete dabei ein Vaterunser.",
+"f": "Wo ist es in meinem Leben gerade dunkel?",
+"g": "Jesus, Licht der Welt, leuchte in meine dunklen Ecken. Amen."
+},
+{
+"t": "Bereitet den Weg",
+"v": [
+"Stimme eines Rufenden in der Wüste: Bereitet den Weg des Herrn, machet eben in der Öde die Pfade unseres Gottes!",
+"Jes 40,3"
+],
+"i": "Johannes ruft: Macht den Weg frei! Im Advent räumen wir weg, was zwischen uns und Gott steht. Das ist keine Strafe, sondern Platz schaffen für Freude.",
+"a": "Räume heute einen Ort auf, der dich stört: eine Schublade, deinen Schreibtisch oder deinen Startbildschirm.",
+"f": "Was versperrt Gott in meinem Leben den Weg?",
+"g": "Herr, ebne die Wege in meinem Herzen. Was krumm ist, mach gerade. Amen."
+},
+{
+"t": "Das Reis aus Jesse",
+"v": [
+"Und es wird ein Reis hervorgehen aus der Wurzel Jesses und eine Blüte wird aufsteigen aus seinem Wurzelstock.",
+"Jes 11,1"
+],
+"i": "Aus einem abgehauenen Baumstumpf wächst ein neuer Trieb. Gott beginnt oft dort neu, wo wir nur noch Ende sehen.",
+"a": "Denk an etwas, das du schon aufgegeben hast, und vertrau es heute Gott neu an.",
+"f": "Wo wünsche ich mir einen neuen Anfang?",
+"g": "Gott des Lebens, lass aus meinem Stumpf Neues wachsen. Amen."
+},
+{
+"t": "Tröstet mein Volk",
+"v": [
+"Tröstet euch, tröstet euch, mein Volk! spricht euer Gott.",
+"Jes 40,1"
+],
+"i": "Gottes erstes Wort an sein müdes Volk ist Trost. Bevor er etwas von uns verlangt, tröstet er uns.",
+"a": "Schreib heute einem Menschen, der es schwer hat, ein paar ermutigende Worte.",
+"f": "Wo brauche ich selbst Trost?",
+"g": "Gott allen Trostes, sprich zu meinem Herzen. Amen."
+},
+{
+"t": "Der heilige Nikolaus",
+"v": [
+"Wer sich des Armen erbarmt, gibt dem Herrn ein Darlehen auf Wucher; er wird es ihm wieder vergelten.",
+"Spr 19,17"
+],
+"i": "Nikolaus half im Verborgenen, ohne Dank zu erwarten. Echte Güte braucht kein Publikum.",
+"a": "Tu heute jemandem heimlich etwas Gutes.",
+"f": "Wem könnte ich eine Freude machen, ohne dass er weiss, von wem sie kommt?",
+"g": "Heiliger Nikolaus, lehre mich, im Stillen gut zu sein. Amen."
+},
+{
+"t": "Ein Wort, das bleibt",
+"v": [
+"Verdorrt ist das Gras, hingesunken die Blume, aber das Wort unsers Herrn bleibt in Ewigkeit.",
+"Jes 40,8"
+],
+"i": "Vieles, was uns heute wichtig scheint, ist morgen vergessen. Gottes Wort bleibt. Darauf kann man ein Leben bauen.",
+"a": "Lies heute das Evangelium des Tages langsam und unterstreiche einen Satz.",
+"f": "Welches Wort Gottes trägt mich gerade?",
+"g": "Herr, dein Wort ist meinem Fusse eine Leuchte. Amen."
+},
+{
+"t": "Maria, ohne Erbsünde empfangen",
+"v": [
+"Und der Engel trat zu ihr hinein, und sprach: Gegrüßt seist du, voll der Gnaden, der Herr ist mit dir, du bist gebenedeiet unter den Weibern!",
+"Lk 1,28"
+],
+"i": "Gott hat Maria von Anfang an rein bewahrt, um in ihr zu wohnen. Sie zeigt, wozu auch wir berufen sind: ein reines, offenes Herz für Gott.",
+"a": "Bete heute langsam ein Gegrüsset seist du, Maria, und denk an jedes Wort.",
+"f": "Was würde es für mich heissen, ein ganz offenes Herz zu haben?",
+"g": "Maria, ohne Sünde empfangen, bitte für uns, die wir zu dir unsere Zuflucht nehmen. Amen."
+},
+{
+"t": "Kommt zu mir",
+"v": [
+"Kommet zu mir alle, die ihr mühselig und beladen seid, und ich werde euch erquicken!",
+"Mt 11,28"
+],
+"i": "Jesus lädt alle ein, die müde sind. Der Advent ist keine Leistungsprüfung, sondern eine Einladung zum Ausruhen bei ihm.",
+"a": "Leg dich heute Abend zehn Minuten früher schlafen und übergib Gott deinen Tag.",
+"f": "Was macht mich gerade müde?",
+"g": "Jesus, ich komme zu dir mit allem, was mich belastet. Schenk mir Ruhe. Amen."
+},
+{
+"t": "Gott ist nahe",
+"v": [
+"Euer freundliches Wesen werde allen Menschen kund; der Herr ist nahe!",
+"Phil 4,5"
+],
+"i": "Paulus schreibt: Der Herr ist nahe. Nicht erst an Weihnachten, schon jetzt. Seine Nähe nimmt der Sorge ihre Macht.",
+"a": "Wenn heute eine Sorge kommt, sag leise: Der Herr ist nahe.",
+"f": "Welche Sorge darf ich heute Gott überlassen?",
+"g": "Herr, du bist nahe. Lass mich das heute spüren. Amen."
+},
+{
+"t": "Umkehr",
+"v": [
+"und sprach: Tut Buße! denn das Himmelreich hat sich genahet.",
+"Mt 3,2"
+],
+"i": "Johannes ruft zur Umkehr. Umkehren heisst: sich wieder Gott zuwenden. Das geht jeden Tag, auch nach einem Fall.",
+"a": "Überleg, ob du vor Weihnachten zur Beichte gehen möchtest, und such dir einen Termin.",
+"f": "Wovon möchte ich mich abwenden, und wem möchte ich mich zuwenden?",
+"g": "Herr, ich will umkehren. Nimm mich wieder an. Amen."
+},
+{
+"t": "Unsere Liebe Frau von Guadalupe",
+"v": [
+"Wie wenn eine Mutter liebkost, so will ich euch trösten und in Jerusalem werdet ihr getröstet werden.",
+"Jes 66,13"
+],
+"i": "Maria erschien Juan Diego als Mutter, die sagt: Bin ich nicht hier, ich, deine Mutter? Wer zu Maria kommt, ist nie allein.",
+"a": "Vertrau heute eine konkrete Not Maria an.",
+"f": "Was möchte ich heute meiner Mutter im Himmel sagen?",
+"g": "Maria, Mutter, nimm mich unter deinen Schutz. Amen."
+},
+{
+"t": "Gaudete: Freut euch",
+"v": [
+"Freuet euch im Herrn allezeit; abermals sage ich, freuet euch!",
+"Phil 4,4"
+],
+"i": "Der dritte Advent heisst Gaudete, freut euch. Die rosa Kerze erinnert: Mitten im Warten darf schon Freude sein, weil Gott treu ist.",
+"a": "Zähle heute fünf Dinge auf, über die du dich freust, und danke Gott dafür.",
+"f": "Was hat mir in letzter Zeit echte Freude geschenkt?",
+"g": "Gott, du bist meine Freude. Lass sie in mir wachsen. Amen."
+},
+{
+"t": "Die Wüste wird blühen",
+"v": [
+"Es wird sich die Öde und Wüste freuen und aufjubeln die Einöde und blühen wie eine Lilie.",
+"Jes 35,1"
+],
+"i": "Jesaja verspricht: Die Wüste wird blühen. Gott kann aus trockenen Zeiten etwas Lebendiges machen.",
+"a": "Gieße heute eine Pflanze oder geh ein paar Minuten nach draussen und schau genau hin.",
+"f": "Wo erlebe ich gerade eine Wüste?",
+"g": "Herr, lass meine Wüste blühen. Amen."
+},
+{
+"t": "Was sollen wir tun?",
+"v": [
+"Und das Volk fragte ihn, und sprach: Was sollen wir also tun?",
+"Lk 3,10"
+],
+"i": "Die Menschen fragen Johannes, was sie tun sollen. Seine Antworten sind einfach: teilen, ehrlich sein, niemandem schaden. Heiligkeit beginnt im Alltag.",
+"a": "Teile heute etwas: Zeit, Geld oder Aufmerksamkeit.",
+"f": "Was ist mein nächster einfacher Schritt?",
+"g": "Herr, zeig mir, was ich heute tun soll. Amen."
+},
+{
+"t": "Bist du es?",
+"v": [
+"und ließ ihm sagen: Bist du der, der da kommen soll, oder haben wir einen anderen zu erwarten?",
+"Mt 11,3"
+],
+"i": "Selbst Johannes zweifelte im Gefängnis. Jesus schimpft nicht, sondern zeigt ihm, was geschieht. Zweifel darf man Gott sagen.",
+"a": "Sag Gott heute ehrlich, was du nicht verstehst.",
+"f": "Welche Frage trage ich gerade mit mir?",
+"g": "Herr, ich glaube, hilf meinem Unglauben. Amen."
+},
+{
+"t": "Ein Stern geht auf",
+"v": [
+"Ich werde ihn sehen, doch nicht jetzt; ich werde ihn schauen, aber nicht nahe. Es wird ein Stern aufgehen aus Jakob, ein Zepter sich erheben aus Israel, und wird die Fürsten Moabs zerschmettern und alle Söhne Seths vernichten.",
+"Num 24,17"
+],
+"i": "Schon lange vor Christus wurde ein Stern angekündigt. Gott bereitet sein Kommen geduldig vor, auch in deinem Leben.",
+"a": "Schau heute Abend in den Himmel und danke Gott für einen Menschen, der dir den Weg gezeigt hat.",
+"f": "Wer war für mich ein Stern auf dem Weg zum Glauben?",
+"g": "Herr, lass mich deinem Stern folgen. Amen."
+},
+{
+"t": "Josef, der Gerechte",
+"v": [
+"Während er aber mit diesem Gedanken umging, siehe, da erschien ihm der Engel des Herrn im Traume und sprach: Joseph, Sohn Davids! fürchte dich nicht, Maria, dein Weib, zu dir zu nehmen, denn was in ihr erzeugt worden, ist vom heiligen Geiste.",
+"Mt 1,20"
+],
+"i": "Josef wusste nicht weiter und hörte im Traum: Fürchte dich nicht. Er stand auf und tat, was Gott wollte. Er ist ein Vorbild für Männer, die rein und treu leben wollen.",
+"a": "Bitte heute den heiligen Josef um Kraft für eine schwierige Entscheidung.",
+"f": "Wo brauche ich den Mut, Gottes Willen zu tun?",
+"g": "Heiliger Josef, keuscher und treuer Mann, bitte für mich. Amen."
+},
+{
+"t": "Der Herr ist mit dir",
+"v": [
+"erschien ihm der Engel des Herrn und sprach: Der Herr sei mit dir, du tapferer Held!",
+"Ri 6,12"
+],
+"i": "Gott ruft oft Menschen, die sich klein fühlen. Seine Zusage gilt auch dir: Der Herr ist mit dir.",
+"a": "Schreib dir heute den Satz «Der Herr ist mit dir» auf einen Zettel und leg ihn sichtbar hin.",
+"f": "Wo fühle ich mich zu klein für das, was vor mir liegt?",
+"g": "Herr, sei mit mir, dann habe ich Mut. Amen."
+},
+{
+"t": "Fürchte dich nicht",
+"v": [
+"Und der Engel sprach zu ihr: Fürchte dich nicht, Maria, denn du hast Gnade gefunden bei Gott.",
+"Lk 1,30"
+],
+"i": "Fürchte dich nicht ist das häufigste Wort der Engel. Gott will nicht, dass wir in Angst leben, sondern im Vertrauen.",
+"a": "Nenn heute eine Angst beim Namen und übergib sie Gott.",
+"f": "Wovor habe ich gerade Angst?",
+"g": "Herr, nimm mir die Angst und schenk mir Vertrauen. Amen."
+},
+{
+"t": "O Weisheit",
+"v": [
+"Sie reicht also mit Kraft von einem Ende zum andern und ordnet alles mit Sanftmut.",
+"Weish 8,1"
+],
+"i": "Ab heute singt die Kirche die O-Antiphonen. Die erste ruft Christus als Weisheit an, die alles ordnet. Lass ihn heute auch dein Leben ordnen.",
+"a": "Plane morgen bewusst: Was ist wichtig, was kann weg?",
+"f": "Wo brauche ich heute Weisheit?",
+"g": "O Weisheit, komm und lehre uns den Weg der Klugheit. Amen."
+},
+{
+"t": "O Adonai",
+"v": [
+"Da antwortete Gott Moses: Ich bin, der ich bin. Und er sprach: So sollst du zu den Söhnen Israels sagen: Der da ist, hat mich zu euch gesendet.",
+"Ex 3,14"
+],
+"i": "Gott offenbarte sich Mose im brennenden Dornbusch und gab sein Gesetz. Seine Gebote sind kein Käfig, sondern ein Weg in die Freiheit.",
+"a": "Lies die Zehn Gebote (Ex 20) und frag dich, welches dir gerade am meisten sagt.",
+"f": "Wovon möchte ich befreit werden?",
+"g": "O Adonai, Herr des Hauses Israel, komm und befreie uns mit starkem Arm. Amen."
+},
+{
+"t": "O Wurzel Jesse",
+"v": [
+"An jenem Tage steht die Wurzel Jesses zum Feldzeichen für die Völker da, Heiden werden ihn anflehen und sein Grab wird glorreich sein.",
+"Jes 11,10"
+],
+"i": "Christus ist die Wurzel, aus der alles wächst. Vor ihm verstummen die Mächtigen. Bei ihm darfst du Wurzeln schlagen.",
+"a": "Nimm dir heute zehn Minuten Zeit für ein stilles Gebet vor einem Kreuz oder einer Kerze.",
+"f": "Worin bin ich verwurzelt?",
+"g": "O Wurzel Jesse, komm und errette uns, säume nicht länger. Amen."
+},
+{
+"t": "O Schlüssel Davids",
+"v": [
+"Und ich werde den Schlüssel des Hauses Davids auf seine Schulter legen; wenn er öffnet, soll niemand verschließen; wenn er verschließt, soll niemand öffnen.",
+"Jes 22,22"
+],
+"i": "Christus öffnet, und niemand schliesst. Er führt aus dem Gefängnis heraus, wo wir uns selbst eingesperrt haben.",
+"a": "Bitte Christus um Befreiung von einer Gewohnheit, die dich gefangen hält.",
+"f": "Welche Tür möchte ich von Christus öffnen lassen?",
+"g": "O Schlüssel Davids, komm und führe aus dem Kerker, wer in Finsternis sitzt. Amen."
+},
+{
+"t": "O Morgenstern",
+"v": [
+"Aber euch, die ihr meinen Namen fürchtet, wird die Sonne der Gerechtigkeit aufgehen, Heilung ist unter ihren Flügeln und ihr werdet hervorkommen und hüpfen wie Kälber der Herde.",
+"Mal 4,2"
+],
+"i": "Heute ist der kürzeste Tag des Jahres. Ab morgen wird es wieder heller. Christus ist der Morgenstern, der jede Nacht beendet.",
+"a": "Steh morgen ein paar Minuten früher auf und begrüsse den Tag mit einem Gebet.",
+"f": "Wo warte ich auf einen neuen Morgen?",
+"g": "O Morgenstern, Glanz des ewigen Lichtes, komm und erleuchte, die in Finsternis sitzen. Amen."
+},
+{
+"t": "O König der Völker",
+"v": [
+"Und ich erschüttere alle Völker und kommen wird der von allen Völkern Ersehnte und ich werde dieses Haus mit Herrlichkeit erfüllen, spricht der Herr der Heerscharen.",
+"Hag 2,8"
+],
+"i": "Christus ist der König, nach dem sich alle Völker sehnen. Er regiert nicht mit Gewalt, sondern mit Liebe. Er ist auch der Eckstein, der Getrenntes verbindet.",
+"a": "Versöhne dich heute mit jemandem oder bete für einen Menschen, mit dem du im Streit bist.",
+"f": "Wo braucht es in meinem Leben Versöhnung?",
+"g": "O König der Völker, komm und rette den Menschen, den du aus Erde gebildet hast. Amen."
+},
+{
+"t": "O Immanuel",
+"v": [
+"Deswegen wird der Herr selbst euch ein Zeichen geben: Siehe, die Jungfrau wird empfangen und einen Sohn gebären und man wird seinen Namen Emmanuel nennen.",
+"Jes 7,14"
+],
+"i": "Immanuel heisst: Gott mit uns. Morgen feiern wir, dass Gott nicht fern bleibt, sondern einer von uns wird.",
+"a": "Bereite heute etwas für Weihnachten mit Liebe vor und denk dabei an Gottes Nähe.",
+"f": "Wie möchte ich Christus morgen empfangen?",
+"g": "O Immanuel, unser König und Lehrer, komm, Herr, unser Gott, und rette uns. Amen."
+},
+{
+"t": "Heute ist euch der Retter geboren",
+"v": [
+"dass euch heute der Heiland geboren worden, in der Stadt Davids, welcher Christus, der Herr, ist.",
+"Lk 2,11"
+],
+"i": "Das Warten hat ein Ende. Heute Nacht wird Gott Mensch, klein und verletzlich, in einem Stall. Er kommt auch zu dir, so wie du bist.",
+"a": "Geh heute in die Christmette oder lies die Weihnachtsgeschichte (Lk 2,1-20) in Ruhe.",
+"f": "Was möchte ich dem Christkind heute Nacht schenken?",
+"g": "Jesus, du bist geboren. Komm in mein Herz. Amen."
+}
+]
+}
+}

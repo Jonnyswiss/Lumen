@@ -496,6 +496,19 @@ function seiteOeffnen(arg) {
   if (locked || overlay) return;
   if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg)) openPage(arg);
 }
+// Webseiten zoomen: ⌘+ / ⌘− / ⌘0, Trackpad und Knopf in der Leiste. Chromium merkt sich die Stufe je Webseite.
+const ZOOM_STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
+function seiteZoom(r) {
+  const t = active(); if (!t || inner) return; const wc = t.view.webContents;
+  const f = wc.getZoomFactor(); let n = 1;
+  if (r > 0) n = ZOOM_STUFEN.find(z => z > f + 0.01) || 3; else if (r < 0) n = [...ZOOM_STUFEN].reverse().find(z => z < f - 0.01) || 0.5;
+  wc.setZoomFactor(n); zoomMelden();
+}
+function zoomMelden() { const t = active(); if (win && !win.isDestroyed() && t) win.webContents.send('zoom', Math.round(t.view.webContents.getZoomFactor() * 100)); }
+function zoomMenu() {
+  const t = active(); if (!t) return; const p = Math.round(t.view.webContents.getZoomFactor() * 100);
+  Menu.buildFromTemplate([{ label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) }, { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + p + ' %', enabled: false }]).popup({ window: win });
+}
 function newTab(url = START) {
   const view = new WebContentsView({
     webPreferences: {
@@ -509,6 +522,9 @@ function newTab(url = START) {
   win.contentView.addChildView(view);
   if (splash) win.contentView.addChildView(splash); // Startbild bleibt oben
   const wc = view.webContents;
+  wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); // Zoomen mit zwei Fingern auf dem Trackpad
+  wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
+  wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
   wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) newTab(url); return { action: 'deny' }; });
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
@@ -533,7 +549,7 @@ function newTab(url = START) {
   activate(t.id);
   return t;
 }
-function activate(id) { activeId = id; layout(); sendTabs(); }
+function activate(id) { activeId = id; layout(); sendTabs(); zoomMelden(); }
 function closeTab(id) {
   const i = tabs.findIndex(t => t.id === id);
   if (i < 0) return;
@@ -620,7 +636,8 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openDok': { const d = downloads.find(x => x.id === arg); if (d && d.path && /\.(pdf|txt|md)$/i.test(d.path)) { dkLoad(); dkErlaubt.add(d.path); openPageQ('dokumente', d.path); } break; }
     case 'showDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.showItemInFolder(d.path); break; }
     case 'openDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.openPath(d.path); break; }
-    case 'zoom': if (t) { const wc = t.view.webContents; wc.setZoomLevel(arg === 0 ? 0 : wc.getZoomLevel() + arg); } break;
+    case 'zoom': seiteZoom(arg === 0 ? 0 : arg > 0 ? 1 : -1); break;
+    case 'zoomMenu': zoomMenu(); break;
     case 'state': return { tabs: tabs.map(tabState), locked, usage: usageInfo(), bookmarks, overlay: overlay ? { mode: overlay, ...focusInfo(), kind: focusKind, until: sosUntil(), ...(() => { const e = sosEntry() || {}; return { gedanken: e.gedanken || '', ausloeser: e.ausloeser || [], gefuehle: e.gefuehle || [], drang: e.drang || 0 }; })() } : null };
   }
   return true;
@@ -842,6 +859,20 @@ function progInfo(dd) {
   if (n > len) return pr.gesehen ? null : { titel: def.titel, fertig: true };
   return { titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n], n, len };
 }
+// Wege durchs Kirchenjahr: starten von selbst in ihrer Zeit (Advent; Fastenzeit folgt)
+let kwCache = null;
+function kirchenweg(d = new Date()) {
+  if (!kwCache) { try { kwCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'kirchenweg.json'), 'utf8')); } catch { kwCache = {}; } }
+  const y = d.getFullYear(), t = new Date(y, d.getMonth(), d.getDate()), w24 = new Date(y, 11, 24).getDay();
+  const adv1 = new Date(y, 11, 24 - (w24 || 7) - 21);
+  const A = kwCache.advent;
+  if (A && t >= adv1 && t <= new Date(y, 11, 24)) {
+    const i = d.getMonth() === 11 && d.getDate() >= 17 ? 20 + d.getDate() - 17 : Math.min(19, Math.round((t - adv1) / 864e5));
+    const n = Math.round((t - adv1) / 864e5) + 1, len = Math.round((new Date(y, 11, 24) - adv1) / 864e5) + 1;
+    return { id: 'advent-' + y, titel: A.titel, untertitel: A.untertitel, n, len, tag: A.tage[i] };
+  }
+  return null;
+}
 ipcMain.handle('programm', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/programm')) return null;
   const dd = diaryLoad(), defs = progDefs();
@@ -862,6 +893,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   }
   if (cmd === 'beenden') { if (dd.programm) { (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length, abgebrochen: todayStr() }); delete dd.programm; diarySave(); broadcastDiary(); } return true; }
   if (cmd === 'tagebuch') { openDiary(); return true; }
+  if (cmd === 'zeitweg') { const k = kirchenweg(); if (!k) return null; return { ...k, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n] }; }
+  if (cmd === 'zeitwegErledigt') { const k = kirchenweg(); if (!k) return false; ((dd.zeitweg ||= {})[k.id] ||= {})[k.n] = arg ? Date.now() : undefined; if (!arg) delete dd.zeitweg[k.id][k.n]; diarySave(); return true; }
   const st = progState(dd);
   if (cmd === 'liste') return Object.entries(defs).map(([id, d]) => ({ id, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length }));
   if (cmd === 'stand') {
@@ -904,7 +937,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
-    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd), programm: progInfo(dd) };
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd), programm: progInfo(dd) || (k => k && { titel: k.titel, tag: k.tag.t, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n], n: k.n, len: k.len })(kirchenweg()) };
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
@@ -1995,6 +2028,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;
     if (['normal', 'kompakt', 'luftig'].includes(arg.dichte)) l.dichte = arg.dichte;
     if ('glas' in arg) l.glas = !!arg.glas;
+    if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
     if ('illu' in arg) l.illu = !!arg.illu;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
@@ -2354,9 +2388,11 @@ function buildMenu() {
       { label: 'Zurück', accelerator: 'CmdOrCtrl+[', click: () => t() && t().view.webContents.navigationHistory.goBack() },
       { label: 'Vorwärts', accelerator: 'CmdOrCtrl+]', click: () => t() && t().view.webContents.navigationHistory.goForward() },
       { type: 'separator' },
-      { label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => t() && t().view.webContents.setZoomLevel(t().view.webContents.getZoomLevel() + 0.5) },
-      { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => t() && t().view.webContents.setZoomLevel(t().view.webContents.getZoomLevel() - 0.5) },
-      { label: 'Originalgrösse', accelerator: 'CmdOrCtrl+0', click: () => t() && t().view.webContents.setZoomLevel(0) },
+      { label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) },
+      { label: 'Vergrössern', accelerator: 'CmdOrCtrl+=', visible: false, acceleratorWorksWhenHidden: true, click: () => seiteZoom(1) },
+      { label: 'Vergrössern', accelerator: 'CmdOrCtrl+Shift+=', visible: false, acceleratorWorksWhenHidden: true, click: () => seiteZoom(1) },
+      { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) },
+      { label: 'Originalgrösse', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) },
       { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
     { label: 'Tagebuch', submenu: [
       { label: 'Tagebuch öffnen', accelerator: 'CmdOrCtrl+Alt+T', click: openDiary },

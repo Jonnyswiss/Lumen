@@ -53,6 +53,8 @@ $('settings').onclick = () => k.ui('openSettings');
 k.ui('state').then(st => { tabs = st.tabs; render(); showLock({ locked: st.locked, usage: st.usage }); });
 $('pwBtn').onclick = () => k.ui('openPasswoerter');
 $('ueBtn').onclick = () => k.ui('uebersetzen');
+$('zoomBtn').onclick = () => k.ui('zoomMenu');
+if (k.on) k.on('zoom', p => { $('zoomBtn').textContent = '🔍 ' + p + ' %'; $('zoomBtn').classList.toggle('hidden', p === 100); });
 k.on('update-ready', () => $('update').classList.remove('hidden'));
 let updCount = null;
 $('update').onclick = () => k.ui(updCount ? 'updateNow' : 'restart');

@@ -29,11 +29,14 @@
 .prog .bar i{background:linear-gradient(90deg,${mittel},${a})!important}.beads i.on{background:${a}!important;border-color:${a}!important}
 .band{background:linear-gradient(90deg,${hell},#fbf7f0 50%,${hell})!important;border-color:${mittel}!important}
 input:focus,#q:focus{border-color:${a}!important}`;
-    if (l.glas) c += `body.bild .c,body.bild .heute{background:rgba(255,253,249,.55)!important;backdrop-filter:blur(18px) saturate(1.4);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 8px 30px rgba(30,30,50,.12)!important}
-body.bild .top>div:not(.sp),body.bild .wx{background:rgba(255,253,249,.55)!important;backdrop-filter:blur(14px)}
-body.bild #q{background:rgba(255,253,249,.6)!important;backdrop-filter:blur(14px)}body.bild .band{background:rgba(251,244,232,.78)!important;backdrop-filter:blur(18px)}
+    if (l.glas) { // Stärke 0–100: je höher, desto durchsichtiger und weicher
+      const g = Math.max(0, Math.min(100, l.glasStaerke == null ? 50 : +l.glasStaerke)), o = (0.9 - g * 0.007).toFixed(2), o2 = (0.95 - g * 0.005).toFixed(2), bl = Math.round(6 + g * 0.2);
+      c += `body.bild .c,body.bild .heute{background:rgba(255,253,249,${o})!important;backdrop-filter:blur(${bl}px) saturate(1.4);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 8px 30px rgba(30,30,50,.12)!important}
+body.bild .top>div:not(.sp),body.bild .wx{background:rgba(255,253,249,${o})!important;backdrop-filter:blur(${bl}px)}
+body.bild #q{background:rgba(255,253,249,${o2})!important;backdrop-filter:blur(${bl}px)}body.bild .band{background:rgba(251,244,232,${o2})!important;backdrop-filter:blur(${bl}px)}
 body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3px rgba(0,0,0,.7),0 0 10px rgba(0,0,0,.4)!important}body.bild #anpassen{color:#fff!important;text-shadow:0 1px 3px rgba(0,0,0,.6)}
-.card{background:rgba(255,253,249,.72);backdrop-filter:blur(14px)}`;
+.card{background:rgba(255,253,249,${o2});backdrop-filter:blur(${bl}px)}`;
+    }
     if (l.dichte === 'kompakt') c += `.top{margin-bottom:10px!important}form{margin:0 0 12px!important}#q{height:42px!important}.c{padding:14px 16px!important;border-radius:16px!important}.main{gap:10px!important}.heute h2{font-size:24px!important;margin:6px 0!important}.icons{margin:14px 0 4px!important}.ic div{width:42px!important;height:42px!important}.band{padding:14px 30px!important}.band blockquote{font-size:17px!important}.card{padding:12px 14px;margin-bottom:10px}`;
     if (l.dichte === 'luftig') c += `.top{margin-bottom:34px!important}form{margin:0 0 34px!important}#q{height:58px!important}.c{padding:30px 32px!important;border-radius:26px!important}.main{gap:28px!important}.icons{margin:40px 0 10px!important}.ic{width:88px!important}.ic div{width:58px!important;height:58px!important}.card{padding:22px 24px;margin-bottom:20px}`;
     if (l.illu !== false) c += `.leer,.empty{text-align:center}.leer::before,.empty::before{content:"";display:block;width:200px;height:128px;margin:8px auto 6px;background:url("illu.svg") no-repeat center/contain;opacity:.95}`;

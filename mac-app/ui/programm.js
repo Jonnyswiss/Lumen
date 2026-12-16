@@ -79,3 +79,13 @@ laden();
 
 $('tagAnders').onclick = () => { $('tagBox').classList.remove('hidden'); $('tagNr').max = stand ? stand.len : 90; $('tagNr').value = stand && stand.n > 0 ? stand.n : 1; $('tagNr').focus(); };
 $('tagOk').onclick = async () => { const n = parseInt($('tagNr').value, 10); if (!(n >= 1 && n <= (stand ? stand.len : 90))) return; await P('tagSetzen', n); $('tagBox').classList.add('hidden'); laden(); };
+
+// Weg durchs Kirchenjahr (z. B. Advent): erscheint von selbst in seiner Zeit
+P('zeitweg').then(k => {
+  if (!k || !k.tag) return;
+  const t = k.tag; $('zw').classList.remove('hidden');
+  $('zwLab').textContent = `${k.titel} · Tag ${k.n} von ${k.len}`;
+  $('zwTitel').textContent = t.t; $('zwVers').textContent = t.v[0]; $('zwRef').textContent = t.v[1];
+  $('zwImp').textContent = t.i; $('zwAuf').textContent = t.a; $('zwFrage').textContent = t.f; $('zwGebet').textContent = t.g;
+  $('zwDone').checked = k.erledigt; $('zwDone').onchange = () => P('zeitwegErledigt', $('zwDone').checked);
+});

@@ -22,7 +22,7 @@ contextBridge.exposeInMainWorld('lumen', {
   nachschlagen: (cmd, arg) => ipcRenderer.invoke('nachschlagen', cmd, arg),
   dokumente: (cmd, arg) => ipcRenderer.invoke('dokumente', cmd, arg),
   programm: (cmd, arg) => ipcRenderer.invoke('programm', cmd, arg),
-  on: (ch, fn) => { if (['tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
+  on: (ch, fn) => { if (['tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side', 'zoom'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
   blockedInfo: () => ipcRenderer.invoke('kf', { type: 'pageBlocked' })
 });
 

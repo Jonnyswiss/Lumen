@@ -5,7 +5,7 @@ async function set(p) { look = await L.look('set', p) || look; render(); $('msg'
 function seg(id, val, key) { $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === val); b.onclick = () => set({ [key]: b.dataset.v }); }); }
 function render() {
   seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte');
-  $('glas').checked = !!look.glas; $('illu').checked = look.illu !== false;
+  $('glas').checked = !!look.glas; $('glasStaerke').value = look.glasStaerke == null ? 50 : look.glasStaerke; $('glasWrap').style.opacity = look.glas ? 1 : .4; $('illu').checked = look.illu !== false;
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
   $('anim').checked = look.anim !== false;
   if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
@@ -31,3 +31,5 @@ $('name').onkeydown = e => { if (e.key === 'Enter') $('name').blur(); };
 
 $('glas').onchange = () => set({ glas: $('glas').checked });
 $('illu').onchange = () => set({ illu: $('illu').checked });
+let glasT = null;
+$('glasStaerke').oninput = () => { clearTimeout(glasT); const v = +$('glasStaerke').value; glasT = setTimeout(() => set({ glasStaerke: v, glas: true }), 120); };

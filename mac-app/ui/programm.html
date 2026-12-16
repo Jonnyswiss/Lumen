@@ -41,15 +41,24 @@ h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}
 .bestaetigen{margin-top:10px}
 @media print{body{padding:0}.wrap>*:not(#fertig){display:none!important}#fertig>*:not(.urkunde){display:none!important}.urkunde{box-shadow:none;margin:40px}}
 </style></head><body><div class="wrap">
+<div class="card heute hidden" id="zw">
+  <div class="lab" id="zwLab"></div>
+  <h2 id="zwTitel"></h2>
+  <div class="vers"><q id="zwVers"></q><cite id="zwRef"></cite></div>
+  <p class="imp" id="zwImp"></p>
+  <div class="box"><div class="lab">Heutige Aufgabe</div><div class="t" id="zwAuf"></div></div>
+  <div class="box"><div class="lab">Frage für dich</div><div class="t" id="zwFrage"></div></div>
+  <div class="gebet" id="zwGebet"></div>
+  <div class="ab"><label class="auf" style="display:flex;gap:8px;align-items:center;cursor:pointer"><input type="checkbox" id="zwDone"> Heute gegangen</label></div>
+</div>
 <div id="wahl">
   <h1>Mein Plan</h1>
   <p class="small">Wähle einen Plan: ein geführter Weg mit Bibelwort, Impuls, Aufgabe und Gebet. Jeder Tag öffnet sich erst an seinem Tag. Alles bleibt auf deinem Mac.</p>
   <div id="liste"></div>
   <h3 style="font:600 18px Fraunces,Georgia,serif;margin:28px 0 0">Bald</h3>
   <div class="grid2">
-    <div class="card bald"><h3>Fastenzeit</h3><p class="small">40 Tage bis Ostern</p></div>
-    <div class="card bald"><h3>Advent</h3><p class="small">Auf Weihnachten zu</p></div>
-    <div class="card bald"><h3>Novenen</h3><p class="small">Neun Tage Gebet</p></div>
+    <div class="card bald"><h3>Fastenzeit</h3><p class="small">Startet am Aschermittwoch von selbst</p></div>
+        <div class="card bald"><h3>Novenen</h3><p class="small">Neun Tage Gebet</p></div>
   </div>
 </div>
 
