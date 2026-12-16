@@ -2,11 +2,12 @@ const k = window.lumen;
 const $ = id => document.getElementById(id);
 let tabs = [];
 
+let innerPage = null;
 function render() {
   const box = $('tabs'); box.textContent = '';
   for (const t of tabs) {
     const el = document.createElement('div');
-    el.className = 'tab' + (t.active ? ' active' : '');
+    el.className = 'tab' + (t.active && !innerPage ? ' active' : '');
     const label = document.createElement('span'); label.textContent = (t.loading ? '⏳ ' : '') + t.title;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Tab schliessen';
     x.onclick = e => { e.stopPropagation(); k.ui('closeTab', t.id); };
@@ -14,6 +15,7 @@ function render() {
     el.append(label, x); box.append(el);
   }
   const a = tabs.find(t => t.active);
+  if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title; return; }
   if (a) {
     $('back').disabled = !a.canBack; $('forward').disabled = !a.canForward;
     if (document.activeElement !== $('addr')) $('addr').value = a.url;
@@ -37,6 +39,7 @@ function showLock(d) {
 }
 
 k.on('tabs', t => { tabs = t; render(); });
+k.on('inner', i => { innerPage = i; render(); });
 k.on('locked', showLock);
 k.on('usage', showUsage);
 k.on('focus-address', () => { $('addr').focus(); $('addr').select(); });
@@ -101,13 +104,14 @@ let tmr = null, fState = {};
 function showOverlay(d) {
   const on = !!(d && d.mode);
   $('ov').classList.toggle('hidden', !on);
-  if (!on) { clearInterval(tmr); return; }
+  if (!on) { clearInterval(tmr); $('sosMove').textContent = ''; return; }
   $('ovSos').classList.toggle('hidden', d.mode !== 'sos');
   $('ovFocus').classList.toggle('hidden', d.mode !== 'focus');
   if (d.mode === 'sos') {
     $('sosContact').textContent = d.contact ? `Schreib oder ruf jetzt ${d.contact} an. Ein ehrliches Wort nimmt der Versuchung die Kraft.` : 'Melde dich bei deiner Vertrauensperson. Ein ehrliches Wort nimmt der Versuchung die Kraft.';
     setupSosNote(a => k.ui('sosNote', a), d);
     setupAlternatives(a => k.ui('sosNote', a), d.alternativen || [], d.alternative);
+    if (!$('sosMove').childElementCount) lumenMoveBox($('sosMove'), m => k.ui('move', m), 'notfall');
     window.sosChanged = sel => lumenPlans(d.plaene || [], sel); sosChanged(sosSel);
     lumenWave(a => k.ui('sosNote', a), () => sosSel.drang);
     $('sosWhy').textContent = d.why || 'Trage dein Warum im Tagebuch unter ⚙︎ ein.';
@@ -127,6 +131,7 @@ function showOverlay(d) {
       ? `Du surfst seit ${d.minutes} Minuten am Stück. Bevor es weitergeht, ein paar ehrliche Fragen.`
       : `Du bist seit ${d.minutes} Minuten auf Seiten wie ${d.host || 'Nachrichten oder Videos'}. Ist das gerade wirklich wichtig?`;
     $('fQ').classList.remove('hidden'); $('fCalm').classList.add('hidden');
+    lumenMoveBox($('fMove'), m => k.ui('move', m), 'fokus');
     $('fZiel').value = ''; $('fNext').value = '';
     document.querySelectorAll('.opt').forEach(b => b.classList.remove('on'));
     const box = $('fTasks'); box.innerHTML = '';

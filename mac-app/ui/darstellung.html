@@ -1,0 +1,43 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Darstellung</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:640px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif}h2{font:600 17px Fraunces,Georgia,serif;margin-bottom:6px}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:20px;padding:6px 14px}
+.seg button.on{background:var(--fg);border-color:var(--fg);color:#fff}
+.gal{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}
+.pic{position:relative;border-radius:12px;overflow:hidden;border:2px solid transparent;cursor:pointer;aspect-ratio:16/10;background:#efe6d6 center/cover;padding:0}
+.pic.on{border-color:var(--acc);box-shadow:0 0 0 3px rgba(168,120,31,.25)}
+.pic span{position:absolute;left:0;right:0;bottom:0;padding:16px 8px 6px;font-size:11.5px;color:#fff;text-align:left;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.pic.none{display:grid;place-items:center;background:radial-gradient(ellipse at 50% 0%,#fffaf0,#f4ead9);color:var(--mut);font-size:13px}
+.prev{margin-top:10px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
+.prev b{font:600 16px Fraunces,Georgia,serif;color:var(--fg)}
+small.n{display:block;color:var(--mut);font-size:12px;margin-top:6px}
+</style></head><body><div class="wrap">
+<h1>Darstellung</h1>
+<p>So, wie es dir guttut. Diese Einstellungen sind nur für dich und brauchen kein Passwort.</p>
+
+<div class="card"><h2>Abendmodus</h2>
+  <p>Am Abend wird Lumen wärmer und gedämpfter, wie Kerzenlicht. Das schont die Augen und hilft beim Runterfahren.</p>
+  <div class="seg" id="abend"><button data-v="auto">Automatisch</button><button data-v="immer">Immer</button><button data-v="aus">Aus</button></div>
+  <label id="abWrap" style="display:flex;gap:8px;align-items:center;margin-top:6px">Ab <input type="time" id="abendAb" style="width:auto"> Uhr bis 6 Uhr morgens</label>
+</div>
+
+<div class="card"><h2>Schriftgrösse</h2>
+  <p>Gilt für Tagebuch, Bibel, Startseite und alle Lumen-Seiten.</p>
+  <div class="seg" id="schrift"><button data-v="normal">Normal</button><button data-v="gross">Gross</button><button data-v="sehrgross">Sehr gross</button></div>
+  <div class="prev"><b>„Dein Wort ist meinem Fusse eine Leuchte.“</b><br><span style="color:var(--mut)">Psalm 118,105</span></div>
+</div>
+
+<div class="card"><h2>Bewegung</h2>
+  <label class="row"><input type="checkbox" id="anim"><span>Sanfte Animationen<small>Häkchen leuchten kurz auf, Seiten blenden weich ein.</small></span></label>
+</div>
+
+<div class="card" id="bildCard"><h2>Bild für die Startseite</h2>
+  <p>Ruhige Fotos und Werke der christlichen Kunst. Alle Bilder sind gemeinfrei und in Lumen eingebaut, sie werden nicht aus dem Internet geladen.</p>
+  <div class="gal" id="gal"></div>
+  <small class="n" id="credit"></small>
+</div>
+<p class="msg" id="msg"></p>
+</div>
+<script src="darstellung.js"></script>
+<script src="look.js"></script></body></html>

@@ -8,6 +8,7 @@ if (window.lumenKirchenjahr) {
   const parts = [kj.fest && kj.fest !== 'Sonntag' ? kj.fest : kj.zeit]; if (kj.heilige) parts.push(kj.heilige); if (kj.fasten) parts.push(kj.fasten);
   $('kj').append(i, parts.join(' · '));
 }
+$('lookTile').onclick = e => { e.preventDefault(); window.lumenStart && window.lumenStart.look(); };
 $('calTile').onclick = e => { e.preventDefault(); window.lumenStart && window.lumenStart.calendar(); };
 
 const w = lumenWord();

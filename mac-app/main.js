@@ -336,11 +336,45 @@ function tabState(t) {
 function sendTabs() {
   if (win && !win.isDestroyed()) { win.webContents.send('tabs', tabs.map(tabState)); win.webContents.send('bookmarks', bookmarks); }
 }
+// ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
+let inner = null; // { name, view, shim }
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung' };
+function innerPage(name) {
+  if (!win || win.isDestroyed()) return null;
+  if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
+  closeInner(true);
+  const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
+  view.setBackgroundColor('#fbf4e8');
+  win.contentView.addChildView(view);
+  view.webContents.loadURL('lumen://app/' + name + '.html');
+  const shim = {
+    webContents: view.webContents,
+    isDestroyed: () => view.webContents.isDestroyed() || !inner || inner.view !== view,
+    focus: () => { if (!view.webContents.isDestroyed()) view.webContents.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
+    isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
+  };
+  inner = { name, view, shim };
+  layout(); view.webContents.focus();
+  win.webContents.send('inner', { name, title: INNER_TITLES[name] || 'Lumen' });
+  return shim;
+}
+function closeInner(quiet) {
+  if (!inner) return;
+  const v = inner.view; inner = null;
+  try { win.contentView.removeChildView(v); } catch {}
+  try { v.webContents.close(); } catch {}
+  if (!quiet) { layout(); if (win && !win.isDestroyed()) win.webContents.send('inner', null); }
+}
 function layout() {
   if (!win) return;
   const [w, h] = win.getContentSize();
+  if (inner) {
+    const showI = !overlay;
+    inner.view.setVisible(showI);
+    if (showI) inner.view.setBounds({ x: 0, y: BAR_HEIGHT, width: w, height: Math.max(0, h - BAR_HEIGHT) });
+  }
   for (const t of tabs) {
-    const show = t.id === activeId && !locked && !overlay;
+    const show = t.id === activeId && !locked && !overlay && !inner;
     t.view.setVisible(show);
     if (show) t.view.setBounds({ x: 0, y: BAR_HEIGHT, width: w, height: Math.max(0, h - BAR_HEIGHT) });
   }
@@ -392,15 +426,15 @@ function toUrl(input) {
 ipcMain.handle('ui', (e, cmd, arg) => {
   const t = active();
   switch (cmd) {
-    case 'navigate': if (t && !locked && !overlay) t.view.webContents.loadURL(toUrl(arg)); break;
-    case 'back': if (t) t.view.webContents.navigationHistory.goBack(); break;
+    case 'navigate': closeInner(); if (t && !locked && !overlay) t.view.webContents.loadURL(toUrl(arg)); break;
+    case 'back': if (inner) { closeInner(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
     case 'reload': if (t) t.view.webContents.reload(); break;
-    case 'newTab': if (!locked && !overlay) newTab(); break;
+    case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
     case 'closeTab': closeTab(arg); break;
-    case 'activate': activate(arg); break;
+    case 'activate': closeInner(); activate(arg); break;
     case 'openSettings': openSettings(); break;
-    case 'closeToBrowser': { const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
+    case 'closeToBrowser': { if (inner && e.sender === inner.view.webContents) { closeInner(); win.webContents.focus(); break; } const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
     case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); break;
     case 'restart': app.relaunch(); app.exit(0); break;
     case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
@@ -419,17 +453,19 @@ ipcMain.handle('ui', (e, cmd, arg) => {
       if (from >= 0 && Number.isInteger(to) && from !== to) { const [b] = bookmarks.splice(from, 1); bookmarks.splice(to, 0, b); saveBookmarks(); sendTabs(); }
       break;
     }
-    case 'openBookmark': if (arg && arg.startsWith('lumen://app/tagebuch')) { openDiary(); break; } if (t && !locked && !overlay && /^(https?:|lumen:\/\/app\/bibel)/.test(arg)) t.view.webContents.loadURL(arg); break;
+    case 'openBookmark': if (arg && arg.startsWith('lumen://app/tagebuch')) { openDiary(); break; } closeInner(); if (t && !locked && !overlay && /^(https?:|lumen:\/\/app\/bibel)/.test(arg)) t.view.webContents.loadURL(arg); break;
     case 'openDownloads': openDownloads(); break;
     case 'openDiary': openDiary(); break;
     case 'openHistory': openHistory(); break;
     case 'openCalendar': openPage('kalender', 'Lumen – Kalender', 1040, 820); break;
     case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
+    case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
     case 'sosWon': if (Date.now() >= sosUntil()) { const e = sosEntry(); if (e) e.widerstanden = true; diaryLog(d => { d.siege = (d.siege || 0) + 1; }); broadcastDiary(); closeOverlay(); } break;
     case 'sosNote': return sosNote(arg);
+    case 'move': return noteMove(arg);
     case 'closeOverlay': if (overlay === 'sos' && Date.now() >= sosUntil()) closeOverlay(); break;
     case 'focusDone': {
       if (overlay !== 'focus' || !arg) break;
@@ -488,7 +524,13 @@ function focusInfo() {
     alternativen: (c.alternativen && c.alternativen.length ? c.alternativen : DEFAULT_ALTERNATIVES), alternative: (sosEntry() || {}).alternative || '', plaene: Array.isArray(c.plaene) ? c.plaene : [] };
 }
 function todayStr(d = new Date()) { return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
-const SERVER_KEYS = ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren', 'zeit'];
+const SERVER_KEYS = ['notfall', 'fokus', 'siege', 'fallZeit', 'sperren', 'zeit', 'bewegung'];
+// Bewegung statt Bildschirm: kurze Übung als erledigt vermerken (aus Notfall, Fokus-Pause oder Tagebuch)
+function noteMove(arg) {
+  if (!arg || typeof arg.t !== 'string') return false;
+  diaryLog(d => { (d.bewegung ||= []).push({ t: arg.t.slice(0, 80), zeit: new Date().toTimeString().slice(0, 5), anlass: ['notfall', 'fokus', 'risiko', 'tagebuch'].includes(arg.anlass) ? arg.anlass : 'tagebuch' }); });
+  broadcastDiary(); return true;
+}
 function diaryLog(fn) { const dd = diaryLoad(), k = todayStr(); dd.days[k] ||= {}; fn(dd.days[k]); dd.days[k]._t = Date.now(); diarySave(); }
 // Notfall: sperrt den Browser 12 Minuten lang ganz (übersteht auch einen Neustart)
 const SOS_MIN = 12;
@@ -593,13 +635,7 @@ function forgetHistory(url) {
   histSave(); sendHistory();
 }
 function sendHistory() { if (historyWin && !historyWin.isDestroyed()) historyWin.webContents.send('history-changed'); }
-function openHistory() {
-  if (historyWin && !historyWin.isDestroyed()) return historyWin.focus();
-  historyWin = new BrowserWindow({ width: 760, height: 820, title: 'Lumen – Verlauf', parent: win || undefined, backgroundColor: '#fbf4e8',
-    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
-  historyWin.setMenuBarVisibility(false);
-  historyWin.loadURL('lumen://app/verlauf.html');
-}
+function openHistory() { historyWin = innerPage('verlauf'); }
 ipcMain.handle('history', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
   if (cmd === 'list') return histLoad().slice().reverse();
@@ -621,6 +657,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
+  if (cmd === 'look') { openPage('darstellung', 'Lumen – Darstellung', 720, 820); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -681,6 +718,8 @@ ipcMain.handle('diary', (e, cmd, arg) => {
   if (cmd === 'saveConfig' && arg) { d.config = { ...arg, _t: Date.now() }; diarySave(); scheduleDiaryReminders(); return true; }
   if (cmd === 'sos') { startSos(); broadcastDiary(); const e = sosEntry() || {}; return { until: sosUntil(), gedanken: e.gedanken || '', ausloeser: e.ausloeser || [], gefuehle: e.gefuehle || [], drang: e.drang || 0, alternative: e.alternative || '' }; }
   if (cmd === 'sosNote') return sosNote(arg);
+  if (cmd === 'move') return noteMove(arg);
+  if (cmd === 'unmove' && Number.isInteger(arg)) { diaryLog(x => { if (x.bewegung) x.bewegung.splice(arg, 1); }); broadcastDiary(); return true; }
   if (cmd === 'risk') { const p = riskProfile(); return { events: p.events, slots: describeSlots(p), learning: !!s.riskLearning }; }
   if (cmd === 'pattern') return streakPattern();
   if (cmd === 'milestone' && Number.isInteger(arg)) { d.milestones ||= []; if (!d.milestones.includes(arg)) d.milestones.push(arg); diarySave(); return true; }
@@ -699,7 +738,7 @@ const crypto = require('crypto');
 async function diaryBackup(sender, pw) {
   if (typeof pw !== 'string' || pw.length < 6) return { ok: false, error: 'Das Passwort braucht mindestens 6 Zeichen.' };
   flushUsage();
-  const w = BrowserWindow.fromWebContents(sender);
+  const w = BrowserWindow.fromWebContents(sender) || win;
   const r = await dialog.showSaveDialog(w, { title: 'Tagebuch sichern', defaultPath: path.join(app.getPath('documents'), 'Lumen-Tagebuch-' + todayStr() + '.lumensicherung'), filters: [{ name: 'Lumen-Sicherung', extensions: ['lumensicherung'] }] });
   if (r.canceled || !r.filePath) return { ok: false };
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(pw, salt, 32, { N: 1 << 15, maxmem: 64 << 20 });
@@ -712,7 +751,7 @@ async function diaryBackup(sender, pw) {
 }
 async function diaryRestore(sender, pw) {
   if (typeof pw !== 'string' || !pw) return { ok: false, error: 'Bitte das Passwort der Sicherung eingeben.' };
-  const w = BrowserWindow.fromWebContents(sender);
+  const w = BrowserWindow.fromWebContents(sender) || win;
   const r = await dialog.showOpenDialog(w, { title: 'Sicherung laden', properties: ['openFile'], filters: [{ name: 'Lumen-Sicherung', extensions: ['lumensicherung'] }] });
   if (r.canceled || !r.filePaths[0]) return { ok: false };
   let restored;
@@ -864,14 +903,7 @@ ipcMain.handle('status', async e => {
   };
 });
 const pageWins = {};
-function openPage(name, title, w, h) {
-  const cur = pageWins[name];
-  if (cur && !cur.isDestroyed()) return cur.focus();
-  const bw = pageWins[name] = new BrowserWindow({ width: w, height: h, title, backgroundColor: '#fbf4e8',
-    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
-  bw.setMenuBarVisibility(false);
-  bw.loadURL('lumen://app/' + name + '.html');
-}
+function openPage(name) { pageWins[name] = innerPage(name); }
 function maybeTour() {
   if (!s.setupDone) return;
   const f = path.join(app.getPath('userData'), 'einfuehrung.json');
@@ -919,15 +951,7 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
   return null;
 });
 
-function openDiary() {
-  if (diaryWin && !diaryWin.isDestroyed()) { diaryWin.show(); return diaryWin.focus(); }
-  diaryWin = new BrowserWindow({
-    width: 980, height: 900, minWidth: 720, title: 'Lumen – Tagebuch', backgroundColor: '#fbf4e8',
-    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
-  });
-  diaryWin.setMenuBarVisibility(false);
-  diaryWin.loadURL('lumen://app/tagebuch.html');
-}
+function openDiary() { diaryWin = innerPage('tagebuch'); }
 let diaryTimer = null;
 function scheduleDiaryReminders() {
   clearInterval(diaryTimer);
@@ -947,15 +971,7 @@ function scheduleDiaryReminders() {
   }, 20000);
 }
 
-function openSettings() {
-  if (settingsWin && !settingsWin.isDestroyed()) return settingsWin.focus();
-  settingsWin = new BrowserWindow({
-    width: 760, height: 860, title: 'Lumen – Einstellungen', parent: win || undefined,
-    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
-  });
-  settingsWin.setMenuBarVisibility(false);
-  settingsWin.loadURL('lumen://app/settings.html');
-}
+function openSettings() { settingsWin = innerPage('settings'); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
 const BOOL_KEYS = ['shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
@@ -1072,6 +1088,33 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
   }
 });
 
+// ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
+const LOOK_DEFAULT = { abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
+let lookCache = null;
+function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
+ipcMain.handle('look', (e, cmd, arg) => {
+  const url = e.sender.getURL() || '';
+  if (!url.startsWith('lumen://app/')) return null;
+  if (cmd === 'get') return { ...lookLoad(), bilder: LOOK_BILDER };
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/darstellung')) {
+    const l = { ...lookLoad() };
+    if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
+    if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
+    if (['normal', 'gross', 'sehrgross'].includes(arg.schrift)) l.schrift = arg.schrift;
+    if ('anim' in arg) l.anim = !!arg.anim;
+    if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
+    if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
+    lookCache = l;
+    try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
+    const out = { ...l, bilder: LOOK_BILDER };
+    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('look-changed', out);
+    for (const t of tabs) if (!t.view.webContents.isDestroyed() && t.view.webContents.getURL().startsWith('lumen://app/')) t.view.webContents.send('look-changed', out);
+    return out;
+  }
+  return null;
+});
+
 function broadcast(ch, data) {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(ch, data);
 }
@@ -1156,7 +1199,7 @@ function weekReport(endKey = todayStr()) {
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
     for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus']) r[k] += y[k] || 0;
-    const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
+    r.bewegung = (r.bewegung || 0) + (x.bewegung || []).length; const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
   r.antrag = removalState();
   r.streak = (() => { let n = 0; const d = new Date(); if (!(dd.days[todayStr(d)] || {}).rein) d.setDate(d.getDate() - 1); while ((dd.days[todayStr(d)] || {}).rein === true) { n++; d.setDate(d.getDate() - 1); } return n; })();
@@ -1169,6 +1212,7 @@ function reportText(r) {
     `Gefallen: ${r.gefallen}, nicht eingetragen: ${r.offen}\n` +
     `Notfall-Knopf gedrückt: ${r.notfall}, davon widerstanden: ${r.widerstanden}\n` +
     `Fokus-Unterbrechungen: ${r.fokus}\n` +
+    `Bewegung statt Bildschirm: ${r.bewegung || 0}-mal\n` +
     `Gesperrte Seiten: ${r.pages}, verwischte Bilder: ${r.images}\n` +
     `Surfzeit im Lumen-Browser: ${Math.floor(r.minutes / 60)} Std. ${r.minutes % 60} Min.\n` +
     `Seiten freigegeben (mit deinem Passwort): ${r.freigaben || 0}\n` +
@@ -1279,7 +1323,7 @@ function riskTick() {
   }
   if (Notification.isSupported()) {
     const n = new Notification({ title: r.active ? 'Jetzt ist oft eine schwierige Zeit' : 'Gleich beginnt oft eine schwierige Zeit',
-      body: (why ? 'Denk an dein Warum: ' + why + ' ' : '') + 'Lumen ist jetzt strenger. Plane etwas Gutes für diese Zeit.' });
+      body: (why ? 'Denk an dein Warum: ' + why + ' ' : '') + 'Lumen ist jetzt strenger. Steh kurz auf und beweg dich: ein Spaziergang, 20 Liegestützen oder die Treppe.' });
     n.on('click', openDiary); n.show();
   }
 }
@@ -1395,12 +1439,13 @@ function buildMenu() {
       { label: 'Über Lumen', role: 'about' },
       { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: openSettings },
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
+      { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
       { role: 'quit', label: 'Lumen beenden' }] },
     { label: 'Ablage', submenu: [
       { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => !locked && newTab() },
-      { label: 'Tab schliessen', accelerator: 'CmdOrCtrl+W', click: () => t() && closeTab(t().id) },
+      { label: 'Tab schliessen', accelerator: 'CmdOrCtrl+W', click: () => { if (inner) return closeInner(); t() && closeTab(t().id); } },
       { label: 'Adresse eingeben', accelerator: 'CmdOrCtrl+L', click: () => win.webContents.send('focus-address') }] },
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Widerrufen' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },

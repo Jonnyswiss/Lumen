@@ -369,9 +369,9 @@ L.on('diary-changed', async () => {
   const fresh = await L.diary('get');
   for (const [k, v] of Object.entries(fresh.days || {})) {
     data.days[k] ||= {};
-    for (const f of ['notfall', 'fokus', 'siege', 'sperren']) { if (v[f] != null) data.days[k][f] = v[f]; }
+    for (const f of ['notfall', 'fokus', 'siege', 'sperren', 'bewegung']) { if (v[f] != null) data.days[k][f] = v[f]; else if (f === 'bewegung') delete data.days[k][f]; }
   }
-  renderMoments(); renderStreak();
+  renderMoments(); renderStreak(); renderMove(day());
 });
 
 function render() {
@@ -382,7 +382,7 @@ function render() {
   for (let i = 0; i < 3; i++) $('dank' + i).value = (d.dank || [])[i] || '';
   $('impA').value = d.impuls || '';
   renderZeit(d);
-  renderWeg(d); renderWoche(d);
+  renderWeg(d); renderWoche(d); renderMove(d);
   const why = cfg().why;
   $('whyBox').classList.toggle('hidden', !why); $('whyTxt').textContent = why || '';
 }
@@ -652,3 +652,20 @@ $('priorGo').onclick = async () => {
   data = await L.diary('get'); data.days ||= {}; render();
 };
 $('priorSkip').onclick = async () => { await L.diary('skipPrior'); data = await L.diary('get'); data.days ||= {}; render(); };
+
+// ---------- Bewegung statt Bildschirm ----------
+const MOVE_ANLASS = { notfall: 'im Notfall', fokus: 'in der Fokus-Pause', risiko: 'in schwieriger Zeit', tagebuch: '' };
+function renderMove(d) {
+  const list = $('moveDone'); list.textContent = '';
+  (d.bewegung || []).forEach((m, i) => {
+    const r = document.createElement('div'); r.className = 'move done';
+    r.innerHTML = '<span class="mi">✓</span><div><b></b><small></small></div>';
+    r.querySelector('b').textContent = m.t; r.querySelector('small').textContent = [m.zeit, MOVE_ANLASS[m.anlass]].filter(Boolean).join(' · ');
+    if (cur === todayKey()) { const x = document.createElement('button'); x.className = 'link'; x.textContent = 'entfernen'; x.onclick = () => L.diary('unmove', i); r.append(x); }
+    list.append(r);
+  });
+  const box = $('moveBox');
+  if (cur !== todayKey()) { box.textContent = ''; return; }
+  const done = m => L.diary('move', m).then(() => setTimeout(() => lumenMoveBox(box, done, 'tagebuch'), 1500));
+  if (!box.childElementCount) lumenMoveBox(box, done, 'tagebuch');
+}

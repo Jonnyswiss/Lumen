@@ -1,0 +1,25 @@
+const L = window.lumen, $ = id => document.getElementById(id);
+let look = {};
+const BILDER = window.LUMEN_BILDER || {};
+async function set(p) { look = await L.look('set', p) || look; render(); $('msg').textContent = 'Gespeichert ✓'; setTimeout(() => $('msg').textContent = '', 1500); }
+function seg(id, val, key) { $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === val); b.onclick = () => set({ [key]: b.dataset.v }); }); }
+function render() {
+  seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift');
+  $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
+  $('anim').checked = look.anim !== false;
+  $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
+  const g = $('gal'); g.textContent = '';
+  const none = document.createElement('button'); none.className = 'pic none' + (!look.bild ? ' on' : ''); none.textContent = 'Kein Bild'; none.onclick = () => set({ bild: '' }); g.append(none);
+  for (const id of look.bilder || []) {
+    const b = BILDER[id]; if (!b) continue;
+    const el = document.createElement('button'); el.className = 'pic' + (look.bild === id ? ' on' : '');
+    el.style.backgroundImage = `url("bilder/${id}-klein.jpg")`;
+    const s = document.createElement('span'); s.textContent = b.titel; el.append(s);
+    el.onclick = () => set({ bild: id }); g.append(el);
+  }
+  const cur = BILDER[look.bild];
+  $('credit').textContent = cur ? `${cur.titel}: ${cur.quelle}` : '';
+}
+$('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
+$('anim').onchange = () => set({ anim: $('anim').checked });
+L.look('get').then(l => { look = l || {}; render(); });

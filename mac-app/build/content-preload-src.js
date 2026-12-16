@@ -12,7 +12,8 @@ if (location.href.startsWith('lumen://app/start')) {
     today: () => ipcRenderer.invoke('startInfo'),
     openDiary: () => ipcRenderer.invoke('startInfo', 'openDiary'),
     sos: () => ipcRenderer.invoke('startInfo', 'sos'),
-    calendar: () => ipcRenderer.invoke('startInfo', 'calendar')
+    calendar: () => ipcRenderer.invoke('startInfo', 'calendar'),
+    look: () => ipcRenderer.invoke('startInfo', 'look')
   });
 }
 if (location.href.startsWith('lumen://app/blocked')) {
@@ -21,6 +22,13 @@ if (location.href.startsWith('lumen://app/blocked')) {
     sos: () => ipcRenderer.invoke('blockedPage', 'sos'),
     diary: () => ipcRenderer.invoke('blockedPage', 'diary'),
     release: (pin, mode) => ipcRenderer.invoke('blockedPage', { release: { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' } })
+  });
+}
+// Eigene Lumen-Seiten in Tabs (Startseite, Bibel, Sperrseite): Darstellung lesen
+if (location.href.startsWith('lumen://app/')) {
+  require('electron').contextBridge.exposeInMainWorld('lumenLook', {
+    look: () => ipcRenderer.invoke('look', 'get'),
+    onChange: fn => ipcRenderer.on('look-changed', (e, l) => fn(l))
   });
 }
 window.__kfBlockPage = () => ipcRenderer.invoke('kf', { type: 'blockPage' });
