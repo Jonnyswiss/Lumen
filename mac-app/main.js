@@ -69,6 +69,11 @@ function serveDl(req, token) {
 function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const r = filter.check(d.url, effS(), DATA);
+    if (d.resourceType === 'mainFrame' && inSchlaf() && !eveningAllowed(d.url)) {
+      const wc = d.webContents;
+      if (wc) { lastBlocked.set(wc.id, d.url); setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#schlaf'); }); }
+      return cb({ cancel: true });
+    }
     if (d.resourceType === 'mainFrame' && s.enabled && inEvening() && !eveningAllowed(d.url)) {
       const wc = d.webContents;
       if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#abend'); });
@@ -352,7 +357,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -673,6 +678,27 @@ ipcMain.handle('history', (e, cmd, arg) => {
 
 // ---- Tagesübersicht für die Startseite ----
 const DEFAULT_ROUTINE = [];
+// Wochenziel: am Sonntag gesetzt, gilt Montag bis Sonntag danach
+const ZIELE = { ave: 'Alle drei Ave Maria', bewegung: 'Bewegung', routine: 'Ganze Morgenroutine', dank: 'Dankbarkeit notiert', tagebuch: 'Abend im Tagebuch', browser: 'Browserzeit unter 1 Std.' };
+function wochenziel(dd) {
+  const now = new Date(); const sun = new Date(now); sun.setDate(now.getDate() - (now.getDay() || 7)); // letzter Sonntag (heute zählt erst ab Montag)
+  if (now.getDay() === 0) { const t = dd.days[todayStr(now)] || {}; const z0 = t.woche && t.woche.ziel; if (z0 && ZIELE[z0.art]) return { art: z0.art, titel: ZIELE[z0.art], n: z0.n, ist: 0, neu: true }; }
+  const ws = dd.days[todayStr(sun)] || {}; const z = ws.woche && ws.woche.ziel;
+  if (!z || !ZIELE[z.art]) return null;
+  const c = dd.config || {}, routine = Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE;
+  let ist = 0;
+  for (let i = 1; i <= 7; i++) {
+    const d = new Date(sun); d.setDate(sun.getDate() + i); if (d > now) break;
+    const x = dd.days[todayStr(d)] || {};
+    if (z.art === 'ave' && ['m', 't', 'a'].every(k => (x.ave || {})[k] >= 3)) ist++;
+    if (z.art === 'bewegung') ist += (x.bewegung || []).length;
+    if (z.art === 'routine' && routine.length && routine.every(r => (x.routine || {})[r])) ist++;
+    if (z.art === 'dank' && (x.dank || []).some(Boolean)) ist++;
+    if (z.art === 'tagebuch' && (x.gefuehle || x.minus || x.plus || x.rein != null)) ist++;
+    if (z.art === 'browser' && x.zeit && x.zeit.surf < 3600 && todayStr(d) !== todayStr(now)) ist++;
+  }
+  return { art: z.art, titel: ZIELE[z.art], n: z.n, ist };
+}
 ipcMain.handle('startInfo', (e, cmd) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -682,6 +708,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'heute') { openPage('heute'); return true; }
   if (cmd === 'fokus') { openPage('fokuszeiten'); return true; }
   if (cmd === 'mail') { openPage('mail'); return true; }
+  if (cmd === 'statistik') { openPage('statistik'); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -690,7 +717,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
-    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday() };
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd) };
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
@@ -1019,6 +1046,14 @@ function fzActive(now = new Date()) {
   }
   return null;
 }
+// Schlafenszeit: ab der gewählten Zeit nur noch Bibel, Tagebuch, Gebet und kirchliche Seiten
+let schlafPlus = { tag: '', bis: 0 };
+function schlafCfg() { const z = fzLoad().schlaf || {}; return { an: !!z.an, ab: /^\d\d:\d\d$/.test(z.ab) ? z.ab : '22:30', bis: /^\d\d:\d\d$/.test(z.bis) ? z.bis : '06:30' }; }
+function inSchlaf(now = new Date()) {
+  const c = schlafCfg(); if (!s.enabled || !c.an) return false;
+  if (Date.now() < schlafPlus.bis) return false;
+  return inWindow(c.ab, c.bis);
+}
 const SEARCH_HOSTS = ['google.com', 'google.ch', 'google.de', 'duckduckgo.com', 'bing.com', 'gstatic.com', 'wikipedia.org', 'wikimedia.org', 'deepl.com', 'leo.org', 'duden.de'];
 function fzToday() { // aktive oder nächste Fokuszeit heute
   const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), a = fzActive(now);
@@ -1036,9 +1071,11 @@ ipcMain.handle('fokus', (e, cmd, arg) => {
   const u = e.sender.getURL() || '';
   if (!/^lumen:\/\/app\/(fokuszeiten|blocked|start|browser)/.test(u)) return null;
   const d = fzLoad();
-  if (cmd === 'list') return { zeiten: d.zeiten, aktiv: fzActive() };
+  if (cmd === 'list') return { zeiten: d.zeiten, aktiv: fzActive(), schlaf: schlafCfg(), imSchlaf: inSchlaf() };
   if (cmd === 'save' && /fokuszeiten/.test(u)) {
-    d.zeiten = (Array.isArray(arg) ? arg : []).map(fzClean).filter(Boolean).slice(0, 30);
+    const zs = Array.isArray(arg) ? arg : (arg && Array.isArray(arg.zeiten) ? arg.zeiten : []);
+    d.zeiten = zs.map(fzClean).filter(Boolean).slice(0, 30);
+    if (arg && arg.schlaf) { const c = arg.schlaf, hm = v => /^\d\d:\d\d$/.test(v) ? v : null; d.schlaf = { an: !!c.an, ab: hm(c.ab) || '22:30', bis: hm(c.bis) || '06:30' }; }
     try { fs.writeFileSync(fzFile, JSON.stringify(d, null, 1)); } catch {}
     return { ok: true, zeiten: d.zeiten };
   }
@@ -1050,10 +1087,25 @@ ipcMain.handle('fokus', (e, cmd, arg) => {
     return { url: lastBlocked.get(e.sender.id) || '' };
   }
   if (cmd === 'open') { openPage('fokuszeiten'); return true; }
+  if (cmd === 'schlafPlus' && /blocked/.test(u)) { // einmal pro Nacht 30 Minuten verlängern, wird vermerkt
+    const tag = new Date(Date.now() - 6 * 3600e3).toDateString();
+    if (schlafPlus.tag === tag) return { ok: false, error: 'Heute wurde schon verlängert. Gute Nacht!' };
+    schlafPlus = { tag, bis: Date.now() + 30 * 60000 };
+    diaryLog(dd => { (dd.fokus ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), art: 'schlaf-verlaengert', ziel: 'Schlafenszeit', hilft: false, naechster: '' }); });
+    return { ok: true, url: lastBlocked.get(e.sender.id) || '' };
+  }
   return null;
 });
 let fzLast = null;
+let schlafMahn = '';
 function fzTick() {
+  const sc = schlafCfg();
+  if (sc.an && s.enabled) {
+    const n = new Date(), m = n.getHours() * 60 + n.getMinutes(), a = hmMin(sc.ab), key = n.toDateString();
+    if (((a - m + 1440) % 1440) <= 15 && ((a - m + 1440) % 1440) >= 13 && schlafMahn !== key && Notification.isSupported()) {
+      schlafMahn = key; const no = new Notification({ title: 'Bald Schlafenszeit', body: `Um ${sc.ab} Uhr ist Schlafenszeit. Schliess den Tag im Tagebuch ab und leg den Bildschirm weg.` }); no.on('click', openDiary); no.show();
+    }
+  }
   const z = fzActive(), id = z ? z.id + new Date().toDateString() : null;
   if (id === fzLast) return;
   fzLast = id;

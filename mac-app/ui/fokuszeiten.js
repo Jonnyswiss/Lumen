@@ -10,7 +10,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 function save() {
   clearTimeout(saveT);
   saveT = setTimeout(async () => {
-    const r = await L.fokus('save', zeiten);
+    const r = await L.fokus('save', { zeiten, schlaf: { an: $('sAn').checked, ab: $('sAb').value, bis: $('sBis').value } });
     $('saved').textContent = r && r.ok ? (r.zeiten.length < zeiten.filter(z => z.tage.length).length ? 'Gespeichert (Zeiten ohne Wochentag werden nicht gespeichert).' : 'Gespeichert ✓') : 'Konnte nicht speichern.';
     setTimeout(() => $('saved').textContent = '', 2500); status();
   }, 500);
@@ -49,4 +49,9 @@ async function status() {
   return r;
 }
 for (const v of VORLAGEN) { const b = el('button', 'sec', '+ ' + v.titel); b.onclick = () => { zeiten.push({ ...JSON.parse(JSON.stringify(v)), id: Math.random().toString(36).slice(2, 9), titel: v.titel === 'Eigene' ? 'Fokus' : v.titel, art: 'nur', suche: true, an: true }); render(); save(); }; $('add').append(b); }
-status().then(r => { zeiten = (r && r.zeiten) || []; render(); });
+status().then(r => {
+  zeiten = (r && r.zeiten) || []; render();
+  const sc = (r && r.schlaf) || { an: false, ab: '22:30', bis: '06:30' };
+  $('sAn').checked = sc.an; $('sAb').value = sc.ab; $('sBis').value = sc.bis;
+  for (const id of ['sAn', 'sAb', 'sBis']) $(id).onchange = save;
+});

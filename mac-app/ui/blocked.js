@@ -10,6 +10,21 @@ if (kind === 'abend') {
   $('diary').textContent = 'Abendreflexion schreiben';
   $('prayer').textContent = '„Herr, bleibe bei uns, denn es will Abend werden.“ (Lk 24,29)';
 }
+if (kind === 'schlaf') {
+  $('title').textContent = 'Zeit zu schlafen';
+  $('lead').textContent = 'Deine Schlafenszeit hat begonnen. Leg den Bildschirm weg, sprich ein kurzes Abendgebet und gönn dir Ruhe. Bibel und Tagebuch bleiben offen.';
+  $('abendLinks').classList.remove('hidden'); $('sos').classList.add('hidden');
+  $('diary').textContent = 'Tag im Tagebuch abschliessen';
+  $('prayer').textContent = '„In Frieden leg ich mich nieder und schlafe ein; denn du allein, Herr, lässt mich sorglos ruhen.“ (Ps 4,9)';
+  const more = document.createElement('button'); more.className = 'sec'; more.textContent = '30 Minuten verlängern';
+  $('home').after(more);
+  let armed = 0;
+  more.onclick = async () => {
+    if (armed === 2) { const r = window.lumenBlocked && window.lumenBlocked.schlafPlus ? await window.lumenBlocked.schlafPlus() : null; if (r && r.ok) location.replace(/^https?:/.test(r.url) ? r.url : 'lumen://app/start.html'); else more.textContent = (r && r.error) || 'Nicht möglich.'; return; }
+    if (armed) return; armed = 1; let n = 30;
+    const t = setInterval(() => { more.textContent = `Kurz innehalten … ${n} s`; if (n-- <= 0) { clearInterval(t); armed = 2; more.textContent = 'Wirklich verlängern (wird vermerkt)'; } }, 1000);
+  };
+}
 if (kind === 'fokus') {
   $('title').textContent = 'Fokuszeit';
   $('lead').textContent = 'Gerade ist deine Fokuszeit. Diese Seite gehört nicht zu den Seiten, die du dafür gewählt hast.';
@@ -40,7 +55,7 @@ $('relAlways').onclick = () => release('always');
 $('relPin').onkeydown = e => { if (e.key === 'Enter') release('hour'); };
 if (B) B.info().then(i => {
   if (i && kind === 'fokus' && i.fokus) { $('title').textContent = 'Fokuszeit: ' + i.fokus.titel; $('lead').textContent = `Bis ${i.fokus.bis} Uhr bist du bei «${i.fokus.titel}». ` + (i.fokus.art === 'nur' ? 'Diese Seite gehört nicht zu deinen gewählten Seiten.' : 'Diese Seite lenkt eher ab.') + ' Du schaffst das.'; }
-  if (!i || kind === 'abend' || kind === 'fokus') return;
+  if (!i || kind === 'abend' || kind === 'fokus' || kind === 'schlaf') return;
   if (i.canRelease && i.host) { $('rel').classList.remove('hidden'); $('relHost').textContent = i.host; }
   if (i.why) { $('why').classList.remove('hidden'); $('whyTxt').textContent = i.why; }
   const pl = (i.plaene || []).filter(p => p.wenn && p.dann).slice(0, 3);

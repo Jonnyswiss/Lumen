@@ -700,10 +700,13 @@ function renderWoche(d) {
   const sunday = keyToDate(cur).getDay() === 0;
   $('woche').classList.toggle('hidden', !sunday); if (!sunday) return;
   const w = d.woche || {}; for (const k of W_KEYS) $('w_' + k).value = w[k] || '';
+  $('wzArt').value = (w.ziel && w.ziel.art) || ''; $('wzN').value = (w.ziel && w.ziel.n) || ''; $('wzEinheit').textContent = w.ziel && w.ziel.art === 'bewegung' ? 'Mal' : 'Tage';
   let rein = 0, notfall = 0, dank = 0, eintraege = 0;
   for (let i = 0; i < 7; i++) { const x = data.days[addDays(cur, -i)] || {}; if (x.rein === true) rein++; notfall += (x.notfall || []).length; if ((x.dank || []).some(Boolean)) dank++; if (!isEmpty(x)) eintraege++; }
   $('wStats').textContent = `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
 }
+function wzSave() { const d = day(), art = $('wzArt').value; d.woche = { ...(d.woche || {}), ziel: art ? { art, n: Math.max(1, Math.min(21, +$('wzN').value || 5)) } : null }; $('wzEinheit').textContent = art === 'bewegung' ? 'Mal' : 'Tage'; save(); }
+$('wzArt').addEventListener('change', () => { if ($('wzArt').value && !$('wzN').value) $('wzN').value = 5; wzSave(); }); $('wzN').addEventListener('input', wzSave);
 for (const k of W_KEYS) $('w_' + k).addEventListener('input', e => { const d = day(); d.woche = { ...(d.woche || {}), [k]: e.target.value }; save(); });
 
 // ---------- Bisherige Tage (einmalig am Anfang) ----------

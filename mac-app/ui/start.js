@@ -21,6 +21,7 @@ $('heuteCard').onclick = e => { e.preventDefault(); L && L.heute && L.heute(); }
 $('lookTile').onclick = e => { e.preventDefault(); L && L.look(); };
 $('fokusTile').onclick = e => { e.preventDefault(); L && L.fokus && L.fokus(); };
 $('mailTile').onclick = e => { e.preventDefault(); L && L.mail && L.mail(); };
+$('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statistik(); };
 $('fz').onclick = () => L && L.fokus && L.fokus();
 $('calTile').onclick = e => { e.preventDefault(); L && L.calendar(); };
 
@@ -47,6 +48,9 @@ function refresh() { if (L) L.today().then(t => {
   $('pT').style.width = pct(t.tasks) + '%'; $('tT').textContent = t.tasks[1] ? `${t.tasks[0]}/${t.tasks[1]}` : '–';
   const beads = $('beads'); beads.innerHTML = '';
   for (const k of ['m', 't', 'a']) { const b = document.createElement('i'); if ((t.ave[k] || 0) >= 3) b.className = 'on'; beads.append(b); }
+  const wz = t.wochenziel;
+  $('wzRow').classList.toggle('hidden', !wz || wz.neu);
+  if (wz && !wz.neu) { $('wzT').textContent = wz.titel.length > 14 ? 'Wochenziel' : wz.titel; $('wzT').title = wz.titel; $('pW').style.width = Math.min(100, Math.round(100 * wz.ist / wz.n)) + '%'; $('tW').textContent = `${wz.ist}/${wz.n}`; }
   const fz = $('fz');
   if (t.fokus) { fz.style.display = 'block'; fz.className = 'fz' + (t.fokus.aktiv ? ' aktiv' : ''); fz.textContent = t.fokus.aktiv ? `Fokuszeit: ${t.fokus.titel} bis ${t.fokus.bis} Uhr` : `Heute ${t.fokus.von}–${t.fokus.bis} Uhr: ${t.fokus.titel}`; } else fz.style.display = 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');

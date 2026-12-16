@@ -811,7 +811,8 @@ if (location.href.startsWith("lumen://app/start")) {
     fokus: () => ipcRenderer.invoke("startInfo", "fokus"),
     wetter: () => ipcRenderer.invoke("wetter", "kurz"),
     wetterOpen: () => ipcRenderer.invoke("wetter", "open"),
-    mail: () => ipcRenderer.invoke("startInfo", "mail")
+    mail: () => ipcRenderer.invoke("startInfo", "mail"),
+    statistik: () => ipcRenderer.invoke("startInfo", "statistik")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {
@@ -820,6 +821,7 @@ if (location.href.startsWith("lumen://app/blocked")) {
     sos: () => ipcRenderer.invoke("blockedPage", "sos"),
     diary: () => ipcRenderer.invoke("blockedPage", "diary"),
     fokusEnde: () => ipcRenderer.invoke("fokus", "beenden"),
+    schlafPlus: () => ipcRenderer.invoke("fokus", "schlafPlus"),
     release: (pin, mode) => ipcRenderer.invoke("blockedPage", { release: { pin: String(pin), mode: mode === "always" ? "always" : "hour" } })
   });
 }
