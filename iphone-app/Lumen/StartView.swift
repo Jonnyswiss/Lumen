@@ -27,6 +27,8 @@ struct StartView: View {
         PageContainer(model: nav.startPage)
             .background(Theme.bg)
             .onAppear { nav.startPage.run("typeof refresh === 'function' && refresh()") }
+            // Tage beim Verlassen der Startseite wieder verbergen
+            .onDisappear { nav.startPage.run("(() => { const c = document.getElementById('streakCard'); if (c) c.classList.add('hidden-mode'); })()") }
     }
 }
 
