@@ -737,7 +737,7 @@ function decryptDiary(f, key) {
   dc.setAuthTag(Buffer.from(f.tag, 'base64'));
   return JSON.parse(Buffer.concat([dc.update(Buffer.from(f.data, 'base64')), dc.final()]).toString('utf8'));
 }
-const MERGE_LISTS = ['notfall', 'fokus', 'sperren', 'siege'];
+const MERGE_LISTS = ['notfall', 'fokus', 'sperren'];
 function mergeDiary(a, b) {
   const out = { ...a, days: { ...a.days } };
   for (const [k, rd] of Object.entries(b.days || {})) {
@@ -750,6 +750,7 @@ function mergeDiary(a, b) {
       for (const e of [...(newer[key] || []), ...(older[key] || [])]) { const id = (e && (e.zeit + '|' + (e.art || ''))) || JSON.stringify(e); if (!seen.has(id)) seen.set(id, e); }
       if (seen.size) m[key] = [...seen.values()].sort((x, y) => String(x.zeit).localeCompare(String(y.zeit)));
     }
+    if (ld.siege != null || rd.siege != null) m.siege = Math.max(+ld.siege || 0, +rd.siege || 0);
     if (ld.zeit || rd.zeit) m.zeit = { surf: Math.max((ld.zeit || {}).surf || 0, (rd.zeit || {}).surf || 0), ablenkung: Math.max((ld.zeit || {}).ablenkung || 0, (rd.zeit || {}).ablenkung || 0) };
     out.days[k] = m;
   }
@@ -1144,6 +1145,24 @@ const APP_NAMES_DE = { TV: 'Apple TV', Books: 'Bücher', Music: 'Musik', Photos:
   'iPhone Mirroring': 'iPhone-Synchronisierung', Tips: 'Tipps', 'Font Book': 'Schriftsammlung', Dictionary: 'Lexikon', TextEdit: 'TextEdit', Stickies: 'Notizzettel' };
 // Diese Apps braucht der Mac oder Lumen selbst, sie lassen sich nicht sperren
 const APP_PROTECTED = new Set(['lumen', 'finder', 'system settings', 'systemeinstellungen', 'terminal', 'activity monitor']);
+async function appIcon(appPath, name) {
+  try {
+    const dir = path.join(app.getPath('userData'), 'app-symbole'); fs.mkdirSync(dir, { recursive: true });
+    const out = path.join(dir, name.replace(/[^\w.-]/g, '_') + '.png');
+    const plist = path.join(appPath, 'Contents', 'Info.plist');
+    const mt = fs.statSync(plist).mtimeMs;
+    if (!(fs.existsSync(out) && fs.statSync(out).mtimeMs >= mt)) {
+      let icon = ((await sh('/usr/bin/plutil', ['-extract', 'CFBundleIconFile', 'raw', '-o', '-', plist])) || '').trim();
+      if (!icon) return '';
+      if (!icon.endsWith('.icns')) icon += '.icns';
+      const src = path.join(appPath, 'Contents', 'Resources', icon);
+      if (!fs.existsSync(src)) return '';
+      await sh('/usr/bin/sips', ['-s', 'format', 'png', '-Z', '64', src, '--out', out]);
+      if (!fs.existsSync(out)) return '';
+    }
+    return 'data:image/png;base64,' + fs.readFileSync(out).toString('base64');
+  } catch { return ''; }
+}
 async function listMacApps() {
   const dirs = (process.env.LUMEN_APP_DIRS || '/Applications:/System/Applications:/Applications/Utilities:/System/Applications/Utilities:' + path.join(app.getPath('home'), 'Applications')).split(':');
   const blocked = new Set((s.blockedApps || []).map(a => a.toLowerCase()));
@@ -1158,11 +1177,12 @@ async function listMacApps() {
     }
   }
   const list = [...found.values()].sort((a, b) => a.label.localeCompare(b.label, 'de'));
-  await Promise.all(list.map(async a => {
-    try { a.icon = (await app.getFileIcon(a.path, { size: 'large' })).toDataURL(); } catch { a.icon = ''; }
+  // Symbole nacheinander über sips aus der .icns-Datei holen (app.getFileIcon liess Lumen auf manchen Macs abstürzen)
+  for (const a of list) {
+    a.icon = process.platform === 'darwin' ? await appIcon(a.path, a.name) : '';
     a.blocked = blocked.has(a.name.toLowerCase());
     delete a.path;
-  }));
+  }
   // auch gesperrte Apps zeigen, die (noch) nicht installiert sind
   for (const b of s.blockedApps || []) if (!found.has(b.toLowerCase())) list.push({ name: b, label: APP_NAMES_DE[b] || b, icon: '', blocked: true, missing: true });
   return list;
