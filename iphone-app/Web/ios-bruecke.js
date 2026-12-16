@@ -7,6 +7,7 @@
     ui: (cmd, arg) => post('ui', cmd, arg),
     settings: () => Promise.resolve(null),
     history: (cmd, arg) => post('history', cmd, arg),
+    status: () => post('status', 'get'),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -20,7 +21,10 @@
   window.lumenBlocked = {
     info: () => post('blocked', 'info'),
     sos: () => post('blocked', 'sos'),
-    diary: () => post('blocked', 'diary')
+    diary: () => post('blocked', 'diary'),
+    release: (pin, mode) => post('blocked', 'release', { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' })
   };
+  // Fenster schliessen (z. B. Ende der Einführung) = Blatt schliessen
+  window.close = () => post('ui', 'closePage');
   window.__lumenEmit = (ch, data) => (listeners[ch] || []).forEach(fn => { try { fn(data); } catch (e) {} });
 })();

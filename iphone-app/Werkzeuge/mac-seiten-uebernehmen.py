@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -27,13 +27,42 @@ for f in ['content.js', 'content.css']:
 
 HEAD = ('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<script src="ios-bruecke.js"></script>')
-for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html']:
+for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html']:
     p = dst / page
     s = p.read_text(encoding='utf-8')
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)
     s = s.replace('</head>', '<link rel="stylesheet" href="ios.css"></head>', 1)
     s = s.replace('auf diesem Mac', 'auf diesem iPhone')
     s = s.replace('z. B. auf einem USB-Stick', 'z. B. in der Dateien-App oder in iCloud Drive')
+    p.write_text(s, encoding='utf-8')
+
+# Einführung und Hilfe: Texte, die nur am Mac stimmen, fürs iPhone anpassen
+IPHONE_TEXTE = {
+    'hilfe.js': [
+        ('Deine Tage erscheinen erst nach einem Klick.', 'Deine Tage erscheinen erst nach einem Tippen.'),
+        ('Favoriten in der Leiste kannst du per Ziehen ordnen.', 'Lesezeichen (Buch-Symbol unten) ordnest du mit «Bearbeiten».'),
+        ('Den Verlauf öffnest du mit <kbd>⌘</kbd> <kbd>Y</kbd>.', 'Den Verlauf öffnest du mit dem Uhr-Symbol unten.'),
+        ('Sicherung und Abgleich mit dem iPhone', 'Sicherung und Abgleich mit dem Mac'),
+        (', auch ob Schutz gelockert wurde oder der Wächter aus war.', ', auch ob Schutz gelockert wurde.'),
+        ('Unter Lumen → Status', 'Unter Einstellungen → Status'),
+    ],
+    'hilfe.html': [
+        (r'<details><summary>Wie kommen Updates\?</summary>.*?</details>',
+         '<details><summary>Wie kommen Updates?</summary><p>Neue Versionen spielst du am Mac mit Xcode auf, später kommen sie über den App Store. Unter Einstellungen → Status siehst du, welche Version läuft.</p></details>'),
+        (r'<details><summary>Warum öffnen Links aus anderen Apps nicht in Lumen\?</summary>.*?</details>',
+         '<details><summary>Warum öffnen Links aus anderen Apps nicht in Lumen?</summary><p>Auf dem iPhone öffnen sie in Safari. Für Safari gibt es die Lumen-Sperrliste (Einstellungen → Mehr Schutz) und die Bildschirmzeit von Apple.</p></details>'),
+        (r'<details><summary>Was bedeutet «Wächter antwortet nicht»\?</summary>.*?</details>\n?', ''),
+        ('(Einstellungen → Apps)', '(Einstellungen → Mehr Schutz → Apps sperren)'),
+    ],
+}
+for name, pairs in IPHONE_TEXTE.items():
+    p = dst / name
+    s = p.read_text(encoding='utf-8')
+    for a, b in pairs:
+        n = re.subn(a, lambda m: b, s, flags=re.S)[1] if a.startswith('<details>') else s.count(a)
+        if not n:
+            print('Hinweis: Text nicht gefunden in', name, ':', a[:50])
+        s = re.sub(a, lambda m: b, s, flags=re.S) if a.startswith('<details>') else s.replace(a, b)
     p.write_text(s, encoding='utf-8')
 
 # Notfall- und Fokus-Fenster aus dem Mac-Browser (browser.html / browser.js)

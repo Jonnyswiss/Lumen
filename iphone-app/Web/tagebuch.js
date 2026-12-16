@@ -480,6 +480,7 @@ $('cfg').onclick = () => {
   $('cWhy').value = c.why || ''; $('cContact').value = c.contact || '';
   $('cMorning').value = c.morning ?? '07:00'; $('cEvening').value = c.evening ?? '21:30'; $('cGoal').value = c.goal || 30;
   $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString('de-CH') : 'Noch keine Sicherung erstellt.';
+  syncStatus();
   $('cfgModal').classList.remove('hidden');
 };
 $('cSave').onclick = async () => {
@@ -560,3 +561,20 @@ async function backupAction(cmd) {
 }
 $('bSave').onclick = () => backupAction('backup');
 $('bLoad').onclick = () => backupAction('restore');
+
+// ---------- Abgleich mit dem iPhone ----------
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }); };
+async function syncStatus() {
+  const st = await L.diary('syncStatus'); if (!st) return;
+  $('sOff').classList.toggle('hidden', !st.on); $('sPw').classList.toggle('hidden', st.on);
+  $('sOn').textContent = st.on ? 'Jetzt abgleichen' : 'Abgleich einschalten';
+  $('sMsg').textContent = st.error ? st.error : st.on ? 'Abgleich ist an. Zuletzt: ' + (st.last ? ago(st.last) : 'noch nie') + '.' : st.icloud ? '' : 'Hinweis: iCloud Drive ist auf diesem Mac nicht eingeschaltet.';
+}
+$('sOn').onclick = async () => {
+  const st = await L.diary('syncStatus');
+  $('sMsg').textContent = 'Einen Moment …';
+  const r = st && st.on ? await L.diary('syncSetupAgain') : await L.diary('syncSetup', $('sPw').value);
+  if (r && r.ok === false && r.error) { $('sMsg').textContent = r.error; return; }
+  $('sPw').value = ''; data = await L.diary('get'); render(); syncStatus();
+};
+$('sOff').onclick = async () => { await L.diary('syncOff'); syncStatus(); };

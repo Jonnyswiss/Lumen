@@ -157,6 +157,7 @@ final class Diary {
         let k = Self.todayKey()
         var d = day(k)
         change(&d)
+        d["_t"] = Date().timeIntervalSince1970 * 1000
         setDay(k, d)
         save()
     }
@@ -282,7 +283,8 @@ final class Diary {
             for k in Self.ownKeys {
                 if let v = prev[k], !(v is NSNull) { next[k] = v } else { next.removeValue(forKey: k) }
             }
-            setDay(date, next.isEmpty ? nil : next)
+            next["_t"] = Date().timeIntervalSince1970 * 1000
+            setDay(date, next)
             save()
             return true
         case "noteMoment":
@@ -297,7 +299,8 @@ final class Diary {
             save()
             return true
         case "saveConfig":
-            guard let c = arg as? [String: Any] else { return nil }
+            guard var c = arg as? [String: Any] else { return nil }
+            c["_t"] = Date().timeIntervalSince1970 * 1000
             data["config"] = c
             save()
             scheduleReminders()
@@ -336,7 +339,17 @@ final class Diary {
         }
     }
 
-    func save() {
+    /// Ergebnis des iCloud-Abgleichs übernehmen.
+    func applySync(_ merged: [String: Any]) {
+        data["days"] = merged["days"]
+        data["config"] = merged["config"]
+        data["milestones"] = merged["milestones"]
+        if data["days"] as? [String: Any] == nil { data["days"] = [String: Any]() }
+        save(sync: false)
+    }
+
+    func save(sync: Bool = true) {
+        if sync { Sync.soon() }
         guard let d = try? JSONSerialization.data(withJSONObject: data) else { return }
         try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
     }
@@ -375,19 +388,25 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             return (nil, nil)
         }
         let arg = m["arg"]
+        if kind == "diary" && cmd.hasPrefix("sync") { return (await Sync.handle(cmd, arg), nil) }
         if kind == "diary" && (cmd == "backup" || cmd == "restore") {
             return (await Backup.run(cmd, password: arg as? String ?? ""), nil)
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "status" { return (await StatusInfo.get(), nil) }
         if kind == "history" { return (History.handle(cmd, arg), nil) }
         if kind == "blocked" {
             switch cmd {
             case "sos": Guard.shared.startSos(); return (true, nil)
             case "diary": Navigation.shared.openJournal(); return (true, nil)
+            case "release":
+                let a = arg as? [String: Any] ?? [:]
+                return (await BrowserModel.shared.release(pin: a["pin"] as? String ?? "", always: a["mode"] as? String == "always"), nil)
             default:
                 let c = Diary.shared.config
-                return (["why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? ""] as [String: Any], nil)
+                return (["why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? "",
+                         "host": BrowserModel.shared.lastBlockedHost, "canRelease": AppStore.shared.hasPin] as [String: Any], nil)
             }
         }
         if kind == "start" {

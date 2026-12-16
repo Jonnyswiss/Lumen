@@ -1,6 +1,6 @@
-# Lumen fürs iPhone – Version 1.7
+# Lumen fürs iPhone – Version 1.8
 
-Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter Browser mit Bild-, Video- und Textfilter, Startseite mit dem Wort des Tages, Tagebuch mit Morgenroutine, Ave Maria, eigenen Punkten, Abendreflexion und «Schwierige Momente», Bibel (Allioli, ohne Internet), Notfall-Knopf (sperrt den Browser 12 Minuten), Fokus-Wächter (drei Fragen nach 15 Minuten Ablenkung), Frühwarnung für schwierige Zeiten, Meilensteine, eigene Ersatz-Tätigkeiten, Abendruhe, Wochenbericht nur mit Zahlen für die Vertrauensperson, Einstellungen mit dem Passwort der Vertrauensperson, eine Hilfe-Seite statt leerer Seite bei Sperren, Dankbarkeit und Browserzeit im Tagebuch, eine verschlüsselte Tagebuch-Sicherung (auch zwischen Mac und iPhone), einen Verlauf (90 Tage, Löschen nur mit dem Passwort der Vertrauensperson) und eine Sperrliste für Safari.
+Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter Browser mit Bild-, Video- und Textfilter, Startseite mit dem Wort des Tages, Tagebuch mit Morgenroutine, Ave Maria, eigenen Punkten, Abendreflexion und «Schwierige Momente», Bibel (Allioli, ohne Internet), Notfall-Knopf (sperrt den Browser 12 Minuten), Fokus-Wächter (drei Fragen nach 15 Minuten Ablenkung), Frühwarnung für schwierige Zeiten, Meilensteine, eigene Ersatz-Tätigkeiten, Abendruhe, Wochenbericht nur mit Zahlen für die Vertrauensperson, Einstellungen mit dem Passwort der Vertrauensperson, eine Hilfe-Seite statt leerer Seite bei Sperren, Dankbarkeit und Browserzeit im Tagebuch, eine verschlüsselte Tagebuch-Sicherung und einen Tagebuch-Abgleich mit dem Mac über iCloud Drive, Freigaben gesperrter Seiten durch die Vertrauensperson, eine Status-Seite, eine Einführung, einen Verlauf (90 Tage, Löschen nur mit dem Passwort der Vertrauensperson) und eine Sperrliste für Safari.
 
 ## Was du brauchst
 - deinen Mac und dein iPhone mit Kabel
@@ -40,3 +40,11 @@ Die Seiten kommen unverändert aus der Mac-App. Wenn sich das Mac-Tagebuch ände
 
 ## Stand
 Erste Version. Sie wurde noch nicht auf einem echten iPhone gebaut. Zeigt Xcode einen Fehler, schick einfach ein Bildschirmfoto in den Chat.
+
+## Tagebuch mit dem Mac abgleichen
+
+1. Am Mac: Tagebuch → Zahnrad → Abgleich: ein eigenes Passwort eingeben und «Abgleich einschalten».
+2. Am iPhone: Mein Tag → Tagebuch → Zahnrad → Abgleich: **dasselbe** Passwort eingeben und «Abgleich einschalten».
+3. Beim ersten Mal öffnet sich die Dateien-Auswahl. Dort den Ordner **iCloud Drive** wählen (oder darin den Ordner «Lumen») und auf «Öffnen» tippen.
+
+Danach gleichen beide Geräte das Tagebuch alle paar Minuten ab. Die Datei in iCloud ist mit deinem Passwort verschlüsselt. Apple und die Vertrauensperson können sie nicht lesen.

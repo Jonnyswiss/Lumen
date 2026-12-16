@@ -14,8 +14,17 @@ if (kind === 'explizit' || kind === 'text') $('note').textContent = 'Lumen hat d
 $('home').onclick = () => location.replace('lumen://app/start.html');
 $('sos').onclick = () => B && B.sos();
 $('diary').onclick = () => B && B.diary();
+async function release(mode) {
+  $('relErr').textContent = '';
+  const r = await B.release($('relPin').value, mode);
+  if (!r || !r.ok) $('relErr').textContent = (r && r.error) || 'Freigabe nicht möglich.';
+}
+$('relHour').onclick = () => release('hour');
+$('relAlways').onclick = () => release('always');
+$('relPin').onkeydown = e => { if (e.key === 'Enter') release('hour'); };
 if (B) B.info().then(i => {
   if (!i || kind === 'abend') return;
+  if (i.canRelease && i.host) { $('rel').classList.remove('hidden'); $('relHost').textContent = i.host; }
   if (i.why) { $('why').classList.remove('hidden'); $('whyTxt').textContent = i.why; }
   const pl = (i.plaene || []).filter(p => p.wenn && p.dann).slice(0, 3);
   if (pl.length) {

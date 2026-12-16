@@ -196,6 +196,7 @@ enum Report {
     struct Week {
         var from = "", to = ""
         var rein = 0, gefallen = 0, offen = 0, notfall = 0, widerstanden = 0, fokus = 0, pages = 0, images = 0, minutes = 0, streak = 0
+        var freigaben = 0, aenderungen = 0, gelockert = 0
     }
 
     static func week(end: Date = Date()) -> Week {
@@ -215,6 +216,9 @@ enum Report {
             r.pages += (y["pages"] as? NSNumber)?.intValue ?? 0
             r.images += (y["images"] as? NSNumber)?.intValue ?? 0
             r.minutes += ((y["seconds"] as? NSNumber)?.intValue ?? 0) / 60
+            r.freigaben += (y["freigaben"] as? NSNumber)?.intValue ?? 0
+            r.aenderungen += (y["aenderungen"] as? NSNumber)?.intValue ?? 0
+            r.gelockert += (y["gelockert"] as? NSNumber)?.intValue ?? 0
         }
         var d = Date()
         if Diary.shared.day(Day.key(d))["rein"] as? Bool != true { d = cal.date(byAdding: .day, value: -1, to: d)! }
@@ -236,7 +240,9 @@ enum Report {
             "Notfall-Knopf gedrückt: \(r.notfall), davon widerstanden: \(r.widerstanden)\n" +
             "Fokus-Unterbrechungen: \(r.fokus)\n" +
             "Gesperrte Seiten: \(r.pages), verwischte Bilder: \(r.images)\n" +
-            "Surfzeit im Lumen-Browser: \(r.minutes / 60) Std. \(r.minutes % 60) Min.\n\n" +
+            "Surfzeit im Lumen-Browser: \(r.minutes / 60) Std. \(r.minutes % 60) Min.\n" +
+            "Seiten freigegeben (mit deinem Passwort): \(r.freigaben)\n" +
+            "Einstellungen geändert: \(r.aenderungen)\(r.gelockert > 0 ? ", davon Schutz gelockert: \(r.gelockert)" : "")\n\n" +
             "Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat."
     }
 

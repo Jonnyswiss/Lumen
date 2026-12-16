@@ -30,6 +30,24 @@ final class Navigation: ObservableObject {
     lazy var blockedPage = PageModel(start: "blocked.html")
     lazy var historyPage = PageModel(start: "verlauf.html")
     @Published var showHistory = false
+    @Published var showHelp = false
+    @Published var showStatus = false
+    lazy var helpPage = PageModel(start: "hilfe.html")
+    lazy var statusPage = PageModel(start: "status.html")
+    func closePages() {
+        showHelp = false
+        showStatus = false
+    }
+    /// Einführung einmal nach der Einrichtung zeigen (wie am Mac).
+    func introOnce() {
+        let k = "einfuehrungGezeigt"
+        guard !UserDefaults.standard.bool(forKey: k) else { return }
+        UserDefaults.standard.set(true, forKey: k)
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 800_000_000)
+            self.showHelp = true
+        }
+    }
     lazy var bible = PageModel(start: "bibel.html")
 
     func openInBrowser(_ input: String) {
@@ -82,6 +100,18 @@ struct RootView: View {
                 SetupWizard()
             }
         }
-        .onAppear { Guard.shared.start() }
+        .onAppear {
+            Guard.shared.start()
+            if store.setupDone { nav.introOnce() }
+        }
+        .onChange(of: store.setupDone) { _, done in if done { nav.introOnce() } }
+        .sheet(isPresented: $nav.showHelp) {
+            PageContainer(model: nav.helpPage).presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showStatus) {
+            PageContainer(model: nav.statusPage)
+                .onAppear { nav.statusPage.run("typeof load === 'function' && load()") }
+                .presentationDragIndicator(.visible)
+        }
     }
 }

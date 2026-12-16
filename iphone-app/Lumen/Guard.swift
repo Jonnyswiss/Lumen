@@ -45,6 +45,7 @@ final class Guard: ObservableObject {
     /// Erzeugt den Wächter beim App-Start.
     func start() {
         Risk.scheduleWarnings()
+        Sync.soon(after: 8)
     }
 
     // MARK: Anzeige
@@ -102,7 +103,13 @@ final class Guard: ObservableObject {
         case "closeOverlay":
             if mode == "sos" && !Diary.shared.sosActive { close() }
         case "openDiary":
+            Navigation.shared.closePages()
             Navigation.shared.openJournal()
+        case "openStatus":
+            Navigation.shared.showHelp = false
+            Navigation.shared.showStatus = true
+        case "closePage":
+            Navigation.shared.closePages()
         case "focusDone":
             guard mode == "focus", let a = arg as? [String: Any] else { break }
             let hilft = a["hilft"] as? Bool ?? false
@@ -154,6 +161,8 @@ final class Guard: ObservableObject {
         let s = AppStore.shared.settings
         let b = BrowserModel.shared
         countUsage(s, b)
+        if !AppStore.shared.isUnlocked { AppStore.shared.finishChanges() }
+        Sync.tick()
         guard s.enabled, s.focusGuard, mode == nil, AppStore.shared.setupDone else { return }
         let url = b.url
         let isWeb = url?.scheme == "http" || url?.scheme == "https"

@@ -144,6 +144,7 @@ final class AppStore: ObservableObject {
         guard let h = lock.pinHash, let salt = lock.pinSalt else { return true }
         let ok = await Task.detached { Self.hash(pin, salt: salt) == h }.value
         if ok {
+            finishChanges()
             unlockedUntil = Date().addingTimeInterval(Self.unlockMinutes * 60)
         } else {
             try? await Task.sleep(nanoseconds: 1_500_000_000) // bremst Ausprobieren
@@ -151,7 +152,27 @@ final class AppStore: ObservableObject {
         return ok
     }
 
-    func lockNow() { unlockedUntil = .distantPast }
+    func lockNow() {
+        unlockedUntil = .distantPast
+        finishChanges()
+    }
+
+    // Für den Wochenbericht: wurden Einstellungen geändert oder der Schutz gelockert? (nur Zahlen)
+    private var changeBase: FilterSettings?
+    /// Eine Freigabe zählt im Bericht separat, nicht als Änderung.
+    func forgetChanges() { changeBase = nil }
+    func finishChanges() {
+        guard let a = changeBase else { return }
+        changeBase = nil
+        let b = settings
+        guard a != b else { return }
+        let off: [KeyPath<FilterSettings, Bool>] = [\.enabled, \.imageFilter, \.textFilter, \.videoFilter, \.safeSearch, \.blockDomains, \.focusGuard, \.riskLearning]
+        let looser = off.contains { a[keyPath: $0] && !b[keyPath: $0] }
+            || Set(b.allowlist).subtracting(a.allowlist).count > 0
+            || (a.strict && !b.strict)
+        Report.count("aenderungen")
+        if looser { Report.count("gelockert") }
+    }
 
     @discardableResult
     func setPin(_ pin: String) async -> Bool {
@@ -165,6 +186,7 @@ final class AppStore: ObservableObject {
     /// Nur während der Einrichtung oder wenn entsperrt.
     func updateSettings(_ change: (inout FilterSettings) -> Void) {
         guard isUnlocked || !setupDone else { return }
+        if setupDone && changeBase == nil { changeBase = settings }
         var s = settings
         change(&s)
         s.allowlist = Self.cleanDomains(s.allowlist)

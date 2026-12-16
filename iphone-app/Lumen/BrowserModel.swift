@@ -94,7 +94,10 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         ]
 
         Self.setYouTubeRestricted(config.websiteDataStore.httpCookieStore)
-        compileBlockList(into: ucc)
+        rulesTarget = ucc
+        updateRules()
+        allowWatch = store.$settings.map(\.allowlist).removeDuplicates().dropFirst()
+            .sink { [weak self] _ in Task { @MainActor in self?.updateRules() } }
         return wv
     }
 
@@ -138,18 +141,96 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         }
     }
 
+    // MARK: Freigaben (immer erlaubte Seiten und Freigaben der Vertrauensperson)
+
+    private weak var rulesTarget: WKUserContentController?
+    private var allowWatch: AnyCancellable?
+    private var rulesId = ""
+    /// Zuletzt gesperrte Adresse (nur im Speicher), für die Freigabe durch die Vertrauensperson.
+    private var lastBlocked: URL?
+    /// Für eine Stunde freigegebene Seiten
+    private var tempAllow: [String: Date] = [:]
+
+    /// Einstellungen mit den befristeten Freigaben (effS am Mac).
+    func effectiveSettings() -> FilterSettings {
+        var s = store.settings
+        let now = Date()
+        let before = tempAllow.count
+        tempAllow = tempAllow.filter { $0.value > now }
+        if tempAllow.count != before { updateRules() }
+        if !tempAllow.isEmpty { s.allowlist += Array(tempAllow.keys) }
+        return s
+    }
+
     /// Sperrliste auch für eingebettete Inhalte (Bilder, Videos, Werbung) von gesperrten Seiten.
-    private func compileBlockList(into ucc: WKUserContentController) {
-        let id = "lumen-sperrliste-1"
+    /// Freigegebene Seiten stehen am Ende der Liste und heben die Sperre auf.
+    func updateRules() {
+        guard let ucc = rulesTarget else { return }
+        let now = Date()
+        let allow = Array(Set(store.settings.allowlist + tempAllow.filter { $0.value > now }.map(\.key))).sorted()
+        // fester Prüfwert (hashValue ändert sich bei jedem Start)
+        let sum = allow.joined(separator: ",").utf8.reduce(UInt32(5381)) { ($0 &<< 5) &+ $0 &+ UInt32($1) }
+        let id = allow.isEmpty ? "lumen-sperrliste-2" : "lumen-sperrliste-2-" + String(sum, radix: 16)
+        guard id != rulesId else { return }
+        rulesId = id
         let rs = WKContentRuleListStore.default()
-        rs?.lookUpContentRuleList(forIdentifier: id) { list, _ in
-            if let list { ucc.add(list); return }
-            let json = Web.text("sperrliste.json")
-            guard !json.isEmpty else { return }
-            rs?.compileContentRuleList(forIdentifier: id, encodedContentRuleList: json) { list, _ in
-                if let list { ucc.add(list) }
+        let apply: (WKContentRuleList) -> Void = { [weak self] list in
+            guard let self, self.rulesId == id else { return }
+            ucc.removeAllContentRuleLists()
+            ucc.add(list)
+            // alte, nicht mehr gebrauchte Listen aufräumen
+            rs?.getAvailableContentRuleListIdentifiers { ids in
+                for o in ids ?? [] where o != id && o.hasPrefix("lumen-sperrliste") {
+                    rs?.removeContentRuleList(forIdentifier: o) { _ in }
+                }
             }
         }
+        rs?.lookUpContentRuleList(forIdentifier: id) { list, _ in
+            if let list { apply(list); return }
+            var json = Web.text("sperrliste.json").trimmingCharacters(in: .whitespacesAndNewlines)
+            guard json.hasSuffix("]") else { return }
+            if !allow.isEmpty {
+                let rules = allow.map { host -> String in
+                    let esc = NSRegularExpression.escapedPattern(for: host).replacingOccurrences(of: "\\", with: "\\\\")
+                    return "{\"trigger\":{\"url-filter\":\"^https?://([a-z0-9.-]+\\\\.)?\(esc)[:/]\"},\"action\":{\"type\":\"ignore-previous-rules\"}}"
+                }
+                json.removeLast()
+                json += "," + rules.joined(separator: ",") + "]"
+            }
+            rs?.compileContentRuleList(forIdentifier: id, encodedContentRuleList: json) { list, _ in
+                if let list { apply(list) }
+            }
+        }
+    }
+
+    /// Freigabe einer gesperrten Seite mit dem Passwort der Vertrauensperson (wie am Mac).
+    func release(pin: String, always: Bool) async -> [String: Any] {
+        guard let url = lastBlocked, let host = url.host?.lowercased() else { return ["ok": false, "error": "Keine gesperrte Seite gefunden."] }
+        guard store.hasPin else { return ["ok": false, "error": "Es ist noch kein Passwort der Vertrauensperson festgelegt."] }
+        let wasUnlocked = store.isUnlocked && store.hasPin
+        guard await store.unlock(pin) else { return ["ok": false, "error": "Das Passwort stimmt nicht."] }
+        let clean = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        if always {
+            store.updateSettings { s in if !s.allowlist.contains(clean) { s.allowlist.append(clean) } }
+        } else {
+            tempAllow[clean] = Date().addingTimeInterval(3600)
+            updateRules()
+        }
+        if !wasUnlocked {
+            store.forgetChanges()
+            store.lockNow()
+        }
+        Report.count("freigaben")
+        lastBlocked = nil
+        // Kurz warten, bis die neue Sperrliste aktiv ist
+        try? await Task.sleep(nanoseconds: 600_000_000)
+        open(url: url)
+        return ["ok": true]
+    }
+
+    var lastBlockedHost: String {
+        let h = lastBlocked?.host?.lowercased() ?? ""
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
     }
 
     // MARK: Bedienung
@@ -194,8 +275,9 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.loadHTMLString("", baseURL: nil)
     }
 
-    private func showBlocked(_ reason: BlockReason, host: String = "") {
+    private func showBlocked(_ reason: BlockReason, host: String = "", url: URL? = nil) {
         blocked = reason
+        if let url { lastBlocked = url }
         // Explizite Sperren und Textfilter ohne Adresse im Tagebuch vermerken (wie am Mac)
         if case .address = reason { Diary.shared.noteBlocked("explizit", host: host) }
         if reason == .text {
@@ -230,7 +312,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         switch type {
         case "getPageConfig":
             let host = (m["host"] as? String ?? "").lowercased().replacingOccurrences(of: "^www\\.", with: "", options: .regularExpression)
-            let allowed = DomainFilter.hostMatches(host, s.allowlist)
+            let allowed = DomainFilter.hostMatches(host, effectiveSettings().allowlist)
             return ["active": s.enabled && s.imageFilter && !allowed,
                     "video": s.enabled && s.videoFilter && !allowed,
                     "text": s.enabled && s.textFilter && !allowed,
@@ -242,7 +324,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             Report.count("images")
             return true
         case "blockPage":
-            if message.frameInfo.isMainFrame { showBlocked(.text, host: webView.url?.host ?? "") }
+            if message.frameInfo.isMainFrame { showBlocked(.text, host: webView.url?.host ?? "", url: webView.url) }
             return true
         default:
             return nil
@@ -265,10 +347,10 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             showBlocked(.evening)
             return .cancel
         }
-        switch DomainFilter.shared.check(url, store.settings) {
+        switch DomainFilter.shared.check(url, effectiveSettings()) {
         case .block:
             let own = DomainFilter.hostMatches(DomainFilter.cleanHost(url), store.settings.blocklist)
-            if isMain { showBlocked(own ? .own : .address(url.host ?? url.absoluteString), host: url.host ?? "") }
+            if isMain { showBlocked(own ? .own : .address(url.host ?? url.absoluteString), host: url.host ?? "", url: url) }
             return .cancel
         case .redirect(let safe):
             if isMain {

@@ -14,6 +14,14 @@ struct SettingsView: View {
             }
             .navigationTitle("Einstellungen")
             .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button { Navigation.shared.showStatus = true } label: { Label("Status", systemImage: "checkmark.shield") }
+                }
+                ToolbarItem(placement: .topBarTrailing) {
+                    Button { Navigation.shared.showHelp = true } label: { Label("Hilfe", systemImage: "questionmark.circle") }
+                }
+            }
         }
         .onReceive(timer) { now = $0 }   // sperrt nach 5 Minuten von selbst wieder
         .id(store.isUnlocked)

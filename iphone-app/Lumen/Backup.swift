@@ -32,7 +32,7 @@ enum Backup {
         catch { return ["ok": false, "error": "Konnte nicht speichern: " + error.localizedDescription] }
         defer { try? FileManager.default.removeItem(at: tmp) }
         // Ort in der Dateien-App wählen lassen (iCloud Drive, Auf meinem iPhone, ...)
-        guard await Picker.export(tmp) else { return ["ok": false] }
+        guard await FilePicker.export(tmp) else { return ["ok": false] }
         Diary.shared.markBackup()
         return ["ok": true, "file": name]
     }
@@ -41,7 +41,7 @@ enum Backup {
 
     private static func restore(_ pw: String) async -> [String: Any] {
         guard !pw.isEmpty else { return ["ok": false, "error": "Bitte das Passwort der Sicherung eingeben."] }
-        guard let url = await Picker.open() else { return ["ok": false] }
+        guard let url = await FilePicker.open() else { return ["ok": false] }
         let fail: [String: Any] = ["ok": false, "error": "Die Sicherung liess sich nicht öffnen. Stimmt das Passwort?"]
         let access = url.startAccessingSecurityScopedResource()
         defer { if access { url.stopAccessingSecurityScopedResource() } }
@@ -69,7 +69,7 @@ enum Backup {
     }
 
     /// scrypt(pw, salt, N=2^15, r=8, p=1, 32 Bytes) – läuft im Hintergrund.
-    private static func deriveKey(_ pw: String, salt: Data) async -> Data {
+    static func deriveKey(_ pw: String, salt: Data) async -> Data {
         await Task.detached(priority: .userInitiated) {
             let p = Data(pw.utf8)
             let b = pbkdf2(p, salt, 128 * 8)
@@ -94,9 +94,9 @@ enum Backup {
 
 /// Dateien-Auswahl für Sichern und Laden.
 @MainActor
-private final class Picker: NSObject, UIDocumentPickerDelegate {
+final class FilePicker: NSObject, UIDocumentPickerDelegate {
     private var done: (([URL]?) -> Void)?
-    private static var current: Picker?
+    private static var current: FilePicker?
 
     static func export(_ file: URL) async -> Bool {
         await present(UIDocumentPickerViewController(forExporting: [file], asCopy: true)) != nil
@@ -107,11 +107,16 @@ private final class Picker: NSObject, UIDocumentPickerDelegate {
         return await present(UIDocumentPickerViewController(forOpeningContentTypes: [type, .json, .data], asCopy: true))?.first
     }
 
+    /// Ordner wählen (z. B. iCloud Drive) und als Lesezeichen merken.
+    static func folder() async -> URL? {
+        await present(UIDocumentPickerViewController(forOpeningContentTypes: [.folder]))?.first
+    }
+
     private static func present(_ vc: UIDocumentPickerViewController) async -> [URL]? {
         guard var top = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController
         else { return nil }
         while let next = top.presentedViewController { top = next }
-        let p = Picker()
+        let p = FilePicker()
         current = p
         vc.delegate = p
         return await withCheckedContinuation { c in
