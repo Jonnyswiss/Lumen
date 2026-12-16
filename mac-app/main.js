@@ -597,13 +597,13 @@ ipcMain.handle('history', (e, cmd, arg) => {
 });
 
 // ---- Tagesübersicht für die Startseite ----
-const DEFAULT_ROUTINE = ['Zähne putzen, Wasser trinken, Bett machen', 'Sport: 30 Liegestützen', 'Morgengebet', 'Bibelstudium 15 Minuten', 'Motivation'];
+const DEFAULT_ROUTINE = [];
 ipcMain.handle('startInfo', (e, cmd) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
-  const routine = (c.routine && c.routine.length ? c.routine : DEFAULT_ROUTINE);
+  const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
   const rTotal = routine.length + (x.routineExtra || []).filter(i => i.t).length;
   const tasks = (x.tasks || []).flat().filter(t => t && t.t);
@@ -620,6 +620,15 @@ function diaryLoad() {
   diaryFile = path.join(app.getPath('userData'), 'tagebuch.json');
   try { diary = JSON.parse(fs.readFileSync(diaryFile, 'utf8')); } catch { diary = {}; }
   if (!diary.days) diary.days = {};
+  // Wer Lumen schon vor 1.9 nutzte, behält die bisherigen Vorgaben als eigene Einträge
+  const c0 = diary.config ||= {};
+  if (!c0.v19 && !Object.keys(diary.days).length) c0.v19 = true; // neues, leeres Tagebuch
+  if (!c0.v19) {
+    const c = c0;
+    if (!Array.isArray(c.routine) || !c.routine.length) c.routine = ['Zähne putzen, Wasser trinken, Bett machen', 'Sport: 30 Liegestützen', 'Morgengebet', 'Bibelstudium 15 Minuten', 'Motivation'];
+    if (!Array.isArray(c.areas) || c.areas.length !== 3) c.areas = ['Ich', 'Erwachsener', 'Katholik'];
+    c.v19 = true; diarySave();
+  }
   return diary;
 }
 function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; if (typeof syncSoon === 'function') syncSoon(); try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {} }
