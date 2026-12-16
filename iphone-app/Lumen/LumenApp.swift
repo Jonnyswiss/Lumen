@@ -40,6 +40,8 @@ final class Navigation: ObservableObject {
     @Published var showWetter = false
     @Published var showStatistik = false
     @Published var showProgramm = false
+    @Published var showKarte = false
+    lazy var kartePage = PageModel(start: "karte.html")
     lazy var programmPage = PageModel(start: "programm.html")
     lazy var statistikPage = PageModel(start: "statistik.html")
     lazy var wetterPage = PageModel(start: "wetter.html")
@@ -59,6 +61,7 @@ final class Navigation: ObservableObject {
         showWetter = false
         showStatistik = false
         showProgramm = false
+        showKarte = false
         showHelp = false
         showStatus = false
     }
@@ -156,6 +159,9 @@ struct RootView: View {
             SheetPage(model: nav.calendarPage)
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
+        }
+        .sheet(isPresented: $nav.showKarte) {
+            SheetPage(model: nav.kartePage)
         }
         .sheet(isPresented: $nav.showProgramm) {
             SheetPage(model: nav.programmPage)

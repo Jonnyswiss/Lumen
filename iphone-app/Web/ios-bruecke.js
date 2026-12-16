@@ -13,6 +13,7 @@
     fokus: (cmd, arg) => post('fokus', cmd, arg),
     wetter: (cmd, arg) => post('wetter', cmd, arg),
     programm: (cmd, arg) => post('programm', cmd, arg),
+    karte: (cmd, arg) => post('karte', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -28,7 +29,9 @@
     wetter: () => post('wetter', 'kurz'),
     wetterOpen: () => post('wetter', 'open'),
     statistik: () => post('start', 'statistik'),
-    programm: () => post('start', 'programm')
+    programm: () => post('start', 'programm'),
+    karte: () => post('start', 'karte'),
+    werkzeug: n => post('start', 'werkzeug', n)
   };
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
@@ -44,7 +47,7 @@
   // Standort über die App (CoreLocation) statt navigator.geolocation
   const geo = {
     getCurrentPosition(ok, fail) {
-      post('wetter', 'pos').then(r => {
+      post(location.pathname.endsWith('karte.html') ? 'karte' : 'wetter', 'pos').then(r => {
         if (r && typeof r.lat === 'number') ok({ coords: { latitude: r.lat, longitude: r.lon, accuracy: 1000 }, timestamp: Date.now() });
         else if (fail) fail({ code: (r && r.error) || 2, message: '' });
       });

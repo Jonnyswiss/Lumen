@@ -43,3 +43,4 @@ body:has(#list) main{padding:6px 12px 40px}
 
 /* Mail in Lumen gibt es vorerst nur am Mac */
 #mailTile { display: none !important; }
+#wkGrid button[data-w="mail"], #wkGrid button[data-w="passwoerter"] { display: none !important; }

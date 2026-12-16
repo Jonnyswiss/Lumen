@@ -26,6 +26,11 @@ enum Weather {
         if let d = try? JSONSerialization.data(withJSONObject: w) { try? d.write(to: file, options: .atomic) }
     }
 
+    /// Gewählter Ort (für die Karte)
+    static var place: Any? { w["ort"] }
+
+    static func fetchJSON(_ url: String) async throws -> Any { try await json(url) }
+
     private static func json(_ url: String) async throws -> Any {
         guard let u = URL(string: url) else { throw URLError(.badURL) }
         var r = URLRequest(url: u)

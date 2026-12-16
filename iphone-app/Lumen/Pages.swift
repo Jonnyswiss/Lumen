@@ -549,6 +549,7 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "karte" { return (await MapTool.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "programm" { return (Program.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "wetter" { return (await Weather.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "fokus" { return (FocusTimes.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
@@ -584,6 +585,15 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             case "fokus": Navigation.shared.showFokus = true; return (true, nil)
             case "statistik": Navigation.shared.showStatistik = true; return (true, nil)
             case "programm": Navigation.shared.showProgramm = true; return (true, nil)
+            case "karte": Navigation.shared.showKarte = true; return (true, nil)
+            case "werkzeug":
+                switch arg as? String ?? "" {
+                case "karte": Navigation.shared.showKarte = true
+                case "wetter": Navigation.shared.showWetter = true
+                case "fokuszeiten": Navigation.shared.showFokus = true
+                default: break
+                }
+                return (true, nil)
             default: return (Diary.shared.startInfo(), nil)
             }
         }

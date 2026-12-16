@@ -19,8 +19,6 @@ const mehr = $('mehr'), chips = ['Lesung', 'Psalm', 'Evangelium'];
 for (const c of chips.reverse()) { const s = document.createElement('span'); s.textContent = c; mehr.prepend(s); }
 $('heuteCard').onclick = e => { e.preventDefault(); L && L.heute && L.heute(); };
 $('lookTile').onclick = e => { e.preventDefault(); L && L.look(); };
-$('fokusTile').onclick = e => { e.preventDefault(); L && L.fokus && L.fokus(); };
-$('mailTile').onclick = e => { e.preventDefault(); L && L.mail && L.mail(); };
 $('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statistik(); };
 $('fz').onclick = () => L && L.fokus && L.fokus();
 $('prg').onclick = $('progTile').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
@@ -69,7 +67,7 @@ refresh(); setInterval(refresh, 20000); window.addEventListener('focus', refresh
 let hideT = null;
 const hideWeg = () => $('weg').classList.remove('show');
 $('wegBtn').onclick = e => {
-  e.stopPropagation();
+  e.stopPropagation(); $('wkPop').classList.remove('show');
   if (!$('weg').classList.toggle('show')) return;
   clearTimeout(hideT); hideT = setTimeout(hideWeg, 20000);
 };
@@ -85,3 +83,8 @@ function wetter() { if (L && L.wetter) L.wetter().then(w => {
   $('wx').title = (w.text ? w.text + ' in ' : '') + w.ort;
 }); }
 wetter(); setInterval(wetter, 60000); window.addEventListener('focus', wetter);
+
+// Werkzeuge gesammelt hinter einem Symbol, damit die Startseite ruhig bleibt
+$('wkBtn').onclick = e => { e.stopPropagation(); hideWeg(); $('wkPop').classList.toggle('show'); };
+for (const b of document.querySelectorAll('#wkGrid button')) b.onclick = e => { e.stopPropagation(); $('wkPop').classList.remove('show'); L && L.werkzeug && L.werkzeug(b.dataset.w); };
+document.addEventListener('click', e => { if (!$('wkPop').contains(e.target)) $('wkPop').classList.remove('show'); });
