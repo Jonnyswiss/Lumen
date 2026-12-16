@@ -77,6 +77,8 @@ body.bild .ic{font-weight:600}
 body.bild .ic>span,body.bild .ic{text-shadow:0 0 6px #fffdf9,0 0 12px #fffdf9}
 body.bild .c{background:rgba(255,253,249,.9);backdrop-filter:blur(6px)}
 body.bild .band{background:rgba(251,242,225,.88);backdrop-filter:blur(6px)}
+.heute{position:relative}.heute .kranz{position:absolute;top:14px;right:16px;pointer-events:none}
+@keyframes lkFl{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.08) translateY(-.4px)}}html.anim .lkFl{transform-origin:center bottom;transform-box:fill-box;animation:lkFl 2.6s ease-in-out infinite}
 </style></head><body><div class="page"><div class="wrap">
 <div class="top"><img class="logo" src="128.png" alt=""><div><h1 id="greet">Willkommen</h1><div class="date" id="date"></div></div><div class="sp"></div><div class="uhr" id="uhr" aria-hidden="true"></div><button class="wx" id="wx" title="Wetter und Karte"><span id="wxIc">⛅</span><b id="wxT"></b><span id="wxOrt">Wetter</span></button><button class="sos" id="sos">Hilfe im Moment der Versuchung</button></div>
 <form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input id="q" name="q" placeholder="Im Web suchen" autofocus></form>
@@ -116,5 +118,5 @@ body.bild .band{background:rgba(251,242,225,.88);backdrop-filter:blur(6px)}
 </div>
 <footer class="band"><div class="label">Wort für heute</div><blockquote id="verse"></blockquote></footer>
 </div>
-<script src="verses.js"></script><script src="impulse.js"></script><script src="kirchenjahr.js"></script><script src="heilige.js"></script><script src="symbole.js"></script><script src="start.js"></script>
+<script src="verses.js"></script><script src="impulse.js"></script><script src="kirchenjahr.js"></script><script src="heilige.js"></script><script src="jahreszeit.js"></script><script src="symbole.js"></script><script src="start.js"></script>
 <script src="look.js"></script></body></html>

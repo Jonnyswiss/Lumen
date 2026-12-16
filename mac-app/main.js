@@ -1964,7 +1964,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -1992,6 +1992,10 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if ('anim' in arg) l.anim = !!arg.anim;
     if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
+    if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;
+    if (['normal', 'kompakt', 'luftig'].includes(arg.dichte)) l.dichte = arg.dichte;
+    if ('glas' in arg) l.glas = !!arg.glas;
+    if ('illu' in arg) l.illu = !!arg.illu;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
     const out = { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER };

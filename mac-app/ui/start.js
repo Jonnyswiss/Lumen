@@ -14,6 +14,7 @@ if (window.lumenKirchenjahr) {
   const parts = [kj.zeit]; if (kj.fest && kj.fest !== 'Sonntag' && kj.rang && kj.rang !== 'G') parts.push(kj.fest); if (kj.fasten) parts.push(kj.fasten);
   $('kj').append(i, parts.join(' · '));
 }
+if (window.lumenAdventskranz) { const kr = lumenAdventskranz(now, 'B'); if (kr) { $('heuteCard').insertAdjacentHTML('beforeend', kr); $('hName').style.paddingRight = '120px'; } }
 const H = (window.LUMEN_HEILIGE || {})[(now.getMonth() + 1) + '-' + now.getDate()];
 if (H) { $('hName').textContent = H[0]; $('hText').textContent = H[1]; requestAnimationFrame(() => { if ($('hName').getBoundingClientRect().height > 60) $('hText').style.webkitLineClamp = '3'; }); }
 else if (kj) { $('hName').textContent = kj.fest || kj.zeit; }
