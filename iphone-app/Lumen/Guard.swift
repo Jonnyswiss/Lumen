@@ -133,11 +133,27 @@ final class Guard: ObservableObject {
         return list.contains { h == $0 || h.hasSuffix("." + $0) }
     }
 
+    /// Zeit im Browser und auf Ablenkungsseiten pro Tag (ohne Adressen), wie am Mac.
+    private func countUsage(_ s: FilterSettings, _ b: BrowserModel) {
+        let url = b.url
+        guard mode == nil, UIApplication.shared.applicationState == .active, Navigation.shared.tab == .browser,
+              b.hasPage, b.blocked == nil, url?.scheme == "http" || url?.scheme == "https" else {
+            Diary.shared.flushUsage()
+            return
+        }
+        let host = (url?.host ?? "").lowercased()
+        let text = b.title
+        let church = Self.hostIn(host, Self.churchSites)
+            || Self.churchWords.firstMatch(in: text, range: NSRange(text.startIndex..., in: text)) != nil
+        Diary.shared.addUsage(surf: 15, distract: !church && Self.hostIn(host, Self.distractSites + s.focusSites) ? 15 : 0)
+    }
+
     private func tick() {
         Risk.tick()
         Report.tick()
         let s = AppStore.shared.settings
         let b = BrowserModel.shared
+        countUsage(s, b)
         guard s.enabled, s.focusGuard, mode == nil, AppStore.shared.setupDone else { return }
         let url = b.url
         let isWeb = url?.scheme == "http" || url?.scheme == "https"

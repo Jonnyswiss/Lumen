@@ -53,7 +53,7 @@ final class Diary {
         return u.appendingPathComponent("tagebuch.json")
     }()
     /// Notfall- und Fokus-Einträge schreibt nur Lumen selbst.
-    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren"]
+    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren", "zeit"]
 
     private init() {
         if let d = try? Data(contentsOf: file),
@@ -215,6 +215,55 @@ final class Diary {
         changed()
     }
 
+    // Browserzeit sammeln und alle 5 Minuten ins Tagebuch schreiben (day.zeit, Sekunden)
+    private var usage = (surf: 0, abl: 0, day: "")
+    private var lastFlush = Date()
+    func addUsage(surf: Int, distract: Int) {
+        let today = Self.todayKey()
+        if !usage.day.isEmpty && usage.day != today { flushUsage() }
+        usage.day = today
+        usage.surf += surf
+        usage.abl += distract
+        if Date().timeIntervalSince(lastFlush) > 300 { flushUsage() }
+    }
+    func flushUsage() {
+        lastFlush = Date()
+        guard !usage.day.isEmpty, usage.surf > 0 || usage.abl > 0 else { return }
+        var d = day(usage.day)
+        var z = d["zeit"] as? [String: Any] ?? [:]
+        z["surf"] = ((z["surf"] as? NSNumber)?.intValue ?? 0) + usage.surf
+        z["ablenkung"] = ((z["ablenkung"] as? NSNumber)?.intValue ?? 0) + usage.abl
+        d["zeit"] = z
+        setDay(usage.day, d)
+        usage.surf = 0
+        usage.abl = 0
+        save()
+    }
+
+    /// Verschlüsselte Sicherung zurückspielen: nur fehlende Tage ergänzen (wie am Mac).
+    func merge(_ restored: [String: Any]) -> Int {
+        guard let rd = restored["days"] as? [String: Any] else { return 0 }
+        var added = 0
+        for (k, v) in rd where days[k] == nil {
+            setDay(k, v as? [String: Any])
+            added += 1
+        }
+        if config.isEmpty, let c = restored["config"] as? [String: Any] { data["config"] = c }
+        let ms = (data["milestones"] as? [Any] ?? []) + (restored["milestones"] as? [Any] ?? [])
+        var seen = Set<String>()
+        data["milestones"] = ms.filter { seen.insert("\($0)").inserted }
+        save()
+        changed()
+        return added
+    }
+
+    func markBackup() {
+        var c = config
+        c["lastBackup"] = Self.todayKey()
+        data["config"] = c
+        save()
+    }
+
     /// Das Tagebuch neu laden lassen, wenn Lumen selbst etwas eingetragen hat.
     func changed() {
         Navigation.shared.journal.emit("diary-changed", nil)
@@ -223,6 +272,7 @@ final class Diary {
     func handle(_ cmd: String, _ arg: Any?) -> Any? {
         switch cmd {
         case "get":
+            flushUsage()
             return data
         case "saveDay":
             guard let a = arg as? [String: Any], let date = a["date"] as? String,
@@ -325,6 +375,9 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
             return (nil, nil)
         }
         let arg = m["arg"]
+        if kind == "diary" && (cmd == "backup" || cmd == "restore") {
+            return (await Backup.run(cmd, password: arg as? String ?? ""), nil)
+        }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
         if kind == "history" { return (History.handle(cmd, arg), nil) }

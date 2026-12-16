@@ -33,6 +33,7 @@ for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verla
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)
     s = s.replace('</head>', '<link rel="stylesheet" href="ios.css"></head>', 1)
     s = s.replace('auf diesem Mac', 'auf diesem iPhone')
+    s = s.replace('z. B. auf einem USB-Stick', 'z. B. in der Dateien-App oder in iCloud Drive')
     p.write_text(s, encoding='utf-8')
 
 # Notfall- und Fokus-Fenster aus dem Mac-Browser (browser.html / browser.js)

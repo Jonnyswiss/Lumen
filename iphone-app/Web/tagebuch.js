@@ -29,7 +29,7 @@ function day(k = cur) {
 function isEmpty(d) {
   return !d || (!Object.values(d.routine || {}).some(Boolean) && !(d.tasks || []).flat().some(x => x.t) &&
     !(d.own || []).some(x => x.t) && !(d.routineExtra || []).some(x => x.t) && !Object.values(d.ave || {}).some(Boolean) && !d.notizen &&
-    !d.leitsatz && !d.minus && !d.plus && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
+    !d.leitsatz && !d.minus && !d.plus && !(d.dank || []).some(Boolean) && !d.gefuehle && d.rein == null && d.moodM == null && d.moodA == null);
 }
 
 function save() {
@@ -293,6 +293,7 @@ function renderPure() {
 $('pureYes').onclick = () => { const d = day(); d.rein = d.rein === true ? null : true; renderPure(); save(); setTimeout(renderPhase, 800); };
 $('pureNo').onclick = () => { const d = day(); d.rein = d.rein === false ? null : false; renderPure(); save(); if (cur === todayKey()) L.diary('fall', d.rein === false); setTimeout(renderPhase, 800); };
 
+for (let i = 0; i < 3; i++) $('dank' + i).addEventListener('input', e => { const d = day(); d.dank ||= ['', '', '']; d.dank[i] = e.target.value; save(); });
 for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).addEventListener('input', e => { day()[id] = e.target.value; save(); });
 
 // ---------- Schwierige Momente und Überblick ----------
@@ -367,6 +368,8 @@ function render() {
   renderDate(); renderPhase(); renderMoments(); renderRoutine(); renderRoutineExtra(); renderAve(); renderOwn(); renderTasks(); renderPure(); renderStreak();
   renderMood('moodM', 'moodM'); renderMood('moodA', 'moodA');
   for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).value = d[id] || '';
+  for (let i = 0; i < 3; i++) $('dank' + i).value = (d.dank || [])[i] || '';
+  renderZeit(d);
   const why = cfg().why;
   $('whyBox').classList.toggle('hidden', !why); $('whyTxt').textContent = why || '';
 }
@@ -476,6 +479,7 @@ $('cfg').onclick = () => {
   renderPlanEditor();
   $('cWhy').value = c.why || ''; $('cContact').value = c.contact || '';
   $('cMorning').value = c.morning ?? '07:00'; $('cEvening').value = c.evening ?? '21:30'; $('cGoal').value = c.goal || 30;
+  $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString('de-CH') : 'Noch keine Sicherung erstellt.';
   $('cfgModal').classList.remove('hidden');
 };
 $('cSave').onclick = async () => {
@@ -531,3 +535,28 @@ function setupAlternatives(send, list, chosen) {
     box.append(b);
   }
 }
+
+// ---------- Bildschirmzeit ----------
+function fmtMin(sec) { const m = Math.round(sec / 60); return m < 60 ? m + ' Min.' : Math.floor(m / 60) + ' Std. ' + (m % 60 ? (m % 60) + ' Min.' : ''); }
+function renderZeit(d) {
+  const z = d.zeit, card = $('zeitCard');
+  if (!z || z.surf < 60) { card.classList.add('hidden'); return; }
+  card.classList.remove('hidden');
+  const pct = Math.round(100 * z.ablenkung / z.surf);
+  $('zeitAbl').style.width = pct + '%';
+  $('zeitTxt').textContent = (cur === todayKey() ? 'Heute' : 'An diesem Tag') + ' im Browser: ' + fmtMin(z.surf).trim() + ', davon ' +
+    (z.ablenkung < 60 ? 'kaum Zeit' : fmtMin(z.ablenkung).trim()) + ' auf Ablenkungsseiten (' + pct + ' %).' +
+    (pct >= 40 ? ' Was hat dich heute so stark abgelenkt?' : pct <= 15 ? ' Gut fokussiert!' : '');
+}
+
+// ---------- Sicherung ----------
+async function backupAction(cmd) {
+  const pw = $('bPw').value; $('bMsg').textContent = '';
+  const r = await L.diary(cmd, pw);
+  if (!r || !r.ok) { if (r && r.error) $('bMsg').textContent = r.error; return; }
+  $('bPw').value = '';
+  if (cmd === 'backup') { data.config = { ...cfg(), lastBackup: todayKey() }; $('bMsg').textContent = 'Gesichert als ' + r.file + '.'; }
+  else { $('bMsg').textContent = r.added ? r.added + ' Tage aus der Sicherung übernommen.' : 'Alle Tage der Sicherung waren schon vorhanden.'; data = await L.diary('get'); render(); }
+}
+$('bSave').onclick = () => backupAction('backup');
+$('bLoad').onclick = () => backupAction('restore');

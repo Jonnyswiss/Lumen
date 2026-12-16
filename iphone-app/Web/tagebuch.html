@@ -102,8 +102,21 @@
       <h3>Gewissenserforschung</h3>
       <div class="grid2 tight">
         <div><label class="minus">− Was ist mir nicht gelungen?</label><textarea id="minus" rows="4" placeholder="z. B. nicht direkt aufgestanden, Wortwahl …"></textarea></div>
-        <div><label class="plus">+ Was ist gut gelungen? Wofür bin ich dankbar?</label><textarea id="plus" rows="4" placeholder="z. B. Tagesziele erreicht …"></textarea></div>
+        <div><label class="plus">+ Was ist gut gelungen?</label><textarea id="plus" rows="4" placeholder="z. B. Tagesziele erreicht …"></textarea></div>
       </div>
+    </div>
+    <div class="card dank">
+      <h3>Drei Dinge, für die ich heute dankbar bin</h3>
+      <div class="dankList">
+        <div><span>1</span><input type="text" id="dank0" placeholder="z. B. ein gutes Gespräch"></div>
+        <div><span>2</span><input type="text" id="dank1" placeholder="z. B. die Familie"></div>
+        <div><span>3</span><input type="text" id="dank2" placeholder="z. B. ein kleiner Erfolg"></div>
+      </div>
+    </div>
+    <div class="card zeit hidden" id="zeitCard">
+      <h3>Meine Zeit im Browser</h3>
+      <div class="zeitBar"><i id="zeitAbl"></i></div>
+      <p id="zeitTxt"></p>
     </div>
     <div class="card">
       <h3>Welt der Gefühle · Fortschritte der Persönlichkeit</h3>
@@ -214,6 +227,13 @@
     <div><label class="f">Ziel (Tage)</label><input type="text" id="cGoal" inputmode="numeric"></div>
   </div>
   <div class="row-end"><button id="cSave">Speichern</button></div>
+  <div class="backup">
+    <h3>Sicherung</h3>
+    <p class="hint">Dein Tagebuch wird mit einem eigenen Passwort verschlüsselt gespeichert, z. B. in der Dateien-App oder in iCloud Drive. Ohne dieses Passwort kann niemand die Sicherung öffnen, auch Lumen nicht. Gut merken!</p>
+    <input type="password" id="bPw" placeholder="Passwort für die Sicherung (mind. 6 Zeichen)" autocomplete="new-password">
+    <div class="row-end"><button class="ghost" id="bLoad">Sicherung laden</button><button id="bSave">Sicherung erstellen</button></div>
+    <p class="hint" id="bMsg"></p>
+  </div>
 </div></div>
 
 <script src="verses.js"></script><script src="sos.js"></script><script src="tagebuch.js"></script>
