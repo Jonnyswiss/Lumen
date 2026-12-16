@@ -72,6 +72,14 @@ function setupFilter() {
       if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#abend'); });
       return cb({ cancel: true });
     }
+    if (d.resourceType === 'mainFrame' && r !== 'block') {
+      const z = fzActive();
+      if (z && !fzAllowed(z, d.url)) {
+        const wc = d.webContents; lastBlocked.set(wc && wc.id, d.url);
+        if (wc) setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#fokus'); });
+        return cb({ cancel: true });
+      }
+    }
     if (r === 'allow') return cb({});
     if (r === 'block') {
       if (d.resourceType === 'mainFrame' && d.webContents) {
@@ -338,7 +346,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', warum: 'Warum es sich lohnt', heute: 'Heute' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', warum: 'Warum es sich lohnt', heute: 'Heute' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -605,7 +613,8 @@ ipcMain.handle('blockedPage', (e, cmd) => {
   if (cmd && typeof cmd === 'object' && cmd.release) return releaseBlocked(e.sender, cmd.release);
   const c = diaryLoad().config || {};
   let host = ''; try { host = new URL(lastBlocked.get(e.sender.id)).hostname.replace(/^www\./, ''); } catch {}
-  return { why: c.why || '', plaene: c.plaene || [], contact: c.contact || '', host, canRelease: !!s.pinHash };
+  const z = fzActive();
+  return { why: c.why || '', plaene: c.plaene || [], contact: c.contact || '', host, canRelease: !!s.pinHash, fokus: z ? { titel: z.titel, bis: z.bis, art: z.art } : null };
 });
 
 // ---- Verlauf (lokal, 90 Tage) ----
@@ -660,6 +669,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
   if (cmd === 'look') { openPage('darstellung', 'Lumen – Darstellung', 720, 820); return true; }
   if (cmd === 'heute') { openPage('heute'); return true; }
+  if (cmd === 'fokus') { openPage('fokuszeiten'); return true; }
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
   const rDone = routine.filter(r => (x.routine || {})[r]).length + (x.routineExtra || []).filter(i => i.t && i.d).length;
@@ -668,7 +678,7 @@ ipcMain.handle('startInfo', (e, cmd) => {
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
-    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus) };
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday() };
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
@@ -963,6 +973,81 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
   if (cmd === 'openDay' && /^\d{4}-\d\d-\d\d$/.test(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
   return null;
 });
+
+// ---------- Feste Fokuszeiten (z. B. jeden Mittwoch 14–16 Uhr Lernen) ----------
+// Eigene Datei, damit das Tagebuch sie nicht überschreibt. Sperrt in der Zeit alles ausser den gewählten Seiten.
+let fzFile = null, fz = null;
+const fzEnd = {}; // id -> Tag, an dem die Fokuszeit vorzeitig beendet wurde
+function fzLoad() {
+  if (fz) return fz;
+  fzFile = path.join(app.getPath('userData'), 'fokuszeiten.json');
+  try { fz = JSON.parse(fs.readFileSync(fzFile, 'utf8')); } catch { fz = { zeiten: [] }; }
+  if (!Array.isArray(fz.zeiten)) fz.zeiten = [];
+  return fz;
+}
+function fzClean(z) {
+  const hm = v => /^\d\d:\d\d$/.test(v) ? v : null;
+  const von = hm(z.von), bis = hm(z.bis);
+  if (!von || !bis || von === bis) return null;
+  const tage = [...new Set((z.tage || []).map(Number).filter(n => n >= 0 && n <= 6))];
+  if (!tage.length) return null;
+  return { id: String(z.id || Math.random().toString(36).slice(2, 9)).slice(0, 12), titel: String(z.titel || 'Fokus').slice(0, 40), tage, von, bis,
+    art: z.art === 'ablenkung' ? 'ablenkung' : 'nur', suche: z.suche !== false, an: z.an !== false,
+    erlaubt: [...new Set((z.erlaubt || []).map(normDomain).filter(Boolean))].slice(0, 60) };
+}
+const hmMin = v => +v.slice(0, 2) * 60 + +v.slice(3, 5);
+function fzActive(now = new Date()) {
+  if (!s.enabled) return null;
+  const m = now.getHours() * 60 + now.getMinutes(), wd = now.getDay(), yd = (wd + 6) % 7, today = now.toDateString();
+  for (const z of fzLoad().zeiten) {
+    if (!z.an || fzEnd[z.id] === today) continue;
+    const a = hmMin(z.von), b = hmMin(z.bis);
+    const inside = a < b ? z.tage.includes(wd) && m >= a && m < b : (z.tage.includes(wd) && m >= a) || (z.tage.includes(yd) && m < b);
+    if (inside) return z;
+  }
+  return null;
+}
+const SEARCH_HOSTS = ['google.com', 'google.ch', 'google.de', 'duckduckgo.com', 'bing.com', 'gstatic.com', 'wikipedia.org', 'wikimedia.org', 'deepl.com', 'leo.org', 'duden.de'];
+function fzToday() { // aktive oder nächste Fokuszeit heute
+  const now = new Date(), m = now.getHours() * 60 + now.getMinutes(), a = fzActive(now);
+  if (a) return { titel: a.titel, von: a.von, bis: a.bis, aktiv: true };
+  const n = fzLoad().zeiten.filter(z => z.an && z.tage.includes(now.getDay()) && hmMin(z.von) > m).sort((x, y) => hmMin(x.von) - hmMin(y.von))[0];
+  return n ? { titel: n.titel, von: n.von, bis: n.bis, aktiv: false } : null;
+}
+function fzAllowed(z, url) {
+  let host = ''; try { host = new URL(url).hostname; } catch { return true; }
+  if (hostIn(host, CHURCH_SITES) || hostIn(host, z.erlaubt)) return true;
+  if (z.art === 'ablenkung') return !hostIn(host, DISTRACT.concat(s.focusSites || []));
+  return z.suche && hostIn(host, SEARCH_HOSTS);
+}
+ipcMain.handle('fokus', (e, cmd, arg) => {
+  const u = e.sender.getURL() || '';
+  if (!/^lumen:\/\/app\/(fokuszeiten|blocked|start|browser)/.test(u)) return null;
+  const d = fzLoad();
+  if (cmd === 'list') return { zeiten: d.zeiten, aktiv: fzActive() };
+  if (cmd === 'save' && /fokuszeiten/.test(u)) {
+    d.zeiten = (Array.isArray(arg) ? arg : []).map(fzClean).filter(Boolean).slice(0, 30);
+    try { fs.writeFileSync(fzFile, JSON.stringify(d, null, 1)); } catch {}
+    return { ok: true, zeiten: d.zeiten };
+  }
+  if (cmd === 'beenden' && /blocked/.test(u)) { // vorzeitig beenden: wird im Tagebuch vermerkt
+    const z = fzActive(); if (!z) return { url: lastBlocked.get(e.sender.id) || '' };
+    fzEnd[z.id] = new Date().toDateString();
+    diaryLog(dd => { (dd.fokus ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), art: 'fokuszeit-beendet', ziel: z.titel, hilft: false, naechster: '' }); });
+    fzTick();
+    return { url: lastBlocked.get(e.sender.id) || '' };
+  }
+  if (cmd === 'open') { openPage('fokuszeiten'); return true; }
+  return null;
+});
+let fzLast = null;
+function fzTick() {
+  const z = fzActive(), id = z ? z.id + new Date().toDateString() : null;
+  if (id === fzLast) return;
+  fzLast = id;
+  if (z && Notification.isSupported()) new Notification({ title: 'Fokuszeit: ' + z.titel, body: `Bis ${z.bis} Uhr ist Lumen auf ${z.titel} ausgerichtet. ` + (z.art === 'nur' ? 'Nur deine gewählten Seiten sind offen.' : 'Ablenkungen sind gesperrt.') }).show();
+  if (win && !win.isDestroyed()) win.webContents.send('fokuszeit', z ? { titel: z.titel, bis: z.bis } : null);
+}
 
 function openDiary() { diaryWin = innerPage('tagebuch'); }
 let diaryTimer = null;
@@ -1454,6 +1539,7 @@ function buildMenu() {
       { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: openSettings },
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
+      { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
       { role: 'quit', label: 'Lumen beenden' }] },
@@ -1522,6 +1608,7 @@ app.whenReady().then(() => {
   setInterval(checkUpdateComing, 4000);
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
+  setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);

@@ -536,7 +536,8 @@ if (location.href.startsWith("lumen://app/start")) {
     sos: () => ipcRenderer.invoke("startInfo", "sos"),
     calendar: () => ipcRenderer.invoke("startInfo", "calendar"),
     look: () => ipcRenderer.invoke("startInfo", "look"),
-    heute: () => ipcRenderer.invoke("startInfo", "heute")
+    heute: () => ipcRenderer.invoke("startInfo", "heute"),
+    fokus: () => ipcRenderer.invoke("startInfo", "fokus")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {
@@ -544,6 +545,7 @@ if (location.href.startsWith("lumen://app/blocked")) {
     info: () => ipcRenderer.invoke("blockedPage"),
     sos: () => ipcRenderer.invoke("blockedPage", "sos"),
     diary: () => ipcRenderer.invoke("blockedPage", "diary"),
+    fokusEnde: () => ipcRenderer.invoke("fokus", "beenden"),
     release: (pin, mode) => ipcRenderer.invoke("blockedPage", { release: { pin: String(pin), mode: mode === "always" ? "always" : "hour" } })
   });
 }

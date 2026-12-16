@@ -403,8 +403,9 @@ function renderMoments() {
   for (const f of fk) {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
-    h.innerHTML = `<b>${f.zeit}</b><span class="tag focus">${f.art === 'long' ? 'Pause' : 'Fokus'}</span>`;
+    h.innerHTML = `<b>${f.zeit}</b><span class="tag focus">${f.art === 'long' ? 'Pause' : f.art === 'fokuszeit-beendet' ? 'Fokuszeit beendet' : 'Fokus'}</span>`;
     const p = document.createElement('p'); p.className = 'fk';
+    if (f.art === 'fokuszeit-beendet') { p.textContent = `«${f.ziel}» wurde vorzeitig beendet. Was hat dich rausgeholt?`; el.append(h, p); box.append(el); continue; }
     p.textContent = `Wollte: ${f.ziel || '–'} · Hilfreich: ${f.hilft ? 'ja' : 'nein'} · Nächster Schritt: ${f.naechster || '–'}`;
     el.append(h, p); box.append(el);
   }

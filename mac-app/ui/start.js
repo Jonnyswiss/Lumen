@@ -19,6 +19,8 @@ const mehr = $('mehr'), chips = ['Lesung', 'Psalm', 'Evangelium'];
 for (const c of chips.reverse()) { const s = document.createElement('span'); s.textContent = c; mehr.prepend(s); }
 $('heuteCard').onclick = e => { e.preventDefault(); L && L.heute && L.heute(); };
 $('lookTile').onclick = e => { e.preventDefault(); L && L.look(); };
+$('fokusTile').onclick = e => { e.preventDefault(); L && L.fokus && L.fokus(); };
+$('fz').onclick = () => L && L.fokus && L.fokus();
 $('calTile').onclick = e => { e.preventDefault(); L && L.calendar(); };
 
 // Wort für heute als Band unten
@@ -44,6 +46,8 @@ function refresh() { if (L) L.today().then(t => {
   $('pT').style.width = pct(t.tasks) + '%'; $('tT').textContent = t.tasks[1] ? `${t.tasks[0]}/${t.tasks[1]}` : '–';
   const beads = $('beads'); beads.innerHTML = '';
   for (const k of ['m', 't', 'a']) { const b = document.createElement('i'); if ((t.ave[k] || 0) >= 3) b.className = 'on'; beads.append(b); }
+  const fz = $('fz');
+  if (t.fokus) { fz.style.display = 'block'; fz.className = 'fz' + (t.fokus.aktiv ? ' aktiv' : ''); fz.textContent = t.fokus.aktiv ? `Fokuszeit: ${t.fokus.titel} bis ${t.fokus.bis} Uhr` : `Heute ${t.fokus.von}–${t.fokus.bis} Uhr: ${t.fokus.titel}`; } else fz.style.display = 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');
   $('frage').textContent = fr;
   if (t.open.length) $('frage').textContent = (fr ? fr + ' · ' : '') + 'Noch offen: ' + t.open.slice(0, 2).join(', ') + (t.open.length > 2 ? ' …' : '');
