@@ -18,9 +18,11 @@ struct BrowserView: View {
                 Theme.bg.ignoresSafeArea()
                 WebViewContainer(model: model)
                     .opacity(model.hasPage && model.blocked == nil ? 1 : 0)
-                if let reason = model.blocked {
-                    BlockedView(reason: reason)
-                } else if !model.hasPage {
+                // Sperrseite aus der Mac-App (blocked.html)
+                PageContainer(model: nav.blockedPage)
+                    .opacity(model.blocked == nil ? 0 : 1)
+                    .allowsHitTesting(model.blocked != nil)
+                if model.blocked == nil && !model.hasPage {
                     emptyPage
                 }
                 if let t = model.toast {
@@ -48,6 +50,11 @@ struct BrowserView: View {
                 .ignoresSafeArea(.keyboard)
         }
         .sheet(isPresented: $showBookmarks) { BookmarksSheet() }
+        .sheet(isPresented: $nav.showHistory) {
+            PageContainer(model: nav.historyPage)
+                .onAppear { nav.historyPage.run("typeof load === 'function' && load()") }
+                .presentationDragIndicator(.visible)
+        }
         .animation(.easeInOut(duration: 0.2), value: model.toast)
     }
 
@@ -137,6 +144,8 @@ struct BrowserView: View {
             .disabled(!model.hasPage || model.blocked != nil)
             Spacer()
             Button { showBookmarks = true } label: { Image(systemName: "book") }
+            Spacer()
+            Button { nav.showHistory = true } label: { Image(systemName: "clock.arrow.circlepath") }
             Spacer()
             Button { model.goHome(); nav.tab = .start } label: { Image(systemName: "house") }
         }

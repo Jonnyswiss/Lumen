@@ -35,6 +35,9 @@ enum Risk {
                 if let z = e["zeit"] as? String, let h = Int(z.prefix(2)) { events.append((wd, h)) }
             }
             if (x["rein"] as? Bool) == false, let z = x["fallZeit"] as? String, let h = Int(z.prefix(2)) { events.append((wd, h)) }
+            for e in x["sperren"] as? [[String: Any]] ?? [] where e["art"] as? String != "abend" {
+                if let z = e["zeit"] as? String, let h = Int(z.prefix(2)) { events.append((wd, h)) }
+            }
         }
         var byHour: [Int: Int] = [:], byWdHour: [String: Int] = [:]
         for (wd, h) in events {
@@ -285,5 +288,87 @@ enum Evening {
     static func allowed(_ url: URL, _ s: FilterSettings) -> Bool {
         let host = DomainFilter.cleanHost(url)
         return DomainFilter.hostMatches(host, Guard.churchSites) || DomainFilter.hostMatches(host, s.allowlist)
+    }
+}
+
+/// Verlauf: lokal, 90 Tage, höchstens 8000 Einträge (wie am Mac). Löschen nur mit dem Passwort der Vertrauensperson.
+@MainActor
+enum History {
+    private static let file: URL = {
+        let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
+            .appendingPathComponent("Lumen", isDirectory: true)
+        try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
+        return u.appendingPathComponent("verlauf.json")
+    }()
+    private static var items: [[String: Any]] = {
+        guard let d = try? Data(contentsOf: file), let a = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { return [] }
+        let cut = (Date().timeIntervalSince1970 - 90 * 86400) * 1000
+        return Array(a.filter { (($0["t"] as? NSNumber)?.doubleValue ?? 0) > cut }.suffix(8000))
+    }()
+    private static var saveTask: Task<Void, Never>?
+
+    private static func save() {
+        saveTask?.cancel()
+        saveTask = Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 1_500_000_000)
+            guard !Task.isCancelled, let d = try? JSONSerialization.data(withJSONObject: items) else { return }
+            try? d.write(to: file, options: [.atomic, .completeFileProtectionUntilFirstUserAuthentication])
+        }
+        Navigation.shared.historyPage.emit("history-changed", nil)
+    }
+
+    private static var now: Double { Date().timeIntervalSince1970 * 1000 }
+
+    static func record(_ url: URL?, title: String) {
+        guard let url, url.scheme == "http" || url.scheme == "https" else { return }
+        let u = url.absoluteString
+        if let last = items.last, last["u"] as? String == u, now - ((last["t"] as? NSNumber)?.doubleValue ?? 0) < 60000 { return }
+        items.append(["u": u, "ti": title, "t": now])
+        if items.count > 8000 { items.removeFirst(items.count - 8000) }
+        save()
+    }
+
+    static func updateTitle(_ url: URL?, _ title: String) {
+        guard let u = url?.absoluteString, !title.isEmpty else { return }
+        for i in stride(from: items.count - 1, through: max(0, items.count - 20), by: -1) where items[i]["u"] as? String == u {
+            items[i]["ti"] = title
+            save()
+            return
+        }
+    }
+
+    /// Vom Textfilter gesperrte Seiten verschwinden wieder aus dem Verlauf.
+    static func forget(_ url: URL?) {
+        guard let u = url?.absoluteString else { return }
+        let start = max(0, items.count - 30)
+        items = Array(items[..<start]) + items[start...].filter { $0["u"] as? String != u }
+        save()
+    }
+
+    static func handle(_ cmd: String, _ arg: Any?) -> Any? {
+        let canDelete = AppStore.shared.isUnlocked
+        switch cmd {
+        case "list":
+            return Array(items.reversed())
+        case "open":
+            if let s = arg as? String, let u = URL(string: s), u.scheme == "http" || u.scheme == "https", Guard.shared.mode == nil {
+                Navigation.shared.showHistory = false
+                Navigation.shared.openInBrowser(url: u)
+            }
+            return true
+        case "canDelete":
+            return canDelete
+        case "delete", "clear":
+            guard canDelete else {
+                return ["ok": false, "error": "Zum Löschen bitte zuerst die Einstellungen mit dem Passwort der Vertrauensperson entsperren."] as [String: Any]
+            }
+            if cmd == "clear" { items.removeAll() }
+            else if let t = (arg as? NSNumber)?.doubleValue,
+                    let i = items.firstIndex(where: { ($0["t"] as? NSNumber)?.doubleValue == t }) { items.remove(at: i) }
+            save()
+            return ["ok": true]
+        default:
+            return nil
+        }
     }
 }

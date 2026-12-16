@@ -10,7 +10,7 @@ from pathlib import Path
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
 OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js']
+FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js']
 for f in FILES:
     if f in OPTIONAL and not (src / f).exists():
         continue
@@ -19,9 +19,15 @@ if (dst / 'bibel').exists():
     shutil.rmtree(dst / 'bibel')
 shutil.copytree(src / 'bibel', dst / 'bibel')
 
+# Inhaltsfilter der Chrome-Erweiterung (gleicher Code wie am Mac)
+ext = src.parent.parent / 'chrome-erweiterung' / 'src'
+for f in ['content.js', 'content.css']:
+    if (ext / f).exists():
+        shutil.copy2(ext / f, dst / f)
+
 HEAD = ('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<script src="ios-bruecke.js"></script>')
-for page in ['tagebuch.html', 'bibel.html', 'start.html']:
+for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html']:
     p = dst / page
     s = p.read_text(encoding='utf-8')
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)

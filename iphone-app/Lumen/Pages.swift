@@ -53,7 +53,7 @@ final class Diary {
         return u.appendingPathComponent("tagebuch.json")
     }()
     /// Notfall- und Fokus-Einträge schreibt nur Lumen selbst.
-    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit"]
+    private static let ownKeys = ["notfall", "fokus", "siege", "fallZeit", "sperren"]
 
     private init() {
         if let d = try? Data(contentsOf: file),
@@ -201,6 +201,20 @@ final class Diary {
                 "plaene": c["plaene"] as? [Any] ?? []]
     }
 
+    /// Eine gesperrte Seite ohne Adresse im Tagebuch vermerken (gleiche Seite höchstens alle 3 Minuten).
+    private var lastNote: [String: Date] = [:]
+    func noteBlocked(_ art: String, host: String) {
+        let key = art + ":" + host
+        if let t = lastNote[key], Date().timeIntervalSince(t) < 180 { return }
+        lastNote[key] = Date()
+        log { d in
+            var list = d["sperren"] as? [[String: Any]] ?? []
+            list.append(["zeit": Self.timeNow(), "art": art])
+            d["sperren"] = list
+        }
+        changed()
+    }
+
     /// Das Tagebuch neu laden lassen, wenn Lumen selbst etwas eingetragen hat.
     func changed() {
         Navigation.shared.journal.emit("diary-changed", nil)
@@ -313,6 +327,16 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         let arg = m["arg"]
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "history" { return (History.handle(cmd, arg), nil) }
+        if kind == "blocked" {
+            switch cmd {
+            case "sos": Guard.shared.startSos(); return (true, nil)
+            case "diary": Navigation.shared.openJournal(); return (true, nil)
+            default:
+                let c = Diary.shared.config
+                return (["why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? ""] as [String: Any], nil)
+            }
+        }
         if kind == "start" {
             switch cmd {
             case "openDiary": Navigation.shared.openJournal(); return (true, nil)
@@ -366,6 +390,11 @@ final class PageModel: NSObject, ObservableObject, WKNavigationDelegate {
             let page = url.lastPathComponent
             if page == start || webView.url == nil { return .allow }
             if page == "tagebuch.html" { Navigation.shared.openJournal(); return .cancel }
+            if page == "start.html" {
+                BrowserModel.shared.goHome()
+                Navigation.shared.tab = .start
+                return .cancel
+            }
             if page == "bibel.html" {
                 if !Diary.shared.sosActive { Navigation.shared.openBible(url.fragment.map { "#" + $0 } ?? "") }
                 return .cancel

@@ -6,6 +6,7 @@
     diary: (cmd, arg) => post('diary', cmd, arg),
     ui: (cmd, arg) => post('ui', cmd, arg),
     settings: () => Promise.resolve(null),
+    history: (cmd, arg) => post('history', cmd, arg),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
@@ -14,6 +15,12 @@
     today: () => post('start', 'today'),
     openDiary: () => post('start', 'openDiary'),
     sos: () => post('start', 'sos')
+  };
+  // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
+  window.lumenBlocked = {
+    info: () => post('blocked', 'info'),
+    sos: () => post('blocked', 'sos'),
+    diary: () => post('blocked', 'diary')
   };
   window.__lumenEmit = (ch, data) => (listeners[ch] || []).forEach(fn => { try { fn(data); } catch (e) {} });
 })();

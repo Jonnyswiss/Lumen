@@ -27,6 +27,9 @@ final class Navigation: ObservableObject {
     @Published var dayPage: DayPage = .journal
     lazy var journal = PageModel(start: "tagebuch.html")
     lazy var startPage = PageModel(start: "start.html")
+    lazy var blockedPage = PageModel(start: "blocked.html")
+    lazy var historyPage = PageModel(start: "verlauf.html")
+    @Published var showHistory = false
     lazy var bible = PageModel(start: "bibel.html")
 
     func openInBrowser(_ input: String) {

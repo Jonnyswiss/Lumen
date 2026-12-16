@@ -34,3 +34,9 @@ body:has(#streakCard) .wrap{padding:16px 14px 40px}
 body:has(#streakCard) .top h1{font-size:24px}
 body:has(#streakCard) .tiles{grid-template-columns:repeat(3,1fr)}
 body:has(#streakCard) .prog span{width:96px}
+/* Verlauf */
+header:has(#clear){flex-wrap:wrap;padding:14px 14px 10px}
+header:has(#clear) #q{width:100%;order:3}
+body:has(#list) main{padding:6px 12px 40px}
+.row .x.ok{visibility:visible}
+.row .h{max-width:110px}

@@ -9,9 +9,20 @@ import WebKit
 
 enum BlockReason: Equatable {
     case address(String)
+    case own
     case text
     case media
     case evening
+
+    /// Art der Sperrseite aus der Mac-App (blocked.html#…)
+    var kind: String {
+        switch self {
+        case .address, .media: return "explizit"
+        case .own: return "eigene"
+        case .text: return "text"
+        case .evening: return "abend"
+        }
+    }
 }
 
 private final class WeakReplyHandler: NSObject, WKScriptMessageHandlerWithReply {
@@ -68,8 +79,14 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         wv.isOpaque = false
 
         observers = [
-            wv.observe(\.url, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.url = wv.url } },
-            wv.observe(\.title, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.title = wv.title ?? "" } },
+            wv.observe(\.url, options: [.new]) { [weak self] wv, _ in Task { @MainActor in
+                self?.url = wv.url
+                History.record(wv.url, title: wv.title ?? "")
+            } },
+            wv.observe(\.title, options: [.new]) { [weak self] wv, _ in Task { @MainActor in
+                self?.title = wv.title ?? ""
+                History.updateTitle(wv.url, wv.title ?? "")
+            } },
             wv.observe(\.canGoBack, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.canGoBack = wv.canGoBack } },
             wv.observe(\.canGoForward, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.canGoForward = wv.canGoForward } },
             wv.observe(\.isLoading, options: [.new]) { [weak self] wv, _ in Task { @MainActor in self?.isLoading = wv.isLoading } },
@@ -177,8 +194,18 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         webView.loadHTMLString("", baseURL: nil)
     }
 
-    private func showBlocked(_ reason: BlockReason) {
+    private func showBlocked(_ reason: BlockReason, host: String = "") {
         blocked = reason
+        // Explizite Sperren und Textfilter ohne Adresse im Tagebuch vermerken (wie am Mac)
+        if case .address = reason { Diary.shared.noteBlocked("explizit", host: host) }
+        if reason == .text {
+            Diary.shared.noteBlocked("text", host: host)
+            History.forget(webView.url)
+        }
+        let page = Navigation.shared.blockedPage
+        if let u = URL(string: "lumen://app/blocked.html?n=\(Int(Date().timeIntervalSince1970 * 1000))#" + reason.kind) {
+            page.webView.load(URLRequest(url: u))
+        }
         if reason != .evening {
             store.stats.pages += 1
             Report.count("pages")
@@ -215,7 +242,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             Report.count("images")
             return true
         case "blockPage":
-            if message.frameInfo.isMainFrame { showBlocked(.text) }
+            if message.frameInfo.isMainFrame { showBlocked(.text, host: webView.url?.host ?? "") }
             return true
         default:
             return nil
@@ -240,7 +267,8 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         }
         switch DomainFilter.shared.check(url, store.settings) {
         case .block:
-            if isMain { showBlocked(.address(url.host ?? url.absoluteString)) }
+            let own = DomainFilter.hostMatches(DomainFilter.cleanHost(url), store.settings.blocklist)
+            if isMain { showBlocked(own ? .own : .address(url.host ?? url.absoluteString), host: url.host ?? "") }
             return .cancel
         case .redirect(let safe):
             if isMain {
