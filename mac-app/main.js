@@ -1,5 +1,6 @@
 const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
 const pwLib = require('./lib/passwoerter');
+const profilLib = require('./lib/profil');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -363,7 +364,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge' };
+const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', profil: 'Mein Profil' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -421,7 +422,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'bibel', 'statistik', 'kalender', 'mail', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'bibel', 'statistik', 'kalender', 'mail', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -822,7 +823,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
   return false;
 });
-const SEITEN = ['werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -1286,6 +1287,44 @@ ipcMain.handle('pw', (e, cmd, arg) => { // aus Webseiten-Tabs (nur eigene Adress
     if (arg.action === 'never') return st.never(p.host);
     return true;
   }
+  return null;
+});
+// Mein Profil: Adresse direkt, Zahlungsangaben nur nach Bestätigung (Touch ID oder Rückfrage)
+let pfStore = null;
+const pfS = () => pfStore || (pfStore = profilLib.create(app.getPath('userData'), safeStorage));
+async function pfBestaetigen(wc, wofuer) {
+  try {
+    if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) { await systemPreferences.promptTouchID(wofuer); return true; }
+  } catch { return false; }
+  const w = BrowserWindow.fromWebContents(wc) || win;
+  const r = await dialog.showMessageBox(w, { type: 'question', buttons: ['Einfüllen', 'Abbrechen'], defaultId: 0, cancelId: 1, message: 'Zahlungsangaben einfüllen?', detail: wofuer });
+  return r.response === 0;
+}
+let pfOffenBis = 0;
+ipcMain.handle('pf', async (e, cmd) => { // aus Webseiten-Tabs, nur https
+  const url = e.sender.getURL() || '';
+  if (!/^https:/.test(url) || !tabs.some(t => t.view.webContents === e.sender)) return null;
+  const st = pfS(); if (!st.available()) return null;
+  if (cmd === 'hat') return st.hat();
+  if (cmd === 'adresse') return st.adresse();
+  if (cmd === 'zahlung') {
+    const host = pwLib.hostOf(url);
+    if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben auf ' + host + ' einfüllen'))) return null;
+    return st.zahlung();
+  }
+  return null;
+});
+ipcMain.handle('profil', async (e, cmd, arg) => { // nur die Seite «Mein Profil»
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/profil')) return null;
+  const st = pfS();
+  if (cmd === 'get') return { ok: st.available(), adresse: st.adresse(), zahlung: st.maskiert(), hat: st.hat() };
+  if (cmd === 'adresse' && arg) { return st.setAdresse(arg); }
+  if (cmd === 'zahlungZeigen') {
+    if (Date.now() > pfOffenBis) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
+    return st.zahlung();
+  }
+  if (cmd === 'zahlung' && arg) { if (Date.now() > pfOffenBis) return false; return st.setZahlung(arg); }
+  if (cmd === 'loeschen') return st.loeschen(arg === 'zahlung' || arg === 'adresse' ? arg : 'alles');
   return null;
 });
 ipcMain.handle('passwoerter', async (e, cmd, arg) => { // nur die Seite «Passwörter»
@@ -1858,7 +1897,7 @@ function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...
 ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
-  if (cmd === 'get') { const l = lookLoad(); return { ...l, anzeigeName: l.name != null ? l.name : macVorname(), bilder: LOOK_BILDER }; }
+  if (cmd === 'get') { const l = lookLoad(); return { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER }; }
   if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = typeof arg.name === 'string' ? { name: arg.name } : {};
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard'))) {
     const l = { ...lookLoad() };
@@ -1872,7 +1911,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
-    const out = { ...l, anzeigeName: l.name != null ? l.name : macVorname(), bilder: LOOK_BILDER };
+    const out = { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER };
     for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('look-changed', out);
     for (const t of tabs) if (!t.view.webContents.isDestroyed() && t.view.webContents.getURL().startsWith('lumen://app/')) t.view.webContents.send('look-changed', out);
     return out;
@@ -2209,6 +2248,7 @@ function buildMenu() {
       { label: 'Karte …', accelerator: 'Alt+CmdOrCtrl+L', click: () => openPage('karte') },
       { label: 'Fokuszeiten …', click: () => openPage('fokuszeiten') },
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
+      { label: 'Mein Profil …', click: () => openPage('profil') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },

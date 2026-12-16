@@ -221,6 +221,149 @@ var require_pw_src = __commonJS({
   }
 });
 
+// build/pf-src.js
+var require_pf_src = __commonJS({
+  "build/pf-src.js"() {
+    var { ipcRenderer: ipcRenderer2 } = require("electron");
+    var call = (cmd, arg) => ipcRenderer2.invoke("pf", cmd, arg).catch(() => null);
+    var CSS = `:host{all:initial}
+.chip{position:absolute;z-index:2147483646;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;background:#26304f;color:#fff;font:600 12px -apple-system,BlinkMacSystemFont,Helvetica,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;border:0;white-space:nowrap}
+.chip:hover{background:#34416b}`;
+    var ARTEN = [
+      ["cc-csc", /cvc|cvv|csc|pr(ü|ue)fnummer|security.?code|sicherheitscode/i],
+      ["cc-number", /card.?num|kartennummer|cc.?num|credit.?card|kreditkarte(n)?nummer|^cardnumber$/i],
+      ["cc-name", /card.?holder|karteninhaber|name.?on.?card|name auf der karte|cc.?name/i],
+      ["cc-exp-month", /exp.*(month|monat|mm\b)|ablauf.*monat|cc.?month/i],
+      ["cc-exp-year", /exp.*(year|jahr|yy)|ablauf.*jahr|cc.?year/i],
+      ["cc-exp", /expir|ablauf|g(ü|ue)ltig bis|valid.?thru|mm\s*\/\s*(yy|jj)/i],
+      ["iban", /iban/i],
+      ["kontoinhaber", /kontoinhaber|account.?holder/i],
+      ["email", /e-?mail/i],
+      ["tel", /tel|phone|mobil|handy|natel/i],
+      ["given-name", /vorname|first.?name|fname|given/i],
+      ["family-name", /nachname|last.?name|lname|surname|family.?name|familienname/i],
+      ["postal-code", /plz|zip|postal|postleitzahl/i],
+      ["address-line2", /zusatz|address.?2|line.?2|adresszusatz|c\/o/i],
+      ["street-address", /stra(ss|ß)e|street|address.?1|line.?1|adresse|address/i],
+      ["address-level2", /\bort\b|city|stadt|town|wohnort|locality|^ort/i],
+      ["country", /\bland\b|country/i],
+      ["name", /^(name|full.?name|vollst(ä|ae)ndiger name|ihr name)$/i]
+    ];
+    var AC = { "given-name": "given-name", "family-name": "family-name", name: "name", email: "email", tel: "tel", "tel-national": "tel", "street-address": "street-address", "address-line1": "street-address", "address-line2": "address-line2", "postal-code": "postal-code", "address-level2": "address-level2", country: "country", "country-name": "country", "cc-name": "cc-name", "cc-number": "cc-number", "cc-exp": "cc-exp", "cc-exp-month": "cc-exp-month", "cc-exp-year": "cc-exp-year", "cc-csc": "cc-csc" };
+    var ZAHLUNG = ["cc-number", "cc-name", "cc-exp", "cc-exp-month", "cc-exp-year", "iban", "kontoinhaber"];
+    function label(el) {
+      let t = "";
+      if (el.id) {
+        try {
+          const l = document.querySelector('label[for="' + CSS_escape(el.id) + '"]');
+          if (l) t += " " + l.textContent;
+        } catch {
+        }
+      }
+      const p = el.closest("label");
+      if (p) t += " " + p.textContent;
+      return t.slice(0, 120);
+    }
+    var CSS_escape = (s) => window.CSS && CSS.escape ? CSS.escape(s) : s.replace(/"/g, '\\"');
+    function art(el) {
+      if (!el || !/^(INPUT|SELECT)$/.test(el.tagName)) return null;
+      if (el.tagName === "INPUT" && !/^(text|email|tel|number|search|)$/.test(el.type)) return null;
+      const ac = String(el.autocomplete || "").toLowerCase().split(/\s+/).pop();
+      if (AC[ac]) return AC[ac];
+      if (el.type === "email") return "email";
+      if (el.type === "tel") return "tel";
+      const t = [el.name, el.id, el.placeholder, el.getAttribute("aria-label"), label(el)].filter(Boolean).join(" ");
+      if (/such|search|suche|captcha|code|gutschein|coupon|passw/i.test(t) && !/postal|plz|zip/i.test(t)) return null;
+      for (const [a, re] of ARTEN) if (re.test(t)) return a;
+      return null;
+    }
+    var visible = (el) => {
+      const r = el.getBoundingClientRect();
+      return r.width > 20 && r.height > 8 && getComputedStyle(el).visibility !== "hidden";
+    };
+    function setVal(el, v) {
+      if (v == null || v === "") return;
+      if (el.tagName === "SELECT") {
+        const s = String(v).toLowerCase();
+        const o = [...el.options].find((o2) => o2.value.toLowerCase() === s || o2.textContent.trim().toLowerCase() === s) || [...el.options].find((o2) => o2.textContent.trim().toLowerCase().startsWith(s) || o2.value.toLowerCase() === s.replace(/^0/, ""));
+        if (!o) return;
+        el.value = o.value;
+      } else {
+        Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(el, String(v));
+        el.dispatchEvent(new Event("input", { bubbles: true }));
+      }
+      el.dispatchEvent(new Event("change", { bubbles: true }));
+    }
+    var root = null;
+    var chip = null;
+    var hat = null;
+    function ui() {
+      if (root) return root;
+      const h = document.createElement("lumen-pf");
+      h.style.cssText = "position:absolute;top:0;left:0;width:0;height:0;z-index:2147483647";
+      root = h.attachShadow({ mode: "closed" });
+      const st = document.createElement("style");
+      st.textContent = CSS;
+      root.append(st);
+      document.documentElement.append(h);
+      return root;
+    }
+    function felder(scope) {
+      return [...(scope || document).querySelectorAll("input,select")].filter(visible).map((el) => [el, art(el)]).filter(([, a]) => a && a !== "cc-csc");
+    }
+    async function ausfuellen(el, zahlung) {
+      const scope = el.form || document;
+      const f = felder(scope).filter(([x, a]) => zahlung ? ZAHLUNG.includes(a) : !ZAHLUNG.includes(a));
+      const d = await call(zahlung ? "zahlung" : "adresse");
+      if (!d) return;
+      for (const [x, a] of f) {
+        if (x.value && x !== el) continue;
+        let v = d[a];
+        if (a === "name") v = [d["given-name"], d["family-name"]].filter(Boolean).join(" ");
+        if (a === "cc-exp" && d["cc-exp-month"]) v = d["cc-exp-month"] + "/" + String(d["cc-exp-year"] || "").slice(-2);
+        if (a === "cc-exp-year" && x.tagName === "SELECT" && v && String(v).length === 2) v = "20" + v;
+        setVal(x, v);
+      }
+      if (chip) {
+        chip.remove();
+        chip = null;
+      }
+    }
+    async function zeigen(el) {
+      const a = art(el);
+      if (!a || a === "cc-csc") return;
+      if (hat === null) hat = await call("hat") || {};
+      const zahlung = ZAHLUNG.includes(a);
+      if (zahlung ? !hat.zahlung : !hat.adresse) return;
+      const r = ui();
+      if (chip) chip.remove();
+      chip = document.createElement("button");
+      chip.className = "chip";
+      chip.textContent = zahlung ? "\u{1F4B3} Zahlungsangaben einf\xFCllen" : "\u{1F464} Mit meinem Profil ausf\xFCllen";
+      chip.onmousedown = (ev) => {
+        ev.preventDefault();
+        ev.stopPropagation();
+        ausfuellen(el, zahlung);
+      };
+      r.append(chip);
+      const rc = el.getBoundingClientRect();
+      chip.style.left = Math.max(4, rc.left + scrollX) + "px";
+      chip.style.top = rc.bottom + scrollY + 4 + "px";
+    }
+    if (/^https:$/.test(location.protocol)) {
+      document.addEventListener("focusin", (e) => {
+        zeigen(e.target);
+      }, true);
+      document.addEventListener("focusout", () => setTimeout(() => {
+        if (chip && !(document.activeElement && art(document.activeElement))) {
+          chip.remove();
+          chip = null;
+        }
+      }, 200), true);
+    }
+  }
+});
+
 // build/yt-src.js
 var require_yt_src = __commonJS({
   "build/yt-src.js"() {
@@ -858,6 +1001,7 @@ if (location.href.startsWith("lumen://app/")) {
   });
 }
 require_pw_src();
+require_pf_src();
 require_yt_src();
 if (/^https?:/.test(location.href)) {
   const suchfeld = (el) => el && el.tagName && (el.tagName === "TEXTAREA" || el.tagName === "INPUT" && /^(search|text|)$/i.test(el.type || "")) && (el.type === "search" || /such|search|query|^q$|keyword|term|find/i.test((el.name || "") + " " + (el.id || "") + " " + (el.getAttribute("aria-label") || "") + " " + (el.placeholder || "") + " " + (el.getAttribute("role") || "")) || el.form && /search|such/i.test((el.form.action || "") + " " + (el.form.getAttribute("role") || "")));

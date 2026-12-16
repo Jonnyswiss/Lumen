@@ -45,6 +45,7 @@ if (location.href.startsWith('lumen://app/')) {
   });
 }
 require('./pw-src.js');
+require('./pf-src.js');
 require('./yt-src.js');
 // Suchfelder auf Webseiten: unpassende Begriffe gar nicht erst absenden
 if (/^https?:/.test(location.href)) {
