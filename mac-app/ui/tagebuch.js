@@ -188,7 +188,10 @@ function renderRoutine() {
     let extra = null;
     if (/bibel/i.test(txt)) { extra = document.createElement('a'); extra.href = '#'; extra.textContent = 'Bibel öffnen';
       extra.onclick = e => { e.preventDefault(); L.diary('openBible', ''); }; }
-    box.append(checkRow(txt, d.routine[txt], () => { d.routine[txt] = !d.routine[txt]; renderRoutine(); save(); }, extra));
+    const row = checkRow(txt, d.routine[txt], () => { d.routine[txt] = !d.routine[txt]; renderRoutine(); save(); }, extra);
+    const del = document.createElement('a'); del.href = '#'; del.className = 'rdel'; del.textContent = '×'; del.title = 'Aus der Morgenroutine entfernen (gilt ab heute)';
+    del.onclick = e => { e.preventDefault(); e.stopPropagation(); routineSetzen(routineList().filter(x => x !== txt)); };
+    row.append(del); box.append(row);
   });
   if (!list.length) {
     const p = document.createElement('p'); p.className = 'emptyHint';
@@ -199,6 +202,30 @@ function renderRoutine() {
   const ex = (d.routineExtra || []).filter(x => x.t);
   const done = list.filter(t => d.routine[t]).length + ex.filter(x => x.d).length;
   $('routinePct').textContent = Math.round(100 * done / Math.max(1, list.length + ex.length)) + ' %';
+}
+// Morgenroutine gilt jeden Tag, bis man sie ändert (Wunsch 17.12.): neue Punkte kommen dauerhaft dazu
+async function routineSetzen(list) { data.config = { ...cfg(), routine: list }; renderRoutine(); applyReadonly(); await L.diary('saveConfig', data.config); }
+function routineNeu() {
+  const box = $('routineExtra'); box.innerHTML = '';
+  const r = document.createElement('div'); r.className = 'row-item';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'z. B. Morgengebet, Bibel lesen, Bett machen'; inp.maxLength = 80;
+  const ok = document.createElement('button'); ok.className = 'del'; ok.textContent = '✓'; ok.title = 'Hinzufügen';
+  let fertig = false;
+  const fin = async () => { if (fertig) return; fertig = true; const v = inp.value.trim(); box.innerHTML = ''; if (v && !routineList().includes(v)) await routineSetzen([...routineList(), v]); };
+  inp.onkeydown = e => { if (e.key === 'Enter') fin(); if (e.key === 'Escape') { fertig = true; box.innerHTML = ''; } };
+  inp.onblur = () => setTimeout(fin, 150); ok.onmousedown = e => e.preventDefault(); ok.onclick = fin;
+  r.append(inp, ok); box.append(r); inp.focus();
+}
+// Früher pro Tag eingetippte Routine-Punkte («Heute zusätzlich») einmalig in die feste Routine übernehmen
+function routineMigrieren() {
+  if (cfg().routineV2) return;
+  const tage = Object.keys(data.days).filter(k => k <= todayKey()).sort().reverse().slice(0, 14);
+  const quelle = tage.find(k => (data.days[k].routineExtra || []).some(x => x.t && x.t.trim()));
+  const neu = quelle ? data.days[quelle].routineExtra.map(x => x.t.trim()).filter(t => t && !routineList().includes(t)) : [];
+  const t = data.days[todayKey()];
+  if (t && t.routineExtra) { for (const x of t.routineExtra) if (x.t && x.t.trim()) { (t.routine ||= {})[x.t.trim()] = !!x.d || !!(t.routine || {})[x.t.trim()]; } delete t.routineExtra; }
+  data.config = { ...cfg(), routine: [...routineList(), ...[...new Set(neu)]], routineV2: true };
+  L.diary('saveConfig', data.config); if (t) { const c = cur; cur = todayKey(); save(); cur = c; }
 }
 function renderMood(id, key) {
   const box = $(id); box.innerHTML = '';
@@ -241,19 +268,28 @@ function itemRow(item, list, rerender) {
   del.onclick = () => { list.splice(list.indexOf(item), 1); rerender(); save(); };
   r.append(b, inp, del); return r;
 }
+let ownAuf = false;
 function renderOwn() {
   const d = day(); d.own ||= [];
   const box = $('own'); box.innerHTML = '';
   for (const it of d.own) box.append(itemRow(it, d.own, renderOwn));
+  // Leer und nicht geöffnet: eingeklappt, damit kein leerer Platz bleibt (Wunsch 17.12.)
+  const leer = !d.own.some(x => x.t) && !d.notizen && !d.own.length;
+  $('ownBlock').classList.toggle('zu', leer && !ownAuf);
 }
+$('ownKopf').onclick = () => {
+  const d = day(), leer = !(d.own || []).some(x => x.t) && !d.notizen;
+  if ($('ownBlock').classList.contains('zu')) ownAuf = true; else if (leer) { ownAuf = false; d.own = []; } else return;
+  renderOwn(); if (ownAuf) $('notizen').focus();
+};
 function renderRoutineExtra() {
   const d = day(); d.routineExtra ||= [];
   const box = $('routineExtra'); box.innerHTML = '';
-  for (const it of d.routineExtra) box.append(itemRow(it, d.routineExtra, renderRoutineExtra));
+  for (const it of d.routineExtra) if (it.t) box.append(itemRow(it, d.routineExtra, renderRoutineExtra));
 }
 function addAndFocus(list, rerender, boxId) { list.push({ t: '', d: false }); rerender(); const ins = $(boxId).querySelectorAll('input'); ins[ins.length - 1].focus(); }
 $('addOwn').onclick = () => addAndFocus(day().own, renderOwn, 'own');
-$('addRoutine').onclick = () => addAndFocus(day().routineExtra, renderRoutineExtra, 'routineExtra');
+$('addRoutine').onclick = routineNeu;
 
 // ---------- Aufgaben ----------
 function renderTasks() {
@@ -445,6 +481,8 @@ L.on('diary-changed', async () => {
 
 function render() {
   const d = day();
+  if (cur === todayKey()) routineMigrieren();
+  ownAuf = false;
   renderDate(); renderPhase(); renderMoments(); renderRoutine(); renderRoutineExtra(); renderAve(); renderOwn(); renderTasks(); renderPure(); renderStreak();
   renderMood('moodM', 'moodM'); renderMood('moodA', 'moodA');
   for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).value = d[id] || '';
