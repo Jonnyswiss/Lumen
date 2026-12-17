@@ -7,3 +7,4 @@ await esbuild.build({entryPoints:[APP+'/build/content-preload-src.js'],bundle:tr
 await esbuild.build({entryPoints:[APP+'/build/qr-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/qr.js',minify:true,nodePaths:N,logLevel:'warning'});
 console.log('ok');
 await esbuild.build({entryPoints:[APP+'/build/mail-src.js'],bundle:true,platform:'node',format:'cjs',target:'node20',external:['electron'],outfile:APP+'/lib/mail-bundle.js',minify:true,nodePaths:N,logLevel:'warning'});
+await esbuild.build({entryPoints:[APP+'/build/werbeblocker-src.js'],bundle:true,platform:'node',format:'cjs',target:'node20',outfile:APP+'/lib/werbeblocker-bundle.js',minify:true,nodePaths:N,logLevel:'warning'});

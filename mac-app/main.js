@@ -5,6 +5,8 @@ const umzugLib = require('./lib/umzug');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
+const werbe = require('./lib/werbeblocker'); // Werbeblocker und Cookie-Banner (lokal)
+const webappIds = new Set(); // Messenger, Karte, Zoom: ohne Werbeblocker, damit sie sicher laufen
 const filter = require('./lib/filter');
 
 // Sicherheit: Fernsteuerung/Fehlersuche von aussen (Startoptionen im Terminal) würde den Filter aushebeln
@@ -150,6 +152,7 @@ function setupFilter() {
         return cb({ cancel: true });
       }
     }
+    if (r !== 'block' && !(r && r.redirect)) { const w = werbe.netz(d); if (w) return cb(w); } // Werbung und Tracker: nur zusätzlich sperren
     if (r === 'allow') return cb({});
     if (r === 'block') {
       if (d.resourceType === 'mainFrame' && d.webContents) {
@@ -474,14 +477,14 @@ function sendTabs() {
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
 const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
-function innerPage(name) {
+function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
-  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
+  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
   const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
-  view.webContents.loadURL('lumen://app/' + name + '.html');
+  view.webContents.loadURL('lumen://app/' + name + '.html' + (hash || ''));
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const vwc = view.webContents; // nach dem Schliessen ist view.webContents nicht mehr gesetzt
   const shim = {
@@ -519,6 +522,7 @@ function layout() {
     sideView.setVisible(!(locked || overlay));
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
+    if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
     try { sideView.webContents.send('side', { messenger: messengerAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
@@ -569,7 +573,7 @@ function seiteZoom(r) {
   if (r > 0) n = ZOOM_STUFEN.find(z => z > f + 0.01) || 3; else if (r < 0) n = [...ZOOM_STUFEN].reverse().find(z => z < f - 0.01) || 0.5;
   wc.setZoomFactor(n); zoomMelden();
 }
-function zoomMelden() { const t = active(); if (win && !win.isDestroyed() && t) win.webContents.send('zoom', Math.round(t.view.webContents.getZoomFactor() * 100)); }
+function zoomMelden() { const t = active(); if (win && !win.isDestroyed() && t) win.webContents.send('zoom', Math.round(t.view.webContents.getZoomFactor() * 100)); sendWerbe(); }
 function zoomMenu() {
   const t = active(); if (!t) return; const p = Math.round(t.view.webContents.getZoomFactor() * 100);
   Menu.buildFromTemplate([{ label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) }, { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + p + ' %', enabled: false }]).popup({ window: win });
@@ -687,6 +691,8 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openWarum': openPage('warum'); break;
     case 'openPasswoerter': openPage('passwoerter'); break;
     case 'uebersetzen': uebersetzenMenu(t); break;
+    case 'werbeblocker': werbeMenu(t); break;
+    case 'schnellsuche': openPalette(); break;
     case 'openMail': openPage('mail'); break;
     case 'openKarte': openPage('karte'); break;
     case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
@@ -716,6 +722,111 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'zoom': seiteZoom(arg === 0 ? 0 : arg > 0 ? 1 : -1); break;
     case 'zoomMenu': zoomMenu(); break;
     case 'state': return { tabs: tabs.map(tabState), locked, usage: usageInfo(), bookmarks, overlay: overlay ? { mode: overlay, ...focusInfo(), kind: focusKind, until: sosUntil(), ...(() => { const e = sosEntry() || {}; return { gedanken: e.gedanken || '', ausloeser: e.ausloeser || [], gefuehle: e.gefuehle || [], drang: e.drang || 0 }; })() } : null };
+  }
+  return true;
+});
+
+// ---------- Werbeblocker: Menü am Schild-Knopf ----------
+function werbeMenu(t) {
+  const url = t && !inner ? t.view.webContents.getURL() : '';
+  const i = werbe.info(/^https?:/.test(url) ? url : '');
+  const neu = () => { if (t && /^https?:/.test(url)) t.view.webContents.reload(); sendWerbe(); };
+  const items = [
+    { label: i.an ? (i.heuteWerbung ? `Heute ${i.heuteWerbung} Werbungen und Tracker blockiert` : 'Werbeblocker ist an') : 'Werbeblocker ist aus', enabled: false }
+  ];
+  if (i.an && i.heuteCookies) items.push({ label: `${i.heuteCookies} Cookie-Hinweise abgelehnt`, enabled: false });
+  items.push({ type: 'separator' });
+  if (i.host && i.an) items.push({ label: 'Auf ' + i.host + ' blockieren', type: 'checkbox', checked: !i.ausnahme, click: m => { werbe.setzen('seite', m.checked, url); neu(); } });
+  items.push({ label: 'Werbung und Tracker blockieren', type: 'checkbox', checked: i.an, click: m => { werbe.setzen('an', m.checked); neu(); } });
+  items.push({ label: 'Cookie-Hinweise automatisch ablehnen', type: 'checkbox', checked: i.cookies, enabled: i.an, click: m => { werbe.setzen('cookies', m.checked); neu(); } });
+  if (i.ausnahmen.length) items.push({ type: 'separator' }, { label: 'Ausnahmen', submenu: i.ausnahmen.map(h => ({ label: h + ' wieder blockieren', click: () => { werbe.setzen('entfernen', h); neu(); } })) });
+  items.push({ type: 'separator' }, { label: 'Läuft nur auf diesem Mac. Messenger, Karte und Zoom bleiben unberührt.', enabled: false });
+  Menu.buildFromTemplate(items).popup({ window: win });
+}
+function sendWerbe() {
+  const t = active(); const url = t && !inner ? t.view.webContents.getURL() : '';
+  const i = werbe.info(/^https?:/.test(url) ? url : '');
+  if (win && !win.isDestroyed()) win.webContents.send('werbeblocker', { an: i.an && !i.ausnahme, web: !!i.host });
+}
+
+// ---------- Schnellsuche (⌘K): Werkzeuge, Seiten, Lesezeichen, Bibelstellen, Einstellungen ----------
+let palette = null;
+function closePalette() {
+  if (!palette) return;
+  const v = palette; palette = null;
+  try { win.contentView.removeChildView(v); } catch {}
+  try { v.webContents.close(); } catch {}
+  const t = active();
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed()) inner.view.webContents.focus(); else if (t) t.view.webContents.focus();
+}
+function openPalette() {
+  if (!win || win.isDestroyed() || overlay || splash) return;
+  if (palette) return closePalette();
+  if (win.isMinimized()) win.restore(); win.show(); win.focus();
+  palette = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
+  palette.setBackgroundColor('#00000000');
+  palette.webContents.loadURL('lumen://app/schnellsuche.html');
+  palette.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  palette.webContents.on('will-navigate', ev => ev.preventDefault());
+  const v = palette;
+  palette.webContents.on('did-finish-load', () => { if (palette === v) v.webContents.focus(); });
+  palette.webContents.on('blur', () => setTimeout(() => { if (palette === v && win && win.isFocused() && !v.webContents.isDestroyed() && !v.webContents.isFocused()) closePalette(); }, 120));
+  win.contentView.addChildView(palette);
+  layout();
+}
+function schnellNavigieren(arg) {
+  closeInner();
+  if (locked || overlay) return;
+  const ziel = toUrl(arg);
+  const t = active();
+  if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) { if (t) suchSperre(t.view.webContents); return; }
+  if (t) t.view.webContents.loadURL(ziel); else newTab(ziel);
+}
+ipcMain.handle('schnellsuche', (e, cmd, arg) => {
+  if (!palette || e.sender !== palette.webContents) return null;
+  if (cmd === 'daten') {
+    const t = active(), url = t ? t.view.webContents.getURL() : '';
+    return { messenger: messengerAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
+      gesperrt: !!locked, glaube: glaube(), web: /^https?:/.test(url) && !inner, werbe: werbe.info(/^https?:/.test(url) ? url : '') };
+  }
+  if (cmd === 'verlauf') {
+    const q = String(arg || '').toLowerCase().trim(); if (q.length < 2) return [];
+    const seen = new Set(), out = [];
+    const h = histLoad();
+    for (let i = h.length - 1; i >= 0 && out.length < 6; i--) {
+      const x = h[i]; if (!x || !x.url || seen.has(x.url)) continue;
+      if (((x.title || '') + ' ' + x.url).toLowerCase().includes(q)) { seen.add(x.url); out.push({ url: x.url, title: x.title || x.url }); }
+    }
+    return out;
+  }
+  if (cmd === 'zu') { closePalette(); return true; }
+  if (cmd !== 'los' || !arg || typeof arg !== 'object') return null;
+  closePalette();
+  const t = active();
+  switch (arg.art) {
+    case 'seite': {
+      const k = String(arg.k || '');
+      if (k === 'home') { closeInner(); if (!locked) { if (t) t.view.webContents.loadURL(START); else newTab(); } }
+      else if (k === 'verlauf') openHistory();
+      else if (k === 'downloads') openDownloads();
+      else if (['status', 'hilfe', 'warum'].includes(k)) openPage(k);
+      else if (k === 'sos') { if (!glaube()) startSos(); }
+      else if (k === 'nachrichten' && locked) break;
+      else seiteOeffnen(k);
+      break;
+    }
+    case 'einst': openSettings(String(arg.sec || '')); break;
+    case 'url': if (typeof arg.url === 'string' && /^https?:\/\//i.test(arg.url)) schnellNavigieren(arg.url); break;
+    case 'suche': if (typeof arg.q === 'string' && arg.q.trim()) schnellNavigieren(arg.q.slice(0, 500)); break;
+    case 'tab': if (tabs.some(x => x.id === arg.id)) { closeInner(); activate(arg.id); } break;
+    case 'bibel': closeInner(); if (!locked && typeof arg.ref === 'string' && /^[\w%.-]+(\/\d{1,3}){0,2}$/.test(arg.ref)) { const u = 'lumen://app/bibel.html#' + arg.ref; if (t) t.view.webContents.loadURL(u); else newTab(u); } break;
+    case 'q': if (['nachschlagen', 'uebersetzer'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
+    case 'aktion':
+      if (arg.k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
+      else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } }
+      else if (arg.k === 'lesezeichen') { closeInner(); win.webContents.send('do', 'toggleBookmark'); }
+      else if (arg.k === 'werbeblocker') setTimeout(() => werbeMenu(active()), 50);
+      break;
   }
   return true;
 });
@@ -1403,6 +1514,7 @@ function kartePage(name = 'karte') {
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
   const vwc = view.webContents;
+  webappIds.add(vwc.id); const wid = vwc.id; vwc.once('destroyed', () => webappIds.delete(wid));
   vwc.setUserAgent(vwc.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '')); // Web-Messenger verlangen einen normalen Browser
   vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (W.ok(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
@@ -2091,7 +2203,7 @@ function scheduleDiaryReminders() {
   }, 20000);
 }
 
-function openSettings() { settingsWin = innerPage('settings'); }
+function openSettings(abschnitt) { settingsWin = innerPage('settings', typeof abschnitt === 'string' && /^s-[a-z]+$/.test(abschnitt) ? '#' + abschnitt : ''); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
 const BOOL_KEYS = ['youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
@@ -2631,7 +2743,8 @@ function buildMenu() {
     { label: 'Ablage', submenu: [
       { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => !locked && newTab() },
       { label: 'Tab schliessen', accelerator: 'CmdOrCtrl+W', click: () => { if (inner) return closeInner(); t() && closeTab(t().id); } },
-      { label: 'Adresse eingeben', accelerator: 'CmdOrCtrl+L', click: () => win.webContents.send('focus-address') }] },
+      { label: 'Adresse eingeben', accelerator: 'CmdOrCtrl+L', click: () => win.webContents.send('focus-address') },
+      { label: 'Schnellsuche …', accelerator: 'CmdOrCtrl+K', click: openPalette }] },
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Widerrufen' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einsetzen' }, { role: 'selectAll', label: 'Alles auswählen' }] },
@@ -2716,6 +2829,7 @@ app.whenReady().then(() => {
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm !== 'geolocation' || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/wetter') || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/karte')));
   session.defaultSession.setPermissionCheckHandler((wc, perm, origin, d) => perm !== 'geolocation' || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/wetter') || String((d && d.requestingUrl) || (wc && wc.getURL()) || '').startsWith('lumen://app/karte'));
   serveUi(ses);
+  werbe.setup({ app, ipcMain, aus: wc => webappIds.has(wc.id) });
   setupFilter();
   loadBookmarks();
   setupDownloads();

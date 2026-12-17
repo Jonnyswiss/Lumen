@@ -26,6 +26,7 @@ async function render() {
   $('rmCard').classList.toggle('card', !s.unlocked);
   if (!s.unlocked) { summary(s); $('unlockPin').focus(); return; }
   sauber();
+  if (location.hash && !window.__sprung) { const z = document.getElementById(location.hash.slice(1)); if (z) { window.__sprung = 1; setTimeout(() => z.scrollIntoView({ block: 'start' }), 80); } } // aus der Schnellsuche (⌘K)
   const prot0 = s.protected && s.daemon;
   $('stProt').textContent = prot0 ? 'Geschützt' : 'Noch nicht geschützt'; $('stProt').className = prot0 ? 'ok' : 'warn';
   $('stProtS').textContent = prot0 ? 'Wächter läuft' : 'Schutz unten einrichten';
