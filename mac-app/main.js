@@ -2155,7 +2155,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -2189,6 +2189,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if ('glas' in arg) l.glas = !!arg.glas;
     if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
     if ('illu' in arg) l.illu = !!arg.illu;
+    if ('startklang' in arg) l.startklang = !!arg.startklang;
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
@@ -2582,22 +2583,24 @@ function createWindow() {
   win.loadURL('lumen://app/browser.html');
   createSide();
   // Startbild: das App-Symbol, bis die Startseite bereit ist
-  splash = new WebContentsView({ webPreferences: { sandbox: true, devTools: false } });
-  splash.setBackgroundColor('#fbf4e8');
+  // Startanimation (17.12., Person wählte): Logo, Kreuz aus Licht, Streicher-Klang (abschaltbar unter Darstellung), am Ende durchsichtig
+  splash = new WebContentsView({ webPreferences: { sandbox: true, devTools: false, autoplayPolicy: 'no-user-gesture-required' } });
+  splash.setBackgroundColor('#00000000');
   win.contentView.addChildView(splash);
-  splash.webContents.loadURL('lumen://app/splash.html');
+  splash.webContents.loadURL('lumen://app/splash.html' + (lookLoad().startklang === false ? '?stumm' : ''));
+  let splashFertig = false, splashBereit = false;
+  splash.webContents.on('page-title-updated', (ev, t) => { if (t === 'fertig') { splashFertig = true; if (splashBereit) endSplash(); } });
   const fitSplash = () => { if (splash && win) { const [w, h] = win.getContentSize(); splash.setBounds({ x: 0, y: 0, width: w, height: h }); } };
   fitSplash(); win.on('resize', fitSplash);
   const t0 = Date.now();
-  const endSplash = () => {
+  const endSplash = (sofort) => {
     if (!splash) return;
+    splashBereit = true;
+    if (!splashFertig && sofort !== true) return; // die Animation endet selbst durchsichtig und meldet «fertig»
     const sp = splash;
-    setTimeout(() => {
-      try { sp.webContents.executeJavaScript("document.body.classList.add('weg')"); } catch {}
-      setTimeout(() => { if (splash === sp) splash = null; try { win && win.contentView.removeChildView(sp); sp.webContents.close(); } catch {} layout(); }, 450);
-    }, Math.max(0, 1100 - (Date.now() - t0)));
+    if (splash === sp) splash = null; try { win && win.contentView.removeChildView(sp); sp.webContents.close(); } catch {} layout();
   };
-  setTimeout(endSplash, 6000); // spätestens nach 6 Sekunden
+  setTimeout(() => endSplash(true), 7000); // spätestens nach 7 Sekunden
   win.on('resize', layout);
   win.on('closed', () => { win = null; tabs.length = 0; });
   win.webContents.once('did-finish-load', () => {
