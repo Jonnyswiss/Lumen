@@ -1328,10 +1328,15 @@ function telegramPruefen(vwc, url) {
   const k = tgKanal(url);
   if (s.telegramNurKontakte === false || !s.enabled || !k) return;
   if ((s.telegramFrei || []).includes(k) || (tgFreiZeit.get(k) || 0) > Date.now()) return;
-  // Gruppe oder Kanal: erst nach Freigabe durch die Vertrauensperson (Passwort oder Code), wie bei gesperrten Seiten
-  lastBlocked.set(vwc.id, url); countDay('pages'); noteBlocked('kanal', '');
-  setImmediate(() => { if (!vwc.isDestroyed()) vwc.loadURL(BLOCKED + '#kanal'); });
+  // Kanäle und Gruppen, in denen man schon ist, bleiben offen (Wunsch 17.12.). Nur neue, bei denen Telegram
+  // «Beitreten» anbietet, brauchen die Freigabe der Vertrauensperson (Passwort oder Code), wie bei gesperrten Seiten.
+  const sperren = () => { if (vwc.isDestroyed() || tgKanal(vwc.getURL()) !== k) return; lastBlocked.set(vwc.id, vwc.getURL()); countDay('pages'); noteBlocked('kanal', ''); vwc.loadURL(BLOCKED + '#kanal'); };
+  const pruefen = () => vwc.isDestroyed() || tgKanal(vwc.getURL()) !== k ? Promise.resolve(false) : vwc.executeJavaScript(TG_BEITRETEN).catch(() => false);
+  setTimeout(async () => { if (await pruefen()) return sperren(); setTimeout(async () => { if (await pruefen()) sperren(); }, 2500); }, 1500);
 }
+// Zeigt Telegram Web (K oder A) einen Beitreten-/Abonnieren-Knopf, ist man noch nicht Mitglied
+const TG_BEITRETEN = `(() => { const re = /^(join|join group|join channel|subscribe|beitreten|gruppe beitreten|kanal beitreten|abonnieren|rejoindre|s'abonner|unisciti|iscriviti)$/i;
+  return [...document.querySelectorAll('button, .btn-primary, [role=button]')].some(b => b.offsetParent && re.test((b.innerText || '').trim())); })()`;
 function kartePage(name = 'karte') {
   const W = WEBAPPS[name]; if (!W) return null;
   if (!win || win.isDestroyed() || locked || overlay) return null;
