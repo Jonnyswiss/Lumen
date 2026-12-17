@@ -89,7 +89,7 @@
   </section>
 
   <section class="block">
-    <div class="bhead"><span class="sun">✿</span><h2>Ave Maria durch den Tag</h2><span class="pill" id="avePct">0 von 3</span>
+    <div class="bhead"><span class="sun">✿</span><h2 id="aveH">Ave Maria durch den Tag</h2><span class="pill" id="avePct">0 von 3</span>
       <button class="link" id="aveTxt">Gebetstext zeigen</button></div>
     <div class="card">
       <div class="ave" id="ave"></div>
@@ -135,11 +135,11 @@
       </div>
       <label class="f">Wem will ich nächste Woche bewusst Gutes tun?</label><input type="text" id="w_gutes">
       <label class="f">Mein Wochenziel (Lumen zählt mit)</label>
-      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="wzArt" style="width:auto"><option value="">kein Ziel</option><option value="ave">Alle drei Ave Maria</option><option value="routine">Ganze Morgenroutine</option><option value="bewegung">Bewegung</option><option value="dank">Dankbarkeit notieren</option><option value="tagebuch">Abend im Tagebuch</option><option value="browser">Browserzeit unter 1 Std.</option></select>
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><select id="wzArt" style="width:auto"><option value="">kein Ziel</option><option value="ave" id="wzAve">Alle drei Ave Maria</option><option value="routine">Ganze Morgenroutine</option><option value="bewegung">Bewegung</option><option value="dank">Dankbarkeit notieren</option><option value="tagebuch">Abend im Tagebuch</option><option value="browser">Browserzeit unter 1 Std.</option></select>
       <input type="number" id="wzN" min="1" max="21" style="width:70px"> <span id="wzEinheit" class="small">Tage</span></div>
     </div>
     <div class="card">
-      <h3>Gewissenserforschung</h3>
+      <h3 id="gewH">Gewissenserforschung</h3>
       <div class="grid2 tight">
         <div><label class="minus">− Was ist mir nicht gelungen?</label><textarea id="minus" rows="4" placeholder="z. B. nicht direkt aufgestanden, Wortwahl …"></textarea></div>
         <div><label class="plus">+ Was ist gut gelungen?</label><textarea id="plus" rows="4" placeholder="z. B. Tagesziele erreicht …"></textarea></div>

@@ -47,3 +47,21 @@ window.LUMEN_START_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalend
 
 // Messenger erscheinen nur, wenn sie in den Einstellungen gewählt sind
 window.lumenGruppen = an => window.LUMEN_GRUPPEN.map(([g, l]) => [g, l.filter(([k]) => !['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || (an || []).includes(k))]).filter(([, l]) => l.length);
+
+// Ausrichtung (katholisch / christlich / ohne): Namen, Symbole und sichtbare Bereiche anpassen
+(() => {
+  const HEUTE = { katholisch: ['Tagesheiliger', window.LUMEN_SYM.heute, 'Heiliger, Lesungen, Evangelium'],
+    christlich: ['Bibellese', '<path d="M3 5.5c3-1 6-1 9 1 3-2 6-2 9-1v13c-3-1-6-1-9 1-3-2-6-2-9-1z"/><path d="M12 6.5v13"/>', 'Lesungen und Evangelium des Tages'],
+    ohne: ['Gedanke', '<path d="M12 3c-1.8 2.2-3 3.8-3 5.6a3 3 0 0 0 6 0C15 6.8 13.8 5.2 12 3z"/><path d="M9.5 13.5h5v7h-5z"/><path d="M7 20.5h10"/>', 'Ein Gedanke für jeden Tag'] };
+  window.lumenArSym = () => {
+    const ar = window.lumenAusrichtung || 'katholisch', [n, svg, sub] = HEUTE[ar] || HEUTE.katholisch;
+    window.LUMEN_NAMEN.heute = n; window.LUMEN_SYM.heute = svg;
+    for (const [, l] of window.LUMEN_GRUPPEN) for (const e of l) { if (e[0] === 'heute') e[1] = sub; if (e[0] === 'bibel') e[1] = ar === 'katholisch' ? 'Allioli-Bibel' : ar === 'christlich' ? 'Die Heilige Schrift' : 'Weisheit aus der Bibel'; if (e[0] === 'kalender') e[1] = ar === 'ohne' ? 'Termine und Feste' : 'Termine und Kirchenjahr'; }
+  };
+  // Was bei dieser Ausrichtung gar nicht erscheint, und was nicht auf die Startseite gehört
+  window.lumenArWeg = () => (window.lumenAusrichtung && window.lumenAusrichtung !== 'katholisch') ? ['patron'] : [];
+  window.lumenArStart = l => l.filter(k => !window.lumenArWeg().includes(k) && !(window.lumenAusrichtung === 'ohne' && k === 'bibel'));
+  const gr = window.lumenGruppen;
+  window.lumenGruppen = an => gr(an).map(([g, l]) => [g, l.filter(([k]) => !window.lumenArWeg().includes(k))]).filter(([, l]) => l.length);
+  document.addEventListener('lumen-ausrichtung', () => { window.lumenArSym(); if (window.lumenSymNeu) try { window.lumenSymNeu(); } catch {} });
+})();

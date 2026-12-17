@@ -44,6 +44,7 @@ form{margin:0 0 18px}
 .big{display:flex;align-items:center;justify-content:center;gap:9px;width:100%;margin-top:14px;padding:13px;border-radius:14px;border:0;font-size:15px;font-weight:600;color:#fff;cursor:pointer;background:linear-gradient(135deg,#c99a3c,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.3)}
 .big:hover{filter:brightness(1.05)}
 .uhr{margin-right:16px;display:flex;align-items:center}.uhr .dig{font:500 28px Fraunces,Georgia,serif;color:var(--fg);letter-spacing:.02em;font-variant-numeric:tabular-nums}
+.uhr .dig i{display:inline-block;width:.62em;text-align:center;font-style:normal}.uhr .dig b{display:inline-block;width:.3em;text-align:center;font-weight:inherit}
 .uhr svg{width:50px;height:50px;filter:drop-shadow(0 3px 8px rgba(120,90,40,.12))}
 body.bild .uhr .dig{text-shadow:0 0 8px #fffdf9,0 0 16px #fffdf9}
 .icons{display:flex;justify-content:center;flex-wrap:wrap;gap:6px 4px;margin:18px 0 4px;position:relative}
@@ -98,7 +99,7 @@ body.bild .band{background:rgba(251,242,225,.88);backdrop-filter:blur(6px)}
     <h3 id="todayTitle">Heute</h3>
     <div class="prog"><span>Morgenroutine</span><div class="bar"><i id="pR" style="width:0"></i></div><b id="tR"></b></div>
     <div class="prog"><span>Aufgaben</span><div class="bar"><i id="pT" style="width:0"></i></div><b id="tT"></b></div>
-    <div class="prog"><span>Ave Maria</span><div class="beads" id="beads"></div></div>
+    <div class="prog"><span id="aveL">Ave Maria</span><div class="beads" id="beads"></div></div>
     <div class="fz" id="fz"></div>
     <div class="prg" id="prg"><div class="pr"><svg viewBox="0 0 46 46" width="46" height="46"><circle cx="23" cy="23" r="19" fill="none" stroke="#efe2c4" stroke-width="5"/><circle id="prgR" cx="23" cy="23" r="19" fill="none" stroke="#a8781f" stroke-width="5" stroke-linecap="round" stroke-dasharray="119.4" stroke-dashoffset="119.4" transform="rotate(-90 23 23)"/></svg><b id="prgN"></b></div><div class="pt"><div class="pl" id="prgL"></div><div class="pn" id="prgT"></div></div><span class="pa">›</span></div>
     <div class="prog hidden" id="wzRow"><span id="wzT">Wochenziel</span><div class="bar"><i id="pW" style="width:0"></i></div><b id="tW"></b></div>
@@ -121,7 +122,7 @@ body.bild .band{background:rgba(251,242,225,.88);backdrop-filter:blur(6px)}
 </div>
 <footer class="band"><div class="label">Wort für heute</div><blockquote id="verse"></blockquote></footer>
 </div>
-<script src="verses.js"></script><script src="impulse.js"></script><script src="kirchenjahr.js"></script><script src="heilige.js"></script><script src="jahreszeit.js"></script><script src="patrone.js"></script><script src="symbole.js"></script><script src="start.js"></script>
+<script src="verses.js"></script><script src="impulse.js"></script><script src="kirchenjahr.js"></script><script src="heilige.js"></script><script src="lesungen.js"></script><script src="gedanken.js"></script><script src="jahreszeit.js"></script><script src="patrone.js"></script><script src="symbole.js"></script><script src="start.js"></script>
 <script src="look.js"></script>
 <script>
 // Startseite passt immer ohne Scrollen auf den Bildschirm (Wunsch 17.12.): bei wenig Platz wird alles gleichmässig verkleinert

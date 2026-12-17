@@ -2,9 +2,13 @@
 <style>
 body{padding:24px 18px 80px}.wrap{max-width:860px;margin:0 auto}
 h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
+h3.t{font:600 18px Fraunces,Georgia,serif;margin:26px 0 10px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:12px;margin-top:14px}
-.wahl{cursor:pointer;transition:transform .15s}.wahl:hover{transform:translateY(-2px);border-color:var(--acc)}
-.wahl b{font:600 17px Fraunces,Georgia,serif;display:block;margin-bottom:4px}.wahl span{font-size:12.5px;color:var(--mut)}
+.wahl{cursor:pointer;transition:transform .15s;margin:0}.wahl:hover{transform:translateY(-2px);border-color:var(--acc)}
+.wahl b{font:600 17px Fraunces,Georgia,serif;display:block;margin-bottom:4px}.wahl span{font-size:12.5px;color:var(--mut)}.wahl small{display:block;margin-top:6px;font-size:11.5px;color:var(--acc);font-weight:700}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 4px}.chips button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:18px;padding:6px 13px;font-size:13px}.chips button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.such{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:8px}.such input{max-width:240px}
+.treffer{margin-top:10px;font-size:14px}.treffer a{color:var(--acc);font-weight:700;cursor:pointer}
 .held{background:linear-gradient(155deg,#fffdf9,#fbf0da);border-color:#ecd9b0;padding:26px 28px}
 .held h2{font:600 30px Fraunces,Georgia,serif;margin:4px 0 8px}
 .lab{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:700}
@@ -13,12 +17,38 @@ h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
 .gebet{font:italic 16px/1.6 Fraunces,Georgia,serif;text-align:center;margin:18px 8px 6px;color:var(--fg)}
 .fest{font-size:14px;margin-top:6px}.small{font-size:13px;color:var(--mut)}
 .fein{margin-top:16px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media (max-width:700px){.zwei{grid-template-columns:1fr}}
+.zwei .card{margin:0}
+.kap{border-top:1px solid var(--bd);padding:12px 0}.kap:first-of-type{border-top:0}.kap b{font:600 16px Fraunces,Georgia,serif;display:block;margin-bottom:4px}.kap p{margin:0;font-size:15px;line-height:1.6}
+.nov{display:flex;gap:6px;margin:10px 0}.nov i{width:26px;height:26px;border-radius:50%;border:1.5px solid #d8c7a6;display:grid;place-items:center;font:600 11px Nunito,sans-serif;font-style:normal;color:var(--mut)}.nov i.on{background:var(--acc);border-color:var(--acc);color:#fff}.nov i.heute{box-shadow:0 0 0 3px #f3e2bd}
+.vor .wort{margin:10px 0 0}
 </style></head><body><div class="wrap">
+<div id="nichtKath" class="hidden card"><h1>Mein Patron</h1><p>Patrone und Heilige gehören zur Ausrichtung «Katholisch». Du kannst die Ausrichtung unter Darstellung ändern.</p></div>
+
 <div id="ohne" class="hidden">
   <h1>Mein Patron</h1>
-  <p>Wähle einen Heiligen als persönlichen Begleiter. Er begleitet dich mit einem Wort für jeden Tag, einem Gebet und seinem Festtag durchs Jahr.</p>
+  <p>Wähle einen Heiligen als persönlichen Begleiter. Er begleitet dich mit einem Wort für jeden Tag, seiner Lebensgeschichte, einem Gebet, einer Novene vor seinem Fest und seinem Festtag durchs Jahr.</p>
+  <div class="card">
+    <div class="lab">Dein Namenspatron</div>
+    <div class="such"><input type="text" id="vn" maxlength="30" placeholder="Vorname"><button class="sec" id="vnOk">Suchen</button></div>
+    <div class="treffer" id="vnT"></div>
+  </div>
+  <div class="lab" style="margin-top:18px">Wobei brauchst du Hilfe?</div>
+  <div class="chips" id="themen"></div>
   <div class="grid" id="grid"></div>
 </div>
+
+<div id="vorschau" class="hidden">
+  <div class="card held vor">
+    <div class="lab">Patron für <span id="vSchutz"></span></div>
+    <h2 id="vName"></h2>
+    <p id="vKurz"></p>
+    <div class="wort"><q id="vWort"></q><cite id="vRef"></cite></div>
+    <p class="fest" id="vFest"></p>
+  </div>
+  <div class="fein"><button id="vWaehlen">Als meinen Patron wählen</button><button class="sec" id="vZurueck">Zurück zur Auswahl</button></div>
+</div>
+
 <div id="mit" class="hidden">
   <div class="card held">
     <div class="lab">Dein Patron</div>
@@ -30,6 +60,25 @@ h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
     <div class="gebet" id="pGebet"></div>
     <p class="fest" id="pFest" style="text-align:center"></p>
   </div>
+
+  <div class="card" id="novene">
+    <div class="lab">Novene vor seinem Fest</div>
+    <div id="novText"></div>
+  </div>
+
+  <h3 class="t">Sein Leben</h3>
+  <div class="card" id="leben"></div>
+
+  <div class="zwei">
+    <div class="card"><div class="lab">Seine Tugend</div><h3 class="t" style="margin:6px 0 6px" id="tName"></h3><p style="margin:0" id="tText"></p></div>
+    <div class="card"><div class="lab">Tugend des Monats</div><h3 class="t" style="margin:6px 0 6px" id="mName"></h3><p style="margin:0" id="mText"></p></div>
+  </div>
+
+  <div class="card" style="margin-top:14px" id="jahr">
+    <div class="lab">Jahresheiliger <span id="jJahr"></span></div>
+    <div id="jText"></div>
+  </div>
+
   <div class="fein"><button class="sec" id="wechsel">Anderen Patron wählen</button><button class="sec" id="tg">Den Heiligen von heute ansehen</button></div>
 </div>
 </div>

@@ -20,4 +20,5 @@ function zeichnen() {
     start = await L.werkzeuge('setzen', start) || start; zeichnen();
   };
 }
+window.lumenSymNeu = () => zeichnen();
 Promise.all([L.werkzeuge('start'), L.werkzeuge('messenger')]).then(([f, m]) => { start = f || []; msg = m || []; zeichnen(); });

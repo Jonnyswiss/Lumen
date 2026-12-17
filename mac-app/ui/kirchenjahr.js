@@ -86,4 +86,27 @@
     return { zeit, farbe: FARBE[farbe] || farbe, farbCode: farbe, fest, rang, heilige, fasten, sonntag: sun };
   };
   window.lumenOstern = easter;
+  // Ausrichtung «christlich» (ohne Heilige, ohne Bussfreitage) und «ohne Konfession» (nur grosse Feste und Jahreszeiten)
+  window.lumenJahr = function (date, ar) {
+    ar = ar || window.lumenAusrichtung || 'katholisch';
+    const k = window.lumenKirchenjahr(date);
+    if (ar === 'katholisch') return k;
+    const d = new Date(date.getFullYear(), date.getMonth(), date.getDate()), y = d.getFullYear(), E = easter(y), sun = d.getDay() === 0;
+    const bisWeihnacht = Math.round((D(y, 12, 25) - d) / 864e5);
+    const FE = { '1-1': 'Neujahr', '1-6': ar === 'ohne' ? 'Dreikönigstag' : 'Epiphanias (Erscheinung des Herrn)', '12-24': 'Heiliger Abend', '12-25': 'Weihnachten', '12-26': ar === 'ohne' ? 'Stephanstag' : 'Zweiter Weihnachtstag', '12-31': 'Silvester' };
+    const MV = [[add(E, -2), 'Karfreitag'], [E, 'Ostern'], [add(E, 1), 'Ostermontag'], [add(E, 39), ar === 'ohne' ? 'Auffahrt' : 'Christi Himmelfahrt'], [add(E, 49), 'Pfingsten'], [add(E, 50), 'Pfingstmontag']];
+    if (ar === 'christlich') MV.push([add(E, -46), 'Aschermittwoch'], [add(E, -7), 'Palmsonntag'], [add(E, -3), 'Gründonnerstag'], [add(E, -1), 'Karsamstag'], [add(E, 56), 'Trinitatis'],
+      [advent1(y), '1. Advent'], [add(advent1(y), 7), '2. Advent'], [add(advent1(y), 14), '3. Advent'], [add(advent1(y), 21), '4. Advent']);
+    let fest = FE[key(d)] || null;
+    for (const [md, n] of MV) if (same(md, d)) fest = n;
+    let zeit;
+    if (ar === 'christlich') zeit = { 'Fastenzeit': 'Passionszeit', 'Österliches Triduum': 'Karwoche und Ostern', 'Zeit im Jahreskreis': 'Zeit im Kirchenjahr' }[k.zeit] || k.zeit;
+    else if (k.zeit === 'Advent') zeit = 'Adventszeit';
+    else if (k.zeit === 'Weihnachtszeit' && (d.getMonth() === 11 || d.getDate() <= 6)) zeit = 'Weihnachtszeit';
+    else if (k.zeit === 'Fastenzeit') zeit = '40 Tage vor Ostern';
+    else if (d >= add(E, -3) && d <= add(E, 1)) zeit = 'Ostern';
+    else { const m = d.getMonth(); zeit = m < 2 || m === 11 ? 'Winter' : m < 5 ? 'Frühling' : m < 8 ? 'Sommer' : 'Herbst'; }
+    const extra = (k.zeit === 'Advent' && bisWeihnacht > 1) ? `noch ${bisWeihnacht} Tage bis Weihnachten` : '';
+    return { zeit, farbe: k.farbe, farbCode: ar === 'christlich' ? k.farbCode : null, fest: fest || (sun && ar === 'christlich' ? 'Sonntag' : null), rang: fest ? 'H' : (sun ? 'S' : ''), heilige: '', fasten: '', sonntag: sun, extra };
+  };
 })();
