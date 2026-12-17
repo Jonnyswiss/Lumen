@@ -45,7 +45,7 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 .choice.sel{border-color:#c9a254;background:linear-gradient(155deg,#fffdf9 0%,#fdf3de 100%);box-shadow:0 6px 18px rgba(168,120,31,.10)}
 .two{grid-template-columns:1fr 1fr}
 /* Messenger */
-.msgs{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.msgs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .m{display:flex;flex-direction:column;align-items:center;gap:8px;border:1.5px solid #eadfcd;border-radius:16px;padding:18px 10px 14px;background:#fffdf9;cursor:pointer;font:inherit;color:#26304f;position:relative;transition:all .2s}
 .m svg{width:30px;height:30px;color:#8a7a5c}.m b{font-size:14.5px}
 .m .c{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:6px;border:1.5px solid #d6c4a0;display:grid;place-items:center;color:#fff}
@@ -140,12 +140,13 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 
 <section class="step" data-step="messenger">
   <div class="ico" data-i="sprechblase"></div>
-  <h1>Messenger</h1>
-  <p class="lead">Gewählte Messenger laufen in Lumen mit Bildfilter. Ihre normalen Apps werden dafür gesperrt. Du kannst mehrere oder keinen wählen.</p>
+  <h1>Messenger und Zoom</h1>
+  <p class="lead">Was du hier wählst, läuft in Lumen mit Bildfilter. Ihre normalen Apps werden dafür gesperrt. Du kannst mehrere oder keinen wählen.</p>
   <div class="msgs" id="msgWahl">
     <button class="m" data-m="whatsapp"><i class="c" data-i="haken"></i><span data-s="whatsapp"></span><b>WhatsApp</b></button>
     <button class="m" data-m="telegram"><i class="c" data-i="haken"></i><span data-s="telegram"></span><b>Telegram</b></button>
     <button class="m" data-m="threema"><i class="c" data-i="haken"></i><span data-s="threema"></span><b>Threema</b></button>
+    <button class="m" data-m="zoom"><i class="c" data-i="haken"></i><span data-s="zoom"></span><b>Zoom</b></button>
   </div>
   <label class="schalter hidden" id="tgZeile"><input type="checkbox" id="tgKontakte" checked><i class="s"></i><span>Neue Telegram-Kanäle und -Gruppen nur mit Freigabe der Vertrauensperson</span></label>
   <div class="hint"><span data-i="info"></span><span>Signal lässt sich nicht in Lumen öffnen. Es kann in den Einstellungen unter «Apps» erlaubt oder gesperrt werden.</span></div>

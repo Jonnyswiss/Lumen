@@ -171,7 +171,8 @@ function setupFilter() {
     }
     cb({ requestHeaders: d.requestHeaders });
   });
-  ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm) || (perm === 'geolocation' && !!inner && inner.name === 'karte' && inner.view.webContents === wc && MAPS_OK(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps in der Karten-Seite
+  ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm) || (perm === 'geolocation' && !!inner && inner.name === 'karte' && inner.view.webContents === wc && MAPS_OK(String((d && d.requestingUrl) || wc.getURL()))) ||
+    (['media', 'display-capture', 'notifications'].includes(perm) && !!inner && MESSENGER.includes(inner.name) && inner.view.webContents === wc && WEBAPPS[inner.name].ok(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps; Kamera/Mikrofon nur für Zoom und Messenger in ihrer Lumen-Seite
 }
 
 // ---------- Bilderkennung (lokal, im verborgenen Fenster) ----------
@@ -509,7 +510,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -1006,7 +1007,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['whatsapp', 'telegram', 'threema', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -1317,9 +1318,10 @@ const WEBAPPS = {
   karte: { url: 'https://www.google.com/maps?hl=de', ok: MAPS_OK, titel: 'Karte' },
   whatsapp: { url: 'https://web.whatsapp.com/', ok: u => /^https:\/\/([a-z0-9-]+\.)*whatsapp\.(com|net)\//i.test(u), titel: 'WhatsApp' },
   telegram: { url: 'https://web.telegram.org/k/', ok: u => /^https:\/\/([a-z0-9-]+\.)*(telegram\.org|t\.me)\//i.test(u), titel: 'Telegram' },
+  zoom: { url: 'https://app.zoom.us/wc/home', ok: u => /^https:\/\/([a-z0-9-]+\.)*zoom\.(us|com)\//i.test(u), titel: 'Zoom' },
   threema: { url: 'https://web.threema.ch/', ok: u => /^https:\/\/([a-z0-9-]+\.)*threema\.ch\//i.test(u), titel: 'Threema' }
 };
-const MESSENGER = ['whatsapp', 'telegram', 'threema'];
+const MESSENGER = ['whatsapp', 'telegram', 'threema', 'zoom'];
 const messengerAn = () => (Array.isArray(s.messenger) ? s.messenger : []).filter(m => MESSENGER.includes(m));
 // Telegram: Gruppen und Kanäle haben negative Kennungen in der Adresse (#-100…). Mit «nur Kontakte» sind sie gesperrt.
 const tgFreiZeit = new Map(); // Kanal-Kennung -> erlaubt bis (Freigabe für 1 Stunde)

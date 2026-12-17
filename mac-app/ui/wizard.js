@@ -4,7 +4,7 @@ const $ = id => document.getElementById(id);
 let i = 0, platform = 'darwin', protectedNow = false, remoteDone = false;
 const BROWSERS = ['Safari', 'Google Chrome', 'Firefox', 'Microsoft Edge', 'Opera', 'Brave Browser', 'Vivaldi', 'Arc', 'Tor Browser', 'Orion', 'DuckDuckGo', 'Chromium', 'Zen Browser', 'Min'];
 const STREAMING = ['TV', 'Prime Video', 'Disney+', 'Netflix', 'Plex', 'Infuse', 'VLC', 'IINA', 'Movist', 'Kodi', 'QuickTime Player'];
-const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desktop'], threema: ['Threema', 'Threema Beta'] };
+const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desktop'], threema: ['Threema', 'Threema Beta'], zoom: ['zoom.us'] };
 
 // Linien-Symbole (Strich 1.7, 24er Raster, wie im Rest von Lumen)
 const ICONS = {
@@ -67,12 +67,12 @@ function zurueck() { const v = sichtbar(); const j = v.indexOf(steps[i]); if (j 
 
 function zusammenfassung() {
   const q = val('quiet'), m = +val('minutes'), msg = msgGewaehlt();
-  const N = { whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema' };
+  const N = { whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom' };
   const rows = [
     ['Filter', val('strictness') === 'strict' ? 'Streng' : 'Normal'],
     ['Andere Browser', val('blockBrowsers') === 'yes' ? 'Gesperrt' : 'Erlaubt'],
     ['Film- und Video-Apps', val('streaming') === 'block' ? 'Gesperrt' : 'Erlaubt'],
-    ['Messenger in Lumen', msg.length ? msg.map(x => N[x]).join(', ') : 'Keine'],
+    ['Messenger und Zoom', msg.length ? msg.map(x => N[x]).join(', ') : 'Keine'],
     ['Nachtruhe', q ? q.split('-').map(x => +x.split(':')[0]).join(' bis ') + ' Uhr' : 'Keine'],
     ['Surfzeit pro Tag', m ? (m / 60) + (m === 60 ? ' Stunde' : ' Stunden') : 'Unbegrenzt']
   ];
