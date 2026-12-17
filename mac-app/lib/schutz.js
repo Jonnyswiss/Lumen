@@ -8,6 +8,7 @@ const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
 const totp = require('./totp');
+const begleiter = require('./begleiter');
 
 const WAIT = 24 * 3600 * 1000;           // Bedenkzeit
 const SENT_EXPIRES = 7 * 24 * 3600 * 1000; // ohne Antwort verfällt der Antrag nach 7 Tagen
@@ -103,8 +104,8 @@ function create(opts = {}) {
     log('Passwort-Prüfwert in geschützte Datei verschoben');
     return true;
   }
-  function antworten(id, ergebnis) {
-    try { fs.mkdirSync(ANTWORT, { recursive: true }); fs.chmodSync(ANTWORT, 0o755); writePublic(path.join(ANTWORT, id + '.json'), { id, ergebnis, at: now() }); } catch (e) { log('antwort', e.message); }
+  function antworten(id, ergebnis, mehr = {}) {
+    try { fs.mkdirSync(ANTWORT, { recursive: true }); fs.chmodSync(ANTWORT, 0o755); writePublic(path.join(ANTWORT, id + '.json'), { ...mehr, id, ergebnis, at: now() }); } catch (e) { log('antwort', e.message); }
   }
   function antwortenAufraeumen() {
     let names = []; try { names = fs.readdirSync(ANTWORT); } catch { return; }
@@ -123,6 +124,35 @@ function create(opts = {}) {
     }
     if (!ok) pinFehl.push(t);
     antworten(id, ok ? 'ok' : 'falsch');
+  }
+
+  // ---------- Lumen Begleiter: Antwort-Codes für Anfragen und Siegel für den Wochenbericht ----------
+  let anfrageFehl = [];
+  const schluessel = () => { try { const hex = fs.readFileSync(KEY, 'utf8').trim(); return /^[0-9a-f]{20,}$/i.test(hex) ? Buffer.from(hex, 'hex') : null; } catch { return null; } };
+  function anfragePruefen(job) {
+    const id = String(job.id || '');
+    if (!/^[0-9a-f]{32}$/.test(id)) return;
+    const t = now(); anfrageFehl = anfrageFehl.filter(x => t - x < PIN_FENSTER);
+    if (anfrageFehl.length >= PIN_MAX) return antworten(id, 'zuviele');
+    const key = schluessel(), a = String(job.a || ''), z = String(job.z || '').slice(0, 300), c = String(job.code || '');
+    if (!key) return antworten(id, 'keinSchluessel');
+    if (!/^[0-9a-f]{16}$/.test(a) || !/^\d{6}$/.test(c)) { anfrageFehl.push(t); return antworten(id, 'falsch'); }
+    for (const d of begleiter.DAUERN) {
+      if (crypto.timingSafeEqual(Buffer.from(begleiter.anfrageCode(key, a, z, d)), Buffer.from(c))) return antworten(id, d);
+    }
+    anfrageFehl.push(t); antworten(id, 'falsch');
+  }
+  // Der Wächter trägt selbst ein, was nur er sicher weiss (Lumen gelöscht, Anträge), und versiegelt den Bericht
+  function siegeln(job) {
+    const id = String(job.id || '');
+    if (!/^[0-9a-f]{32}$/.test(id)) return;
+    const key = schluessel(); if (!key) return antworten(id, 'keinSchluessel');
+    const b = begleiter.dec(job.p);
+    if (!b || typeof b !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(b.von || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b.bis || '')) return antworten(id, 'falsch');
+    const ev = readJson(EVENTS) || {}, summe = art => Object.entries(ev[art] || {}).filter(([k]) => k >= b.von && k <= b.bis).reduce((n, [, v]) => n + (+v || 0), 0);
+    const daten = { ...b, g: summe('geloescht'), an: summe('antrag'), ws: 1 };
+    const p = begleiter.enc(daten);
+    antworten(id, 'ok', { p, s: begleiter.siegel(key, p) });
   }
 
   function state() { return readJson(STATE); }
@@ -157,6 +187,8 @@ function create(opts = {}) {
       try { fs.unlinkSync(f); } catch {}
       if (!job || typeof job.cmd !== 'string') continue;
       if (job.cmd === 'pin') { pinPruefen(job); continue; }
+      if (job.cmd === 'anfrage') { anfragePruefen(job); continue; }
+      if (job.cmd === 'siegel') { siegeln(job); continue; }
       const t = now();
       if (job.cmd === 'start' && !st) { st = { status: 'wartet', seit: t }; event('antrag'); log('Antrag zum Entfernen gestellt'); }
       else if (job.cmd === 'abbrechen' && st) { st = null; log('Antrag zurückgezogen'); }

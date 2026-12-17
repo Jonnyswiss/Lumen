@@ -53,6 +53,16 @@ async function release(mode) {
   const r = await B.release($('relPin').value, mode);
   if (!r || !r.ok) $('relErr').textContent = (r && r.error) || 'Freigabe nicht möglich.';
 }
+async function fragen(weg) {
+  const r = B && B.anfrage ? await B.anfrage(kind, $('fragGrund').value, weg) : null;
+  const ok = $('fragOk'); ok.classList.remove('hidden');
+  if (!r || !r.ok) { ok.style.color = '#b0412e'; ok.textContent = (r && r.error) || 'Nicht möglich.'; return; }
+  ok.style.color = '';
+  ok.textContent = r.mail ? 'Die E-Mail ist vorbereitet. Bitte abschicken. Den Antwort-Code gibst du dann hier unten ein.'
+    : 'Kopiert. Füge die Nachricht in WhatsApp, SMS oder eine E-Mail an deine Vertrauensperson ein. Den Antwort-Code gibst du dann hier unten ein.';
+}
+$('fragKopie').onclick = () => fragen('kopie');
+$('fragMail').onclick = () => fragen('mail');
 $('relHour').onclick = () => release('hour');
 $('relAlways').onclick = () => release('always');
 $('relPin').onkeydown = e => { if (e.key === 'Enter') release('hour'); };

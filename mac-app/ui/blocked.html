@@ -24,6 +24,7 @@ h1{font:600 27px/1.25 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 8px}
 .rel input{width:100%;box-sizing:border-box;margin-bottom:10px}
 .rel .row{display:flex;gap:8px}.rel .row button{flex:1;padding:10px;border-radius:11px;font-size:13.5px}
 .rel .err{color:#b0412e;margin:8px 0 0}
+.rel .frag{border-bottom:1px solid #f1e3c6;padding-bottom:12px;margin-bottom:12px}.rel .ok{color:#4f7a4a;margin:8px 0 0}
 .hidden{display:none!important}
 </style></head><body>
 <div class="box">
@@ -42,7 +43,13 @@ h1{font:600 27px/1.25 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 8px}
   <p class="note" id="note"></p>
   <details class="rel hidden" id="rel"><summary>Seite fälschlich gesperrt? Freigabe durch die Vertrauensperson</summary>
     <div class="in">
-      <p>Nur die Vertrauensperson: ihr Passwort eingeben oder, aus der Ferne, den 6-stelligen Code aus ihrer Code-App. Seite: <b id="relHost"></b></p>
+      <div class="frag" id="frag">
+        <p><b>Vertrauensperson fragen</b><br>Lumen macht einen Link für den Lumen Begleiter auf ihrem Handy. Sie sieht genau, um welche Seite es geht, und schickt dir einen Antwort-Code.</p>
+        <input id="fragGrund" maxlength="200" placeholder="Warum brauchst du die Seite? (freiwillig)" autocomplete="off">
+        <div class="row"><button class="sec" id="fragKopie">Link kopieren</button><button class="sec" id="fragMail">Per E-Mail senden</button></div>
+        <p class="ok hidden" id="fragOk"></p>
+      </div>
+      <p>Nur die Vertrauensperson: ihr Passwort eingeben oder den 6-stelligen Code aus ihrem Lumen Begleiter oder ihrer Code-App. Seite: <b id="relHost"></b></p>
       <input type="password" id="relPin" placeholder="Passwort oder 6-stelliger Code" autocomplete="off">
       <div class="row"><button class="sec" id="relHour">1 Stunde freigeben</button><button id="relAlways">Immer erlauben</button></div>
       <p class="err" id="relErr"></p>

@@ -14,6 +14,7 @@ body{background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 45%,#f4ead9
 .sos{padding:10px 18px;border-radius:22px;border:0;background:#26304f;color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;box-shadow:0 6px 16px rgba(38,48,79,.25)}
 .sos:hover{filter:brightness(1.15)}
 form{margin:0 0 18px}
+.erm{display:flex;gap:12px;align-items:flex-start;background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:12px 14px;margin:-6px 0 16px}.erm svg{flex:none;color:var(--acc);margin-top:2px}.erm div{flex:1;min-width:0}.erm b{font-size:12.5px;color:var(--mut);font-weight:700}.erm p{margin:2px 0 0;font-family:Fraunces,Georgia,serif;font-size:16px;line-height:1.4;white-space:pre-wrap}.erm button{background:none;border:0;color:var(--mut);font-size:18px;cursor:pointer;padding:0 4px}
 #q{width:100%;box-sizing:border-box;font-size:16px;height:52px;border-radius:26px;padding:0 24px;background:#fffdf9;border:1px solid #eadfcd;box-shadow:0 8px 24px rgba(120,90,40,.10);outline:none}
 #q:focus{border-color:var(--acc)}
 .main{display:grid;grid-template-columns:1.5fr 1fr;gap:18px}
@@ -83,6 +84,7 @@ body.bild .band{background:rgba(251,242,225,.88);backdrop-filter:blur(6px)}
 </style></head><body><div class="page"><div class="wrap">
 <div class="top"><img class="logo" src="128.png" alt=""><div><h1 id="greet">Willkommen</h1><div class="date" id="date"></div></div><div class="sp"></div><div class="uhr" id="uhr" aria-hidden="true"></div><button class="wx" id="wx" title="Wetter und Karte"><span id="wxIc">⛅</span><b id="wxT"></b><span id="wxOrt">Wetter</span></button><button class="sos" id="sos">Hilfe im Moment der Versuchung</button></div>
 <form action="https://www.google.com/search"><input type="hidden" name="safe" value="active"><input id="q" name="q" placeholder="Im Web suchen" autofocus></form>
+<div class="erm hidden" id="erm"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.3-7-10a4 4 0 017-2.6A4 4 0 0119 10c0 5.7-7 10-7 10z"/></svg><div><b id="ermV">Von deiner Vertrauensperson</b><p id="ermT"></p></div><button id="ermX" title="Ausblenden">×</button></div>
 
 <div class="main">
   <a class="c heute" id="heuteCard" href="#">

@@ -197,17 +197,37 @@ function remoteRender(s) {
   $('remoteState').textContent = s.remoteCodes ? '✓ Eingerichtet. Freigaben per Code sind möglich.' : 'Noch nicht eingerichtet.';
   $('remoteSetup').textContent = s.remoteCodes ? 'Neu einrichten (alter Code wird ungültig)' : 'Freigabe-Codes einrichten';
   $('remoteRemove').classList.toggle('hidden', !s.remoteCodes);
+  $('begleiterBtn').classList.toggle('hidden', !s.remoteCodes);
 }
+// QR-Code: zuerst für den Lumen Begleiter (Handy-Kamera öffnet den Link), auf Wunsch für eine Code-App
+let remoteQ = null;
+function remoteZeigen(r, art = 'begleiter') {
+  remoteQ = r; $('remoteShow').classList.remove('hidden'); $('remoteKey').textContent = r.key;
+  const b = art === 'begleiter' && r.begleiter;
+  window.lumenQR($('remoteQR'), b ? r.begleiter : r.uri);
+  $('remoteHow').textContent = b ? 'Mit der Kamera des Handys scannen und den Link öffnen. Der Begleiter ist dann eingerichtet. Tipp: danach «Zum Home-Bildschirm» wählen.'
+    : 'iPhone: Kamera auf den Code richten → «Passwörter» öffnen → Bestätigungscode hinzufügen.';
+  $('remoteSwitch').textContent = b ? 'Lieber eine Code-App? QR-Code für Code-App zeigen' : 'QR-Code für den Lumen Begleiter zeigen';
+  $('remoteSwitch').parentElement.classList.toggle('hidden', !(r.uri && r.begleiter));
+  $('remoteSwitch').dataset.art = b ? 'app' : 'begleiter';
+}
+$('remoteSwitch').onclick = e => { e.preventDefault(); if (remoteQ) remoteZeigen(remoteQ, $('remoteSwitch').dataset.art); };
+$('begleiterBtn').onclick = async () => {
+  $('remoteMsg').textContent = 'Einen Moment … macOS fragt nach dem Administrator-Passwort.';
+  const r = await k.settings('begleiterLink');
+  if (!r || !r.ok) { $('remoteMsg').textContent = (r && r.error) || 'Nicht möglich.'; return; }
+  $('remoteMsg').textContent = 'Der bisherige Code in der Code-App bleibt gültig.';
+  remoteZeigen(r);
+};
 $('remoteSetup').onclick = async () => {
   $('remoteMsg').textContent = 'Einen Moment …';
   const r = await k.settings('remoteSetup');
   if (!r || !r.ok) { $('remoteMsg').textContent = (r && r.error) || 'Nicht möglich.'; return; }
   $('remoteMsg').textContent = '';
-  $('remoteShow').classList.remove('hidden'); $('remoteKey').textContent = r.key;
-  window.lumenQR($('remoteQR'), r.uri);
+  remoteZeigen(r);
   remoteRender({ remoteCodes: true });
 };
-const hideRemote = () => { $('remoteShow').classList.add('hidden'); $('remoteKey').textContent = ''; const c = $('remoteQR'); c.getContext('2d').clearRect(0, 0, c.width, c.height); };
+const hideRemote = () => { remoteQ = null; $('remoteShow').classList.add('hidden'); $('remoteKey').textContent = ''; const c = $('remoteQR'); c.getContext('2d').clearRect(0, 0, c.width, c.height); };
 $('remoteDone').onclick = hideRemote;
 window.addEventListener('blur', hideRemote);
 $('remoteRemove').onclick = async () => { const r = await k.settings('remoteRemove'); $('remoteMsg').textContent = r && r.ok ? 'Entfernt.' : ((r && r.error) || ''); if (r && r.ok) remoteRender({ remoteCodes: false }); };

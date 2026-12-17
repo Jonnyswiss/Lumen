@@ -243,6 +243,20 @@ function hostAllowed(host) {
 }
 // ---- Freigabe-Code aus der Ferne (Code-App der Vertrauensperson) ----
 const totp = require('./lib/totp');
+const begleiter = require('./lib/begleiter');
+// ---- Anfragen an die Vertrauensperson (Lumen Begleiter) ----
+// Pro gesperrter Adresse eine offene Anfrage; der Antwort-Code gilt nur für diese (prüft allein der Wächter).
+let anfragenFile = null, anfragen = null;
+function anfragenLoad() {
+  if (anfragen) return anfragen;
+  anfragenFile = path.join(app.getPath('userData'), 'anfragen.json');
+  try { anfragen = JSON.parse(fs.readFileSync(anfragenFile, 'utf8')) || {}; } catch { anfragen = {}; }
+  const cut = Date.now() - 7 * 86400000;
+  for (const [u, a] of Object.entries(anfragen)) if (!a || a.at < cut) delete anfragen[u];
+  return anfragen;
+}
+function anfragenSave() { try { fs.writeFileSync(anfragenFile, JSON.stringify(anfragen)); } catch {} }
+const begleiterName = () => { try { return String(lookOut().anzeigeName || '').slice(0, 40); } catch { return ''; } };
 const usedCodes = new Set();
 function verifyRemoteCode(c) {
   const r = settings.readRemoteCodes(); if (!r || !Array.isArray(r.list)) return false;
@@ -270,8 +284,14 @@ async function releaseBlocked(wc, arg) {
   const url = lastBlocked.get(wc.id);
   if (!url) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
   if (!s.pinHash) return { ok: false, error: 'Es ist noch kein Passwort der Vertrauensperson festgelegt.' };
-  const given = String(arg.pin || '').trim();
-  const byCode = /^\d{6}$/.test(given.replace(/\s/g, '')) && verifyRemoteCode(given.replace(/\s/g, ''));
+  const given = String(arg.pin || '').trim(), nur = given.replace(/\s/g, '');
+  let byCode = /^\d{6}$/.test(nur) && verifyRemoteCode(nur);
+  const an = anfragenLoad()[url];
+  if (!byCode && an && /^\d{6}$/.test(nur)) { // Antwort-Code aus dem Begleiter: entscheidet selbst über 1 Stunde oder immer
+    const r = await settings.waechterFrage({ cmd: 'anfrage', a: an.a, z: an.ziel, code: nur });
+    if (r.ergebnis === 'stunde' || r.ergebnis === 'immer') { byCode = true; arg = { ...arg, mode: r.ergebnis === 'immer' ? 'always' : 'hour' }; delete anfragen[url]; anfragenSave(); }
+    else if (r.ergebnis === 'zuviele') return { ok: false, error: pinFehler('zuviele') };
+  }
   const pinOk = byCode ? true : await settings.checkPinAsync(s, given);
   if (pinOk !== true) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: pinFehler(pinOk) || 'Passwort oder Code stimmt nicht.' }; }
   let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
@@ -588,6 +608,7 @@ function newTab(url = START) {
     if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
+  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
@@ -595,6 +616,16 @@ function newTab(url = START) {
   return t;
 }
 function activate(id) { activeId = id; layout(); sendTabs(); zoomMelden(); }
+// ---- Ermutigungen der Vertrauensperson (Link aus dem Lumen Begleiter) → still auf die Startseite ----
+const ermFile = () => path.join(app.getPath('userData'), 'ermutigungen.json');
+function ermutigungen() { try { const l = JSON.parse(fs.readFileSync(ermFile(), 'utf8')); return Array.isArray(l) ? l : []; } catch { return []; } }
+function ermutigungPruefen(url) {
+  const er = begleiter.ermutigungAus(url); if (!er) return;
+  const l = ermutigungen(); if (l.some(x => x.t === er.t && x.d === er.d)) return;
+  l.push({ ...er, at: Date.now() }); try { fs.writeFileSync(ermFile(), JSON.stringify(l.slice(-50))); } catch {}
+  if (Notification.isSupported()) new Notification({ title: 'Eine Ermutigung für dich', body: 'Sie steht jetzt auf deiner Startseite.' }).show();
+}
+function ermutigungAktuell() { const l = ermutigungen(), x = l[l.length - 1]; return x && !x.weg && Date.now() - x.at < 14 * 86400000 ? { t: x.t, v: x.v, at: x.at } : null; }
 function closeTab(id) {
   const i = tabs.findIndex(t => t.id === id);
   if (i < 0) return;
@@ -815,11 +846,29 @@ function noteBlocked(art, host) {
   diaryLog(d => { (d.sperren ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), art }); });
   broadcastDiary();
 }
+const ANFRAGE_ARTEN = { explizit: 'Anstössige Inhalte erkannt', text: 'Text der Seite ist anstössig', kanal: 'Neuer Telegram-Kanal oder neue Gruppe', eigene: 'Steht auf der eigenen Sperrliste' };
+function anfrageErstellen(wc, arg) {
+  const url = lastBlocked.get(wc.id);
+  if (!url || !s.pinHash) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
+  let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
+  const kanal = tgKanal(url), ziel = kanal ? 'kanal:' + kanal : host;
+  const A = anfragenLoad();
+  const a = (A[url] && A[url].a) || crypto.randomBytes(8).toString('hex');
+  A[url] = { a, ziel, at: Date.now() }; anfragenSave();
+  let zeig = host; try { const u = new URL(url); zeig = (host + u.pathname).replace(/\/$/, ''); } catch {}
+  const daten = { a, z: ziel, u: kanal ? 'Telegram ' + kanal : zeig.slice(0, 90), k: ANFRAGE_ARTEN[String(arg.art || '')] || '', g: String(arg.grund || '').trim().slice(0, 200), n: begleiterName(), t: Date.now() };
+  const link = begleiter.link('a', begleiter.enc(daten));
+  const text = `Hallo, Lumen hat ${kanal ? 'einen Telegram-Kanal' : 'eine Seite'} gesperrt, die ich gerne öffnen möchte.${daten.g ? ' Grund: ' + daten.g : ''}\n\nBitte schau sie dir im Lumen Begleiter an und schick mir den Antwort-Code:\n${link}`;
+  if (arg.weg === 'mail') { if (s.reportEmail) shell.openExternal(`mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent('Lumen: Bitte um Freigabe')}&body=${encodeURIComponent(text)}`); else clipboard.writeText(text); }
+  else clipboard.writeText(text);
+  return { ok: true, mail: arg.weg === 'mail' && !!s.reportEmail, kopiert: arg.weg !== 'mail' || !s.reportEmail };
+}
 ipcMain.handle('blockedPage', (e, cmd) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/blocked')) return null;
   if (cmd === 'sos') { startSos(); return true; }
   if (cmd === 'diary') { openDiary(); return true; }
   if (cmd && typeof cmd === 'object' && cmd.release) return releaseBlocked(e.sender, cmd.release);
+  if (cmd && typeof cmd === 'object' && cmd.anfrage) return anfrageErstellen(e.sender, cmd.anfrage);
   const c = diaryLoad().config || {};
   let host = ''; try { host = new URL(lastBlocked.get(e.sender.id)).hostname.replace(/^www\./, ''); } catch {}
   const z = fzActive();
@@ -1017,6 +1066,8 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
+  if (cmd === 'ermutigung') return ermutigungAktuell();
+  if (cmd === 'ermutigungWeg') { const l = ermutigungen(); if (l.length) { l[l.length - 1].weg = true; try { fs.writeFileSync(ermFile(), JSON.stringify(l)); } catch {} } return true; }
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
   if (cmd === 'look') { openPage('darstellung', 'Lumen – Darstellung', 720, 820); return true; }
   if (cmd === 'heute') { openPage('heute'); return true; }
@@ -2074,7 +2125,13 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       const key = crypto.randomBytes(20);
       try { await settings.saveRemoteKey(key.toString('hex')); } catch (err) { return { ok: false, error: 'Nicht eingerichtet: ' + err.message }; }
       const b32 = totp.base32(key);
-      return { ok: true, uri: `otpauth://totp/Lumen:Freigabe?secret=${b32}&issuer=Lumen&algorithm=SHA1&digits=6&period=30`, key: b32.match(/.{1,4}/g).join(' ') };
+      return { ok: true, begleiter: `${begleiter.BASE}#k=${b32}&n=${encodeURIComponent(begleiterName())}`, uri: `otpauth://totp/Lumen:Freigabe?secret=${b32}&issuer=Lumen&algorithm=SHA1&digits=6&period=30`, key: b32.match(/.{1,4}/g).join(' ') };
+    }
+    case 'begleiterLink': { // bestehenden Schlüssel nochmals als Begleiter-QR zeigen (Code-App bleibt gültig)
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      if (!fs.existsSync(settings.REMOTE_KEY)) return { ok: false, error: 'Zuerst die Freigabe-Codes einrichten.' };
+      try { const key = await settings.readRemoteKey(); const b32 = totp.base32(key); return { ok: true, begleiter: `${begleiter.BASE}#k=${b32}&n=${encodeURIComponent(begleiterName())}`, key: b32.match(/.{1,4}/g).join(' ') }; }
+      catch (err) { return { ok: false, error: /abgebrochen/.test(err.message) ? 'Abgebrochen.' : 'Nicht möglich: ' + err.message }; }
     }
     case 'remoteRemove': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
@@ -2109,7 +2166,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       return { ok: true, ...removalInfo() };
     }
     case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
-    case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: sendReport(true) };
+    case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: await sendReport(true) };
     case 'save': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
       const next = { ...s };
@@ -2279,7 +2336,8 @@ function removalText(codes) {
   return 'Hallo\n\nVor mehr als 24 Stunden habe ich beantragt, Lumen von meinem Mac zu entfernen. Ich habe es mir überlegt und bestätige den Antrag jetzt nochmals.\n\n' +
     (codes ? 'Wenn du einverstanden bist, ruf mich bitte an und nenn mir den aktuellen 6-stelligen Lumen-Code aus deiner Code-App. Er gilt nur etwa eine Minute. '
            : 'Wenn du einverstanden bist, komm bitte vorbei und gib in Lumen unter Einstellungen dein Passwort ein, um den Schutz aufzuheben. ') +
-    'Wenn du nicht einverstanden bist, schick einfach nichts. Dann bleibt Lumen, und der Antrag verfällt nach 7 Tagen.\n\nDanke, dass du mich begleitest.';
+    'Wenn du nicht einverstanden bist, schick einfach nichts. Dann bleibt Lumen, und der Antrag verfällt nach 7 Tagen.\n\nDanke, dass du mich begleitest.' +
+    (codes ? `\n\nIm Lumen Begleiter ansehen:\n${begleiter.link('x', begleiter.enc({ n: begleiterName(), t: Date.now() }))}` : '');
 }
 async function removalWait(test, ms = 9000) { const end = Date.now() + ms; while (Date.now() < end) { await new Promise(r => setTimeout(r, 500)); const st = removalState(); if (test(st)) return st; } return removalState(); }
 
@@ -2320,12 +2378,33 @@ function reportText(r) {
     (r.waechterAus ? `ACHTUNG: Der Lumen-Wächter war ${r.waechterAus} Min. nicht aktiv.\n` : settings.isProtected() ? `Lumen-Wächter: lief die ganze Zeit\n` : `Geschützter Modus: nicht eingerichtet\n`) + `\n` +
     `Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat.`;
 }
-function sendReport(manual = false) {
+// Bericht für den Lumen Begleiter: dieselben Zahlen, kompakt im Link; der Wächter versiegelt ihn
+function begleiterDaten(r) {
+  const dd = diaryLoad(), end = new Date(r.to + 'T12:00:00'), tage = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(end); d.setDate(d.getDate() - i); const x = dd.days[todayStr(d)] || {}; tage.push(x.rein === true ? 'g' : x.rein === false ? 'f' : 'o'); }
+  const w = [];
+  if (!glaube()) for (let k = 5; k >= 1; k--) { const d = new Date(end); d.setDate(d.getDate() - 7 * k); w.push(weekReport(todayStr(d)).rein); }
+  const z = n => +n || 0;
+  return { v: 1, n: begleiterName(), von: r.from, bis: r.to, md: glaube() ? 'g' : 'k', tg: glaube() ? '' : tage.join(''), r: z(r.rein), f: z(r.gefallen), o: z(r.offen), st: z(r.streak),
+    nf: z(r.notfall), nw: z(r.widerstanden), fo: z(r.fokus), be: z(r.bewegung), p: z(r.pages), i: z(r.images), min: z(r.minutes), fr: z(r.freigaben), ae: z(r.aenderungen), gl: z(r.gelockert),
+    wa: z(r.waechterAus), vg: z(r.verlaufGeloescht), ve: z(r.verlaufEintraege), g: z(r.geloescht), an: z(r.antraege), ao: r.antrag && r.antrag.status === 'gesendet' ? 1 : 0, gs: settings.isProtected() ? 1 : 0, w };
+}
+async function begleiterBerichtLink(r) {
+  const p = begleiter.enc(begleiterDaten(r));
+  if (process.platform === 'darwin' && settings.isProtected() && settings.daemonInstalled() && settings.readRemoteCodes() && p.length < 1700) {
+    const a = await settings.waechterFrage({ cmd: 'siegel', p }, 24);
+    if (a.ergebnis === 'ok' && a.p && a.s) return begleiter.link('b', a.p + '.' + a.s);
+  }
+  return begleiter.link('b', p);
+}
+async function sendReport(manual = false) {
   if (!s.reportEmail) return false;
-  const r = weekReport();
-  const url = `mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent('Lumen-Wochenbericht')}&body=${encodeURIComponent(reportText(r))}`;
-  shell.openExternal(url);
   const b = berichtLoad(); b.lastReport = todayStr(); berichtSave();
+  const r = weekReport();
+  let link = ''; try { link = await begleiterBerichtLink(r); } catch {}
+  const body = reportText(r) + (link ? `\n\nÜbersichtlich im Lumen Begleiter ansehen:\n${link}` : '');
+  const url = `mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent('Lumen-Wochenbericht')}&body=${encodeURIComponent(body)}`;
+  shell.openExternal(url);
   if (!manual && Notification.isSupported()) new Notification({ title: 'Wochenbericht bereit', body: 'Die E-Mail an deine Vertrauensperson ist vorbereitet. Bitte abschicken.' }).show();
   return true;
 }

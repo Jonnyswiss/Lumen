@@ -98,6 +98,26 @@ async function checkPinAsync(s, pin) {
   }
   return 'keinWaechter';
 }
+// Allgemeine Frage an den Wächter über den Briefkasten (Begleiter: Antwort-Codes prüfen, Bericht versiegeln)
+async function waechterFrage(job, versuche = 40) {
+  const id = crypto.randomBytes(16).toString('hex');
+  const antwort = path.join(ANTWORT, id + '.json');
+  try { fs.writeFileSync(path.join(INBOX, job.cmd + '-' + id + '.json'), JSON.stringify({ ...job, id }), { mode: 0o600 }); }
+  catch { return { ergebnis: 'keinWaechter' }; }
+  for (let i = 0; i < versuche; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    const a = readJson(antwort);
+    if (a && a.id === id) return a;
+  }
+  return { ergebnis: 'keinWaechter' };
+}
+// Den Schlüssel der Freigabe-Codes nochmals lesen (für den QR-Code des Begleiters); braucht das Admin-Passwort
+async function readRemoteKey() {
+  const out = await runAsAdmin(`/bin/cat ${shQuote(REMOTE_KEY)}`, 'Lumen: Um den Begleiter zu verbinden, ist das Passwort der Vertrauensperson (Administrator) nötig.');
+  const hex = String(out).trim();
+  if (!/^[0-9a-f]{20,}$/i.test(hex)) throw new Error('Kein Schlüssel gefunden.');
+  return Buffer.from(hex, 'hex');
+}
 function withPin(s, pin) {
   if (!pin) return { ...s, pinHash: null, pinSalt: null };
   const salt = crypto.randomBytes(16).toString('hex');
@@ -222,4 +242,4 @@ async function removeRemoteKey() {
 }
 function readRemoteCodes() { return readJson(REMOTE_CODES); }
 
-module.exports = { saveRemoteKey, removeRemoteKey, readRemoteCodes, REMOTE_KEY, REMOTE_CODES, DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, checkPinAsync, withPin, teilen, WAECHTER, PIN_FILE, SYSTEM_DIR, USAGE_FILE };
+module.exports = { waechterFrage, readRemoteKey, saveRemoteKey, removeRemoteKey, readRemoteCodes, REMOTE_KEY, REMOTE_CODES, DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, checkPinAsync, withPin, teilen, WAECHTER, PIN_FILE, SYSTEM_DIR, USAGE_FILE };

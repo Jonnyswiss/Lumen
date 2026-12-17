@@ -1032,7 +1032,9 @@ if (location.href.startsWith("lumen://app/start")) {
     karte: () => ipcRenderer.invoke("startInfo", "karte"),
     werkzeug: (n) => ipcRenderer.invoke("startInfo", "werkzeug", n),
     seite: (n) => ipcRenderer.invoke("startInfo", "seite", n),
-    symbole: () => ipcRenderer.invoke("startInfo", "symbole")
+    symbole: () => ipcRenderer.invoke("startInfo", "symbole"),
+    ermutigung: () => ipcRenderer.invoke("startInfo", "ermutigung"),
+    ermutigungWeg: () => ipcRenderer.invoke("startInfo", "ermutigungWeg")
   });
 }
 if (location.href.startsWith("lumen://app/blocked")) {
@@ -1042,7 +1044,8 @@ if (location.href.startsWith("lumen://app/blocked")) {
     diary: () => ipcRenderer.invoke("blockedPage", "diary"),
     fokusEnde: () => ipcRenderer.invoke("fokus", "beenden"),
     schlafPlus: () => ipcRenderer.invoke("fokus", "schlafPlus"),
-    release: (pin, mode) => ipcRenderer.invoke("blockedPage", { release: { pin: String(pin), mode: mode === "always" ? "always" : "hour" } })
+    release: (pin, mode) => ipcRenderer.invoke("blockedPage", { release: { pin: String(pin), mode: mode === "always" ? "always" : "hour" } }),
+    anfrage: (art, grund, weg) => ipcRenderer.invoke("blockedPage", { anfrage: { art: String(art || ""), grund: String(grund || "").slice(0, 200), weg: weg === "mail" ? "mail" : "kopie" } })
   });
 }
 if (location.href.startsWith("lumen://app/")) {

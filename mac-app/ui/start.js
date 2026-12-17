@@ -45,6 +45,16 @@ const PHASES = [[1, 3, 'Der Anfang'], [4, 14, 'Die ersten zwei Wochen'], [15, 30
 $('openDiary').onclick = () => L && L.openDiary();
 $('sos').onclick = () => L && L.sos();
 
+function ermutigung() {
+  if (!L || !L.ermutigung) return;
+  L.ermutigung().then(e => {
+    $('erm').classList.toggle('hidden', !e); if (!e) return;
+    $('ermV').textContent = 'Von ' + (e.v || 'deiner Vertrauensperson'); $('ermT').textContent = e.t;
+  });
+}
+$('ermX').onclick = () => { $('erm').classList.add('hidden'); L && L.ermutigungWeg && L.ermutigungWeg(); };
+ermutigung(); window.addEventListener('focus', ermutigung);
+
 function refresh() { if (L) L.today().then(t => {
   if (!t) return;
   $('streak').textContent = t.streak;

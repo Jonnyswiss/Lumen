@@ -213,17 +213,19 @@ details.mehr textarea{margin-top:4px}
     <button class="sec" id="sendReport">Bericht jetzt als E-Mail vorbereiten</button>
     <div class="teil" id="remoteCard">
       <h3><span class="t blau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 17.5h4"/></svg></span>Freigabe aus der Ferne</h3>
-      <p>Die Vertrauensperson richtet Lumen einmal in einer Code-App auf ihrem Handy ein (z. B. Apple Passwörter oder Google Authenticator). Danach kann sie eine gesperrte Seite freigeben, indem sie dir den 6-stelligen Code nennt. Es braucht kein Konto und keinen Server. Der Schlüssel wird nur jetzt einmal gezeigt und liegt danach geschützt im Systembereich.</p>
+      <p>Die Vertrauensperson scannt den QR-Code einmal mit der Kamera ihres Handys. Das öffnet den <b>Lumen Begleiter</b>, eine kleine App für ihr Handy (iPhone und Android, ohne Konto und ohne Server). Darin sieht sie den Freigabe-Code, beantwortet deine Anfragen, liest den Wochenbericht übersichtlich und kann dir Ermutigungen schicken. Wer lieber eine Code-App nutzt (z. B. Apple Passwörter oder Google Authenticator), kann auch das. Der Schlüssel liegt danach geschützt im Systembereich.</p>
     <p><b>Wichtig:</b> Nur die Vertrauensperson sollte diesen Schritt machen und den Code scannen.</p>
     <p id="remoteState" style="font-weight:600"></p>
     <div id="remoteShow" class="hidden" style="text-align:center;margin:10px 0">
       <canvas id="remoteQR" style="border-radius:12px;border:1px solid var(--bd)"></canvas>
       <p style="margin:8px 0 2px">Oder Schlüssel von Hand eingeben:</p>
       <code id="remoteKey" style="font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.05em"></code>
-      <p style="margin-top:10px">iPhone: Kamera auf den Code richten → «Passwörter» öffnen → Bestätigungscode hinzufügen.</p>
+      <p style="margin-top:10px" id="remoteHow">Mit der Kamera des Handys scannen und den Link öffnen. Der Begleiter ist dann eingerichtet. Tipp: danach «Zum Home-Bildschirm» wählen.</p>
+      <p><a href="#" id="remoteSwitch">Lieber eine Code-App? QR-Code für Code-App zeigen</a></p>
       <button id="remoteDone">Fertig, Code ausblenden</button>
     </div>
     <button class="sec" id="remoteSetup">Freigabe-Codes einrichten</button>
+    <button class="sec hidden" id="begleiterBtn">Lumen Begleiter verbinden</button>
     <button class="sec hidden" id="remoteRemove">Freigabe-Codes entfernen</button>
     <p id="remoteMsg"></p>
     </div>
