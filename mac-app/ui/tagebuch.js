@@ -728,7 +728,10 @@ function wegDay(k = cur) {
   return Math.round((keyToDate(k) - keyToDate(w.start)) / 86400000) + 1;
 }
 function renderWeg(d) {
-  const n = wegDay(), W = window.LUMEN_WEG;
+  const ar0 = window.lumenAusrichtung || 'katholisch', W = window.LUMEN_WEG.map(t => t[0] !== 'Die Sakramente' || ar0 === 'katholisch' ? t : ar0 === 'christlich'
+    ? ['Gottesdienst und Gemeinschaft', 'Gnade ist keine Theorie. Gottesdienst, Abendmahl und Gemeinschaft stärken.', 'Plane deinen nächsten Gottesdienst oder ein Gespräch mit einem Seelsorger.', 'Was hält mich davon ab?']
+    : ['Gemeinschaft', 'Niemand wird allein frei. Menschen, die mit dir gehen, stärken dich.', 'Verabrede dich diese Woche mit einem Menschen, der dir guttut.', 'Was hält mich davon ab?']);
+  const n = wegDay();
   const started = n >= 1 && n <= W.length;
   $('wegBody').classList.toggle('hidden', !started); $('wegStart').classList.toggle('hidden', started);
   if (!started) {

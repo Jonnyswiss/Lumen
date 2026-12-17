@@ -15,7 +15,9 @@ function festText(p) {
   return n === 0 ? 'Heute ist sein Fest. Feiere es bewusst mit einem Gebet oder einem Besuch in der Kirche.' : `Sein Fest: ${datum} (in ${n} ${n === 1 ? 'Tag' : 'Tagen'})`;
 }
 function wortHeute(p) {
-  const W = window.lumenPatronWorte ? lumenPatronWorte(p) : p.worte, w = W[tagImJahr(new Date()) % W.length];
+  // Jeden zweiten Tag ein eigenes Wort des Patrons, dazwischen ein Bibelwort zu seinen Themen
+  const d = tagImJahr(new Date()), W = window.lumenPatronWorte ? lumenPatronWorte(p) : p.worte, eigen = p.worte.length, rest = W.length - eigen;
+  const w = d % 2 === 0 || !rest ? W[Math.floor(d / 2) % eigen] : W[eigen + Math.floor(d / 2) % rest];
   return [w[0], /\d+,\d+|Bedeutung/.test(w[1]) ? w[1] : kurzName(p) + ' · ' + w[1]];
 }
 const setzen = arg => L.look('set', arg).then(l => { if (l) look = l; return l; });

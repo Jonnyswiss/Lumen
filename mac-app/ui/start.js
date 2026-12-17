@@ -63,7 +63,10 @@ $('anpassen').onclick = e => { e.preventDefault(); L && L.seite && L.seite('werk
 
 // Wort für heute als Band unten (bei «christlich» nur Bibel, bei «ohne» als Weisheit)
 function wortBand() {
-  const ar = window.lumenAusrichtung || 'katholisch', w = lumenWord();
+  const ar = window.lumenAusrichtung || 'katholisch';
+  let w = lumenWord();
+  // Ohne Konfession: eine zweite Lebensweisheit aus der Gedanken-Sammlung (nicht dieselbe wie auf der Karte)
+  if (ar === 'ohne' && window.LUMEN_GEDANKEN) { const G = window.LUMEN_GEDANKEN, n = Math.floor((Date.UTC(now.getFullYear(), now.getMonth(), now.getDate()) - Date.UTC(2026, 0, 1)) / 864e5) + 35, g = G[((n % G.length) + G.length) % G.length], m = /^(\d? ?[A-ZÄÖÜ][a-zäöü]*) (\d+),(\d+)/.exec(g[2]); w = { text: g[1], ref: g[2], bible: m ? '#' + encodeURIComponent(m[1]) + '/' + m[2] + '/' + m[3] : null }; }
   document.querySelector('.band .label').textContent = { katholisch: 'Wort für heute', christlich: 'Bibelwort für heute', ohne: 'Weisheit für heute' }[ar];
   const q = $('verse'); q.textContent = '„' + w.text + '“';
   const c = document.createElement('cite');

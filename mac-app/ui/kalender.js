@@ -11,8 +11,8 @@ function patronFest(d) {
   if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^Hl\. /, '') + ', Tag ' + (10 - n)); }
   return out.join(' · ');
 }
-L.look('get').then(l => { lookK = l || {}; if (data) render(); });
-document.addEventListener('lumen-ausrichtung', () => { if (data) render(); });
+L.look('get').then(l => { lookK = l || {}; render(); });
+document.addEventListener('lumen-ausrichtung', () => render());
 const now = new Date(); let y = now.getFullYear(), m = now.getMonth() + 1, showWeg = false, data = null, apple = [], sel = null;
 const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
