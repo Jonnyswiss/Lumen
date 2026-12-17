@@ -1,0 +1,58 @@
+/* Vorschau «ruhig und handwerklich»: weniger KI-Look. Flach, Papier, Tinte, feine Linien. */
+:root{--fg:#22252b!important;--mut:#6b655c!important;--acc:#8a2b22!important;--bg:#f6f1e7!important;--card:#fbf8f1!important;--bd:#d8cfbf!important;--ink:#22252b;--rot:#8a2b22;--linie:#d8cfbf}
+html,body{background:#f6f1e7!important}
+body{font-family:-apple-system,"SF Pro Text","Helvetica Neue","Liberation Sans",Arial,sans-serif!important;color:#22252b!important;letter-spacing:0!important}
+*,*::before,*::after{box-shadow:none!important;text-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;animation:none!important}
+h1,h2,h3,h4,.top h1,.heute h2,.brand h1,.today h3,.sh h2{font-family:Fraunces,Georgia,serif!important;font-weight:500!important;font-style:normal!important;letter-spacing:-.005em!important;color:#22252b!important}
+p,.heute p,blockquote,.band blockquote,.word blockquote,.why p,textarea.journal{font-family:Charter,"Bitstream Charter","Iowan Old Style",Georgia,serif!important}
+blockquote,.band blockquote{font-style:normal!important;font-weight:400!important}
+/* Karten: keine Verläufe, keine Schatten, kleine Ecken, feine Linie */
+.card,.c,.heute,.today,.weg,.prg,.sec,.ab,.st,.hero,.word,.block,.finish,.inapp,.liste,.rows{background:#fbf8f1!important;background-image:none!important;border:1px solid #d8cfbf!important;border-radius:4px!important}
+.heute:hover{transform:none!important}
+/* Augenbrauen-Überschriften in Versalien weg: schlicht und klein */
+.label,.lab,.band .label,.today .label,.word .label{text-transform:none!important;letter-spacing:0!important;font:600 13px -apple-system,"Liberation Sans",sans-serif!important;color:#8a2b22!important}
+/* Knöpfe: flach, eckig, Tinte */
+button,.big,.sos,.pill,.wx,.chip,.chips button,.heute .mehr span,button.sec,.save button{border-radius:3px!important;background-image:none!important}
+.big{background:#22252b!important;color:#fbf8f1!important;border:0!important;font-weight:600!important}
+.sos{background:#8a2b22!important;color:#fff!important}
+button.sec{background:transparent!important;color:#22252b!important;border:1px solid #22252b!important}
+.heute .mehr span,.pill{background:transparent!important;border:0!important;border-bottom:1px solid #b8ad99!important;border-radius:0!important;padding:0 0 1px!important;margin-right:12px!important}
+.heute .mehr b{color:#8a2b22!important}
+/* Suchfeld: Linie statt Pille */
+#q{border-radius:3px!important;border:1px solid #b8ad99!important;background:#fff!important}
+/* Symbole: keine Pastell-Kacheln, nur Tinte */
+.ic div,.ic>span,.it .tile,.tile,.t,.sh .t,.st .t,nav a .t{background:transparent!important;border:0!important;color:#22252b!important;border-radius:0!important}
+.ic div{border:1px solid #d8cfbf!important;border-radius:3px!important;background:#fbf8f1!important}
+.ic div svg,.tile svg,.t svg{stroke:#22252b!important;color:#22252b!important}
+/* Wort für heute: wie eine gedruckte Zeile, kein Band-Verlauf */
+.band{background:#f6f1e7!important;background-image:none!important;border:0!important;border-top:1px solid #d8cfbf!important}
+.band cite,.band cite a{color:#6b655c!important}
+/* Fortschritt: dünne Linien statt dicker Balken */
+.prog .bar,.bar{height:3px!important;border-radius:0!important;background:#e4dccd!important}
+.prog .bar i,.bar i{background:#22252b!important;background-image:none!important;border-radius:0!important}
+.ring circle{stroke-width:3!important}
+.ring .fg,.ring circle:last-child{stroke:#8a2b22!important}
+/* Browser-Leiste */
+.tab,.tabs .tab{border-radius:3px 3px 0 0!important}
+#url,.url,.omni{border-radius:3px!important;background:#fff!important;border:1px solid #d8cfbf!important}
+#diaryBtn,.diary,.tb-diary{background:transparent!important;border:1px solid #22252b!important;color:#22252b!important}
+#sosBtn,.notfall{background:#8a2b22!important;border-color:#8a2b22!important}
+/* Seitenleiste */
+.it .tile,.gold,.salbei,.blau,.lila,.terra,.navy,.rot{background:transparent!important}
+/* Einstellungen */
+.seg3,.seg3 button{border-radius:3px!important}
+.seg3 .g.on{background:#8a2b22!important}
+nav{background:#efe8da!important}
+nav a.on{background:#fbf8f1!important;border:1px solid #d8cfbf!important}
+label.row input[type=checkbox]:checked{background:#22252b!important}
+/* Tagebuch */
+header{background:#f6f1e7!important;border-bottom:1px solid #d8cfbf!important}
+.brand img,.logo{box-shadow:none!important;border-radius:4px!important}
+.dots i{border-radius:0!important;width:8px!important;height:8px!important}
+textarea,input[type=text],input[type=time],input[type=date]{border-radius:3px!important}
+.wx{background:#fbf8f1!important;border:1px solid #d8cfbf!important;color:#22252b!important}
+.prg .pl,.prg .pa,.prg b,.prg small{color:#8a2b22!important}
+.prg .pr,.prg circle{stroke:#8a2b22!important}
+.prg{background:transparent!important}
+#anpassen{color:#6b655c!important}
+.heute .kj{color:#6b655c!important}

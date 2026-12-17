@@ -47,13 +47,23 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
     if (!st) { st = document.createElement('style'); st.id = 'lumenTheme'; (document.head || document.documentElement).append(st); }
     const c = themeCss(look); if (st.textContent !== c) st.textContent = c;
   }
+  // Stil «Ruhig» (Wahl 17.12.): flach, Papier, Tinte und Weinrot, ohne Verläufe und Schimmer
+  function applyStil() {
+    let ln = document.getElementById('lumenRuhig');
+    if (look.stil === 'ruhig') {
+      if (!ln) { ln = document.createElement('link'); ln.id = 'lumenRuhig'; ln.rel = 'stylesheet'; ln.href = 'ruhig.css'; }
+      const head = document.head || document.documentElement; if (head.lastElementChild !== ln) head.append(ln);
+    } else if (ln) ln.remove();
+    document.documentElement.classList.toggle('ruhig', look.stil === 'ruhig');
+  }
   function apply() {
     if (!look) return;
+    applyStil();
     if (page !== 'browser.html' && page !== 'seitenleiste.html') applyTheme();
     const h = document.documentElement;
     h.classList.toggle('abend', evening(look));
     h.classList.toggle('anim', look.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches);
-    if (page !== 'browser.html') h.style.zoom = String(ZOOM[look.schrift] || 1);
+    if (page !== 'browser.html' && page !== 'seitenleiste.html') h.style.zoom = String(ZOOM[look.schrift] || 1);
     if (page === 'start.html') {
       window.lumenName = look.anzeigeName || ''; if (window.lumenGruss) window.lumenGruss(window.lumenName);
       window.lumenPatron = look.patron || ''; if (window.lumenPatronFest) window.lumenPatronFest(window.lumenPatron);

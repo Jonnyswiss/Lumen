@@ -2158,7 +2158,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -2194,12 +2194,12 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if ('illu' in arg) l.illu = !!arg.illu;
     if ('startklang' in arg) l.startklang = !!arg.startklang;
     if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
+    if (['warm', 'ruhig'].includes(arg.stil)) l.stil = arg.stil;
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
     const out = { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER };
-    for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send('look-changed', out);
-    for (const t of tabs) if (!t.view.webContents.isDestroyed() && t.view.webContents.getURL().startsWith('lumen://app/')) t.view.webContents.send('look-changed', out);
+    for (const w of require('electron').webContents.getAllWebContents()) if (!w.isDestroyed() && w.getURL().startsWith('lumen://app/')) w.send('look-changed', out);
     return out;
   }
   return null;
