@@ -457,8 +457,44 @@ ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important
           ipcRenderer2.send("videosperre");
           return;
         }
-        globalThis.__lumenYtStreng = u === "streng";
+        globalThis.__lumenYtStreng = u === "streng" || ipcRenderer2.sendSync("ytfrei-ist") === true;
+        sperrHinweis(v, titel, kanal, text);
         zuletzt = v;
+      };
+      const sperrHinweis = (v, titel, kanal, text) => {
+        const alt = document.getElementById("lumen-yt-frei");
+        const err = [...document.querySelectorAll("#movie_player .ytp-error, yt-playability-error-supported-renderers")].some((el) => el.offsetParent && el.getClientRects().length);
+        if (!err || ipcRenderer2.sendSync("ytfrei-ist") === true) {
+          if (alt && (!err || alt.dataset.v !== v)) alt.remove();
+          return;
+        }
+        if (alt && alt.dataset.v === v) return;
+        if (alt) alt.remove();
+        const host = document.querySelector("ytd-watch-metadata") || document.querySelector("#below");
+        if (!host || !host.parentNode) return;
+        const d = document.createElement("div");
+        d.id = "lumen-yt-frei";
+        d.dataset.v = v;
+        d.style.cssText = "margin:14px 0;padding:16px 18px;border-radius:14px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:14px/1.5 -apple-system,Helvetica,sans-serif";
+        const h = document.createElement("div");
+        h.textContent = "YouTube h\xE4lt dieses Video im Sperrmodus zur\xFCck";
+        h.style.cssText = "font:600 16px Georgia,serif;margin-bottom:4px";
+        const p = document.createElement("div");
+        p.textContent = "Der Sperrmodus von YouTube trifft oft auch harmlose Videos. Lumen hat Titel und Beschreibung gepr\xFCft. Du kannst das Video ohne den YouTube-Sperrmodus laden; Lumen pr\xFCft dann jedes Bild streng und sperrt beim ersten auff\xE4lligen Bild.";
+        const b = document.createElement("button");
+        b.textContent = "Mit Lumen-Pr\xFCfung ansehen";
+        b.style.cssText = "margin-top:10px;padding:8px 14px;border:0;border-radius:10px;background:#a8781f;color:#fff;font:600 14px -apple-system,Helvetica,sans-serif;cursor:pointer";
+        b.onclick = () => {
+          b.disabled = true;
+          ipcRenderer2.invoke("ytfrei", { v, titel, kanal, text }).then((ok) => {
+            if (!ok) {
+              b.remove();
+              p.textContent = "Lumen l\xE4sst dieses Video nicht zu.";
+            }
+          });
+        };
+        d.append(h, p, b);
+        host.parentNode.insertBefore(d, host);
       };
       globalThis.__lumenVideoBad = () => {
         if (globalThis.__lumenYtStreng) {

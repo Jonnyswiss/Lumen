@@ -15,7 +15,7 @@ function zeichnen() {
     if (rest.length) h += lab(g) + rest.map(it).join('');
   }
   document.getElementById('oben').innerHTML = h;
-  document.getElementById('unten').innerHTML = it('alle') + it('settings');
+  document.getElementById('unten').innerHTML = it('alle'); // Einstellungen nur noch oben rechts (Wunsch 17.12.)
   for (const b of document.querySelectorAll('.it[data-s]')) b.onclick = () => {
     const s = b.dataset.s; auf(false);
     if (s === 'home') L.ui('home'); else if (s === 'alle') L.ui('seite', 'werkzeuge'); else L.ui('seite', s);
