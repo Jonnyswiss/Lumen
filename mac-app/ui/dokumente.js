@@ -7,8 +7,9 @@ let doc = null, pfad = null, key = null, notizen = [], zoom = 1.3, seitenEl = []
 
 async function liste() {
   const r = await D('liste'), L = $('liste'); L.innerHTML = '';
-  const gruppe = (titel, arr) => { L.append(el('div', 'lab', titel)); if (!arr.length) L.append(el('div', 'leer', '–')); for (const x of arr) { const b = el('button', 'd' + (x.pfad === pfad ? ' on' : ''), x.name); b.title = x.pfad; b.onclick = () => oeffnen(x.pfad); L.append(b); } };
+  const gruppe = (titel, arr) => { if (!arr.length) return; L.append(el('div', 'lab', titel)); for (const x of arr) { const b = el('button', 'd' + (x.pfad === pfad ? ' on' : ''), x.name); b.title = x.pfad; b.onclick = () => oeffnen(x.pfad); L.append(b); } };
   gruppe('Zuletzt gelesen', r.zuletzt.slice(0, 10)); gruppe('Downloads', r.downloads);
+  if (!L.children.length) { const h = el('div', 'hint', 'Noch nichts gelesen. Öffne oben eine PDF- oder Textdatei.'); h.style.cssText = 'color:var(--mut);font-size:13px;padding:8px 2px'; L.append(h); }
   return r;
 }
 async function oeffnen(p) {

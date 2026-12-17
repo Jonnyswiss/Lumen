@@ -64,3 +64,5 @@ function zeichneWecker() {
 }
 $('wNeu').onclick = () => { wecker.push({ id: String(Date.now()), zeit: '07:00', titel: '', tage: [1, 2, 3, 4, 5], an: true }); speichern(); zeichneWecker(); };
 T('stand').then(zeige);
+
+document.getElementById('zuFokus').onclick = e => { e.preventDefault(); window.lumen.ui('seite', 'fokuszeiten'); };

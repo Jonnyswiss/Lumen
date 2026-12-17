@@ -22,9 +22,9 @@ function render() {
   const T = $('tiles'); T.innerHTML = '';
   const G = document.documentElement.classList.contains('modus-glaube');
   if (!G) { tile(T, rein, 'reine Tage eingetragen'); tile(T, best, 'längste Serie im Zeitraum'); tile(T, fall, 'Tage gefallen'); }
-  tile(T, rDays ? Math.round(100 * rFull / rDays) + '%' : '–', 'ganze Morgenroutine');
+  tile(T, rDays ? Math.round(100 * rFull / rDays) + '%' : 'keine', 'ganze Morgenroutine');
   tile(T, ave, 'Tage mit allen drei Ave'); tile(T, bew, 'Mal Bewegung'); if (!G) tile(T, nf ? `${sieg}/${nf}` : '0', 'Notfall-Hilfe: widerstanden/genutzt'); tile(T, dank, 'Tage Dankbarkeit');
-  tile(T, surfDays ? Math.round(surf / surfDays / 60) + ' Min.' : '–', 'Browserzeit pro Tag (Ø)'); tile(T, surf ? Math.round(100 * abl / surf) + '%' : '–', 'davon Ablenkung'); tile(T, fok, 'Fokus-Unterbrechungen');
+  tile(T, surfDays ? Math.round(surf / surfDays / 60) + ' Min.' : '0 Min.', 'Browserzeit pro Tag (Ø)'); tile(T, surf ? Math.round(100 * abl / surf) + '%' : '0 %', 'davon Ablenkung'); tile(T, fok, 'Fokus-Unterbrechungen');
   const st = $('strip'); st.innerHTML = '';
   for (const [k, x] of days) { const i = document.createElement('i'); if (x.rein === true) i.className = 'r'; else if (x.rein === false) i.className = 'f'; if (k === key(now)) i.classList.add('h'); i.title = k; st.append(i); }
   const ch = $('chart'); ch.innerHTML = '';
@@ -34,7 +34,7 @@ function render() {
   const M = $('mood'); M.innerHTML = '';
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
   const am = avg(mM), aa = avg(mA);
-  tile(M, am == null ? '–' : MOODS[Math.round(am)], 'Stimmung am Morgen (Ø)'); tile(M, aa == null ? '–' : MOODS[Math.round(aa)], 'Stimmung am Abend (Ø)');
+  tile(M, am == null ? 'noch offen' : MOODS[Math.round(am)], 'Stimmung am Morgen (Ø)'); tile(M, aa == null ? 'noch offen' : MOODS[Math.round(aa)], 'Stimmung am Abend (Ø)');
 }
 for (const b of document.querySelectorAll('#seg button')) b.onclick = () => { span = +b.dataset.v; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); render(); };
 window.lumen.diary('get').then(d => { data = d || { days: {} }; render(); });

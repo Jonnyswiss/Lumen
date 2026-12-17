@@ -1,6 +1,6 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Darstellung</title><link rel="stylesheet" href="style.css">
 <style>
-body{padding:24px 18px 80px}.wrap{max-width:640px;margin:0 auto}
+body{padding:24px 18px 80px}.wrap{max-width:1040px;margin:0 auto}
 h1{font:600 26px Fraunces,Georgia,serif}h2{font:600 17px Fraunces,Georgia,serif;margin-bottom:6px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin:8px 0}.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:20px;padding:6px 14px}
 .seg button.on{background:var(--fg);border-color:var(--fg);color:#fff}
@@ -12,63 +12,64 @@ h1{font:600 26px Fraunces,Georgia,serif}h2{font:600 17px Fraunces,Georgia,serif;
 .prev{margin-top:10px;padding:14px;border-radius:12px;background:var(--card);border:1px solid var(--bd)}
 .prev b{font:600 16px Fraunces,Georgia,serif;color:var(--fg)}
 small.n{display:block;color:var(--mut);font-size:12px;margin-top:6px}
+.gh{font:600 18px Fraunces,serif;margin:22px 0 10px}.grp{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}.grp .card{margin:0}.grp .voll{grid-column:1/-1}@media (max-width:820px){.grp{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
 <h1>Darstellung</h1>
 <p>So, wie es dir guttut. Diese Einstellungen sind nur für dich und brauchen kein Passwort.</p>
 
+<h2 class="gh">Aussehen</h2>
+<div class="grp">
 <div class="card"><h2>Stil</h2>
   <p>«Warm» ist der bisherige Stil mit Gold, weichen Karten und farbigen Symbolen. «Ruhig» ist flach wie Papier, mit feinen Linien, Tinte und Weinrot, einer Buchschrift für Lesetexte und ohne Verläufe oder Schimmer. Die Akzentfarbe gilt nur im Stil «Warm».</p>
   <div class="seg" id="stil"><button data-v="warm">Warm</button><button data-v="ruhig">Ruhig</button></div>
 </div>
-
-<div class="card"><h2>Abendmodus</h2>
-  <p>Am Abend wird Lumen wärmer und gedämpfter, wie Kerzenlicht. Das schont die Augen und hilft beim Runterfahren.</p>
-  <div class="seg" id="abend"><button data-v="auto">Automatisch</button><button data-v="immer">Immer</button><button data-v="aus">Aus</button></div>
-  <label id="abWrap" style="display:flex;gap:8px;align-items:center;margin-top:6px">Ab <input type="time" id="abendAb" style="width:auto"> Uhr bis 6 Uhr morgens</label>
-</div>
-
 <div class="card"><h2>Akzentfarbe</h2>
   <p>Für Knöpfe, Überschriften und die Karte auf der Startseite. «Kirchenjahr» wechselt von selbst: violett im Advent und in der Fastenzeit, gold an Weihnachten und Ostern, grün im Jahreskreis, rot an Märtyrerfesten.</p>
   <div class="seg" id="farbe"><button data-v="gold">Gold</button><button data-v="salbei">Salbeigrün</button><button data-v="himmelblau">Himmelblau</button><button data-v="weinrot">Weinrot</button><button data-v="kirchenjahr">Nach Kirchenjahr</button></div>
 </div>
-
 <div class="card"><h2>Dichte</h2>
   <p>Wie viel Luft zwischen den Elementen ist.</p>
   <div class="seg" id="dichte"><button data-v="kompakt">Kompakt</button><button data-v="normal">Normal</button><button data-v="luftig">Luftig</button></div>
 </div>
-
-<div class="card"><h2>Glas und Zeichnungen</h2>
-  <label class="row"><input type="checkbox" id="glas"><span>Glas-Look<small>Karten auf der Startseite leicht durchscheinend über dem Hintergrundbild.</small></span></label>
-  <div id="glasWrap" style="display:flex;align-items:center;gap:10px;margin:2px 0 8px 28px;font-size:13px;color:var(--mut)">Kräftig <input type="range" id="glasStaerke" min="0" max="100" step="5" style="flex:1;max-width:260px;accent-color:var(--acc)"> Durchsichtig</div>
-  <label class="row"><input type="checkbox" id="illu"><span>Zeichnungen auf leeren Seiten<small>Feine Linienbilder, wo noch nichts steht.</small></span></label>
-</div>
-
-<div class="card"><h2>Dein Name</h2>
-  <p>Für den Gruss auf der Startseite, zum Beispiel «Guten Abend, Anna». Leer lassen für einen Gruss ohne Namen.</p>
-  <input type="text" id="name" maxlength="30" placeholder="Vorname" style="max-width:260px">
-</div>
-
-<div class="card"><h2>Uhr auf der Startseite</h2>
-  <p>Oben neben dem Wetter.</p>
-  <div class="seg" id="uhr"><button data-v="digital">Digital</button><button data-v="analog">Analog</button><button data-v="aus">Keine Uhr</button></div>
-  <label class="row" style="margin-top:12px"><input type="checkbox" id="sekunden"><span>Mit Sekunden<small>Digital als 07:42:15, analog mit feinem Sekundenzeiger.</small></span></label>
-</div>
-
 <div class="card"><h2>Schriftgrösse</h2>
   <p>Gilt für Tagebuch, Bibel, Startseite und alle Lumen-Seiten.</p>
   <div class="seg" id="schrift"><button data-v="normal">Normal</button><button data-v="gross">Gross</button><button data-v="sehrgross">Sehr gross</button></div>
   <div class="prev"><b>„Dein Wort ist meinem Fusse eine Leuchte.“</b><br><span style="color:var(--mut)">Psalm 118,105</span></div>
 </div>
-
+<div class="card voll"><h2>Glas und Zeichnungen</h2>
+  <label class="row"><input type="checkbox" id="glas"><span>Glas-Look<small>Karten auf der Startseite leicht durchscheinend über dem Hintergrundbild.</small></span></label>
+  <div id="glasWrap" style="display:flex;align-items:center;gap:10px;margin:2px 0 8px 28px;font-size:13px;color:var(--mut)">Kräftig <input type="range" id="glasStaerke" min="0" max="100" step="5" style="flex:1;max-width:260px;accent-color:var(--acc)"> Durchsichtig</div>
+  <label class="row"><input type="checkbox" id="illu"><span>Zeichnungen auf leeren Seiten<small>Feine Linienbilder, wo noch nichts steht.</small></span></label>
+</div>
+</div>
+<h2 class="gh">Startseite</h2>
+<div class="grp">
+<div class="card"><h2>Dein Name</h2>
+  <p>Für den Gruss auf der Startseite, zum Beispiel «Guten Abend, Anna». Leer lassen für einen Gruss ohne Namen.</p>
+  <input type="text" id="name" maxlength="30" placeholder="Vorname" style="max-width:260px">
+</div>
+<div class="card"><h2>Uhr auf der Startseite</h2>
+  <p>Oben neben dem Wetter.</p>
+  <div class="seg" id="uhr"><button data-v="digital">Digital</button><button data-v="analog">Analog</button><button data-v="aus">Keine Uhr</button></div>
+  <label class="row" style="margin-top:12px"><input type="checkbox" id="sekunden"><span>Mit Sekunden<small>Digital als 07:42:15, analog mit feinem Sekundenzeiger.</small></span></label>
+</div>
+<div class="card voll" id="bildCard"><h2>Bild für die Startseite</h2>
+  <p>Ruhige Natur- und Tierfotos und Werke der christlichen Kunst. Alle Bilder sind gemeinfrei oder frei lizenziert (Urheber steht beim Bild) und in Lumen eingebaut, sie werden nicht aus dem Internet geladen.</p>
+  <div class="gal" id="gal"></div>
+  <small class="n" id="credit"></small>
+</div>
+</div>
+<h2 class="gh">Zeit und Ton</h2>
+<div class="grp">
+<div class="card"><h2>Abendmodus</h2>
+  <p>Am Abend wird Lumen wärmer und gedämpfter, wie Kerzenlicht. Das schont die Augen und hilft beim Runterfahren.</p>
+  <div class="seg" id="abend"><button data-v="auto">Automatisch</button><button data-v="immer">Immer</button><button data-v="aus">Aus</button></div>
+  <label id="abWrap" style="display:flex;gap:8px;align-items:center;margin-top:6px">Ab <input type="time" id="abendAb" style="width:auto"> Uhr bis 6 Uhr morgens</label>
+</div>
 <div class="card"><h2>Bewegung</h2>
   <label class="row"><input type="checkbox" id="anim"><span>Sanfte Animationen<small>Häkchen leuchten kurz auf, Seiten blenden weich ein.</small></span></label>
   <label class="row"><input type="checkbox" id="startklang"><span>Klang beim Start<small>Ein kurzer Streicher-Klang zur Startanimation.</small></span></label>
 </div>
-
-<div class="card" id="bildCard"><h2>Bild für die Startseite</h2>
-  <p>Ruhige Natur- und Tierfotos und Werke der christlichen Kunst. Alle Bilder sind gemeinfrei oder frei lizenziert (Urheber steht beim Bild) und in Lumen eingebaut, sie werden nicht aus dem Internet geladen.</p>
-  <div class="gal" id="gal"></div>
-  <small class="n" id="credit"></small>
 </div>
 <p class="msg" id="msg"></p>
 </div>
