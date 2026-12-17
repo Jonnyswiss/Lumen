@@ -46,7 +46,7 @@ function einspielen(dir, safeStorage, inhalt) {
         for (const [k, v] of Object.entries(j.days || {})) if (!cur.days[k]) cur.days[k] = v;
         if (!cur.config || !Object.keys(cur.config).length) cur.config = j.config || {};
         cur.milestones = [...new Set([...(cur.milestones || []), ...(j.milestones || [])])];
-        if (!cur.programm && j.programm) cur.programm = j.programm;
+        if (!cur.plaene && !cur.programm && (j.plaene || j.programm)) { if (j.plaene) cur.plaene = j.plaene; else cur.programm = j.programm; }
         schreiben(n, cur); continue;
       }
       schreiben(n, j); continue;
