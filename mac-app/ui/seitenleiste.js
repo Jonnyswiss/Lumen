@@ -8,7 +8,7 @@ document.addEventListener('mouseleave', () => { clearTimeout(t); t = setTimeout(
 const it = k => `<button class="it${k === cur ? ' on' : ''}" data-s="${k}" title="${N[k]}"><span class="tile ${TON[k]}">${window.lumenSvg(k)}</span><span class="lb">${N[k]}</span></button>`;
 const lab = s => `<div class="lab"><span>${s}</span></div>`;
 function zeichnen() {
-  const st = start || window.LUMEN_START_STANDARD;
+  const st = window.lumenArStart(start || window.LUMEN_START_STANDARD);
   let h = it('home');
   for (const [g, l] of window.lumenGruppen(msg)) {
     const rest = l.map(x => x[0]).filter(k => !st.includes(k));
@@ -28,4 +28,5 @@ L.on('side', d => {
   const neu = cur + '|' + JSON.stringify(start) + JSON.stringify(msg);
   if (neu !== zuletzt) { zuletzt = neu; zeichnen(); }
 });
+window.lumenSymNeu = () => zeichnen();
 zeichnen();

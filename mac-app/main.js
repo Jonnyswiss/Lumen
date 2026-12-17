@@ -1081,7 +1081,23 @@ function wochenziel(dd) {
 }
 // Programme (z. B. 90 Tage Reinheit): jeder Tag öffnet sich nur an seinem Kalendertag
 let progCache = null;
-function progDefs() { if (!progCache) { try { progCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')); } catch { progCache = {}; } } return progCache; }
+// Ausrichtung (17.12.): «christlich» ersetzt katholische Tage (Maria, Beichte, Messe, Heilige) durch biblische, «ohne» zusätzlich Gebet durch Stille
+let wegeAr = null;
+const arJetzt = () => (lookLoad().ausrichtung || 'katholisch');
+function arUeberlagern(name, def, ar = arJetzt()) {
+  if (!def || ar === 'katholisch') return def;
+  if (!wegeAr) { try { wegeAr = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'wege-ausrichtung.json'), 'utf8')); } catch { wegeAr = {}; } }
+  const o = wegeAr[name] || {}, c = o.christlich || {}, x = { ...def, ...c, tage: def.tage.map((t, i) => ({ ...t, ...((c.tage || {})[i + 1] || {}) })) };
+  delete x.fest;
+  if (ar === 'ohne') { Object.assign(x, { ...o.ohne, tage: x.tage }); x.tage = x.tage.map(t => ({ ...t, g: 'Nimm dir eine Minute Stille. Atme ruhig, lies das Wort von heute noch einmal und denk an deine Frage.', stille: true })); }
+  return x;
+}
+function progDefs() {
+  if (!progCache) { try { progCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')) }; } catch { progCache = { katholisch: {} }; } }
+  const ar = arJetzt();
+  if (!progCache[ar]) progCache[ar] = Object.fromEntries(Object.entries(progCache.katholisch).map(([id, d]) => [id, arUeberlagern(id, d, ar)]));
+  return progCache[ar];
+}
 function dayDiff(a, b) { const p = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
 // Mehrere Pläne gleichzeitig: dd.plaene[id] (alter Einzelplan dd.programm wird übernommen; beendete bleiben als Grabstein für den Abgleich)
 function plaeneVon(x) { return x.plaene || (x.programm && x.programm.id ? { [x.programm.id]: x.programm } : {}); }
@@ -1109,16 +1125,18 @@ function alleProgInfos(dd) {
 // Wege durchs Kirchenjahr: starten von selbst in ihrer Zeit (Advent; Fastenzeit folgt)
 let kwCache = null;
 function kirchenweg(d = new Date()) {
-  if (!kwCache) { try { kwCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'kirchenweg.json'), 'utf8')); } catch { kwCache = {}; } }
+  if (!kwCache) { try { kwCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'kirchenweg.json'), 'utf8')) }; } catch { kwCache = { katholisch: {} }; } }
+  const ar0 = arJetzt(); if (!kwCache[ar0]) kwCache[ar0] = { advent: arUeberlagern('advent', kwCache.katholisch.advent, ar0), fasten: arUeberlagern('fasten', kwCache.katholisch.fasten, ar0) };
+  const KW = kwCache[ar0];
   const y = d.getFullYear(), t = new Date(y, d.getMonth(), d.getDate()), w24 = new Date(y, 11, 24).getDay();
   const adv1 = new Date(y, 11, 24 - (w24 || 7) - 21);
-  const A = kwCache.advent;
+  const A = KW.advent;
   if (A && t >= adv1 && t <= new Date(y, 11, 24)) {
     const i = d.getMonth() === 11 && d.getDate() >= 17 ? 20 + d.getDate() - 17 : Math.min(19, Math.round((t - adv1) / 864e5));
     const n = Math.round((t - adv1) / 864e5) + 1, len = Math.round((new Date(y, 11, 24) - adv1) / 864e5) + 1;
     return { id: 'advent-' + y, titel: A.titel, untertitel: A.untertitel, n, len, tag: A.tage[i] };
   }
-  const F = kwCache.fasten;
+  const F = KW.fasten;
   if (F) { // Aschermittwoch bis Karsamstag (46 Tage)
     const a = y % 19, b = Math.floor(y / 100), c = y % 100, dd = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3), h = (19 * a + b - dd - g + 15) % 30, i2 = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i2 - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451);
     const ostern = new Date(y, Math.floor((h + l - 7 * m + 114) / 31) - 1, ((h + l - 7 * m + 114) % 31) + 1), asche = new Date(ostern.getFullYear(), ostern.getMonth(), ostern.getDate() - 46);
@@ -1141,7 +1159,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'tagebuch') { openDiary(); return true; }
   if (cmd === 'liste') {
     const L = Object.entries(defs).filter(([i]) => !(glaube() && i === 'reinheit')).map(([i, d]) => ({ id: i, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length, laeuft: !!progState(dd, i) }));
-    if (k) L.unshift({ id: k.id, saison: true, titel: k.titel, untertitel: k.untertitel, text: 'Ein Weg durch diese Zeit des Kirchenjahres: jeden Tag ein Bibelwort, ein Impuls, eine kleine Aufgabe und ein Gebet. Er läuft neben deinen anderen Plänen.', tage: k.len, laeuft: zeitwegLaeuft(dd, k) });
+    if (k) L.unshift({ id: k.id, saison: true, titel: k.titel, untertitel: k.untertitel, text: arJetzt() === 'ohne' ? 'Ein Weg durch diese Zeit des Jahres: jeden Tag ein Wort aus der Bibel, ein Impuls, eine kleine Aufgabe und ein Moment der Stille. Er läuft neben deinen anderen Plänen.' : 'Ein Weg durch diese Zeit des Kirchenjahres: jeden Tag ein Bibelwort, ein Impuls, eine kleine Aufgabe und ein Gebet. Er läuft neben deinen anderen Plänen.', tage: k.len, laeuft: zeitwegLaeuft(dd, k) });
     return L;
   }
   if (cmd === 'plaene') {
@@ -2360,7 +2378,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { ausrichtung: 'katholisch', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -2379,8 +2397,8 @@ ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
   if (cmd === 'get') return lookOut();
-  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = typeof arg.name === 'string' ? { name: arg.name } : {};
-  if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron };
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}) };
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron, ...(arg.jahresheiliger ? { jahresheiliger: arg.jahresheiliger } : {}), ...(arg.novene ? { novene: arg.novene } : {}) };
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard') || url.startsWith('lumen://app/patron'))) {
     const l = { ...lookLoad() };
     if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
@@ -2399,6 +2417,9 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if ('startklang' in arg) l.startklang = !!arg.startklang;
     if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
     if (['warm', 'ruhig'].includes(arg.stil)) l.stil = arg.stil;
+    if (['katholisch', 'christlich', 'ohne'].includes(arg.ausrichtung)) l.ausrichtung = arg.ausrichtung;
+    if (arg.jahresheiliger && /^\d{4}$/.test(String(arg.jahresheiliger.jahr)) && /^[a-z0-9]{2,20}$/.test(arg.jahresheiliger.id || '')) l.jahresheiliger = { jahr: +arg.jahresheiliger.jahr, id: arg.jahresheiliger.id };
+    if (arg.novene && /^[a-z0-9]{2,20}$/.test(arg.novene.id || '') && /^\d{4}$/.test(String(arg.novene.jahr)) && Array.isArray(arg.novene.tage)) l.novene = { id: arg.novene.id, jahr: +arg.novene.jahr, tage: arg.novene.tage.filter(n => Number.isInteger(n) && n >= 1 && n <= 9).slice(0, 9) };
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}

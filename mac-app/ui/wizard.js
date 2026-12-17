@@ -70,6 +70,7 @@ function zusammenfassung() {
   const q = val('quiet'), m = +val('minutes'), msg = msgGewaehlt();
   const N = { whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom' };
   const rows = [
+    ['Ausrichtung', { katholisch: 'Katholisch', christlich: 'Christlich', ohne: 'Ohne Konfession' }[val('ausrichtung')]],
     ['Lumen für', val('modus') === 'glaube' ? 'Sicher surfen und Glauben' : 'Kampf gegen Unreinheit'],
     ['Filter', val('strictness') === 'strict' ? 'Streng' : 'Normal'],
     ['Andere Browser', val('blockBrowsers') === 'yes' ? 'Gesperrt' : 'Erlaubt'],
@@ -102,6 +103,11 @@ async function saveAll() {
 $('next').onclick = async () => {
   const name = steps[i].dataset.step;
   if (name === 'welcome' && $('vorname').value.trim()) k.look('set', { name: $('vorname').value.trim() });
+  if (name === 'ausrichtung') {
+    const ar = val('ausrichtung'); k.look('set', { ausrichtung: ar });
+    $('mGlaubeT').textContent = ar === 'ohne' ? 'Sicher surfen und gut durch den Tag' : 'Sicher surfen und im Glauben wachsen';
+    $('mGlaubeS').textContent = 'Gefilterter Browser, Apps und Zeiten, ' + (ar === 'katholisch' ? 'Tagesheiliger, Bibel' : ar === 'christlich' ? 'Bibellese, Bibel' : 'Gedanke für jeden Tag') + ', Kalender, Werkzeuge und ein Tagebuch für jeden Tag.';
+  }
   if (name === 'pin') {
     const a = $('pin1').value, b = $('pin2').value;
     if (a.length < 10) return ($('pinMsg').textContent = 'Bitte mindestens 10 Zeichen.');

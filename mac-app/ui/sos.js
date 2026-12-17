@@ -32,7 +32,7 @@ function lumenWave(send, before) {
       [50, 'Stell ihn dir als Welle vor. Sie steigt, aber du stehst sicher.'],
       [80, 'Atme ruhig weiter. Die Welle erreicht ihren Höhepunkt.'],
       [110, 'Sie wird schon schwächer. Du musst nichts tun, nur da bleiben.'],
-      [140, 'Jesus, ich vertraue auf dich.'],
+      [140, window.lumenAusrichtung === 'ohne' ? 'Du bist stärker als dieser Moment.' : 'Jesus, ich vertraue auf dich.'],
       [165, 'Die Welle läuft aus. Du bist noch da, und du bist frei.']];
     let t = 0; const total = 180;
     clearInterval(waveTimer);

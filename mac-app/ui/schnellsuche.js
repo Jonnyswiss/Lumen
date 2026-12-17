@@ -64,7 +64,7 @@ function punkte(q, name, worte) {
 
 function seiten() {
   const an = D.messenger || [], out = [{ k: 'home', name: 'Start', sub: 'Startseite' }];
-  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || an.includes(k)) out.push({ k, name: N[k], sub: g + ' · ' + sub });
+  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
   out.push({ k: 'werkzeuge', name: 'Alle Werkzeuge', sub: 'Übersicht, Symbole der Startseite wählen', ic: 'alle' },
     { k: 'verlauf', name: 'Verlauf', sub: 'Besuchte Seiten' }, { k: 'downloads', name: 'Downloads', sub: 'Heruntergeladene Dateien' },
     { k: 'status', name: 'Status', sub: 'Schutz, Wächter und Version' }, { k: 'hilfe', name: 'Einführung und Hilfe', sub: 'Häufige Fragen' },
