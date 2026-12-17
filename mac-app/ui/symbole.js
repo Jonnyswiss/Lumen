@@ -18,7 +18,7 @@ window.LUMEN_SYM = {
  patron:'<ellipse cx="8" cy="4.6" rx="3.2" ry="1.1"/><circle cx="8" cy="9" r="2.6"/><path d="M3 20c.4-3.6 2.4-5.6 5-5.6s4.6 2 5 5.6"/><circle cx="16.5" cy="10.5" r="2.3"/><path d="M13.6 15.6c.8-.8 1.8-1.3 2.9-1.3 2.3 0 4 1.8 4.4 5.7"/>',
  sicherung:'<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/><path d="M12 8v7m0 0-3-3m3 3 3-3"/>',
  profil:'<circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/>',
- passwoerter:'<circle cx="7.5" cy="12" r="4.2"/><circle cx="7.5" cy="12" r="1.3"/><path d="M11.7 12H21M17.5 12v3M20 12v2.2"/>',
+ passwoerter:'<circle cx="7.2" cy="12" r="5"/><path d="M7.2 9.1v5.8M5.1 11.2h4.2"/><path d="M12.2 12h9.2M16.6 12v4.4h2.4v-2.4M21.4 12v3.2"/>',
  nachrichten:'<path d="M4 5.5A1.5 1.5 0 0 1 5.5 4h10A1.5 1.5 0 0 1 17 5.5V19a1.5 1.5 0 0 0 1.5 1.5H6A2 2 0 0 1 4 18.5z"/><path d="M17 9h2.5a.5.5 0 0 1 .5.5V19a1.5 1.5 0 0 1-3 0"/><path d="M7.5 8h6M7.5 11.5h6M7.5 15h4"/>',
  statistik:'<path d="M4 20h16"/><rect x="5.5" y="12" width="3" height="5.5" rx="1"/><rect x="10.5" y="7" width="3" height="10.5" rx="1"/><rect x="15.5" y="10" width="3" height="7.5" rx="1"/>',
  settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M4 12h5M13 12h7"/><circle cx="11" cy="12" r="2.2"/>',
