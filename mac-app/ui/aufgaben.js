@@ -30,10 +30,11 @@ function zeichne() {
   const h = key(new Date()), box = { heute: [], spaeter: [], offen: [], erledigt: [] };
   for (const x of liste) (x.erledigt ? box.erledigt : !x.datum ? box.offen : x.datum <= h ? box.heute : box.spaeter).push(x);
   const so = (a, b) => (a.datum + a.zeit).localeCompare(b.datum + b.zeit);
-  for (const [k, arr] of Object.entries(box)) { const c = $(k); c.innerHTML = ''; arr.sort(so); if (!arr.length) c.append(el('div', 'leer', k === 'heute' ? 'Nichts fällig. Schön!' : '–')); for (const x of arr) c.append(zeile(x)); }
+  const alleLeer = Object.values(box).every(a => !a.length);
+  for (const [k, arr] of Object.entries(box)) { const c = $(k); c.innerHTML = ''; arr.sort(so); const zeigen = arr.length || k === 'heute'; c.style.display = zeigen ? '' : 'none'; if (c.previousElementSibling) c.previousElementSibling.style.display = zeigen ? '' : 'none'; if (!arr.length && k === 'heute') c.append(el('div', 'leer', alleLeer ? 'Keine Aufgaben. Schreib oben, was du dir vornimmst.' : 'Heute ist nichts fällig. Schön!')); for (const x of arr) c.append(zeile(x)); }
   $('clean').classList.toggle('hidden', !box.erledigt.length);
   const tb = $('tb'); tb.innerHTML = '';
-  if (!tagebuch.length) tb.append(el('div', 'leer', 'Für heute stehen im Tagebuch noch keine Aufgaben.'));
+  if (!tagebuch.length) tb.append(el('div', 'hinweis', 'Für heute stehen im Tagebuch noch keine Aufgaben.'));
   for (const x of tagebuch) tb.append(el('div', x.d ? 'd' : '', (x.d ? '✓ ' : '○ ') + x.t));
 }
 async function add() {

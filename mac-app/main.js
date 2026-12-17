@@ -473,7 +473,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { tagebuch: 'Tagebuch', settings: 'Einstellungen', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -1060,7 +1060,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -2613,7 +2613,8 @@ function buildMenu() {
   Menu.setApplicationMenu(Menu.buildFromTemplate([
     { label: 'Lumen', submenu: [
       { label: 'Über Lumen', role: 'about' },
-      { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: openSettings },
+      { label: 'Einstellungen …', accelerator: 'CmdOrCtrl+,', click: () => seiteOeffnen('einstellungen') },
+      { label: 'Schutz und Filter (Vertrauensperson) …', click: openSettings },
       { label: 'Status …', click: () => openPage('status', 'Lumen – Status', 640, 760) },
       { label: 'Darstellung …', click: () => openPage('darstellung', 'Lumen – Darstellung', 720, 820) },
       { label: 'Mein Plan …', click: () => openPage('programm') },

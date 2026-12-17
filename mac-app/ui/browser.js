@@ -49,7 +49,7 @@ $('back').onclick = () => k.ui('back');
 $('forward').onclick = () => k.ui('forward');
 $('reload').onclick = () => k.ui('reload');
 $('newTab').onclick = () => k.ui('newTab');
-$('settings').onclick = () => k.ui('openSettings');
+$('settings').onclick = () => k.ui('seite', 'einstellungen'); // Übersicht aller Einstellungen (Feinschliff 17.12.)
 k.ui('state').then(st => { tabs = st.tabs; render(); showLock({ locked: st.locked, usage: st.usage }); });
 $('pwBtn').onclick = () => k.ui('openPasswoerter');
 $('ueBtn').onclick = () => k.ui('uebersetzen');
