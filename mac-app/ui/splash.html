@@ -32,7 +32,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 <defs><filter id="f_glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur id="blur" stdDeviation="0"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <g filter="url(#f_glow)" id="cg"><rect x="586" y="420" width="28" height="210" rx="14" fill="#c8902f"/><rect x="530" y="482" width="140" height="28" rx="14" fill="#c8902f"/></g>
 </svg>
-<div id="satz"><span class="a">Ein klarer Blick.</span> <span class="b">Ein freies Herz.</span></div>
+<div id="satz"><span class="a">Der Browser,</span> <span class="b">der auf deiner Seite steht.</span></div>
 <script>
 const TOTAL = 3.2;   // im Programm: danach ist alles durchsichtig, App liegt darunter           // Video: 3.1 s Animation + kurz die geöffnete App
 const ANIM = 3.2;            // Dauer im Programm
@@ -87,7 +87,7 @@ function setT(t) {
   $('strahlen2').style.opacity = eo(seg(t, 1.6, 2.2)) * (1 - seg(t, 2.7, 3.0));
   $('strahlen2').style.transform = `translate(${px}px,${py}px) scale(${sSize * 1.1})`;
   // 2) Satz
-  const fs = 46 * u; $('satz').style.setProperty('--fs', fs + 'px');
+  const fs = 42 * u; $('satz').style.setProperty('--fs', fs + 'px');
   $('satz').style.top = (midY + base / 2 + 70 * u) + 'px';
   const out = 1 - eo(seg(t, 1.5, 1.85));
   const s1 = eo(seg(t, .45, 1.05)), s2 = eo(seg(t, .8, 1.4));
