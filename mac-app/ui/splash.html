@@ -4,13 +4,12 @@
 html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 #app{position:absolute;inset:0;background:url(start.jpg) center top/cover;opacity:0}
 #bg{position:absolute;inset:0;background:radial-gradient(ellipse at 50% 42%,#fffaf0 0%,#fbf4e8 50%,#f4ead9 100%)}
-#tile,#cross{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity}
+#tile,#cross{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform,opacity;opacity:0}
 #tile{filter:drop-shadow(0 18px 40px rgba(184,134,43,.35))}
 #satz{position:absolute;left:0;right:0;text-align:center;font-family:Fraunces,Georgia,serif;font-size:var(--fs);font-weight:420;letter-spacing:.01em;color:#26304f;white-space:nowrap}
 #satz span{display:inline-block;opacity:0}
+#funke{position:absolute;left:0;top:0;width:120px;height:120px;margin:-60px 0 0 -60px;pointer-events:none;opacity:0}
 #satz .b{color:#a8781f}
-#strahlen{position:absolute;left:0;top:0;width:2000px;height:2000px;margin:-1000px 0 0 -1000px;border-radius:50%;pointer-events:none;opacity:0;transform-origin:50% 50%;background:repeating-conic-gradient(from 0deg,rgba(255,220,140,0) 0deg,rgba(255,212,115,.42) 2.5deg,rgba(255,220,140,0) 6deg,rgba(255,220,140,0) 11deg,rgba(255,228,160,.22) 13deg,rgba(255,220,140,0) 16deg,rgba(255,220,140,0) 22.5deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.75) 25%,transparent 68%);mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.75) 25%,transparent 68%)}
-#strahlen2{position:absolute;left:0;top:0;width:2000px;height:2000px;margin:-1000px 0 0 -1000px;border-radius:50%;pointer-events:none;opacity:0;background:radial-gradient(circle,rgba(255,240,190,.95) 0%,rgba(255,225,150,.5) 18%,rgba(255,225,150,0) 45%)}
 #licht{position:absolute;inset:0;pointer-events:none;opacity:0;background:radial-gradient(circle at var(--x) var(--y),#fffdf6 0%,#fff6dd 35%,#fbefd2 70%,#f6e6c2 100%)}
 </style></head><body>
 <div id="bg"></div>
@@ -23,84 +22,66 @@ html,body{margin:0;height:100%;overflow:hidden;background:transparent}
 </defs>
 <rect width="1024" height="1024" rx="228" fill="url(#g_bg)"/>
 <circle id="glow" cx="600" cy="525" r="170" fill="url(#g_gl)"/>
-<path clip-path="url(#c_ray)" d="M905 112 L612 466 L638 488 Z" fill="url(#g_ray)"/>
+<path clip-path="url(#c_ray)" d="M905 112 L614 462 Q612 478 624 486 Q634 492 640 486 Z" fill="url(#g_ray)"/>
 <path d="M328 184h66a28 28 0 0 1 28 28v468h298a28 28 0 0 1 28 28v62a28 28 0 0 1-28 28H328a28 28 0 0 1-28-28V212a28 28 0 0 1 28-28z" fill="#26304f"/>
 </svg>
 <div id="licht"></div>
-<div id="strahlen2"></div><div id="strahlen"></div>
 <svg id="cross" viewBox="440 330 320 390" width="320" height="390">
 <defs><filter id="f_glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur id="blur" stdDeviation="0"/><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <g filter="url(#f_glow)" id="cg"><rect x="586" y="420" width="28" height="210" rx="14" fill="#c8902f"/><rect x="530" y="482" width="140" height="28" rx="14" fill="#c8902f"/></g>
 </svg>
+<svg id="funke" viewBox="-60 -60 120 120"><defs><radialGradient id="g_f"><stop offset="0" stop-color="#fffbe9"/><stop offset=".35" stop-color="#ffe7a3" stop-opacity=".9"/><stop offset="1" stop-color="#ffe7a3" stop-opacity="0"/></radialGradient></defs><circle r="34" fill="url(#g_f)"/><path id="stern" d="M0 -52 C3 -10 10 -3 52 0 C10 3 3 10 0 52 C-3 10 -10 3 -52 0 C-10 -3 -3 -10 0 -52Z" fill="#fff6d6" opacity=".95"/></svg>
 <div id="satz"><span class="a">Der Browser,</span> <span class="b">der auf deiner Seite steht.</span></div>
 <script>
-const TOTAL = 3.2;   // im Programm: danach ist alles durchsichtig, App liegt darunter           // Video: 3.1 s Animation + kurz die geöffnete App
-const ANIM = 3.2;            // Dauer im Programm
+const TOTAL = 3.0;   // danach ist alles durchsichtig, die App liegt darunter
 const $ = id => document.getElementById(id);
 const cl = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const seg = (t, a, b) => cl((t - a) / (b - a));
 const eo = x => 1 - Math.pow(1 - x, 3);                  // sanft auslaufen
 const eio = x => x < .5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
-const ei = x => x * x * x;
 const mix = (a, b, x) => a + (b - a) * x;
 const CX = 600, CY = 496;     // Kreuzmitte im Symbol (1024er Raster)
+const TIPX = 627, TIPY = 480; // Spitze des Lichtstrahls
 
+// Wunsch 17.12.: kein heranfliegendes Kreuz, kein Strahlenkranz. Nur Symbol, Lichtstrahl zum Kreuz (mit Funkeln an der Spitze), Satz, dann sanft ausblenden.
 function setT(t) {
   const W = innerWidth, H = innerHeight, u = Math.min(W, H) / 1080;
-  const base = 230 * u;                         // Symbolgrösse am Anfang
+  const base = 230 * u;
   const midX = W / 2, midY = H * 0.45;
-  // 1) Symbol erscheint
-  const a1 = eo(seg(t, 0, .7));
-  // 3) Symbol wird gross
-  const g = eio(seg(t, 1.55, 2.15));
-  let sz = base * mix(.9, 1, a1) * mix(1, 1.45, g);
-  const tx = midX - sz / 2, ty = midY - sz / 2;
-  const tileOp = a1 * (1 - eo(seg(t, 2.05, 2.45)));
-  $('tile').style.transform = `translate(${tx}px,${ty}px) scale(${sz / 1024})`;
-  $('tile').style.opacity = tileOp;
-  // Lichtstrahl fährt ein
-  const r = eo(seg(t, .2, .85));
-  $('rayclip').setAttribute('y', 0); $('rayclip').setAttribute('height', 1024);
-  $('rayclip').setAttribute('x', mix(905, 590, r)); $('rayclip').setAttribute('width', 1024);
-  $('rayclip').setAttribute('y', mix(0, 0, r));
-  $('rayclip').style.transform = '';
-  $('rayclip').setAttribute('height', mix(112, 520, r));
-  $('glow').setAttribute('r', 170 * (1 + .25 * Math.sin(Math.min(t, 1.6) * 2.2) * seg(t, .3, 1) + .6 * g));
-  // 4) Kreuz kommt auf einen zu
-  const k = seg(t, 1.95, 2.9);
-  const kk = Math.pow(k, 1.6);
-  const sc = sz / 1024;                                   // Skala des Symbols
-  const crossScale = sc * Math.exp(Math.log(55) * kk);    // bis 55-fach
-  const px = mix(tx + CX * sc, W / 2, eio(k)), py = mix(ty + CY * sc, H / 2, eio(k));
-  // Kreuz-SVG: viewBox beginnt bei (440,330); Kreuzmitte dort = (160,166)
-  $('cross').style.transform = `translate(${px - 160 * crossScale}px,${py - 166 * crossScale}px) scale(${crossScale})`;
-  $('cross').style.opacity = a1 * (1 - seg(t, 2.6, 2.95));
-  $('blur').setAttribute('stdDeviation', (4 + 10 * g) * (1 - k * .7));
-  // Farbe des Kreuzes hellt beim Näherkommen auf
-  const warm = seg(t, 1.6, 2.6);
-  for (const r of $('cg').children) r.setAttribute('fill', `rgb(${mix(200, 246, warm)},${mix(144, 196, warm)},${mix(47, 88, warm)})`);
-  // Lichtstrahlen um das Kreuz
-  const sOn = eo(seg(t, 1.95, 2.35)) * (1 - seg(t, 2.65, 3.0));
-  const sSize = (0.18 + 1.6 * eio(k)) * Math.max(W, H) / 1000 * mix(.6, 1, g);
-  $('strahlen').style.opacity = sOn;
-  $('strahlen').style.transform = `translate(${px}px,${py}px) scale(${sSize}) rotate(${t * 14}deg)`;
-  $('strahlen2').style.opacity = eo(seg(t, 1.6, 2.2)) * (1 - seg(t, 2.7, 3.0));
-  $('strahlen2').style.transform = `translate(${px}px,${py}px) scale(${sSize * 1.1})`;
-  // 2) Satz
+  const a1 = eo(seg(t, 0, .7));                 // Symbol erscheint
+  const aus = eo(seg(t, 2.35, 2.85));           // alles blendet aus
+  const sz = base * mix(.9, 1, a1) * mix(1, 1.08, aus);
+  const tx = midX - sz / 2, ty = midY - sz / 2, sc = sz / 1024;
+  const op = a1 * (1 - aus);
+  $('tile').style.transform = `translate(${tx}px,${ty}px) scale(${sc})`;
+  $('tile').style.opacity = op;
+  // Lichtstrahl fährt zum Kreuz
+  const r = eo(seg(t, .2, .9));
+  $('rayclip').setAttribute('x', mix(905, 590, r)); $('rayclip').setAttribute('y', 0);
+  $('rayclip').setAttribute('width', 1024); $('rayclip').setAttribute('height', mix(112, 520, r));
+  const an = seg(t, .8, 1.5);                   // Strahl kommt an
+  $('glow').setAttribute('r', 170 * (1 + .35 * Math.sin(an * Math.PI)));
+  // Kreuz ruht im Symbol und leuchtet auf, wenn der Strahl ankommt
+  $('cross').style.transform = `translate(${tx + CX * sc - 160 * sc}px,${ty + CY * sc - 166 * sc}px) scale(${sc})`;
+  $('cross').style.opacity = op;
+  $('blur').setAttribute('stdDeviation', 4 + 10 * Math.sin(an * Math.PI));
+  const warm = Math.sin(an * Math.PI) * .6;
+  for (const e of $('cg').children) e.setAttribute('fill', `rgb(${mix(200, 246, warm)},${mix(144, 196, warm)},${mix(47, 88, warm)})`);
+  // Funkeln an der Spitze des Strahls
+  const f = Math.sin(seg(t, .75, 1.55) * Math.PI);
+  $('funke').style.opacity = f * (1 - aus);
+  $('funke').style.transform = `translate(${tx + TIPX * sc}px,${ty + TIPY * sc}px) scale(${(.12 + .33 * f) * u}) rotate(${t * 40}deg)`;
+  // Satz
   const fs = 42 * u; $('satz').style.setProperty('--fs', fs + 'px');
   $('satz').style.top = (midY + base / 2 + 70 * u) + 'px';
-  const out = 1 - eo(seg(t, 1.5, 1.85));
   const s1 = eo(seg(t, .45, 1.05)), s2 = eo(seg(t, .8, 1.4));
   const A = $('satz').querySelector('.a'), B = $('satz').querySelector('.b');
-  A.style.opacity = s1 * out; A.style.transform = `translateY(${(1 - s1) * 14 * u}px)`;
-  B.style.opacity = s2 * out; B.style.transform = `translateY(${(1 - s2) * 14 * u}px)`;
-  // 5) Licht füllt den Bildschirm, dann öffnet sich die App
-  const L = eo(seg(t, 2.3, 2.7)) * (1 - eo(seg(t, 2.85, 3.15)));
-  $('licht').style.setProperty('--x', W / 2 + 'px'); $('licht').style.setProperty('--y', H / 2 + 'px');
-  $('licht').style.opacity = L;
-  const open = seg(t, 2.8, 3.25);
-  $('bg').style.opacity = 1 - eo(seg(t, 2.75, 2.9));
+  A.style.opacity = s1 * (1 - aus); A.style.transform = `translateY(${(1 - s1) * 14 * u}px)`;
+  B.style.opacity = s2 * (1 - aus); B.style.transform = `translateY(${(1 - s2) * 14 * u}px)`;
+  $('licht').style.opacity = 0;
+  $('bg').style.opacity = 1 - eo(seg(t, 2.5, 2.95));
 }
+setT(0); // sofort richtig hinlegen, damit nichts oben links aufblitzt
 // Ohne ?render läuft die Animation von selbst
 if (!/render/.test(location.search)) {
   document.fonts.ready.then(() => {

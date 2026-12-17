@@ -35,6 +35,7 @@ let win = null;        // Browserfenster
 let settingsWin = null;
 let classifierWin = null;
 let splash = null;      // Startbild-Ansicht beim Öffnen
+let splashSchonGezeigt = false;
 let overlay = null;    // null | 'sos' | 'focus'
 let locked = null;     // null | 'quiet' | 'limit'
 const tabs = [];       // { id, view }
@@ -2587,14 +2588,18 @@ function createWindow() {
   createSide();
   // Startbild: das App-Symbol, bis die Startseite bereit ist
   // Startanimation (17.12., Person wählte): Logo, Kreuz aus Licht, Streicher-Klang (abschaltbar unter Darstellung), am Ende durchsichtig
-  splash = new WebContentsView({ webPreferences: { sandbox: true, devTools: false, autoplayPolicy: 'no-user-gesture-required' } });
+  // Nur beim echten Programmstart (Wunsch 17.12.): Fenster schliessen und wieder öffnen zeigt sie nicht nochmals
+  const mitSplash = !splashSchonGezeigt; splashSchonGezeigt = true;
+  splash = mitSplash ? new WebContentsView({ webPreferences: { sandbox: true, devTools: false, autoplayPolicy: 'no-user-gesture-required' } }) : null;
+  let splashFertig = false, splashBereit = false;
+  if (splash) {
   splash.setBackgroundColor('#00000000');
   win.contentView.addChildView(splash);
   splash.webContents.loadURL('lumen://app/splash.html' + (lookLoad().startklang === false ? '?stumm' : ''));
-  let splashFertig = false, splashBereit = false;
   splash.webContents.on('page-title-updated', (ev, t) => { if (t === 'fertig') { splashFertig = true; if (splashBereit) endSplash(); } });
   const fitSplash = () => { if (splash && win) { const [w, h] = win.getContentSize(); splash.setBounds({ x: 0, y: 0, width: w, height: h }); } };
   fitSplash(); win.on('resize', fitSplash);
+  }
   const t0 = Date.now();
   const endSplash = (sofort) => {
     if (!splash) return;
