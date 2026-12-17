@@ -35,7 +35,16 @@ setInterval(tick, 1000);
 window.lumen.on('timer', zeige);
 
 function start(v) { T('start', { ...v, sperre: v.sperre != null ? (v.sperre && $('sperre').checked) : $('sperre').checked }).then(zeige); }
-for (const v of VORL) { const b = el('button'); b.append(el('b', '', v.titel), document.createTextNode(v.text)); b.onclick = () => start(v); $('vorl').append(b); }
+// Vorlagen je Ausrichtung: Rosenkranz nur katholisch, «Gebet» heisst ohne Konfession «Stille»
+function vorlagen() {
+  const ar = window.lumenAusrichtung || 'katholisch'; $('vorl').textContent = '';
+  for (const v0 of VORL) {
+    if (v0.titel === 'Rosenkranz' && ar !== 'katholisch') continue;
+    const v = v0.titel === 'Gebet' && ar === 'ohne' ? { ...v0, titel: 'Stille' } : v0;
+    const b = el('button'); b.append(el('b', '', v.titel), document.createTextNode(v.text)); b.onclick = () => start(v); $('vorl').append(b);
+  }
+}
+vorlagen(); document.addEventListener('lumen-ausrichtung', vorlagen);
 $('eGo').onclick = () => start({ titel: $('eT').value, arbeit: +$('eA').value, pause: +$('eP').value, runden: +$('eR').value });
 $('plus').onclick = () => T('plus').then(zeige);
 $('stopp').onclick = () => {
