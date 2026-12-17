@@ -50,6 +50,68 @@ function appOf(args) {
   return m ? m[1] : null;
 }
 
+// ---------- Apps auch dann erkennen, wenn sie umbenannt oder kopiert wurden (über die Bundle-ID) ----------
+// Bekannte Browser: Kennung → Name in der Sperrliste. Varianten (Beta, Canary, Nightly …) beginnen mit derselben Kennung.
+const BROWSER_IDS = [
+  ['com.apple.Safari', 'safari'], ['com.apple.SafariTechnologyPreview', 'safari'], ['com.google.Chrome', 'google chrome'],
+  ['org.mozilla.firefox', 'firefox'], ['org.mozilla.firefoxdeveloperedition', 'firefox'], ['org.mozilla.nightly', 'firefox'],
+  ['com.microsoft.edgemac', 'microsoft edge'], ['com.operasoftware.Opera', 'opera'], ['com.operasoftware.OperaGX', 'opera'],
+  ['com.brave.Browser', 'brave browser'], ['com.vivaldi.Vivaldi', 'vivaldi'], ['company.thebrowser.Browser', 'arc'],
+  ['org.torproject.torbrowser', 'tor browser'], ['com.kagi.kfm', 'orion'], ['com.duckduckgo.macos.browser', 'duckduckgo'],
+  ['org.chromium.Chromium', 'chromium'], ['app.zen-browser.zen', 'zen browser']
+];
+function browserNameOf(id) {
+  if (!id) return null;
+  for (const [bid, name] of BROWSER_IDS) if (id === bid || id.startsWith(bid + '.')) return name;
+  return null;
+}
+const LUMEN_ID = 'ch.lumen.app';
+// Erlaubt ist Lumen nur, wenn es dem System gehört (wie nach dem Einrichten des Schutzes): eine selbst angelegte,
+// veränderbare Kopie gehört dem Benutzer und würde den Filter umgehen.
+function lumenGeschuetzt(appPath) {
+  try {
+    for (const f of [appPath, appPath + '/Contents/Resources/app', appPath + '/Contents/Resources/app/main.js']) {
+      const st = fs.statSync(f); if (st.uid !== 0 || (st.mode & 0o022)) return false;
+    }
+    return true;
+  } catch { return false; }
+}
+function bundlePathOf(args) {
+  const m = /^(\/.*?\.app)\/Contents\/MacOS\//.exec(args);
+  return m ? m[1] : null;
+}
+const idCache = new Map(); // Pfad → { id, t }
+function bundleIdOf(appPath) {
+  return new Promise(resolve => {
+    const c = idCache.get(appPath);
+    if (c && Date.now() - c.t < 10 * 60000) return resolve(c.id);
+    execFile('/usr/bin/defaults', ['read', appPath + '/Contents/Info', 'CFBundleIdentifier'], { timeout: 3000 }, (err, out) => {
+      const id = err ? '' : String(out).trim();
+      if (idCache.size > 500) idCache.clear();
+      idCache.set(appPath, { id, t: Date.now() });
+      resolve(id);
+    });
+  });
+}
+// Entscheidet anhand der Kennung: 'kopie' (Lumen ausserhalb des Programme-Ordners), Browsername (gesperrt) oder null
+function urteilNachId(id, args, blocked, geschuetzt = lumenGeschuetzt) {
+  if (!id) return null;
+  if (id === LUMEN_ID || id.startsWith(LUMEN_ID + '.')) {
+    // Hilfsprozesse liegen in …/Lumen.app/Contents/Frameworks/…; massgebend ist die äussere App
+    const m = /^(\/.*?\.app)\/Contents\//.exec(args);
+    if (m && m[1] === '/Applications/Lumen.app') return geschuetzt(m[1]) ? null : 'nachbessern'; // nie beenden, nur Rechte richten
+    return m && geschuetzt(m[1]) ? null : 'kopie';
+  }
+  const b = browserNameOf(id);
+  return b && blocked.has(b) ? b : null;
+}
+
+let richtenAm = 0;
+function rechteRichten() { // Lumen in Programme gehört wieder dem System (wie nach Einrichtung und Update)
+  if (Date.now() - richtenAm < 60000) return; richtenAm = Date.now();
+  execFile('/usr/sbin/chown', ['-R', 'root:wheel', '/Applications/Lumen.app'], () =>
+    execFile('/bin/chmod', ['-R', 'go-w', '/Applications/Lumen.app'], () => log('Rechte von Lumen wiederhergestellt')));
+}
 function kill(p, why) {
   try { process.kill(p.pid, 'SIGTERM'); log('beendet', p.pid, appOf(p.args), why); } catch {}
   setTimeout(() => { try { process.kill(p.pid, 0); process.kill(p.pid, 'SIGKILL'); } catch {} }, 3000);
@@ -129,6 +191,15 @@ async function tick() {
     const app = appOf(p.args);
     if (!app) continue;
     const key = app.toLowerCase();
+
+    // Umbenannte oder kopierte Apps: eine Lumen-Kopie ohne Schutz oder ein gesperrter Browser unter anderem Namen
+    const bp = bundlePathOf(p.args);
+    if (bp) {
+      const u = urteilNachId(await bundleIdOf(bp), p.args, blocked);
+      if (u === 'nachbessern') rechteRichten();
+      else if (u === 'kopie') { kill(p, 'Lumen-Kopie ausserhalb von Programme'); continue; }
+      else if (u) { kill(p, 'gesperrt (umbenannt: ' + u + ')'); continue; }
+    }
 
     if (key === 'lumen') {
       if (!seen.has(key)) { usage.browser = (usage.browser || 0) + TICK; seen.add(key); }
@@ -225,4 +296,4 @@ if (require.main === module) {
   tick().catch(e => log('Fehler', e.message));
 }
 
-module.exports = { inQuietHours, appOf, buildBlock, stripBlock };
+module.exports = { inQuietHours, appOf, buildBlock, stripBlock, bundlePathOf, urteilNachId, browserNameOf };

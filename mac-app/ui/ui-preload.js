@@ -1,5 +1,6 @@
 const { contextBridge, ipcRenderer } = require('electron');
-contextBridge.exposeInMainWorld('lumen', {
+// Lumen-Funktionen nur für Lumen-eigene Seiten, nie für fremde Webseiten
+if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exposeInMainWorld('lumen', {
   ui: (cmd, arg) => ipcRenderer.invoke('ui', cmd, arg),
   status: () => ipcRenderer.invoke('status'),
   calendar: (cmd, arg) => ipcRenderer.invoke('calendar', cmd, arg),

@@ -7,6 +7,12 @@ const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
 const filter = require('./lib/filter');
 
+// Sicherheit: Fernsteuerung/Fehlersuche von aussen (Startoptionen im Terminal) würde den Filter aushebeln
+if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'remote-allow-origins', 'inspect', 'inspect-brk', 'inspect-port', 'js-flags']
+  .some(sw => app.commandLine.hasSwitch(sw)) || (app.isPackaged && process.argv.some(a => /^--(inspect|remote-debugging)/.test(a)))) {
+  app.exit(0);
+}
+
 const UI = path.join(__dirname, 'ui');
 const DATA = path.join(__dirname, 'data');
 const BLOCKED = 'lumen://app/blocked.html';
@@ -1385,9 +1391,14 @@ async function pwUnlock() {
   } catch { return false; }
   pwUnlockedUntil = Date.now() + 5 * 60000; return true;
 }
-ipcMain.handle('pw', (e, cmd, arg) => { // aus Webseiten-Tabs (nur eigene Adresse)
-  const host = pwLib.hostOf(e.sender.getURL() || '');
-  if (!host || !tabs.some(t => t.view.webContents === e.sender)) return null;
+// Sicherheit: massgebend ist der Rahmen, aus dem die Anfrage kommt (nicht nur die Hauptseite).
+// So bekommt z. B. eine fremde Werbung, die in eine Seite eingebettet ist, keine Passwörter dieser Seite.
+function rahmenUrl(e) { try { return (e.senderFrame && e.senderFrame.url) || ''; } catch { return ''; } }
+ipcMain.handle('pw', (e, cmd, arg) => { // aus Webseiten-Tabs (nur eigene Adresse, nur https)
+  const top = e.sender.getURL() || '', frame = rahmenUrl(e);
+  const host = pwLib.hostOf(top);
+  if (!host || !/^https:/.test(top) || !/^https:/.test(frame) || !tabs.some(t => t.view.webContents === e.sender)) return null;
+  if (pwLib.baseDomain(pwLib.hostOf(frame)) !== pwLib.baseDomain(host)) return null;
   const st = pwS();
   if (cmd === 'for') return st.available() ? st.forHost(host) : [];
   if (cmd === 'fill' && arg && typeof arg.id === 'string') return st.getForHost(arg.id, host);
@@ -1427,15 +1438,16 @@ async function pfBestaetigen(wc, wofuer) {
   return r.response === 0;
 }
 let pfOffenBis = 0;
-ipcMain.handle('pf', async (e, cmd) => { // aus Webseiten-Tabs, nur https
-  const url = e.sender.getURL() || '';
-  if (!/^https:/.test(url) || !tabs.some(t => t.view.webContents === e.sender)) return null;
+ipcMain.handle('pf', async (e, cmd) => { // aus Webseiten-Tabs, nur https (Hauptseite und Rahmen)
+  const url = e.sender.getURL() || '', frame = rahmenUrl(e);
+  if (!/^https:/.test(url) || !/^https:/.test(frame) || !tabs.some(t => t.view.webContents === e.sender)) return null;
   const st = pfS(); if (!st.available()) return null;
   if (cmd === 'hat') return st.hat();
   if (cmd === 'adresse') return st.adresse();
   if (cmd === 'zahlung') {
-    const host = pwLib.hostOf(url);
-    if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben auf ' + host + ' einfüllen'))) return null;
+    const host = pwLib.hostOf(url), fh = pwLib.hostOf(frame);
+    const wo = fh && pwLib.baseDomain(fh) !== pwLib.baseDomain(host) ? host + ' (Zahlungsfeld von ' + fh + ')' : host;
+    if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben auf ' + wo + ' einfüllen'))) return null;
     return st.zahlung();
   }
   return null;
@@ -2516,6 +2528,19 @@ app.on('open-url', (e, url) => {
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('web-contents-created', (e, wc) => {
+  // Sicherheit: Lumen-eigene Seiten (Tagebuch, Einstellungen, Mail …) haben Zugriff auf Lumen-Funktionen.
+  // Sie dürfen deshalb nie zu einer fremden Webseite wechseln (Link, hineingezogene Adresse, Weiterleitung).
+  // Webadressen öffnen stattdessen in einem normalen, gefilterten Tab.
+  if (!(ses && wc.session === ses)) { // Webseiten-Tabs haben eigene Regeln
+    const nurLumen = (ev, url) => {
+      if (String(url).startsWith('lumen://app/')) return;
+      ev.preventDefault();
+      if (/^https?:/i.test(url) && win && !win.isDestroyed() && !locked && !overlay) { closeInner(); newTab(url); }
+    };
+    wc.on('will-navigate', nurLumen);
+    wc.on('will-redirect', nurLumen);
+    wc.setWindowOpenHandler(({ url }) => { nurLumen({ preventDefault() {} }, url); return { action: 'deny' }; });
+  }
   wc.on('before-input-event', (ev, input) => {
     // Entwicklerwerkzeuge sperren
     if ((input.meta || input.control) && input.alt && /^[ijc]$/i.test(input.key)) ev.preventDefault();
