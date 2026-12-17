@@ -343,7 +343,9 @@ const VERSES = [
 ];
 function lumenWord(date = new Date()) {
   const day = Math.floor((Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) - Date.UTC(2026, 0, 1)) / 86400000);
-  const [text, ref] = VERSES[((day % VERSES.length) + VERSES.length) % VERSES.length];
+  // Bei «christlich» und «ohne Konfession» nur Bibelworte, keine Worte von Heiligen
+  const liste = (window.lumenAusrichtung && window.lumenAusrichtung !== 'katholisch') ? VERSES.filter(v => /\d+,\d+/.test(v[1]) && !/^(Hl\.|Gebet)/.test(v[1])) : VERSES;
+  const [text, ref] = liste[((day % liste.length) + liste.length) % liste.length];
   const m = /^(\d? ?[A-ZÄÖÜ][a-zäöü]*) (\d+),(\d+)/.exec(ref);
   return { text, ref, bible: m && !ref.startsWith('Hl.') ? '#' + encodeURIComponent(m[1]) + '/' + m[2] + '/' + m[3] : null };
 }

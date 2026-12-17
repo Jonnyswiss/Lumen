@@ -63,6 +63,11 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
     const glaube = look.modus === 'glaube', vorher = h.classList.contains('modus-glaube');
     h.classList.toggle('modus-glaube', glaube);
     if (glaube !== vorher && window.lumenModus) try { window.lumenModus(); } catch {}
+    // Ausrichtung (Wahl 17.12.): katholisch (Standard), christlich (nur Bibel, ohne Heilige) oder ohne Konfession
+    const ar = ['christlich', 'ohne'].includes(look.ausrichtung) ? look.ausrichtung : 'katholisch', arVorher = window.lumenAusrichtung;
+    for (const k of ['katholisch', 'christlich', 'ohne']) h.classList.toggle('ar-' + k, k === ar);
+    window.lumenAusrichtung = ar;
+    if (ar !== arVorher) document.dispatchEvent(new CustomEvent('lumen-ausrichtung', { detail: ar }));
     if (page !== 'browser.html' && page !== 'seitenleiste.html') applyTheme();
     h.classList.toggle('abend', evening(look));
     h.classList.toggle('anim', look.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches);
