@@ -12,7 +12,7 @@ code{font-size:12px}
 .appi{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--bd);border-radius:12px;background:#fffdf9}
 .appi img,.appi .ph{width:34px;height:34px;flex:none;border-radius:8px}.appi .ph{background:#efe6d6}
 .appi .nm{flex:1;min-width:0;overflow-wrap:anywhere;hyphens:auto;font-size:13px;line-height:1.25}.appi .nm small{display:block;color:var(--mut);font-size:11px}
-.appi.blocked{background:#fbefe9;border-color:#e8c4b4}.appi.blocked img{filter:grayscale(1);opacity:.6}
+.appi{flex-wrap:wrap}.appi.blocked{background:#fbefe9;border-color:#e8c4b4}.appi.limit{background:#fdf5e3;border-color:#ecd5a2}.amod{flex:none;font-size:12px;padding:4px 6px;border-radius:8px;border:1px solid var(--bd);background:#fff;max-width:96px}.alim{flex-basis:100%;font-size:12px;color:var(--mut);padding-left:44px}.alim input{width:64px;font-size:12px;padding:3px 6px;margin-right:4px}.appi.blocked img{filter:grayscale(1);opacity:.6}
 .sw{position:relative;width:40px;height:23px;flex:none;border-radius:12px;background:#4f9a5a;cursor:pointer;transition:background .2s;border:0;padding:0}
 .sw::after{content:'';position:absolute;top:3px;left:20px;width:17px;height:17px;border-radius:50%;background:#fff;transition:left .2s;box-shadow:0 1px 3px rgba(0,0,0,.25)}
 .sw.off{background:#b4533f}.sw.off::after{left:3px}.sw:disabled{opacity:.4;cursor:default}
@@ -54,9 +54,9 @@ code{font-size:12px}
 
   <div class="card">
     <h2>Apps auf diesem Mac</h2>
-    <p>Mit dem Schalter erlaubst oder sperrst du jede App. Gesperrte Apps werden sofort beendet, auch wenn Lumen geschlossen ist. Danach unten auf „Speichern“ klicken.</p>
+    <p>Für jede App wählst du: erlaubt, mit Zeitlimit (so viele Minuten pro Tag, danach wird sie beendet) oder ganz gesperrt. Gesperrte Apps werden sofort beendet, auch wenn Lumen geschlossen ist. In der Sperrzeit sind auch Apps mit Zeitlimit zu. Danach unten auf „Speichern“ klicken. Im geschützten Modus braucht das Speichern das Passwort der Vertrauensperson.</p>
     <div class="appbar"><input type="text" id="appSearch" placeholder="App suchen …"><span class="appcount" id="appCount"></span></div>
-    <div class="appfilter" id="appFilter"><button data-f="all" class="on">Alle</button><button data-f="blocked">Gesperrt</button><button data-f="allowed">Erlaubt</button></div>
+    <div class="appfilter" id="appFilter"><button data-f="all" class="on">Alle</button><button data-f="blocked">Gesperrt</button><button data-f="limit">Zeitlimit</button><button data-f="allowed">Erlaubt</button></div>
     <div class="apps" id="apps"><p>Apps werden geladen …</p></div>
     <div class="inapp">
       <b>Apple TV, Bücher und Musik erlauben, aber nur passende Inhalte?</b>

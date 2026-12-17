@@ -108,32 +108,50 @@ async function loadApps() {
   APPS = r.apps; renderApps();
 }
 function currentBlocked() { return $('blockedApps').value.split('\n').map(x => x.trim()).filter(Boolean); }
+// Pro App: erlaubt, mit Tageslimit oder ganz gesperrt (Wunsch 17.12.). Schreibt in «Apps sperren» und «Tageslimits».
+function currentLimits() { return new Map($('appLimits').value.split('\n').map(l => l.split('=')).filter(x => x[0] && x[0].trim()).map(([a, m]) => [a.trim().toLowerCase(), [a.trim(), Math.max(0, Math.round(+(m || '').trim() || 0))]])); }
+function setLimits(map) { $('appLimits').value = [...map.values()].map(([a, m]) => `${a} = ${m}`).join('\n'); }
+function appModus(a, modus, minuten) {
+  const key = a.name.toLowerCase();
+  const list = currentBlocked().filter(x => x.toLowerCase() !== key), lim = currentLimits(); lim.delete(key);
+  if (modus === 'gesperrt') list.push(a.name);
+  if (modus === 'limit') lim.set(key, [a.name, Math.max(5, minuten || 60)]);
+  $('blockedApps').value = list.join('\n'); setLimits(lim); renderApps();
+  say($('saveMsg'), 'Noch nicht gespeichert. Unten auf „Speichern“ klicken.');
+}
 function renderApps() {
   const q = $('appSearch').value.trim().toLowerCase();
-  const blocked = new Set(currentBlocked().map(x => x.toLowerCase()));
+  const blocked = new Set(currentBlocked().map(x => x.toLowerCase())), lim = currentLimits();
   const box = $('apps'); box.innerHTML = '';
-  let nb = 0;
+  let nb = 0, nl = 0;
   for (const a of APPS) {
-    const isB = blocked.has(a.name.toLowerCase()); if (isB) nb++;
+    const key = a.name.toLowerCase(), isB = blocked.has(key), L = !isB && lim.get(key);
+    if (isB) nb++; if (L) nl++;
     if (q && !a.label.toLowerCase().includes(q) && !a.name.toLowerCase().includes(q)) continue;
     if (appFilter === 'blocked' && !isB) continue;
-    if (appFilter === 'allowed' && isB) continue;
-    const el = document.createElement('div'); el.className = 'appi' + (isB ? ' blocked' : '');
+    if (appFilter === 'limit' && !L) continue;
+    if (appFilter === 'allowed' && (isB || L)) continue;
+    const el = document.createElement('div'); el.className = 'appi' + (isB ? ' blocked' : L ? ' limit' : '');
     const ic = a.icon ? Object.assign(document.createElement('img'), { src: a.icon, alt: '' }) : Object.assign(document.createElement('span'), { className: 'ph' });
     const nm = document.createElement('div'); nm.className = 'nm'; nm.textContent = a.label;
-    const sm = document.createElement('small'); sm.textContent = a.locked ? 'immer erlaubt' : a.missing ? 'nicht installiert' : isB ? 'gesperrt' : 'erlaubt'; nm.append(sm);
-    const sw = document.createElement('button'); sw.className = 'sw' + (isB ? ' off' : ''); sw.title = isB ? 'Erlauben' : 'Sperren'; sw.disabled = !!a.locked;
-    sw.onclick = () => {
-      let list = currentBlocked().filter(x => x.toLowerCase() !== a.name.toLowerCase());
-      if (!isB) list.push(a.name);
-      $('blockedApps').value = list.join('\n'); renderApps();
-      say($('saveMsg'), 'Noch nicht gespeichert. Unten auf „Speichern“ klicken.');
-    };
-    el.append(ic, nm, sw); box.append(el);
+    const sm = document.createElement('small'); sm.textContent = a.locked ? 'immer erlaubt' : a.missing ? 'nicht installiert' : isB ? 'ganz gesperrt' : L ? `${L[1]} Min. pro Tag` : 'erlaubt'; nm.append(sm);
+    const sel = document.createElement('select'); sel.className = 'amod'; sel.disabled = !!a.locked; sel.title = 'Erlauben, Zeitlimit oder ganz sperren';
+    for (const [v, t] of [['erlaubt', 'Erlaubt'], ['limit', 'Zeitlimit'], ['gesperrt', 'Gesperrt']]) sel.append(new Option(t, v));
+    sel.value = isB ? 'gesperrt' : L ? 'limit' : 'erlaubt';
+    sel.onchange = () => appModus(a, sel.value, 60);
+    el.append(ic, nm, sel);
+    if (L) {
+      const z = document.createElement('div'); z.className = 'alim';
+      const inp = Object.assign(document.createElement('input'), { type: 'number', min: 5, max: 600, step: 5, value: L[1] });
+      inp.onchange = () => appModus(a, 'limit', +inp.value);
+      z.append(inp, ' Minuten pro Tag'); el.append(z);
+    }
+    box.append(el);
   }
-  $('appCount').textContent = `${APPS.length} Apps, ${nb} gesperrt`;
+  $('appCount').textContent = `${APPS.length} Apps, ${nb} gesperrt, ${nl} mit Zeitlimit`;
   if (!box.children.length) box.innerHTML = '<p>Keine passende App.</p>';
 }
+$('appLimits').addEventListener('input', renderApps);
 $('appSearch').oninput = renderApps;
 $('blockedApps').addEventListener('input', renderApps);
 document.querySelectorAll('#appFilter button').forEach(b => b.onclick = () => { appFilter = b.dataset.f; document.querySelectorAll('#appFilter button').forEach(x => x.classList.toggle('on', x === b)); renderApps(); });
