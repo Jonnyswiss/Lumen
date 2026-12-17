@@ -113,3 +113,8 @@ button.icon{display:inline-grid;place-items:center;color:#3a4363}
 
 /* Werbeblocker-Knopf: gold, wenn aktiv; grau, wenn für diese Seite aus */
 #wbBtn{color:var(--acc)}#wbBtn.aus{color:#9a917f;opacity:.7}
+
+/* Neue Nachrichten: Glocke mit Zahl oben rechts (17.12.) */
+#nachrBtn{position:relative}
+.nzahl{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10.5px/16px Nunito,-apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px #fffdf9;pointer-events:none}
+#nachrBtn.neu{color:var(--acc)}

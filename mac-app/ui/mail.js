@@ -3,8 +3,8 @@ let fach = 'post', list = [], cur = null, reply = null, gefiltert = 0;
 const fmt = d => { const x = new Date(d), n = new Date(); return x.toDateString() === n.toDateString() ? x.toTimeString().slice(0, 5) : x.toLocaleDateString('de-CH', { day: 'numeric', month: 'short' }); };
 async function start() {
   const k = await M('konto');
-  if (!k || !k.ok) { $('setup').classList.remove('hidden'); $('main').classList.add('hidden'); if (k) $('sUser').value = k.user; return; }
-  $('setup').classList.add('hidden'); $('main').classList.remove('hidden');
+  if (!k || !k.ok) { setupZeigen(k ? k.user : ''); return; }
+  $('setup').classList.add('hidden'); $('main').classList.remove('hidden'); document.querySelectorAll('.top button').forEach(b => b.classList.remove('hidden'));
   laden();
 }
 async function laden() {
@@ -38,7 +38,9 @@ async function lesen(m, el) {
   const act = document.createElement('div'); act.style.margin = '0 0 12px';
   const rb = document.createElement('button'); rb.className = 'sec'; rb.textContent = 'Antworten';
   rb.onclick = () => compose({ to: m.adresse, subject: /^(re|aw):/i.test(r.subject) ? r.subject : 'Re: ' + r.subject, text: '\n\n' + (r.text ? r.text.split('\n').map(l => '> ' + l).join('\n') : ''), inReplyTo: r.messageId, references: [...(r.references || []), r.messageId].filter(Boolean) });
-  act.append(rb);
+  const db = document.createElement('button'); db.className = 'sec'; db.textContent = 'Löschen'; db.style.marginLeft = '6px';
+  db.onclick = async () => { db.disabled = true; const x = await M('loeschen', { folder: 'INBOX', uid: m.uid }); if (x && x.ok) { list = list.filter(y => y.uid !== m.uid); cur = null; zeigeListe(); box.innerHTML = '<div class="leer">In den Papierkorb gelegt.</div>'; } else { db.disabled = false; alert((x && x.error) || 'Löschen ging nicht.'); } };
+  act.append(rb, db);
   box.append(h, meta, act);
   if (r.hidden) { const n = document.createElement('div'); n.className = 'hinweis'; n.textContent = `${r.hidden} Bild${r.hidden > 1 ? 'er' : ''} wurde${r.hidden > 1 ? 'n' : ''} ausgeblendet.`; box.append(n); }
   if (r.html) {
@@ -69,12 +71,77 @@ $('cSend').onclick = async () => {
 };
 $('reload').onclick = laden;
 for (const b of document.querySelectorAll('#seg button')) b.onclick = () => { fach = b.dataset.v; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); zeigeListe(); };
-$('sUser').onchange = async () => { const p = await M('preset', $('sUser').value); if (p) { $('sImap').value = p.imapHost; $('sImapP').value = p.imapPort; $('sSmtp').value = p.smtpHost; $('sSmtpP').value = p.smtpPort; } else $('sMore').open = true; };
+// Einrichtung in zwei Schritten: Anbieter wählen, dann eine kurze Anleitung nur für diesen Anbieter (Wunsch 17.12.: für iCloud ganz einfach)
+const ANBIETER = {
+  icloud: { name: 'iCloud', klein: '@icloud.com, @me.com', domain: 'icloud.com', pw: 'App-Passwort von Apple', ph: 'abcd-efgh-ijkl-mnop',
+    schritte: ['Klicke auf <b>«App-Passwort bei Apple holen»</b>. Die Apple-Seite öffnet sich in einem neuen Tab.', 'Melde dich mit deiner Apple-ID an (wie auf dem iPhone).', 'Wähle <b>«Anmelden und Sicherheit»</b> und dann <b>«App-spezifische Passwörter»</b>.', 'Klicke auf <b>+</b>, gib als Namen <code>Lumen</code> ein und bestätige.', 'Apple zeigt ein Passwort wie <code>abcd-efgh-ijkl-mnop</code>. Kopiere es, komm hierher zurück (links in der Seitenleiste auf Mail) und füge es unten ein.'],
+    knopf: ['App-Passwort bei Apple holen', 'https://account.apple.com/account/manage'], hinweis: 'Nicht dein normales Apple-Passwort eingeben, das lehnt Apple ab.' },
+  gmail: { name: 'Gmail', klein: '@gmail.com', domain: 'gmail.com', pw: 'App-Passwort von Google', ph: '16 Buchstaben',
+    schritte: ['Klicke auf <b>«App-Passwort bei Google holen»</b> und melde dich an.', 'Falls Google es verlangt: zuerst die <b>Bestätigung in zwei Schritten</b> einschalten.', 'Gib als Namen <code>Lumen</code> ein und klicke auf <b>Erstellen</b>.', 'Kopiere das Passwort mit 16 Buchstaben, komm hierher zurück und füge es unten ein.'],
+    knopf: ['App-Passwort bei Google holen', 'https://myaccount.google.com/apppasswords'] },
+  bluewin: { name: 'Bluewin', klein: '@bluewin.ch', domain: 'bluewin.ch', pw: 'Passwort', ph: 'dein Bluewin-Passwort',
+    schritte: ['Gib unten deine Bluewin-Adresse und dein normales Passwort ein.', 'Klicke auf <b>Verbinden</b>.'] },
+  gmx: { name: 'GMX', klein: '@gmx.ch, @gmx.net', domain: 'gmx.ch', pw: 'Passwort', ph: 'dein GMX-Passwort',
+    schritte: ['Bei GMX einmal den Abruf erlauben: anmelden → <b>E-Mail</b> → <b>Einstellungen</b> → <b>POP3 &amp; IMAP Abruf</b> → «erlauben» ankreuzen und speichern.', 'Dann unten Adresse und GMX-Passwort eingeben und auf <b>Verbinden</b> klicken.'],
+    knopf: ['GMX öffnen', 'https://www.gmx.ch/'] },
+  yahoo: { name: 'Yahoo', klein: '@yahoo.com', domain: 'yahoo.com', pw: 'App-Passwort von Yahoo', ph: '16 Buchstaben',
+    schritte: ['Klicke auf <b>«App-Passwort bei Yahoo holen»</b> und melde dich an.', 'Unter <b>App-Passwort generieren</b> den Namen <code>Lumen</code> eingeben.', 'Passwort kopieren, hierher zurückkommen und unten einfügen.'],
+    knopf: ['App-Passwort bei Yahoo holen', 'https://login.yahoo.com/account/security'] },
+  outlook: { name: 'Outlook / Hotmail', klein: 'zurzeit nicht möglich', aus: true },
+  andere: { name: 'Anderer Anbieter', klein: 'Server selbst eingeben', pw: 'Passwort', ph: '', andere: true,
+    schritte: ['Gib Adresse und Passwort ein. Die Serverangaben findest du auf der Hilfeseite deines Anbieters (Stichwort «IMAP»).', 'Eingang ist meist Port <code>993</code>, Ausgang <code>587</code> oder <code>465</code>.'] }
+};
+let gewaehlt = null;
+function zeigeAnbieter() {
+  $('schritt1').classList.remove('hidden'); $('schritt2').classList.add('hidden');
+  const box = $('anbieter'); box.innerHTML = '';
+  for (const [id, a] of Object.entries(ANBIETER)) {
+    const b = document.createElement('button'); if (a.aus) b.className = 'aus';
+    b.innerHTML = '<span></span><small></small>'; b.firstChild.textContent = a.name; b.lastChild.textContent = a.klein;
+    b.onclick = () => a.aus ? alleinHinweis() : waehle(id); box.append(b);
+  }
+}
+function alleinHinweis() { if (document.getElementById('olHinweis')) return; $('anbieter').insertAdjacentHTML('afterend', '<p id="olHinweis" class="hinweis" style="margin-top:12px">Microsoft (Outlook, Hotmail, Live) lässt fremde Mail-Programme nur noch mit einer eigenen Microsoft-Anmeldung zu. Das kann Lumen noch nicht. Öffne Outlook so lange im Browser: <b>outlook.live.com</b>.</p>'); }
+function waehle(id, adresse) {
+  gewaehlt = id; const a = ANBIETER[id]; try { localStorage.setItem('mailAnbieter', id); } catch {}
+  $('schritt1').classList.add('hidden'); $('schritt2').classList.remove('hidden');
+  $('aTitel').textContent = a.name + ' verbinden';
+  $('aSchritte').innerHTML = a.schritte.map(x => '<li>' + x + '</li>').join('');
+  $('aKnopf').innerHTML = '';
+  if (a.knopf) { const b = document.createElement('button'); b.className = 'kn'; b.textContent = a.knopf[0] + ' ↗'; b.onclick = () => { merke(); window.lumen.ui('openLink', a.knopf[1]); }; $('aKnopf').append(b); }
+  if (a.hinweis) $('aKnopf').insertAdjacentHTML('beforeend', '<p class="hinweis">' + a.hinweis + '</p>');
+  $('sPassL').textContent = a.pw; $('sPass').placeholder = a.ph || '';
+  $('sUser').placeholder = a.domain ? 'name@' + a.domain : 'name@anbieter.ch';
+  if (adresse) $('sUser').value = adresse; else { try { const m = JSON.parse(localStorage.getItem('mailMerk') || '{}'); if (m.user) $('sUser').value = m.user; if (m.name) $('sName').value = m.name; } catch {} }
+  $('sMore').classList.toggle('hidden', !a.andere); $('sMore').open = !!a.andere;
+  $('sErr').textContent = '';
+}
+const merke = () => { try { localStorage.setItem('mailMerk', JSON.stringify({ user: $('sUser').value, name: $('sName').value })); } catch {} };
+$('sZur').onclick = zeigeAnbieter;
+$('sUser').oninput = merke; $('sName').oninput = merke;
+function setupZeigen(user) {
+  $('setup').classList.remove('hidden'); $('main').classList.add('hidden'); document.querySelectorAll('.top button').forEach(b => b.classList.add('hidden'));
+  let id = null; try { id = localStorage.getItem('mailAnbieter'); } catch {}
+  const d = String(user || '').split('@')[1] || '';
+  if (/^(icloud|me|mac)\.com$/i.test(d)) id = 'icloud'; else if (/^(gmail|googlemail)\.com$/i.test(d)) id = 'gmail'; else if (/^bluewin\.ch$/i.test(d)) id = 'bluewin'; else if (/^gmx\./i.test(d)) id = 'gmx';
+  if (id && ANBIETER[id] && !ANBIETER[id].aus) waehle(id, user); else zeigeAnbieter();
+}
 $('sSave').onclick = async () => {
-  if (!$('sImap').value) await $('sUser').onchange();
-  $('sErr').textContent = 'Verbinde …'; $('sSave').disabled = true;
-  const r = await M('setKonto', { name: $('sName').value, user: $('sUser').value, pass: $('sPass').value, imapHost: $('sImap').value, imapPort: $('sImapP').value, smtpHost: $('sSmtp').value, smtpPort: $('sSmtpP').value });
+  const user = $('sUser').value.trim(), pass = $('sPass').value.trim();
+  if (!user.includes('@')) { $('sErr').textContent = 'Bitte die ganze E-Mail-Adresse eingeben.'; return; }
+  if (!pass) { $('sErr').textContent = 'Bitte das ' + $('sPassL').textContent + ' einfügen.'; return; }
+  let srv = { imapHost: $('sImap').value, imapPort: $('sImapP').value, smtpHost: $('sSmtp').value, smtpPort: $('sSmtpP').value };
+  if (!ANBIETER[gewaehlt] || !ANBIETER[gewaehlt].andere) {
+    const p = await M('preset', user) || await M('preset', 'x@' + ANBIETER[gewaehlt].domain);
+    srv = { imapHost: p.imapHost, imapPort: p.imapPort, smtpHost: p.smtpHost, smtpPort: p.smtpPort };
+  } else if (!srv.imapHost || !srv.smtpHost) { $('sErr').textContent = 'Bitte die Server für Eingang und Ausgang eintragen.'; return; }
+  $('sErr').textContent = 'Verbinde … (kann bis zu einer halben Minute dauern)'; $('sSave').disabled = true;
+  const r = await M('setKonto', { name: $('sName').value, user, pass, ...srv });
   $('sSave').disabled = false;
-  if (r && r.ok) { $('sPass').value = ''; $('sErr').textContent = ''; start(); } else $('sErr').textContent = (r && r.error) || 'Verbindung fehlgeschlagen.';
+  if (r && r.ok) { $('sPass').value = ''; $('sErr').textContent = ''; try { localStorage.removeItem('mailMerk'); } catch {} start(); } else $('sErr').textContent = (r && r.error) || 'Verbindung fehlgeschlagen.';
+};
+$('konto').onclick = async () => {
+  const k = await M('konto');
+  if (confirm(`Verbunden mit ${k ? k.user : 'deinem Konto'}.\n\nMöchtest du dieses Konto von Lumen trennen? Deine Mails bleiben beim Anbieter, nichts wird gelöscht.`)) { await M('abmelden'); setupZeigen(''); }
 };
 start();

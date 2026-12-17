@@ -500,9 +500,10 @@ function innerPage(name, hash) {
 }
 function closeInner(quiet) {
   if (!inner) return;
-  const v = inner.view; inner = null;
+  const v = inner.view, name = inner.name; inner = null;
   try { win.contentView.removeChildView(v); } catch {}
-  try { v.webContents.close(); } catch {}
+  // Messenger laufen im Hintergrund weiter, damit neue Nachrichten gezählt und gemeldet werden
+  if (!(msgBg[name] && msgBg[name].view === v && nachrEinst().hintergrund !== false)) { try { v.webContents.close(); } catch {} if (msgBg[name] && msgBg[name].view === v) delete msgBg[name]; }
   if (!quiet) { layout(); if (win && !win.isDestroyed()) win.webContents.send('inner', null); }
 }
 function layout() {
@@ -658,6 +659,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
     case 'reload': if (t) t.view.webContents.reload(); break;
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
+    case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
     case 'closeTab': closeTab(arg); break;
     case 'activate': closeInner(); activate(arg); break;
@@ -1510,15 +1512,30 @@ function kartePage(name = 'karte') {
   if (!win || win.isDestroyed() || locked || overlay) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
-  const view = new WebContentsView({ webPreferences: { session: ses, preload: path.join(__dirname, 'ui', 'content-preload.js'), sandbox: true, contextIsolation: true, devTools: false } });
-  view.setBackgroundColor('#fbf4e8');
+  const bg = msgBg[name];
+  if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
+    win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
+    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+    return bg.shim;
+  }
+  const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
+  inner = { name, view, shim };
+  layout(); view.webContents.focus();
+  win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+  return shim;
+}
+function webappView(name) {
+  const W = WEBAPPS[name];
+  const view = new WebContentsView({ webPreferences: { session: ses, preload: path.join(__dirname, 'ui', 'content-preload.js'), sandbox: true, contextIsolation: true, devTools: false, backgroundThrottling: !NACHR_QUELLEN.includes(name) } });
+  view.setBackgroundColor('#fbf4e8');
   const vwc = view.webContents;
   webappIds.add(vwc.id); const wid = vwc.id; vwc.once('destroyed', () => webappIds.delete(wid));
   vwc.setUserAgent(vwc.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '')); // Web-Messenger verlangen einen normalen Browser
   vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (W.ok(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
   if (name === 'telegram') { vwc.on('did-navigate-in-page', (ev, url) => telegramPruefen(vwc, url)); vwc.on('did-navigate', (ev, url) => telegramPruefen(vwc, url)); }
+  if (NACHR_QUELLEN.includes(name)) nachrHaken(name, vwc);
   vwc.loadURL(W.url);
   const shim = {
     webContents: vwc,
@@ -1526,10 +1543,115 @@ function kartePage(name = 'karte') {
     focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
     isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
   };
-  inner = { name, view, shim };
-  layout(); vwc.focus();
-  win.webContents.send('inner', { name, title: W.titel });
-  return shim;
+  if (NACHR_QUELLEN.includes(name)) msgBg[name] = { view, shim };
+  return { view, shim };
+}
+// ---------- Neue Nachrichten (Wunsch 17.12.): Zahl oben rechts und am Dock-Symbol, Mitteilungen am Mac ----------
+// Mail wird alle 2 Minuten geprüft. WhatsApp, Telegram und Threema bleiben unsichtbar im Hintergrund offen;
+// ihre Mitteilungen gehen erst an Lumen (lib/nachrichten-hook.js), Lumen prüft den Text und zeigt sie dann selbst.
+const NACHR_QUELLEN = ['whatsapp', 'telegram', 'threema'];
+const NACHR_NAMEN = { mail: 'Mail', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema' };
+const msgBg = {}; // name -> { view, shim }
+const nachrTitel = {}, nachrMeld = { whatsapp: 0, telegram: 0, threema: 0 };
+let nachrMail = 0, nachrEinstCache = null;
+function nachrEinst() {
+  if (nachrEinstCache) return nachrEinstCache;
+  try { nachrEinstCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'nachrichten.json'), 'utf8')); } catch { nachrEinstCache = {}; }
+  return nachrEinstCache;
+}
+function nachrEinstSetzen(k, v) {
+  nachrEinstCache = { ...nachrEinst(), [k]: v };
+  try { fs.writeFileSync(path.join(app.getPath('userData'), 'nachrichten.json'), JSON.stringify(nachrEinstCache)); } catch {}
+}
+function nachrZahlen() {
+  const z = { mail: mailKonto() ? nachrMail : 0 };
+  for (const n of NACHR_QUELLEN) z[n] = messengerAn().includes(n) ? (nachrTitel[n] != null ? nachrTitel[n] : nachrMeld[n]) : 0;
+  return z;
+}
+function nachrSenden() {
+  const z = nachrZahlen(), total = Object.values(z).reduce((a, b) => a + b, 0);
+  try { if (win && !win.isDestroyed()) win.webContents.send('nachrichten', { total, z }); } catch {}
+  try { if (sideView && !sideView.webContents.isDestroyed()) sideView.webContents.send('nachrichten', { total, z }); } catch {}
+  try { app.setBadgeCount(nachrEinst().dock === false ? 0 : total); } catch {}
+}
+const nachrSichtbar = name => !!(inner && inner.name === name && win && !win.isDestroyed() && win.isFocused() && !win.isMinimized());
+function nachrGesehen(name) { if (name in nachrMeld) { nachrMeld[name] = 0; nachrSenden(); } }
+// Mitteilung am Mac. Unangemessener Text wird nie gezeigt; auf Wunsch ohne Inhalt (für fremde Blicke auf den Bildschirm).
+function nachrMitteilung(quelle, titel, text) {
+  const e = nachrEinst();
+  if (e.mitteilungen === false || locked || !Notification.isSupported()) return;
+  const strict = s.strictness === 'strict' || riskNow(0);
+  const sauber = s.enabled === false || !textfilter.bad(titel + ' ' + text, strict);
+  const mitInhalt = e.inhalt !== false && sauber;
+  const n = new Notification({ title: mitInhalt && titel ? `${NACHR_NAMEN[quelle]}: ${titel}`.slice(0, 120) : NACHR_NAMEN[quelle], body: mitInhalt ? String(text || '').slice(0, 240) : (quelle === 'mail' ? 'Neue Mail' : 'Neue Nachricht'), silent: false });
+  n.on('click', () => { if (!win || win.isDestroyed()) return; if (win.isMinimized()) win.restore(); win.show(); win.focus(); openPage(quelle); });
+  n.show();
+}
+function nachrHaken(name, vwc) {
+  const hook = require('./lib/nachrichten-hook.js');
+  vwc.on('dom-ready', () => { vwc.executeJavaScript(hook).catch(() => {}); });
+  vwc.on('page-title-updated', (ev, t) => {
+    const m = /\((\d{1,4})\)/.exec(String(t || ''));
+    if (m) nachrTitel[name] = +m[1]; else if (nachrTitel[name] != null) nachrTitel[name] = 0;
+    nachrSenden();
+  });
+  vwc.on('console-message', (ev, ...alt) => {
+    const msg = String((ev && ev.message) || alt[1] || '');
+    if (!msg.startsWith('\u0001LUMEN-N')) return;
+    let d; try { d = JSON.parse(msg.slice(8)); } catch { return; }
+    if (nachrSichtbar(name)) return;
+    nachrMeld[name]++; nachrSenden();
+    nachrMitteilung(name, String(d.t || ''), String(d.b || ''));
+  });
+  vwc.once('destroyed', () => { delete nachrTitel[name]; nachrMeld[name] = 0; if (msgBg[name] && msgBg[name].view.webContents === vwc) delete msgBg[name]; nachrSenden(); });
+}
+// Messenger im Hintergrund starten oder beenden (nach dem Start und wenn sich die Auswahl ändert)
+function nachrHintergrund() {
+  if (!win || win.isDestroyed()) return;
+  for (const n of NACHR_QUELLEN) {
+    const soll = s.setupDone && messengerAn().includes(n) && nachrEinst().hintergrund !== false;
+    const bg = msgBg[n];
+    if (soll && !bg) webappView(n);
+    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { bg.view.webContents.close(); } catch {} }
+  }
+  nachrSenden();
+}
+// Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
+const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
+async function mailPruefen() {
+  const k = mailKonto();
+  if (!k) { nachrMail = 0; return nachrSenden(); }
+  if (mailLaeuft) return; mailLaeuft = true;
+  try {
+    const r = await mailM().ungelesen(k);
+    const strict = s.strictness === 'strict' || riskNow(0);
+    const ok = r.list.filter(m => !m.werbung && !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict)));
+    nachrMail = ok.length;
+    const neu = ok.filter(m => !mailBekannt.has(m.uid));
+    for (const m of r.list) mailBekannt.add(m.uid);
+    if (!mailErsteRunde && neu.length && !nachrSichtbar('mail')) {
+      if (neu.length <= 3) for (const m of neu) nachrMitteilung('mail', m.from.name || m.from.address || '', m.subject || '(ohne Betreff)');
+      else nachrMitteilung('mail', '', `${neu.length} neue Mails`);
+    }
+    mailErsteRunde = false;
+  } catch {} finally { mailLaeuft = false; }
+  nachrSenden();
+}
+setInterval(() => { if (app.isReady()) mailPruefen(); }, 2 * 60000);
+function nachrMenu() {
+  const z = nachrZahlen(), e = nachrEinst();
+  const zeile = (n, x) => `${NACHR_NAMEN[n]}   ${x ? x + ' neu' : 'nichts Neues'}`;
+  const items = [{ label: 'Neue Nachrichten', enabled: false }];
+  items.push(mailKonto() ? { label: zeile('mail', z.mail), click: () => openPage('mail') } : { label: 'Mail einrichten …', click: () => openPage('mail') });
+  for (const n of NACHR_QUELLEN) if (messengerAn().includes(n)) items.push({ label: zeile(n, z[n]), click: () => openPage(n) });
+  if (!messengerAn().some(n => NACHR_QUELLEN.includes(n))) items.push({ label: 'Messenger: unter Einstellungen auswählen', enabled: false });
+  items.push({ type: 'separator' },
+    { label: 'Mitteilungen am Mac zeigen', type: 'checkbox', checked: e.mitteilungen !== false, click: m => nachrEinstSetzen('mitteilungen', m.checked) },
+    { label: 'Absender und Text in Mitteilungen zeigen', type: 'checkbox', checked: e.inhalt !== false, enabled: e.mitteilungen !== false, click: m => nachrEinstSetzen('inhalt', m.checked) },
+    { label: 'Zahl am Dock-Symbol', type: 'checkbox', checked: e.dock !== false, click: m => { nachrEinstSetzen('dock', m.checked); nachrSenden(); } },
+    { label: 'Messenger im Hintergrund offen halten', type: 'checkbox', checked: e.hintergrund !== false, click: m => { nachrEinstSetzen('hintergrund', m.checked); nachrHintergrund(); } },
+    { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
+  Menu.buildFromTemplate(items).popup({ window: win });
 }
 function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = WEBAPPS[name] ? kartePage(name) : innerPage(name); }
 function maybeTour() {
@@ -2108,7 +2230,21 @@ function mailKonto() {
   let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {}
   return pass ? { ...a, pass } : null;
 }
-const mailErr = e => { const m = String((e && (e.responseText || e.message)) || e); return /auth|login|credentials|password|AUTHENTICATIONFAILED|535/i.test(m) ? 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und App-Passwort.' : /ENOTFOUND|ECONNREFUSED|ETIMEDOUT|timeout/i.test(m) ? 'Der Mail-Server ist nicht erreichbar. Bist du online?' : 'Fehler: ' + m.slice(0, 160); };
+// Verständliche Fehler, je nach Anbieter mit dem passenden Hinweis (iCloud braucht ein App-Passwort)
+function mailErr(e, user) {
+  const m = String((e && (e.responseText || e.response || e.message)) || e);
+  const d = (String(user || (mailAcc && mailAcc.user) || '').split('@')[1] || '').toLowerCase();
+  const auth = (e && e.authenticationFailed) || /AUTHENTICATIONFAILED|authentication failed|invalid credentials|login failed|\b535\b|\b534\b|Invalid login|Username and Password not accepted/i.test(m);
+  if (auth) {
+    if (/^(icloud|me|mac)\.com$/.test(d)) return 'Apple hat die Anmeldung abgelehnt. Gib das App-Passwort ein (sieht so aus: abcd-efgh-ijkl-mnop), nicht dein normales Apple-Passwort. Erstelle sonst ein neues.';
+    if (/^(gmail|googlemail)\.com$/.test(d)) return 'Google hat die Anmeldung abgelehnt. Gib das App-Passwort von Google ein (16 Buchstaben), nicht dein normales Passwort.';
+    if (/^gmx\./.test(d)) return 'GMX hat die Anmeldung abgelehnt. Prüfe das Passwort und ob bei GMX «POP3/IMAP-Abruf» erlaubt ist.';
+    return 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und Passwort.';
+  }
+  if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|timeout|Greeting never received/i.test(m)) return 'Der Mail-Server ist nicht erreichbar. Bist du online?' + (e && e.stufe === 'smtp' ? ' (Ausgang)' : '');
+  if (e && e.stufe === 'smtp') return 'Empfangen geht, aber Senden nicht: ' + m.slice(0, 140);
+  return 'Fehler: ' + m.slice(0, 160);
+}
 async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
   let html = msg.html || '', shown = 0, hidden = 0;
   const strict = s.strictness === 'strict' || riskNow(0);
@@ -2144,12 +2280,14 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
     if (cmd === 'setKonto' && arg && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
       const k = { name: String(arg.name || '').slice(0, 80), user: String(arg.user).trim(), imapHost: String(arg.imapHost || '').trim(), imapPort: +arg.imapPort || 993, smtpHost: String(arg.smtpHost || '').trim(), smtpPort: +arg.smtpPort || 587 };
-      await mailM().test({ ...k, pass: String(arg.pass) });
-      mailAcc = { ...k, pass: safeStorage.encryptString(String(arg.pass)).toString('base64') };
+      if (!k.user.includes('@')) return { ok: false, error: 'Bitte die ganze E-Mail-Adresse eingeben.' };
+      const pass = String(arg.pass).trim();
+      let t; try { t = await mailM().test({ ...k, pass }); } catch (err) { return { ok: false, error: mailErr(err, k.user) }; }
+      mailAcc = { ...k, imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
       fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 });
       return { ok: true };
     }
-    if (cmd === 'abmelden') { mailAcc = {}; try { fs.unlinkSync(mailFile); } catch {} return true; }
+    if (cmd === 'abmelden') { mailAcc = {}; try { fs.unlinkSync(mailFile); } catch {} mailBekannt.clear(); mailErsteRunde = true; nachrMail = 0; nachrSenden(); return true; }
     const k = mailKonto(); if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
     if (cmd === 'ordner') return { ok: true, list: await mailM().folders(k) };
     if (cmd === 'liste') {
@@ -2162,6 +2300,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
     }
     if (cmd === 'lesen' && arg && arg.uid) {
       const m = await mailM().get(k, arg.folder, arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
+      setTimeout(mailPruefen, 1500); // Zähler oben rechts nachführen
       const strict = s.strictness === 'strict' || riskNow(0);
       if (s.enabled !== false && textfilter.bad(m.subject + ' ' + (m.text || '').slice(0, 20000), strict)) { stats.pages++; countDay('pages'); noteBlocked('text', ''); return { ok: true, gesperrt: true, subject: '' }; }
       const c = m.html ? await mailCleanHtml(m) : { html: '', shown: 0, hidden: 0 };
@@ -2174,6 +2313,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
       return { ok: true, links, subject: m.subject, from: m.from, to: m.to, date: m.date, html: c.html, text: m.html ? '' : m.text, hidden: c.hidden, messageId: m.messageId, references: m.references };
     }
+    if (cmd === 'loeschen' && arg && arg.uid) { await mailM().loeschen(k, arg.folder || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
     if (cmd === 'senden' && arg && arg.to) {
       await mailM().send(k, { to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
       return { ok: true };
@@ -2309,7 +2449,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       cache.clear();
       broadcast('settings-changed', publicSettings());
       checkTime(); try { layout(); } catch {}
-      lookBroadcast();
+      lookBroadcast(); try { nachrHintergrund(); } catch {}
       return { ok: true };
     }
     case 'protect': {
@@ -2817,6 +2957,7 @@ function createWindow() {
     if (act && !act.view.webContents.isDestroyed()) act.view.webContents.once('did-finish-load', () => setTimeout(endSplash, 150)); else endSplash();
     checkTime();
     if (!s.setupDone || process.env.LUMEN_WIZARD) openWizard();
+    setTimeout(nachrHintergrund, 8000); setTimeout(mailPruefen, 15000);
   });
 }
 
