@@ -168,8 +168,15 @@ window.lumenUhr(); setInterval(window.lumenUhr, 1000);
 window.lumenPatronFest = id => {
   const p = (window.LUMEN_PATRONE || []).find(x => x.id === id), alt = document.getElementById('patronFest');
   if (alt) alt.remove();
-  if (!p || p.fest !== (now.getMonth() + 1) + '-' + now.getDate()) return;
-  const sp = document.createElement('span'); sp.id = 'patronFest'; sp.style.cssText = 'margin-left:6px;color:var(--acc);font-weight:700';
-  sp.textContent = '· Fest deines Patrons'; $('kj').append(sp);
+  if (!p || (window.lumenAusrichtung && window.lumenAusrichtung !== 'katholisch')) return;
+  // Fest des Patrons oder Novene (9 Tage vorher): kleiner Hinweis auf der Heute-Karte, Tippen öffnet «Mein Patron»
+  const [m, t] = p.fest.split('-').map(Number), h0 = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  let f = new Date(h0.getFullYear(), m - 1, t); if (f < h0) f = new Date(h0.getFullYear() + 1, m - 1, t);
+  const n = Math.round((f - h0) / 864e5); if (n > 9) return;
+  const nv = window.lumenNovene, fertig = n >= 1 && nv && nv.id === p.id && nv.jahr === f.getFullYear() && (nv.tage || []).includes(10 - n);
+  const sp = document.createElement('span'); sp.id = 'patronFest'; sp.style.cssText = 'margin-left:6px;color:var(--acc);font-weight:700;cursor:pointer';
+  sp.textContent = n === 0 ? '· Fest deines Patrons' : `· Novene zu ${p.name.replace(/^Hl\. (Erzengel )?/, '')}, Tag ${10 - n}${fertig ? ' ✓' : ''}`;
+  sp.onclick = e => { e.stopPropagation(); L && L.seite && L.seite('patron'); };
+  $('kj').append(sp);
 };
 if (window.lumenPatron) window.lumenPatronFest(window.lumenPatron);
