@@ -43,6 +43,7 @@ async function render() {
   $('appLimits').value = s.appLimits.map(l => `${l.app} = ${l.minutes}`).join('\n');
   const ma = s.messenger || []; $('mWhatsapp').checked = ma.includes('whatsapp'); $('mTelegram').checked = ma.includes('telegram'); $('mThreema').checked = ma.includes('threema'); $('mZoom').checked = ma.includes('zoom');
   $('telegramNurKontakte').checked = s.telegramNurKontakte !== false;
+  $(s.modus === 'glaube' ? 'modusGlaube' : 'modusKampf').checked = true;
   $('blocklist').value = s.blocklist.join('\n');
   $('allowlist').value = s.allowlist.join('\n');
   $('eveningFrom').value = s.eveningFrom || ''; $('eveningTo').value = s.eveningTo || '06:00';
@@ -87,6 +88,7 @@ $('save').onclick = async () => {
   patch.quietTo = $('quietTo').value.trim();
   patch.messenger = [['mWhatsapp', 'whatsapp'], ['mTelegram', 'telegram'], ['mThreema', 'threema'], ['mZoom', 'zoom']].filter(([id]) => $(id).checked).map(([, m]) => m);
   patch.telegramNurKontakte = $('telegramNurKontakte').checked;
+  patch.modus = $('modusGlaube').checked ? 'glaube' : 'kampf';
   patch.appLimits = lines('appLimits').map(l => { const [app, min] = l.split('='); return { app: (app || '').trim(), minutes: +(min || '').trim() || 0 }; }).filter(l => l.app);
   const arg = { patch };
   const a = $('newPin').value, b = $('newPin2').value;

@@ -58,9 +58,12 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
   }
   function apply() {
     if (!look) return;
-    applyStil();
-    if (page !== 'browser.html' && page !== 'seitenleiste.html') applyTheme();
     const h = document.documentElement;
+    applyStil();
+    const glaube = look.modus === 'glaube', vorher = h.classList.contains('modus-glaube');
+    h.classList.toggle('modus-glaube', glaube);
+    if (glaube !== vorher && window.lumenModus) try { window.lumenModus(); } catch {}
+    if (page !== 'browser.html' && page !== 'seitenleiste.html') applyTheme();
     h.classList.toggle('abend', evening(look));
     h.classList.toggle('anim', look.anim !== false && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     if (page !== 'browser.html' && page !== 'seitenleiste.html') h.style.zoom = String(ZOOM[look.schrift] || 1);

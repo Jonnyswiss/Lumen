@@ -20,9 +20,10 @@ function render() {
     if (x.moodM != null) mM.push(x.moodM); if (x.moodA != null) mA.push(x.moodA);
   }
   const T = $('tiles'); T.innerHTML = '';
-  tile(T, rein, 'reine Tage eingetragen'); tile(T, best, 'längste Serie im Zeitraum'); tile(T, fall, 'Tage gefallen');
+  const G = document.documentElement.classList.contains('modus-glaube');
+  if (!G) { tile(T, rein, 'reine Tage eingetragen'); tile(T, best, 'längste Serie im Zeitraum'); tile(T, fall, 'Tage gefallen'); }
   tile(T, rDays ? Math.round(100 * rFull / rDays) + '%' : '–', 'ganze Morgenroutine');
-  tile(T, ave, 'Tage mit allen drei Ave'); tile(T, bew, 'Mal Bewegung'); tile(T, nf ? `${sieg}/${nf}` : '0', 'Notfall-Hilfe: widerstanden/genutzt'); tile(T, dank, 'Tage Dankbarkeit');
+  tile(T, ave, 'Tage mit allen drei Ave'); tile(T, bew, 'Mal Bewegung'); if (!G) tile(T, nf ? `${sieg}/${nf}` : '0', 'Notfall-Hilfe: widerstanden/genutzt'); tile(T, dank, 'Tage Dankbarkeit');
   tile(T, surfDays ? Math.round(surf / surfDays / 60) + ' Min.' : '–', 'Browserzeit pro Tag (Ø)'); tile(T, surf ? Math.round(100 * abl / surf) + '%' : '–', 'davon Ablenkung'); tile(T, fok, 'Fokus-Unterbrechungen');
   const st = $('strip'); st.innerHTML = '';
   for (const [k, x] of days) { const i = document.createElement('i'); if (x.rein === true) i.className = 'r'; else if (x.rein === false) i.className = 'f'; if (k === key(now)) i.classList.add('h'); i.title = k; st.append(i); }
@@ -37,3 +38,4 @@ function render() {
 }
 for (const b of document.querySelectorAll('#seg button')) b.onclick = () => { span = +b.dataset.v; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); render(); };
 window.lumen.diary('get').then(d => { data = d || { days: {} }; render(); });
+window.lumenModus = () => { if (data) render(); };

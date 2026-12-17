@@ -750,7 +750,10 @@ function sosNote(arg) {
   diarySave(); broadcastDiary(); return true;
 }
 function broadcastDiary() { if (diaryWin && !diaryWin.isDestroyed()) diaryWin.webContents.send('diary-changed'); }
+// Modus (Wahl 17.12.): 'glaube' = sicher surfen und im Glauben wachsen, ohne Reinheits-Teile; 'kampf' = alles (Standard für Bestehende)
+const glaube = () => s && s.modus === 'glaube';
 function startSos() {
+  if (glaube()) return;
   const dd = diaryLoad();
   if (!(dd.sosUntil > Date.now())) {
     dd.sosUntil = Date.now() + SOS_MIN * 60000;
@@ -910,7 +913,7 @@ function progInfo(dd, id) {
 }
 function zeitwegLaeuft(dd, k) { return !!k && !(dd.zeitwegAus || {})[k.id]; }
 function alleProgInfos(dd) {
-  const out = Object.keys(plaene(dd)).map(id => progInfo(dd, id)).filter(Boolean);
+  const out = Object.keys(plaene(dd)).filter(id => !(glaube() && id === 'reinheit')).map(id => progInfo(dd, id)).filter(Boolean);
   const k = kirchenweg();
   if (zeitwegLaeuft(dd, k)) out.push({ id: k.id, saison: true, titel: k.titel, tag: k.tag.t, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n], n: k.n, len: k.len });
   return out;
@@ -949,7 +952,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   const frueher = (pr, ab) => (dd.programmeFrueher ||= []).push({ id: pr.id, start: pr.start, done: Object.keys(pr.done || {}).length, ...(ab ? { abgebrochen: todayStr() } : {}) });
   if (cmd === 'tagebuch') { openDiary(); return true; }
   if (cmd === 'liste') {
-    const L = Object.entries(defs).map(([i, d]) => ({ id: i, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length, laeuft: !!progState(dd, i) }));
+    const L = Object.entries(defs).filter(([i]) => !(glaube() && i === 'reinheit')).map(([i, d]) => ({ id: i, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length, laeuft: !!progState(dd, i) }));
     if (k) L.unshift({ id: k.id, saison: true, titel: k.titel, untertitel: k.untertitel, text: 'Ein Weg durch diese Zeit des Kirchenjahres: jeden Tag ein Bibelwort, ein Impuls, eine kleine Aufgabe und ein Gebet. Er läuft neben deinen anderen Plänen.', tage: k.len, laeuft: zeitwegLaeuft(dd, k) });
     return L;
   }
@@ -2123,6 +2126,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if ('reportDay' in p) next.reportDay = Math.max(0, Math.min(6, Math.round(+p.reportDay || 0)));
       if (Array.isArray(p.messenger)) next.messenger = [...new Set(p.messenger.filter(m => MESSENGER.includes(m)))];
       if ('telegramNurKontakte' in p) next.telegramNurKontakte = !!p.telegramNurKontakte;
+      if (p.modus === 'glaube' || p.modus === 'kampf') next.modus = p.modus;
       if (p.setupDone) next.setupDone = true;
       let final = next;
       if (typeof arg.newPin === 'string') {
@@ -2136,6 +2140,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       cache.clear();
       broadcast('settings-changed', publicSettings());
       checkTime(); try { layout(); } catch {}
+      lookBroadcast();
       return { ok: true };
     }
     case 'protect': {
@@ -2170,11 +2175,13 @@ function macVorname() {
   if (/^(root|admin|administrator|user|benutzer)$/i.test(nameAuto)) nameAuto = '';
   return nameAuto.slice(0, 30);
 }
+function lookOut() { const l = lookLoad(); return { ...l, modus: (s && s.modus) || 'kampf', anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER }; }
+function lookBroadcast() { const out = lookOut(); for (const w of require('electron').webContents.getAllWebContents()) if (!w.isDestroyed() && w.getURL().startsWith('lumen://app/')) w.send('look-changed', out); return out; }
 function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
 ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
-  if (cmd === 'get') { const l = lookLoad(); return { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER }; }
+  if (cmd === 'get') return lookOut();
   if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = typeof arg.name === 'string' ? { name: arg.name } : {};
   if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron };
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard') || url.startsWith('lumen://app/patron'))) {
@@ -2198,9 +2205,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
-    const out = { ...l, anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER };
-    for (const w of require('electron').webContents.getAllWebContents()) if (!w.isDestroyed() && w.getURL().startsWith('lumen://app/')) w.send('look-changed', out);
-    return out;
+    return lookBroadcast();
   }
   return null;
 });
@@ -2246,7 +2251,7 @@ function noteSettingsChange(a, b) {
   const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
-    (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
+    (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
   countDay('aenderungen'); if (looser) countDay('gelockert');
 }
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv
@@ -2299,9 +2304,9 @@ function weekReport(endKey = todayStr()) {
 function reportText(r) {
   const f = k => new Date(k + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
   return `Lumen-Wochenbericht vom ${f(r.from)} bis ${f(r.to)}\n\n` +
-    `Tage in Reinheit: ${r.rein} von 7${r.vorher ? ` (davon ${r.vorher} vor Lumen nachgetragen)` : ''} (aktueller Lauf: ${r.streak} Tage)\n` +
+    (glaube() ? '' : `Tage in Reinheit: ${r.rein} von 7${r.vorher ? ` (davon ${r.vorher} vor Lumen nachgetragen)` : ''} (aktueller Lauf: ${r.streak} Tage)\n` +
     `Gefallen: ${r.gefallen}, nicht eingetragen: ${r.offen}\n` +
-    `Notfall-Knopf gedrückt: ${r.notfall}, davon widerstanden: ${r.widerstanden}\n` +
+    `Notfall-Knopf gedrückt: ${r.notfall}, davon widerstanden: ${r.widerstanden}\n`) +
     `Fokus-Unterbrechungen: ${r.fokus}\n` +
     `Bewegung statt Bildschirm: ${r.bewegung || 0}-mal\n` +
     `Gesperrte Seiten: ${r.pages}, verwischte Bilder: ${r.images}\n` +
@@ -2363,7 +2368,7 @@ function describeSlots(p) {
 }
 let riskCache = { t: 0, p: { events: 0, slots: [] }, pat: null };
 function riskNow(leadMin = 20) {
-  if (!s.riskLearning) return null;
+  if (!s.riskLearning || glaube()) return null;
   if (Date.now() - riskCache.t > 60000) riskCache = { t: Date.now(), p: riskProfile(), pat: streakPattern() };
   const pat = riskCache.pat;
   if (pat && pat.critical) return { slot: { from: -1, days: [] }, active: true, pattern: pat };

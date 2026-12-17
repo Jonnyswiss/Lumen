@@ -83,7 +83,7 @@ function refresh() { if (L) L.today().then(t => {
   else if (h < 11 && t.routine[0] < t.routine[1]) { $('todayTitle').textContent = 'Starte gut in den Tag'; $('diaryLabel').textContent = 'Morgenroutine abhaken'; }
   else if (!t.tasks[1]) { $('todayTitle').textContent = 'Heute'; $('diaryLabel').textContent = 'Ziele für heute eintragen'; }
 }); }
-refresh(); setInterval(refresh, 20000); window.addEventListener('focus', refresh);
+refresh(); setInterval(refresh, 20000); window.lumenModus = () => refresh(); window.addEventListener('focus', refresh);
 
 // «Mein Weg» nur auf Tippen zeigen, nach 20 Sekunden oder beim Verlassen wieder verbergen
 let hideT = null;

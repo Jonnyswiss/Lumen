@@ -533,7 +533,7 @@ function showMonth(y, m) {
     if (x.gefuehle) { const s1 = x.gefuehle.split(/(?<=[.!?])\s/)[0]; if (s1.length > 15) words.push([d, s1]); }
     mood.push([x.moodM, x.moodA]);
   }
-  $('mStats').innerHTML = `<div><b>${st.rein}</b><span>Tage in Reinheit</span></div><div><b>${best}</b><span>längster Lauf</span></div><div><b>${st.won}/${st.notfall}</b><span>Notfälle widerstanden</span></div><div><b>${st.ave}</b><span>Ave Maria</span></div>`;
+  $('mStats').innerHTML = document.documentElement.classList.contains('modus-glaube') ? `<div><b>${st.ave}</b><span>Ave Maria</span></div><div><b>${st.tasks}</b><span>Aufgaben erledigt</span></div>` : `<div><b>${st.rein}</b><span>Tage in Reinheit</span></div><div><b>${best}</b><span>längster Lauf</span></div><div><b>${st.won}/${st.notfall}</b><span>Notfälle widerstanden</span></div><div><b>${st.ave}</b><span>Ave Maria</span></div>`;
   bars('mFeel', feel, 'feel'); bars('mTrig', trig);
   const mc = $('mMood'); mc.innerHTML = '';
   for (const [a, b] of mood) { const c = document.createElement('div'); for (const [v, cls] of [[a, ''], [b, 'a']]) { const i = document.createElement('i'); i.className = cls; i.style.height = v == null ? '0' : ((v + 1) * 9) + 'px'; c.append(i); } mc.append(c); }
@@ -741,7 +741,7 @@ function renderWoche(d) {
   $('wzArt').value = (w.ziel && w.ziel.art) || ''; $('wzN').value = (w.ziel && w.ziel.n) || ''; $('wzEinheit').textContent = w.ziel && w.ziel.art === 'bewegung' ? 'Mal' : 'Tage';
   let rein = 0, notfall = 0, dank = 0, eintraege = 0;
   for (let i = 0; i < 7; i++) { const x = data.days[addDays(cur, -i)] || {}; if (x.rein === true) rein++; notfall += (x.notfall || []).length; if ((x.dank || []).some(Boolean)) dank++; if (!isEmpty(x)) eintraege++; }
-  $('wStats').textContent = `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
+  $('wStats').textContent = document.documentElement.classList.contains('modus-glaube') ? `Diese Woche: ${eintraege} Tage im Tagebuch, an ${dank} Tagen Dankbarkeit notiert.` : `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
 }
 function wzSave() { const d = day(), art = $('wzArt').value; d.woche = { ...(d.woche || {}), ziel: art ? { art, n: Math.max(1, Math.min(21, +$('wzN').value || 5)) } : null }; $('wzEinheit').textContent = art === 'bewegung' ? 'Mal' : 'Tage'; save(); }
 $('wzArt').addEventListener('change', () => { if ($('wzArt').value && !$('wzN').value) $('wzN').value = 5; wzSave(); }); $('wzN').addEventListener('input', wzSave);
@@ -782,3 +782,5 @@ function renderMove(d) {
   const done = m => L.diary('move', m).then(() => setTimeout(() => lumenMoveBox(box, done, 'tagebuch'), 1500));
   if (!box.childElementCount) lumenMoveBox(box, done, 'tagebuch');
 }
+
+window.lumenModus = () => { try { renderPhase(); render(); } catch {} };

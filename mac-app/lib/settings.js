@@ -32,6 +32,7 @@ const DEFAULTS = {
     'Vivaldi', 'Arc', 'Tor Browser', 'Orion', 'DuckDuckGo', 'Chromium', 'Zen Browser', 'Min'],
   appLimits: [],
   messenger: [],            // Web-Messenger in Lumen: 'whatsapp', 'telegram', 'threema'
+  modus: 'kampf', // 'glaube' = ohne Reinheits-Teile (Zähler, Notfall, Plan «Freiheit», Frühwarnung); in der Einrichtung gewählt
   telegramNurKontakte: true, // Telegram-Gruppen und -Kanäle sperren, bis die Vertrauensperson sie einzeln freigibt
   telegramFrei: [],         // freigegebene Telegram-Kanäle/Gruppen (Kennungen)            // [{ app: 'YouTube', minutes: 30 }]
   browserMinutes: 0,        // Tageslimit für den Lumen-Browser, 0 = unbegrenzt

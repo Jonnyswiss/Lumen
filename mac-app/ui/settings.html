@@ -65,6 +65,7 @@ details.mehr textarea{margin-top:4px}
 .save{position:sticky;bottom:0;margin:20px -40px 0;padding:12px 40px;background:rgba(251,244,232,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid var(--bd);display:flex;align-items:center;gap:14px;z-index:5}
 .save button{padding:10px 22px;font-weight:700;border-radius:12px}.save .msg{color:var(--mut);font-size:13px;margin:0}.save .msg.err{color:var(--bad)}
 .save.dirty .msg{color:#b0602e;font-weight:600}
+.choices2{display:grid;gap:8px}.wahl{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:#fff;cursor:pointer}.wahl:has(input:checked){border-color:var(--acc);background:#fffaf0}.wahl input{margin-top:3px;accent-color:var(--acc)}.wahl b{display:block}.wahl small{display:block;color:var(--mut);font-size:12.5px}
 .lockwrap{max-width:680px;margin:0 auto;padding:40px 18px}
 @media (max-width:860px){.lay{grid-template-columns:64px 1fr}nav{padding:20px 8px}nav .kopf>div:last-child,nav .nt,nav a .z,nav .unten{display:none}nav .kopf{margin:0 0 14px;justify-content:center}nav a{justify-content:center;padding:8px}.save{margin:20px -20px 0;padding:12px 20px}main{padding:24px 20px 0}.tiles{grid-template-columns:1fr}.ab>p,.ab .txt,.ab .inner{margin-left:0}}
 </style></head>
@@ -96,6 +97,15 @@ details.mehr textarea{margin-top:4px}
     <a class="st" href="#s-filter"><span class="t gold"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></span><div><b id="stStr">…</b><small id="stStrS"></small></div></a>
     <a class="st" href="#s-apps"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span><div><b id="stApps">…</b><small>Apps auf diesem Mac</small></div></a>
   </div>
+
+  <section class="ab" id="s-modus">
+    <div class="sh"><span class="t navy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg></span><h2>Wofür Lumen genutzt wird</h2></div>
+    <p>Bestimmt, welche Teile von Lumen sichtbar sind. Filter, Apps, Zeiten und Glaube gelten immer.</p>
+    <div class="inner"><div class="choices2">
+      <label class="wahl"><input type="radio" name="modus" value="glaube" id="modusGlaube"><span><b>Sicher surfen und im Glauben wachsen</b><small>Ohne Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit» und Frühwarnungen.</small></span></label>
+      <label class="wahl"><input type="radio" name="modus" value="kampf" id="modusKampf"><span><b>Kampf gegen Pornografie und Unreinheit</b><small>Alles von oben, dazu Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit», Frühwarnungen und Rückfall-Zahlen im Wochenbericht.</small></span></label>
+    </div></div>
+  </section>
 
   <section class="ab" id="s-filter">
     <div class="sh"><span class="t gold"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></span><h2>Filter</h2></div>
@@ -174,7 +184,7 @@ details.mehr textarea{margin-top:4px}
           <label>Abendruhe ab (z. B. 21:30, leer = aus)<input type="text" id="eveningFrom" placeholder="hh:mm"></label>
           <label>bis (z. B. 06:00)<input type="text" id="eveningTo" placeholder="hh:mm"></label>
         </div>
-        <div class="rows" style="margin-top:10px"><label class="row" style="margin-top:8px"><input type="checkbox" id="riskLearning"><span>Schwierige Zeiten lernen<small>Lumen merkt sich, an welchen Tagen und zu welchen Zeiten der Notfall-Knopf gedrückt wird. Dann ist der Filter strenger, der Fokus-Wächter greift früher und es kommt vorher eine Erinnerung.</small></span></label>
+        <div class="rows" style="margin-top:10px"><label class="row nur-kampf" style="margin-top:8px"><input type="checkbox" id="riskLearning"><span>Schwierige Zeiten lernen<small>Lumen merkt sich, an welchen Tagen und zu welchen Zeiten der Notfall-Knopf gedrückt wird. Dann ist der Filter strenger, der Fokus-Wächter greift früher und es kommt vorher eine Erinnerung.</small></span></label>
     </div>
         <p id="riskInfo" style="margin-top:8px;font-size:13px"></p>
       </div>

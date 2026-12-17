@@ -18,7 +18,8 @@ const ICONS = {
   handy: '<rect x="6.5" y="2.5" width="11" height="19" rx="2.5"/><path d="M10.5 18.5h3"/><rect x="9.5" y="7" width="5" height="5" rx="1"/><path d="M12 9.5h0"/>',
   haken: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   info: '<circle cx="12" cy="12" r="9"/><path d="M12 11v5.5"/><circle cx="12" cy="7.8" r=".9" fill="currentColor" stroke="none"/>',
-  links: '<path d="M15 5l-7 7 7 7"/>'
+  links: '<path d="M15 5l-7 7 7 7"/>',
+  weg: '<path d="M12 3v18M8 7.5h8"/><path d="M5 21c2-3 4.5-4.5 7-4.5s5 1.5 7 4.5"/>'
 };
 const svg = (n, w = 1.7) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${n === 'haken' ? 2.2 : w}" stroke-linecap="round" stroke-linejoin="round">${ICONS[n]}</svg>`;
 document.querySelectorAll('[data-i]').forEach(el => { el.innerHTML = svg(el.dataset.i); });
@@ -69,6 +70,7 @@ function zusammenfassung() {
   const q = val('quiet'), m = +val('minutes'), msg = msgGewaehlt();
   const N = { whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom' };
   const rows = [
+    ['Lumen für', val('modus') === 'glaube' ? 'Sicher surfen und Glauben' : 'Kampf gegen Unreinheit'],
     ['Filter', val('strictness') === 'strict' ? 'Streng' : 'Normal'],
     ['Andere Browser', val('blockBrowsers') === 'yes' ? 'Gesperrt' : 'Erlaubt'],
     ['Film- und Video-Apps', val('streaming') === 'block' ? 'Gesperrt' : 'Erlaubt'],
@@ -89,6 +91,7 @@ async function saveAll() {
     strictness: val('strictness'),
     blockedApps: [...(val('blockBrowsers') === 'yes' ? BROWSERS : []), ...(val('streaming') === 'block' ? STREAMING : []), ...msgGewaehlt().flatMap(m => MSG_APPS[m])],
     messenger: msgGewaehlt(), telegramNurKontakte: $('tgKontakte').checked,
+    modus: val('modus'),
     quietFrom: quiet[0] || '', quietTo: quiet[1] || '',
     browserMinutes: +val('minutes'),
     setupDone: true
