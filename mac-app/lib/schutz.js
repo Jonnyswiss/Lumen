@@ -86,6 +86,45 @@ function create(opts = {}) {
     } finally { busy = false; }
   }
 
+  // ---------- Passwort der Vertrauensperson: Prüfwert nur root-lesbar, geprüft wird hier ----------
+  const SETTINGS = path.join(DIR, 'settings.json');
+  const PIN = path.join(DIR, 'pin.json');
+  const ANTWORT = path.join(DIR, 'antwort');
+  const PIN_MAX = 10, PIN_FENSTER = 15 * 60000; // höchstens 10 falsche Versuche pro 15 Minuten
+  let pinFehl = [];
+  const echterHash = h => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h);
+  // Ältere Einrichtungen: Prüfwert aus der lesbaren settings.json in pin.json (nur root) verschieben
+  function pinMigrieren() {
+    const s = readJson(SETTINGS);
+    if (!s || !echterHash(s.pinHash) || !s.pinSalt) return false;
+    fs.writeFileSync(PIN + '.tmp', JSON.stringify({ pinHash: s.pinHash, pinSalt: s.pinSalt }), { mode: 0o600 });
+    fs.chmodSync(PIN + '.tmp', 0o600); fs.renameSync(PIN + '.tmp', PIN);
+    writePublic(SETTINGS, { ...s, pinHash: 'waechter', pinSalt: null });
+    log('Passwort-Prüfwert in geschützte Datei verschoben');
+    return true;
+  }
+  function antworten(id, ergebnis) {
+    try { fs.mkdirSync(ANTWORT, { recursive: true }); fs.chmodSync(ANTWORT, 0o755); writePublic(path.join(ANTWORT, id + '.json'), { id, ergebnis, at: now() }); } catch (e) { log('antwort', e.message); }
+  }
+  function antwortenAufraeumen() {
+    let names = []; try { names = fs.readdirSync(ANTWORT); } catch { return; }
+    for (const n of names) { const f = path.join(ANTWORT, n); try { if (now() - fs.lstatSync(f).mtimeMs > 120000) fs.unlinkSync(f); } catch {} }
+  }
+  function pinPruefen(job) {
+    const id = String(job.id || '');
+    if (!/^[0-9a-f]{32}$/.test(id)) return;
+    const t = now(); pinFehl = pinFehl.filter(x => t - x < PIN_FENSTER);
+    if (pinFehl.length >= PIN_MAX) return antworten(id, 'zuviele');
+    const p = readJson(PIN);
+    let ok = false;
+    if (p && echterHash(p.pinHash) && p.pinSalt) {
+      const h = crypto.pbkdf2Sync(String(job.pin || ''), p.pinSalt, 200000, 32, 'sha256').toString('hex');
+      ok = crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.pinHash));
+    }
+    if (!ok) pinFehl.push(t);
+    antworten(id, ok ? 'ok' : 'falsch');
+  }
+
   function state() { return readJson(STATE); }
   function saveState(st) { if (st) writePublic(STATE, st); else { try { fs.unlinkSync(STATE); } catch {} } }
 
@@ -100,7 +139,14 @@ function create(opts = {}) {
   }
 
   // Aufträge aus dem Briefkasten abarbeiten
+  let imGang = false;
   async function inbox() {
+    if (imGang) return; imGang = true;
+    try { await inboxEinmal(); } finally { imGang = false; }
+  }
+  async function inboxEinmal() {
+    try { pinMigrieren(); } catch (e) { log('Passwort', e.message); }
+    antwortenAufraeumen();
     let names = []; try { names = fs.readdirSync(INBOX); } catch { return; }
     let st = state();
     if (st && st.status === 'gesendet' && now() - st.gesendetAm > SENT_EXPIRES) { st = null; saveState(null); log('Antrag verfallen'); }
@@ -110,6 +156,7 @@ function create(opts = {}) {
       try { const stt = fs.lstatSync(f); if (stt.isFile() && stt.size < 2000) job = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
       try { fs.unlinkSync(f); } catch {}
       if (!job || typeof job.cmd !== 'string') continue;
+      if (job.cmd === 'pin') { pinPruefen(job); continue; }
       const t = now();
       if (job.cmd === 'start' && !st) { st = { status: 'wartet', seit: t }; event('antrag'); log('Antrag zum Entfernen gestellt'); }
       else if (job.cmd === 'abbrechen' && st) { st = null; log('Antrag zurückgezogen'); }
@@ -145,7 +192,7 @@ function create(opts = {}) {
   }
 
   return {
-    RESERVE, INBOX, STATE, EVENTS, versionOf, ensureReserve, pointPlistToReserve, guard, inbox, setupInbox, state, uninstall,
+    RESERVE, INBOX, STATE, EVENTS, versionOf, pinMigrieren, ensureReserve, pointPlistToReserve, guard, inbox, setupInbox, state, uninstall,
     pause(v) { paused = !!v; }, get busy() { return busy; }, WAIT, SENT_EXPIRES
   };
 }

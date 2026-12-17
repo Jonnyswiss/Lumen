@@ -67,10 +67,32 @@ function readUsage() { return readJson(USAGE_FILE) || {}; }
 function hashPin(pin, salt) {
   return crypto.pbkdf2Sync(String(pin), salt, 200000, 32, 'sha256').toString('hex');
 }
+// Im geschützten Modus liegt der Prüfwert des Passworts nur für den Wächter (root) lesbar in pin.json;
+// settings.json enthält dann nur die Markierung WAECHTER. So lässt sich das Passwort nicht am Mac durchprobieren.
+const WAECHTER = 'waechter';
+const PIN_FILE = path.join(SYSTEM_DIR, 'pin.json');
+const INBOX = path.join(SYSTEM_DIR, 'antrag');
+const ANTWORT = path.join(SYSTEM_DIR, 'antwort');
+const echterHash = h => typeof h === 'string' && /^[0-9a-f]{64}$/.test(h);
 function checkPin(s, pin) {
   if (!s.pinHash) return true;
+  if (!echterHash(s.pinHash) || !s.pinSalt) return false;
   const h = hashPin(pin || '', s.pinSalt);
   return crypto.timingSafeEqual(Buffer.from(h), Buffer.from(s.pinHash));
+}
+// Prüft das Passwort; im geschützten Modus fragt Lumen dafür den Wächter. Ergebnis: true, false oder 'zuviele'/'keinWaechter'
+async function checkPinAsync(s, pin) {
+  if (s.pinHash !== WAECHTER) return checkPin(s, pin);
+  const id = crypto.randomBytes(16).toString('hex');
+  const antwort = path.join(ANTWORT, id + '.json');
+  try { fs.writeFileSync(path.join(INBOX, 'pin-' + id + '.json'), JSON.stringify({ cmd: 'pin', id, pin: String(pin || '').slice(0, 200) }), { mode: 0o600 }); }
+  catch { return 'keinWaechter'; }
+  for (let i = 0; i < 40; i++) {
+    await new Promise(r => setTimeout(r, 250));
+    const a = readJson(antwort);
+    if (a && a.id === id) return a.ergebnis === 'ok' ? true : a.ergebnis === 'zuviele' ? 'zuviele' : false;
+  }
+  return 'keinWaechter';
 }
 function withPin(s, pin) {
   if (!pin) return { ...s, pinHash: null, pinSalt: null };
@@ -91,20 +113,36 @@ function runAsAdmin(script, prompt) {
   });
 }
 
+// Teilt die Einstellungen für den geschützten Modus: Prüfwert des Passworts separat (nur root), sonst Markierung
+function teilen(s) {
+  if (echterHash(s.pinHash)) return { oeffentlich: { ...s, pinHash: WAECHTER, pinSalt: null }, pin: { pinHash: s.pinHash, pinSalt: s.pinSalt } };
+  if (!s.pinHash) return { oeffentlich: { ...s, pinHash: null, pinSalt: null }, pin: null, loeschen: true };
+  return { oeffentlich: { ...s, pinSalt: null }, pin: null };
+}
+function pinSchritte(t, tmpPin) {
+  if (t.pin) return [`/bin/cp ${shQuote(tmpPin)} ${shQuote(PIN_FILE)}`, `/usr/sbin/chown root:wheel ${shQuote(PIN_FILE)}`, `/bin/chmod 600 ${shQuote(PIN_FILE)}`];
+  if (t.loeschen) return [`/bin/rm -f ${shQuote(PIN_FILE)}`];
+  return [];
+}
+
 async function save(s) {
-  const json = JSON.stringify(s, null, 2);
   if (!isProtected()) {
     fs.mkdirSync(path.dirname(userFile), { recursive: true });
-    fs.writeFileSync(userFile, json);
+    fs.writeFileSync(userFile, JSON.stringify(s, null, 2));
     return;
   }
-  const tmp = path.join(require('os').tmpdir(), `lumen-${process.pid}-${Date.now()}.json`);
-  fs.writeFileSync(tmp, json);
+  const t = teilen(s);
+  const base = path.join(require('os').tmpdir(), `lumen-${process.pid}-${Date.now()}`);
+  const tmp = base + '.json', tmpPin = base + '-p.json';
+  fs.writeFileSync(tmp, JSON.stringify(t.oeffentlich, null, 2));
+  if (t.pin) fs.writeFileSync(tmpPin, JSON.stringify(t.pin), { mode: 0o600 });
   try {
-    await runAsAdmin(
-      `/bin/cp ${shQuote(tmp)} ${shQuote(SYSTEM_FILE)} && /usr/sbin/chown root:wheel ${shQuote(SYSTEM_FILE)} && /bin/chmod 644 ${shQuote(SYSTEM_FILE)}`,
+    await runAsAdmin([
+      ...pinSchritte(t, tmpPin),
+      `/bin/cp ${shQuote(tmp)} ${shQuote(SYSTEM_FILE)}`, `/usr/sbin/chown root:wheel ${shQuote(SYSTEM_FILE)}`, `/bin/chmod 644 ${shQuote(SYSTEM_FILE)}`
+    ].join(' && '),
       'Lumen: Zum Speichern der Einstellungen ist das Passwort der Vertrauensperson (Administrator) nötig.');
-  } finally { fs.rmSync(tmp, { force: true }); }
+  } finally { fs.rmSync(tmp, { force: true }); fs.rmSync(tmpPin, { force: true }); }
 }
 
 // Schutz einrichten: Einstellungen in den Systemordner, Hintergrunddienst installieren.
@@ -123,7 +161,9 @@ async function protect(s, appPath) {
 <key>StandardErrorPath</key><string>/Library/Logs/Lumen-Waechter.log</string>
 </dict></plist>`;
   const tmpDir = fs.mkdtempSync(path.join(require('os').tmpdir(), 'lumen-'));
-  fs.writeFileSync(path.join(tmpDir, 'settings.json'), JSON.stringify(s, null, 2));
+  const geteilt = teilen(s);
+  fs.writeFileSync(path.join(tmpDir, 'settings.json'), JSON.stringify(geteilt.oeffentlich, null, 2));
+  if (geteilt.pin) fs.writeFileSync(path.join(tmpDir, 'pin.json'), JSON.stringify(geteilt.pin), { mode: 0o600 });
   fs.writeFileSync(path.join(tmpDir, 'daemon.plist'), plist);
   const q = shQuote;
   const script = [
@@ -132,6 +172,8 @@ async function protect(s, appPath) {
     `/usr/sbin/chown -R root:wheel ${q(SYSTEM_DIR)}`,
     `/bin/chmod 755 ${q(SYSTEM_DIR)}`,
     `/bin/chmod 644 ${q(SYSTEM_FILE)}`,
+    ...pinSchritte(geteilt, path.join(tmpDir, 'pin.json')),
+    `/bin/mkdir -p ${q(ANTWORT)}`, `/bin/chmod 755 ${q(ANTWORT)}`,
     `/bin/rm -rf ${q(reserve)}`, `/bin/mkdir -p ${q(path.dirname(reserve))}`,
     `/usr/bin/ditto ${q(appPath)} ${q(reserve)}`,
     `/usr/sbin/chown -R root:wheel ${q(path.dirname(reserve))} ${q(appPath)}`,
@@ -151,8 +193,10 @@ async function protect(s, appPath) {
 // Schutz aufheben (nur mit Admin-Passwort)
 async function unprotect() {
   const current = load();
+  // Der Prüfwert liegt nur beim Wächter; ohne Schutz gibt es kein Passwort mehr (kann neu festgelegt werden)
+  const ohne = current.pinHash === WAECHTER ? { ...current, pinHash: null, pinSalt: null } : current;
   fs.mkdirSync(path.dirname(userFile), { recursive: true });
-  fs.writeFileSync(userFile, JSON.stringify(current, null, 2));
+  fs.writeFileSync(userFile, JSON.stringify(ohne, null, 2));
   await runAsAdmin(
     `/bin/launchctl bootout system/ch.lumen.waechter 2>/dev/null; /bin/rm -f ${shQuote(DAEMON_PLIST)}; /bin/rm -rf ${shQuote(SYSTEM_DIR)}; /usr/bin/sed -i '' '/# >>> Lumen/,/# <<< Lumen/d' /etc/hosts; /usr/bin/dscacheutil -flushcache; /usr/bin/killall -HUP mDNSResponder; true`,
     'Lumen: Zum Aufheben des Schutzes ist das Passwort der Vertrauensperson (Administrator) nötig.');
@@ -174,4 +218,4 @@ async function removeRemoteKey() {
 }
 function readRemoteCodes() { return readJson(REMOTE_CODES); }
 
-module.exports = { saveRemoteKey, removeRemoteKey, readRemoteCodes, REMOTE_KEY, REMOTE_CODES, DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, withPin, SYSTEM_DIR, USAGE_FILE };
+module.exports = { saveRemoteKey, removeRemoteKey, readRemoteCodes, REMOTE_KEY, REMOTE_CODES, DEFAULTS, init, load, save, protect, unprotect, isProtected, daemonInstalled, readUsage, checkPin, checkPinAsync, withPin, teilen, WAECHTER, PIN_FILE, SYSTEM_DIR, USAGE_FILE };

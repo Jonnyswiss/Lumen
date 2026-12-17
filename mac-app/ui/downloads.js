@@ -18,6 +18,18 @@ function render(list) {
       if (/\.(pdf|txt|md)$/i.test(d.name)) { const l = document.createElement('button'); l.textContent = 'In Lumen lesen'; l.onclick = () => k.ui('openDok', d.id); acts.append(l); }
       acts.append(o, f);
     }
+    if (d.freigabe) { // Programm/Installer: nur mit Passwort oder Code der Vertrauensperson
+      const f = document.createElement('form'); f.className = 'frei';
+      const inp = document.createElement('input'); inp.type = 'password'; inp.placeholder = 'Passwort oder Code der Vertrauensperson'; inp.autocomplete = 'off';
+      const b = document.createElement('button'); b.textContent = 'Freigeben';
+      const msg = document.createElement('div'); msg.className = 'st bad';
+      f.onsubmit = async ev => {
+        ev.preventDefault(); msg.textContent = 'Prüfe …'; b.disabled = true;
+        const r = await k.ui('downloadFreigeben', { id: d.id, pin: inp.value }); inp.value = ''; b.disabled = false;
+        msg.textContent = r && r.ok ? '' : (r && r.error) || 'Passwort oder Code stimmt nicht.';
+      };
+      f.append(inp, b); info.append(f, msg);
+    }
     el.append(ic, info, acts); box.append(el);
   }
 }

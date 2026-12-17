@@ -259,13 +259,19 @@ function effS() {
   for (const [h, until] of tempAllow) if (until > now) t.push(h); else tempAllow.delete(h);
   return t.length ? { ...s, allowlist: [...(s.allowlist || []), ...t] } : s;
 }
+function pinFehler(r) {
+  if (r === 'zuviele') return 'Zu viele falsche Versuche. Bitte in 15 Minuten nochmals versuchen.';
+  if (r === 'keinWaechter') return 'Der Lumen-Wächter antwortet gerade nicht. Bitte den Mac neu starten und nochmals versuchen.';
+  return '';
+}
 async function releaseBlocked(wc, arg) {
   const url = lastBlocked.get(wc.id);
   if (!url) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
   if (!s.pinHash) return { ok: false, error: 'Es ist noch kein Passwort der Vertrauensperson festgelegt.' };
   const given = String(arg.pin || '').trim();
   const byCode = /^\d{6}$/.test(given.replace(/\s/g, '')) && verifyRemoteCode(given.replace(/\s/g, ''));
-  if (!byCode && !settings.checkPin(s, given)) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: 'Passwort oder Code stimmt nicht.' }; }
+  const pinOk = byCode ? true : await settings.checkPinAsync(s, given);
+  if (pinOk !== true) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: pinFehler(pinOk) || 'Passwort oder Code stimmt nicht.' }; }
   let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
   if (arg.mode === 'always') {
     const next = { ...s, allowlist: [...new Set([...(s.allowlist || []), host])] };
@@ -324,9 +330,26 @@ const IMG = /\.(jpe?g|png|gif|webp|bmp|avif|heic|heif|tiff?)$/i;
 const VID = /\.(mp4|m4v|mov|webm|mkv|avi|wmv|flv|mpe?g|3gp|ogv|ts)$/i;
 const VID_DECODABLE = /\.(mp4|m4v|mov|webm|ogv)$/i;
 const ARCHIVE = /\.(zip)$/i;
-const OPAQUE = /\.(rar|7z|tar|gz|tgz|bz2|xz|dmg|iso|img)$/i;
+const OPAQUE = /\.(rar|7z|tar|gz|tgz|bz2|xz|iso|img)$/i;
+// Programme und Installer (z. B. ein anderer Browser) nur mit Freigabe der Vertrauensperson
+const PROGRAMM = /\.(pkg|mpkg|dmg|app)$/i;
+const PROGRAMM_IN_ZIP = /(^|\/)[^/]+\.app(\/|$)|\.(pkg|mpkg|dmg)$/i;
+const PROGRAMM_GRUND = 'Programme und Installer brauchen die Freigabe deiner Vertrauensperson.';
 const NEVER = /\.(torrent)$/i;
-const publicDl = d => ({ id: d.id, name: d.name, state: d.state, reason: d.reason || '', received: d.received, total: d.total, done: !!d.path });
+const publicDl = d => ({ id: d.id, name: d.name, state: d.state, reason: d.reason || '', received: d.received, total: d.total, done: !!d.path, freigabe: !!d.wartet && !!s.pinHash });
+async function downloadFreigeben(arg) {
+  const d = arg && downloads.find(x => x.id === arg.id);
+  if (!s.pinHash) return { ok: false, error: 'Es ist noch kein Passwort der Vertrauensperson festgelegt.' };
+  if (!d || !d.wartet || !fs.existsSync(d.wartet)) return { ok: false, error: 'Die Datei ist nicht mehr da. Bitte nochmals herunterladen.' };
+  const given = String(arg.pin || '').trim(), code = given.replace(/\s/g, '');
+  const ok = (/^\d{6}$/.test(code) && verifyRemoteCode(code)) || (await settings.checkPinAsync(s, given));
+  if (ok !== true) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: pinFehler(ok) || 'Passwort oder Code stimmt nicht.' }; }
+  const dest = uniquePath(app.getPath('downloads'), d.name);
+  try { fs.renameSync(d.wartet, dest); } catch { fs.copyFileSync(d.wartet, dest); fs.rmSync(d.wartet, { force: true }); }
+  d.wartet = null; d.path = dest; d.state = 'Fertig (freigegeben)'; d.reason = '';
+  countDay('freigaben'); sendDownloads();
+  return { ok: true };
+}
 function sendDownloads() {
   const list = downloads.map(publicDl);
   for (const w of [win, downloadsWin]) if (w && !w.isDestroyed()) w.webContents.send('downloads', list);
@@ -350,6 +373,7 @@ async function checkDownload(file, name) {
   const strict = s.strictness === 'strict';
   if (!s.enabled) return { ok: true };
   if (NEVER.test(name)) return { ok: false, reason: 'Torrent-Dateien sind gesperrt.' };
+  if (PROGRAMM.test(name)) return { ok: false, programm: true, reason: PROGRAMM_GRUND };
   if (IMG.test(name)) {
     const r = await classifierJob({ bytes: fs.readFileSync(file), type: '' }, 5 * 60000);
     if (!r.ok) return strict ? { ok: false, reason: 'Bild konnte nicht geprüft werden.' } : { ok: true };
@@ -369,6 +393,7 @@ async function checkDownload(file, name) {
     const list = await sh('/usr/bin/unzip', ['-Z1', file]);
     if (list === null) return strict ? { ok: false, reason: 'Archiv konnte nicht geprüft werden.' } : { ok: true };
     const entries = list.split('\n');
+    if (entries.some(e => PROGRAMM_IN_ZIP.test(e))) return { ok: false, programm: true, reason: PROGRAMM_GRUND };
     if (entries.some(e => VID.test(e) || IMG.test(e) || ARCHIVE.test(e) || OPAQUE.test(e) || NEVER.test(e)))
       return { ok: false, reason: 'Das Archiv enthält Bilder, Videos oder weitere Archive, die nicht geprüft werden können.' };
     return { ok: true };
@@ -393,6 +418,7 @@ function setupDownloads() {
       d.state = 'Wird geprüft …'; sendDownloads();
       let r;
       try { r = await checkDownload(tmp, name); } catch (err) { r = { ok: false, reason: 'Prüfung fehlgeschlagen.' }; }
+      if (!r.ok && r.programm) { d.wartet = tmp; d.state = 'Blockiert'; d.reason = r.reason; return sendDownloads(); } // bleibt bis zur Freigabe liegen
       if (!r.ok) { fs.rmSync(tmp, { force: true }); d.state = 'Blockiert'; d.reason = r.reason; return sendDownloads(); }
       const dest = uniquePath(app.getPath('downloads'), name);
       try { fs.renameSync(tmp, dest); } catch { fs.copyFileSync(tmp, dest); fs.rmSync(tmp, { force: true }); }
@@ -639,6 +665,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
       break;
     }
     case 'downloads': return downloads.map(publicDl);
+    case 'downloadFreigeben': return downloadFreigeben(arg);
     case 'openDok': { const d = downloads.find(x => x.id === arg); if (d && d.path && /\.(pdf|txt|md)$/i.test(d.path)) { dkLoad(); dkErlaubt.add(d.path); openPageQ('dokumente', d.path); } break; }
     case 'showDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.showItemInFolder(d.path); break; }
     case 'openDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.openPath(d.path); break; }
@@ -1959,10 +1986,11 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
   switch (cmd) {
     case 'get': return { ...publicSettings(), unlocked: isUnlocked(wc), usage: usageInfo() };
     case 'unlock': {
-      const ok = settings.checkPin(s, arg);
+      const r = await settings.checkPinAsync(s, arg);
+      const ok = r === true;
       if (ok) unlockedUntil.set(wc.id, Date.now() + 10 * 60000);
       else await new Promise(r => setTimeout(r, 1500));
-      return { ok };
+      return pinFehler(r) ? { ok, error: pinFehler(r) } : { ok };
     }
     case 'lock': unlockedUntil.delete(wc.id); return { ok: true };
     case 'report': { if (!isUnlocked(wc)) return { ok: false }; const r = weekReport(); const p = riskProfile(); return { ok: true, report: r, text: reportText(r), risk: describeSlots(p) }; }

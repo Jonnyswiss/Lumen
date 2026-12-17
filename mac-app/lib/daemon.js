@@ -278,7 +278,7 @@ if (require.main === module) {
     } catch (e) { log('Reserve', e.message); }
   })();
   setInterval(() => schutz.guard().catch(e => log('Löschschutz', e.message)), 4000);
-  setInterval(() => schutz.inbox().catch(e => log('Antrag', e.message)), 3000);
+  setInterval(() => schutz.inbox().catch(e => log('Antrag', e.message)), 1000); // auch Passwort-Prüfungen, darum jede Sekunde
   // Updates: kurz nach dem Start und dann stündlich
   const updater = require('./updater');
   const runUpdate = async () => {

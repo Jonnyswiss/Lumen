@@ -57,7 +57,7 @@ $('unlockForm').onsubmit = async e => {
   say($('unlockMsg'), 'Prüfe …');
   const r = await k.settings('unlock', $('unlockPin').value);
   $('unlockPin').value = '';
-  if (r.ok) { say($('unlockMsg'), ''); render(); } else say($('unlockMsg'), 'Falsches Passwort.', true);
+  if (r.ok) { say($('unlockMsg'), ''); render(); } else say($('unlockMsg'), r.error || 'Falsches Passwort.', true);
 };
 
 $('save').onclick = async () => {
