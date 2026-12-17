@@ -2192,6 +2192,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
     if ('illu' in arg) l.illu = !!arg.illu;
     if ('startklang' in arg) l.startklang = !!arg.startklang;
+    if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}

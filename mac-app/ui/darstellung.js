@@ -7,7 +7,7 @@ function render() {
   seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte');
   $('glas').checked = !!look.glas; $('glasStaerke').value = look.glasStaerke == null ? 50 : look.glasStaerke; $('glasWrap').style.opacity = look.glas ? 1 : .4; $('illu').checked = look.illu !== false;
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
-  $('anim').checked = look.anim !== false; $('startklang').checked = look.startklang !== false;
+  $('anim').checked = look.anim !== false; $('sekunden').checked = !!look.sekunden; $('startklang').checked = look.startklang !== false;
   if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
   $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
   const g = $('gal'); g.textContent = '';
@@ -24,6 +24,7 @@ function render() {
 }
 $('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
 $('anim').onchange = () => set({ anim: $('anim').checked });
+$('sekunden').onchange = () => set({ sekunden: $('sekunden').checked });
 $('startklang').onchange = () => set({ startklang: $('startklang').checked });
 L.look('get').then(l => { look = l || {}; render(); });
 

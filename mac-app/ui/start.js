@@ -112,13 +112,13 @@ window.lumenUhr = () => {
   const el = $('uhr'); if (!el) return;
   const art = window.lumenUhrArt || 'digital', n = new Date();
   if (art === 'aus') { el.innerHTML = ''; return; }
-  if (art === 'digital') { el.innerHTML = '<span class="dig">' + n.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + '</span>'; return; }
+  if (art === 'digital') { const z = n.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', ...(window.lumenUhrSek ? { second: '2-digit' } : {}) }); if (el.textContent !== z) el.innerHTML = '<span class="dig">' + z + '</span>'; return; }
   const h = (n.getHours() % 12 + n.getMinutes() / 60) * 30, m = (n.getMinutes() + n.getSeconds() / 60) * 6;
   let striche = '';
   for (let i = 0; i < 12; i++) { const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 20 : 18; striche += `<line x1="${25 + Math.sin(a) * r1}" y1="${25 - Math.cos(a) * r1}" x2="${25 + Math.sin(a) * 22}" y2="${25 - Math.cos(a) * 22}" stroke="#c9b07a" stroke-width="${i % 3 ? 1 : 1.8}" stroke-linecap="round"/>`; }
-  el.innerHTML = `<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#fffdf9" stroke="#eadfcd"/>${striche}<line x1="25" y1="25" x2="${25 + Math.sin(h * Math.PI / 180) * 12}" y2="${25 - Math.cos(h * Math.PI / 180) * 12}" stroke="#26304f" stroke-width="2.6" stroke-linecap="round"/><line x1="25" y1="25" x2="${25 + Math.sin(m * Math.PI / 180) * 18}" y2="${25 - Math.cos(m * Math.PI / 180) * 18}" stroke="#26304f" stroke-width="1.7" stroke-linecap="round"/><circle cx="25" cy="25" r="2" fill="#a8781f"/></svg>`;
+  el.innerHTML = `<svg viewBox="0 0 50 50"><circle cx="25" cy="25" r="24" fill="#fffdf9" stroke="#eadfcd"/>${striche}<line x1="25" y1="25" x2="${25 + Math.sin(h * Math.PI / 180) * 12}" y2="${25 - Math.cos(h * Math.PI / 180) * 12}" stroke="#26304f" stroke-width="2.6" stroke-linecap="round"/><line x1="25" y1="25" x2="${25 + Math.sin(m * Math.PI / 180) * 18}" y2="${25 - Math.cos(m * Math.PI / 180) * 18}" stroke="#26304f" stroke-width="1.7" stroke-linecap="round"/>${window.lumenUhrSek ? `<line x1="25" y1="25" x2="${25 + Math.sin(n.getSeconds() * 6 * Math.PI / 180) * 19}" y2="${25 - Math.cos(n.getSeconds() * 6 * Math.PI / 180) * 19}" stroke="#a8781f" stroke-width="1" stroke-linecap="round"/>` : ''}<circle cx="25" cy="25" r="2" fill="#a8781f"/></svg>`;
 };
-window.lumenUhr(); setInterval(window.lumenUhr, 5000);
+window.lumenUhr(); setInterval(window.lumenUhr, 1000);
 
 // Festtag des eigenen Patrons: ein kleiner Hinweis auf der Heute-Karte
 window.lumenPatronFest = id => {
