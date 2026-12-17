@@ -11,17 +11,7 @@ function render() {
   $('anim').checked = look.anim !== false; $('sekunden').checked = !!look.sekunden; $('startklang').checked = look.startklang !== false;
   if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
   $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
-  const g = $('gal'); g.textContent = '';
-  const none = document.createElement('button'); none.className = 'pic none' + (!look.bild ? ' on' : ''); none.textContent = 'Kein Bild'; none.onclick = () => set({ bild: '' }); g.append(none);
-  for (const id of look.bilder || []) {
-    const b = BILDER[id]; if (!b) continue;
-    const el = document.createElement('button'); el.className = 'pic' + (look.bild === id ? ' on' : '');
-    el.style.backgroundImage = `url("bilder/${id}-klein.jpg")`;
-    const s = document.createElement('span'); s.textContent = b.titel; el.append(s);
-    el.onclick = () => set({ bild: id }); g.append(el);
-  }
-  const cur = BILDER[look.bild];
-  $('credit').textContent = cur ? `${cur.titel}: ${cur.quelle}` : '';
+  bilderZeigen();
 }
 $('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
 $('anim').onchange = () => set({ anim: $('anim').checked });
@@ -43,3 +33,31 @@ function glasVorschau() {
 }
 let glasT = null;
 $('glasStaerke').oninput = () => { glasVorschau(); clearTimeout(glasT); const v = +$('glasStaerke').value; glasT = setTimeout(() => set({ glasStaerke: v, glas: true }), 120); };
+
+// Bildbibliothek nach Themen (1.58): Themen-Leiste oben, darunter die Bilder des gewählten Themas
+const THEMEN = window.LUMEN_BILDTHEMEN || [];
+let thema = null;
+function bilderZeigen() {
+  const ids = (look.bilder || []).filter(id => BILDER[id]);
+  const proThema = {}; for (const id of ids) (proThema[BILDER[id].thema] = proThema[BILDER[id].thema] || []).push(id);
+  if (!thema) thema = (BILDER[look.bild] && BILDER[look.bild].thema) || (THEMEN[0] && THEMEN[0][0]) || 'alle';
+  const leiste = $('themen'); leiste.textContent = '';
+  for (const [key, name] of THEMEN) {
+    if (!proThema[key]) continue;
+    const b = document.createElement('button'); b.className = 'thema' + (thema === key ? ' on' : '');
+    b.innerHTML = `<span></span><small>${proThema[key].length}</small>`; b.firstChild.textContent = name;
+    b.onclick = () => { thema = key; bilderZeigen(); }; leiste.append(b);
+  }
+  const g = $('gal'); g.textContent = '';
+  const none = document.createElement('button'); none.className = 'pic none' + (!look.bild ? ' on' : ''); none.textContent = 'Kein Bild'; none.onclick = () => set({ bild: '' }); g.append(none);
+  for (const id of proThema[thema] || []) {
+    const b = BILDER[id];
+    const el = document.createElement('button'); el.className = 'pic' + (look.bild === id ? ' on' : ''); el.title = b.titel;
+    el.style.backgroundImage = `url("bilder/${id}-klein.jpg")`;
+    const sp = document.createElement('span'); sp.textContent = b.titel; el.append(sp);
+    el.onclick = () => set({ bild: id }); g.append(el);
+  }
+  $('bildAnzahl').textContent = ids.length ? `${ids.length} Bilder in ${Object.keys(proThema).length} Themen` : '';
+  const cur = BILDER[look.bild];
+  $('credit').textContent = cur ? `Gewählt: ${cur.titel}. ${cur.quelle}` : '';
+}
