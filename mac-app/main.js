@@ -170,7 +170,7 @@ function setupFilter() {
     cb({});
   });
   ses.webRequest.onBeforeSendHeaders({ urls: ['https://*/*'] }, (d, cb) => {
-    if (s.enabled && s.safeSearch && filter.needsYouTubeRestrict(d.url)) {
+    if (s.enabled && s.safeSearch && filter.needsYouTubeRestrict(d.url) && !ytFreiAktiv(d.webContents, d.resourceType === 'mainFrame' ? d.url : null)) {
       d.requestHeaders['YouTube-Restrict'] = 'Moderate'; // «Strict» sperrte auch viele harmlose Videos; Bild- und Videofilter laufen zusätzlich
     }
     cb({ requestHeaders: d.requestHeaders });
@@ -943,6 +943,34 @@ function suchSperre(wc, art = 'suche') {
   setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#' + art); });
 }
 ipcMain.on('suchsperre', e => { if (s.enabled) suchSperre(e.sender); });
+// YouTube-Sperrmodus (Restricted Mode) sperrt auch harmlose Videos (z. B. «Traditio» der FSSPX: «Video nicht verfügbar»).
+// Ein einzelnes Video darf dann ohne diesen Modus laden, aber nur wenn Lumens eigene Titelprüfung es durchlässt;
+// das Video wird danach streng Bild für Bild geprüft (ein auffälliges Bild sperrt es). Gilt nur für diesen Tab und dieses Video.
+const ytFrei = new Map(); // webContents.id -> { v, bis }
+const ytVid = u => { try { const x = new URL(u); return /(^|\.)youtube\.com$/.test(x.hostname) && x.pathname === '/watch' ? x.searchParams.get('v') : null; } catch { return null; } };
+function ytFreiAktiv(wc, ziel) {
+  if (!wc || wc.isDestroyed()) return false;
+  const f = ytFrei.get(wc.id);
+  if (!f) return false;
+  if (Date.now() > f.bis) { ytFrei.delete(wc.id); return false; }
+  return ytVid(ziel || wc.getURL()) === f.v;
+}
+ipcMain.on('ytfrei-ist', e => { e.returnValue = ytFreiAktiv(e.sender); });
+ipcMain.handle('ytfrei', (e, a) => {
+  const wc = e.sender, v = ytVid(wc.getURL());
+  if (!s.enabled || !v || !a || typeof a !== 'object' || a.v !== v) return false;
+  if (suchfilter.videoUrteil(a.titel, a.kanal, a.text) === 'bad') return false;
+  const neu = !ytFrei.has(wc.id);
+  ytFrei.set(wc.id, { v, bis: Date.now() + 3 * 3600e3 });
+  if (neu) {
+    wc.once('destroyed', () => ytFrei.delete(wc.id));
+    // Wechsel zu einem anderen Video (auch innerhalb von YouTube): Freigabe endet, Seite lädt wieder mit Sperrmodus
+    const weg = (e, url) => { const f = ytFrei.get(wc.id); if (f && ytVid(url) !== f.v) { ytFrei.delete(wc.id); wc.off('did-navigate-in-page', weg); wc.off('did-navigate', weg); if (ytVid(url)) setImmediate(() => { if (!wc.isDestroyed()) wc.reload(); }); } };
+    wc.on('did-navigate-in-page', weg); wc.on('did-navigate', weg);
+  }
+  setImmediate(() => { if (!wc.isDestroyed()) wc.reload(); });
+  return true;
+});
 ipcMain.on('videosperre', e => { if (s.enabled && /(^|\.)youtube\.com$/.test(pwLib.hostOf(e.sender.getURL() || '') || '')) suchSperre(e.sender, 'video'); });
 // Seiten-Suchfelder fragen hier nach (der Begriff wird nur geprüft, nicht gespeichert)
 ipcMain.on('videopruefung', (e, a) => { e.returnValue = s.enabled && a && typeof a === 'object' ? suchfilter.videoUrteil(a.titel, a.kanal, a.text) : 'ok'; });
