@@ -62,11 +62,20 @@ function refresh() { if (L) L.today().then(t => {
   if (wz && !wz.neu) { $('wzT').textContent = wz.titel.length > 14 ? 'Wochenziel' : wz.titel; $('wzT').title = wz.titel; $('pW').style.width = Math.min(100, Math.round(100 * wz.ist / wz.n)) + '%'; $('tW').textContent = `${wz.ist}/${wz.n}`; }
   const fz = $('fz');
   if (t.fokus) { fz.style.display = 'block'; fz.className = 'fz' + (t.fokus.aktiv ? ' aktiv' : ''); fz.textContent = t.fokus.aktiv ? `Fokuszeit: ${t.fokus.titel} bis ${t.fokus.bis} Uhr` : `Heute ${t.fokus.von}–${t.fokus.bis} Uhr: ${t.fokus.titel}`; } else fz.style.display = 'none';
-  const pg = t.programm, prg = $('prg');
-  if (pg && !pg.bald) { prg.style.display = 'flex'; prg.className = 'prg' + (pg.erledigt ? ' ok' : '');
-    if (pg.fertig) { $('prgN').textContent = '✓'; $('prgR').style.strokeDashoffset = 0; $('prgL').textContent = pg.titel + ' · geschafft'; $('prgT').textContent = 'Deine Urkunde wartet'; }
-    else { $('prgN').textContent = pg.n; $('prgR').style.strokeDashoffset = 119.4 * (1 - pg.n / pg.len); $('prgL').textContent = `${pg.titel} · Tag ${pg.n}`; $('prgT').textContent = '«' + pg.tag + '»'; } } else prg.style.display = 'none';
-  window._prgPunkt = !!(pg && !pg.bald && !pg.fertig && !pg.erledigt); if ($('prgDot')) $('prgDot').style.display = window._prgPunkt ? 'block' : 'none';
+  const pgs = (t.programme || (t.programm ? [t.programm] : [])).filter(p => !p.bald), prg = $('prg');
+  document.querySelectorAll('.prg.extra').forEach(x => x.remove());
+  if (pgs.length) {
+    let last = prg;
+    pgs.forEach((pg, i) => {
+      const el = i ? prg.cloneNode(true) : prg; if (i) { el.removeAttribute('id'); el.classList.add('extra'); el.querySelectorAll('[id]').forEach(x => x.removeAttribute('id')); last.after(el); el.onclick = prg.onclick; }
+      last = el;
+      el.style.display = 'flex'; el.className = 'prg' + (i ? ' extra' : '') + (pg.erledigt ? ' ok' : '');
+      const N = el.querySelector('.pr b'), R = el.querySelectorAll('circle')[1], Lb = el.querySelector('.pl'), T = el.querySelector('.pn');
+      if (pg.fertig) { N.textContent = '✓'; R.style.strokeDashoffset = 0; Lb.textContent = pg.titel + ' · geschafft'; T.textContent = 'Deine Urkunde wartet'; }
+      else { N.textContent = pg.n; R.style.strokeDashoffset = 119.4 * (1 - pg.n / pg.len); Lb.textContent = `${pg.titel} · Tag ${pg.n}`; T.textContent = '«' + pg.tag + '»'; }
+    });
+  } else prg.style.display = 'none';
+  window._prgPunkt = pgs.some(pg => !pg.fertig && !pg.erledigt); if ($('prgDot')) $('prgDot').style.display = window._prgPunkt ? 'block' : 'none';
   const fr = t.leitsatz ? '„' + t.leitsatz + '“' : (window.lumenImpulse ? lumenImpulse(t.day, new Date(), !!t.critical).frage : '');
   $('frage').textContent = fr;
   if (t.open.length) $('frage').textContent = (fr ? fr + ' · ' : '') + 'Noch offen: ' + t.open.slice(0, 2).join(', ') + (t.open.length > 2 ? ' …' : '');

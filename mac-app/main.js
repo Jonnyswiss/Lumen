@@ -852,18 +852,28 @@ function wochenziel(dd) {
 let progCache = null;
 function progDefs() { if (!progCache) { try { progCache = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')); } catch { progCache = {}; } } return progCache; }
 function dayDiff(a, b) { const p = s => { const [y, m, d] = s.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((p(b) - p(a)) / 864e5); }
-function progState(dd) {
-  const pr = dd.programm, def = pr && progDefs()[pr.id];
+// Mehrere Pläne gleichzeitig: dd.plaene[id] (alter Einzelplan dd.programm wird übernommen; beendete bleiben als Grabstein für den Abgleich)
+function plaeneVon(x) { return x.plaene || (x.programm && x.programm.id ? { [x.programm.id]: x.programm } : {}); }
+function plaene(dd) { if (!dd.plaene) { dd.plaene = plaeneVon(dd); delete dd.programm; } return dd.plaene; }
+function progState(dd, id) {
+  const pr = plaene(dd)[id], def = pr && !pr.beendet && progDefs()[id];
   if (!def || !/^\d{4}-\d\d-\d\d$/.test(pr.start || '')) return null;
   const len = def.tage.length, n = dayDiff(pr.start, todayStr()) + 1;
   return { pr, def, len, n };
 }
-function progInfo(dd) {
-  const st = progState(dd); if (!st) return null;
+function progInfo(dd, id) {
+  const st = progState(dd, id); if (!st) return null;
   const { pr, def, len, n } = st;
-  if (n < 1) return { titel: def.titel, bald: true };
-  if (n > len) return pr.gesehen ? null : { titel: def.titel, fertig: true };
-  return { titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n], n, len };
+  if (n < 1) return { id, titel: def.titel, bald: true };
+  if (n > len) return pr.gesehen ? null : { id, titel: def.titel, fertig: true };
+  return { id, titel: def.titel, tag: def.tage[n - 1].t, erledigt: !!(pr.done || {})[n], n, len };
+}
+function zeitwegLaeuft(dd, k) { return !!k && !(dd.zeitwegAus || {})[k.id]; }
+function alleProgInfos(dd) {
+  const out = Object.keys(plaene(dd)).map(id => progInfo(dd, id)).filter(Boolean);
+  const k = kirchenweg();
+  if (zeitwegLaeuft(dd, k)) out.push({ id: k.id, saison: true, titel: k.titel, tag: k.tag.t, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n], n: k.n, len: k.len });
+  return out;
 }
 // Wege durchs Kirchenjahr: starten von selbst in ihrer Zeit (Advent; Fastenzeit folgt)
 let kwCache = null;
@@ -891,41 +901,71 @@ function kirchenweg(d = new Date()) {
 }
 ipcMain.handle('programm', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/programm')) return null;
-  const dd = diaryLoad(), defs = progDefs();
-  const save = () => { dd.programm._t = Date.now(); diarySave(); broadcastDiary(); };
-  if (cmd === 'beginnen' && arg && defs[arg.id]) {
-    const t = new Date(); if (arg.morgen) t.setDate(t.getDate() + 1);
-    if (dd.programm && dd.programm.start) (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length });
-    const tag = Math.max(1, Math.min(defs[arg.id].tage.length, parseInt(arg.tag, 10) || 1));
-    if (tag > 1) t.setDate(t.getDate() - (tag - 1));
-    dd.programm = { id: arg.id, start: todayStr(t), done: {}, ...(tag > 1 ? { ab: tag } : {}) }; save(); return true;
-  }
-  if (cmd === 'tagSetzen' && dd.programm && progState(dd)) { // man steigt nicht immer bei Tag 1 ein
-    const len = progState(dd).len, tag = Math.max(1, Math.min(len, parseInt(arg, 10) || 1));
-    const t = new Date(); t.setDate(t.getDate() - (tag - 1));
-    dd.programm.start = todayStr(t); dd.programm.ab = Math.min(dd.programm.ab || tag, tag);
-    for (const k of Object.keys(dd.programm.done || {})) if (+k > tag) delete dd.programm.done[k];
-    save(); return true;
-  }
-  if (cmd === 'beenden') { if (dd.programm) { (dd.programmeFrueher ||= []).push({ id: dd.programm.id, start: dd.programm.start, done: Object.keys(dd.programm.done || {}).length, abgebrochen: todayStr() }); delete dd.programm; diarySave(); broadcastDiary(); } return true; }
+  const dd = diaryLoad(), defs = progDefs(), P = plaene(dd), k = kirchenweg();
+  const id = arg && typeof arg === 'object' ? String(arg.id || '') : String(arg || '');
+  const istSaison = !!k && id === k.id;
+  const fertig = () => { diarySave(); broadcastDiary(); return true; };
+  const save = pr => { pr._t = Date.now(); return fertig(); };
+  const frueher = (pr, ab) => (dd.programmeFrueher ||= []).push({ id: pr.id, start: pr.start, done: Object.keys(pr.done || {}).length, ...(ab ? { abgebrochen: todayStr() } : {}) });
   if (cmd === 'tagebuch') { openDiary(); return true; }
-  if (cmd === 'zeitweg') { const k = kirchenweg(); if (!k) return null; return { ...k, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n] }; }
-  if (cmd === 'zeitwegErledigt') { const k = kirchenweg(); if (!k) return false; ((dd.zeitweg ||= {})[k.id] ||= {})[k.n] = arg ? Date.now() : undefined; if (!arg) delete dd.zeitweg[k.id][k.n]; diarySave(); return true; }
-  const st = progState(dd);
-  if (cmd === 'liste') return Object.entries(defs).map(([id, d]) => ({ id, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length }));
+  if (cmd === 'liste') {
+    const L = Object.entries(defs).map(([i, d]) => ({ id: i, titel: d.titel, untertitel: d.untertitel, text: d.text, tage: d.tage.length, laeuft: !!progState(dd, i) }));
+    if (k) L.unshift({ id: k.id, saison: true, titel: k.titel, untertitel: k.untertitel, text: 'Ein Weg durch diese Zeit des Kirchenjahres: jeden Tag ein Bibelwort, ein Impuls, eine kleine Aufgabe und ein Gebet. Er läuft neben deinen anderen Plänen.', tage: k.len, laeuft: zeitwegLaeuft(dd, k) });
+    return L;
+  }
+  if (cmd === 'plaene') {
+    const out = Object.keys(P).map(i => progInfo(dd, i) || (progState(dd, i) ? { id: i, titel: defs[i].titel, fertig: true } : null)).filter(Boolean);
+    if (zeitwegLaeuft(dd, k)) out.push({ id: k.id, saison: true, titel: k.titel, n: k.n, len: k.len, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n] });
+    return out;
+  }
+  if (cmd === 'beginnen') {
+    if (istSaison) { if (dd.zeitwegAus) delete dd.zeitwegAus[k.id]; return fertig(); }
+    if (!defs[id]) return false;
+    const t = new Date(); if (arg.morgen) t.setDate(t.getDate() + 1);
+    if (progState(dd, id)) frueher(P[id]);
+    const tag = Math.max(1, Math.min(defs[id].tage.length, parseInt(arg.tag, 10) || 1));
+    if (tag > 1) t.setDate(t.getDate() - (tag - 1));
+    P[id] = { id, start: todayStr(t), done: {}, ...(tag > 1 ? { ab: tag } : {}) }; return save(P[id]);
+  }
+  if (cmd === 'beenden') {
+    if (istSaison) { (dd.zeitwegAus ||= {})[k.id] = true; return fertig(); }
+    const st = progState(dd, id); if (!st) return false;
+    if (st.n <= st.len) frueher(st.pr, true); else if (!st.pr.gesehen) frueher(st.pr);
+    P[id] = { id, beendet: true }; return save(P[id]);
+  }
   if (cmd === 'stand') {
+    if (istSaison) {
+      if (!zeitwegLaeuft(dd, k)) return { aktiv: false };
+      const z = (dd.zeitweg || {})[k.id] || {}, t0 = new Date(); t0.setDate(t0.getDate() - (k.n - 1));
+      const tage = Array.from({ length: k.len }, (_, i) => { const d = new Date(t0.getFullYear(), t0.getMonth(), t0.getDate() + i, 12); const kk = i < k.n ? kirchenweg(d) : null; return { n: i + 1, titel: kk && kk.tag ? kk.tag.t : null, done: !!z[i + 1], vorbei: i + 1 < k.n }; });
+      return { aktiv: true, saison: true, id: k.id, titel: k.titel, untertitel: k.untertitel, start: todayStr(t0), len: k.len, n: k.n, abschnitt: '', heute: k.tag, aufgabe: !!((dd.zeitwegAufgabe || {})[k.id] || {})[k.n], tage, fertig: false, erledigt: Object.keys(z).length };
+    }
+    const st = progState(dd, id);
     if (!st) return { aktiv: false, frueher: dd.programmeFrueher || [] };
     const { pr, def, len, n } = st, heute = n >= 1 && n <= len ? n : null;
-    if (n > len && !pr.gesehen) { pr.gesehen = true; save(); }
+    if (n > len && !pr.gesehen) { pr.gesehen = true; save(pr); }
     const tage = def.tage.map((x, i) => ({ n: i + 1, titel: i + 1 <= Math.min(n, len) ? x.t : null, done: !!(pr.done || {})[i + 1], vorbei: i + 1 < n, ausgelassen: i + 1 < (pr.ab || 1) }));
     let abschnitt = ''; for (const [ab, name] of def.abschnitte || []) if ((heute || len) >= ab) abschnitt = name;
-    return { aktiv: true, id: pr.id, titel: def.titel, untertitel: def.untertitel, start: pr.start, len, n, abschnitt, heute: heute ? def.tage[heute - 1] : null, aufgabe: !!((pr.aufgabe || {})[heute]), tage, fertig: n > len || (n === len && !!(pr.done || {})[len]), erledigt: Object.keys(pr.done || {}).length };
+    return { aktiv: true, id, titel: def.titel, untertitel: def.untertitel, start: pr.start, len, n, abschnitt, heute: heute ? def.tage[heute - 1] : null, aufgabe: !!((pr.aufgabe || {})[heute]), tage, fertig: n > len || (n === len && !!(pr.done || {})[len]), erledigt: Object.keys(pr.done || {}).length };
   }
-  if (!st) return false;
+  if (istSaison) {
+    if (!zeitwegLaeuft(dd, k)) return false;
+    if (cmd === 'erledigt') { ((dd.zeitweg ||= {})[k.id] ||= {})[k.n] = Date.now(); return fertig(); }
+    if (cmd === 'aufgabe') { ((dd.zeitwegAufgabe ||= {})[k.id] ||= {})[k.n] = !!arg.wert; return fertig(); }
+    return false;
+  }
+  const st = progState(dd, id); if (!st) return false;
   const { pr, len, n } = st;
+  if (cmd === 'tagSetzen') { // man steigt nicht immer bei Tag 1 ein
+    const tag = Math.max(1, Math.min(len, parseInt(arg.tag, 10) || 1));
+    const t = new Date(); t.setDate(t.getDate() - (tag - 1));
+    pr.start = todayStr(t); pr.ab = Math.min(pr.ab || tag, tag);
+    for (const x of Object.keys(pr.done || {})) if (+x > tag) delete pr.done[x];
+    return save(pr);
+  }
   if (n < 1 || n > len) return false;
-  if (cmd === 'erledigt') { (pr.done ||= {})[n] = Date.now(); save(); return true; }
-  if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg; save(); return true; }
+  if (cmd === 'erledigt') { (pr.done ||= {})[n] = Date.now(); return save(pr); }
+  if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
 const SEITEN = ['patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
@@ -953,7 +993,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   const p = streakPattern();
   return { streak: p.streak, day: p.day, critical: p.critical, median: p.median, goal: +c.goal || 30,
     routine: [rDone, rTotal], ave: x.ave || {}, tasks: [tasks.filter(t => t.d).length, tasks.length],
-    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd), programm: progInfo(dd) || (k => k && { titel: k.titel, tag: k.tag.t, erledigt: !!((dd.zeitweg || {})[k.id] || {})[k.n], n: k.n, len: k.len })(kirchenweg()) };
+    open: tasks.filter(t => !t.d).map(t => t.t).slice(0, 5), leitsatz: x.leitsatz || '', rein: x.rein ?? null, abend: !!(x.gefuehle || x.minus || x.plus), fokus: fzToday(), wochenziel: wochenziel(dd), programme: alleProgInfos(dd), programm: alleProgInfos(dd)[0] || null };
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
@@ -1160,7 +1200,9 @@ function mergeDiary(a, b) {
   }
   if (b.config && ((b.config._t || 0) > ((a.config || {})._t || 0))) out.config = b.config;
   out.milestones = [...new Set([...(a.milestones || []), ...(b.milestones || [])])];
-  if (b.programm && (b.programm._t || 0) > ((a.programm || {})._t || 0)) out.programm = b.programm;
+  { const pa = plaeneVon(a), pb = plaeneVon(b); out.plaene = { ...pa }; for (const [i, p] of Object.entries(pb)) if (!pa[i] || (p._t || 0) > (pa[i]._t || 0)) out.plaene[i] = p; delete out.programm; }
+  for (const f of ['zeitweg', 'zeitwegAufgabe']) if (a[f] || b[f]) { out[f] = { ...(a[f] || {}) }; for (const [i, m] of Object.entries(b[f] || {})) out[f][i] = { ...(out[f][i] || {}), ...m }; }
+  if (a.zeitwegAus || b.zeitwegAus) out.zeitwegAus = { ...(a.zeitwegAus || {}), ...(b.zeitwegAus || {}) };
   return out;
 }
 function syncSoon() { const st = syncState(); if (!st.on || syncing) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 15000); }
@@ -1174,7 +1216,7 @@ function syncNow() {
       const f = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8'));
       if (f.salt !== st.salt) throw new Error('Die Datei in iCloud wurde mit einem anderen Passwort erstellt. Bitte den Abgleich neu einschalten.');
       merged = mergeDiary(diaryLoad(), decryptDiary(f, key));
-      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.programm) diary.programm = merged.programm;
+      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.plaene) { diary.plaene = merged.plaene; delete diary.programm; } for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (merged[f]) diary[f] = merged[f];
       try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {}
     }
     fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true });
