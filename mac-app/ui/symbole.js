@@ -24,18 +24,25 @@ window.LUMEN_SYM = {
  settings:'<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/><path d="M4 12h5M13 12h7"/><circle cx="11" cy="12" r="2.2"/>',
  darstellung:'<circle cx="12" cy="12" r="8.5"/><path d="M12 3.5a8.5 8.5 0 0 0 0 17z" fill="currentColor" stroke="none" opacity=".35"/>',
  weg:'<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>',
+ whatsapp:'<path d="M4 20l1.2-3.9A8 8 0 1 1 8 18.9z"/><path d="M9 9.2c0 2.8 2.5 5.5 5.6 5.7.5 0 1-.6 1.1-1.1l-1.6-.9-.8.7c-1-.4-2-1.4-2.4-2.4l.7-.8-.9-1.6c-.5.1-1.1.6-1.1 1.1z" stroke-width="1.3"/>',
+ telegram:'<path d="M21 4.5 3 11.3l5.6 2 2.1 6.2 3-3.7 4.6 3.4z"/><path d="M8.6 13.3 17 7.5l-6.3 7.3"/>',
+ threema:'<path d="M12 4.5c-4.7 0-8.5 3-8.5 6.8 0 2.1 1.2 4 3.1 5.2L6 19.5l3.4-1.6c.8.2 1.7.3 2.6.3 4.7 0 8.5-3 8.5-6.9S16.7 4.5 12 4.5z"/><rect x="9.3" y="10.3" width="5.4" height="4" rx=".8"/><path d="M10.4 10.3V9.2a1.6 1.6 0 0 1 3.2 0v1.1"/>',
  alle:'<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><path d="M16.75 14v5.5M14 16.75h5.5"/>'
 };
 // Farbton je Bereich (warm, gedämpft)
-window.LUMEN_TON = { home:'gold', tagebuch:'gold', heute:'sonne', bibel:'rot', programm:'salbei', kalender:'rot', mail:'blau', karte:'salbei', dokumente:'blau', uebersetzer:'lila', nachschlagen:'lila', aufgaben:'salbei', timer:'terra', wetter:'blau', fokuszeiten:'terra', passwoerter:'navy', profil:'terra', patron:'sonne', sicherung:'salbei', nachrichten:'navy', statistik:'gold', settings:'navy', alle:'gold', darstellung:'lila', weg:'navy' };
+window.LUMEN_TON = { whatsapp:'salbei', telegram:'blau', threema:'navy', home:'gold', tagebuch:'gold', heute:'sonne', bibel:'rot', programm:'salbei', kalender:'rot', mail:'blau', karte:'salbei', dokumente:'blau', uebersetzer:'lila', nachschlagen:'lila', aufgaben:'salbei', timer:'terra', wetter:'blau', fokuszeiten:'terra', passwoerter:'navy', profil:'terra', patron:'sonne', sicherung:'salbei', nachrichten:'navy', statistik:'gold', settings:'navy', alle:'gold', darstellung:'lila', weg:'navy' };
 window.lumenSvg = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${window.LUMEN_SYM[k]}</svg>`;
 // Werkzeuge nach Thema (für Seitenleiste und «Alle Werkzeuge»)
-window.LUMEN_NAMEN = { home: 'Start', tagebuch: 'Tagebuch', heute: 'Tagesheiliger', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', timer: 'Timer', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', profil: 'Mein Profil', patron: 'Mein Patron', sicherung: 'Sicherung', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg' };
+window.LUMEN_NAMEN = { whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', home: 'Start', tagebuch: 'Tagebuch', heute: 'Tagesheiliger', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', timer: 'Timer', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', profil: 'Mein Profil', patron: 'Mein Patron', sicherung: 'Sicherung', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg' };
 window.LUMEN_GRUPPEN = [
   ['Mein Weg', [['tagebuch', 'Ziele, Abend, Dankbarkeit'], ['programm', 'Dein Plan für jeden Tag'], ['heute', 'Heiliger, Lesungen, Evangelium'], ['patron', 'Dein Begleiter durchs Jahr'], ['bibel', 'Allioli-Bibel'], ['statistik', 'Dein Weg in Zahlen']]],
   ['Alltag', [['kalender', 'Termine und Kirchenjahr'], ['mail', 'Posteingang'], ['aufgaben', 'Erinnerungen'], ['karte', 'Orte und Wege'], ['wetter', 'Heute und morgen'], ['nachrichten', 'Ruhige Nachrichten']]],
+  ['Messenger', [['whatsapp', 'Chats mit Bildfilter'], ['telegram', 'Chats mit Bildfilter'], ['threema', 'Chats mit Bildfilter']]],
   ['Lernen und Arbeiten', [['dokumente', 'PDFs lesen'], ['uebersetzer', 'Texte übersetzen'], ['nachschlagen', 'Wörter erklären'], ['timer', 'Lernzeit und Wecker']]],
   ['Schutz', [['fokuszeiten', 'Ablenkung sperren'], ['passwoerter', 'Sicher gespeichert'], ['profil', 'Adresse und Zahlung'], ['sicherung', 'Umzug auf neuen Mac']]],
   ['Darstellung', [['darstellung', 'Bild und Schrift']]]
 ];
 window.LUMEN_START_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
+
+// Messenger erscheinen nur, wenn sie in den Einstellungen gewählt sind
+window.lumenGruppen = an => window.LUMEN_GRUPPEN.map(([g, l]) => [g, l.filter(([k]) => !['whatsapp', 'telegram', 'threema'].includes(k) || (an || []).includes(k))]).filter(([, l]) => l.length);

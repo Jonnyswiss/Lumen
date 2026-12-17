@@ -30,7 +30,10 @@ const DEFAULTS = {
   // App-Sperren und Zeitlimits (vom Hintergrunddienst durchgesetzt)
   blockedApps: ['Safari', 'Google Chrome', 'Firefox', 'Microsoft Edge', 'Opera', 'Brave Browser',
     'Vivaldi', 'Arc', 'Tor Browser', 'Orion', 'DuckDuckGo', 'Chromium', 'Zen Browser', 'Min'],
-  appLimits: [],            // [{ app: 'YouTube', minutes: 30 }]
+  appLimits: [],
+  messenger: [],            // Web-Messenger in Lumen: 'whatsapp', 'telegram', 'threema'
+  telegramNurKontakte: true, // Telegram-Gruppen und -Kanäle sperren, bis die Vertrauensperson sie einzeln freigibt
+  telegramFrei: [],         // freigegebene Telegram-Kanäle/Gruppen (Kennungen)            // [{ app: 'YouTube', minutes: 30 }]
   browserMinutes: 0,        // Tageslimit für den Lumen-Browser, 0 = unbegrenzt
   quietFrom: '',            // z. B. '22:30' – Sperrzeit für Browser und begrenzte Apps
   quietTo: '',              // z. B. '06:00'

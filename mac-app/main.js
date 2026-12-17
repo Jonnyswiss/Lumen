@@ -273,6 +273,16 @@ async function releaseBlocked(wc, arg) {
   const pinOk = byCode ? true : await settings.checkPinAsync(s, given);
   if (pinOk !== true) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: pinFehler(pinOk) || 'Passwort oder Code stimmt nicht.' }; }
   let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
+  const kanal = tgKanal(url);
+  if (kanal) { // Telegram-Kanal oder -Gruppe einzeln freigeben
+    if (arg.mode === 'always') {
+      try { await settings.save({ ...s, telegramFrei: [...new Set([...(s.telegramFrei || []), kanal])] }); } catch (err) { return { ok: false, error: 'Nicht gespeichert: ' + err.message }; }
+      s = settings.load();
+    } else tgFreiZeit.set(kanal, Date.now() + 60 * 60000);
+    countDay('freigaben'); lastBlocked.delete(wc.id);
+    setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(url); });
+    return { ok: true };
+  }
   if (arg.mode === 'always') {
     const next = { ...s, allowlist: [...new Set([...(s.allowlist || []), host])] };
     try { await settings.save(next); } catch (err) { return { ok: false, error: 'Nicht gespeichert: ' + err.message }; }
@@ -487,7 +497,7 @@ function layout() {
     sideView.setVisible(!(locked || overlay));
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
-    try { sideView.webContents.send('side', { start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { messenger: messengerAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
@@ -499,18 +509,19 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
   if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
-  return wzCache.filter(k => WZ_ALLE.includes(k)).slice(0, 10);
+  return wzCache.filter(k => WZ_ALLE.includes(k) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
 ipcMain.handle('werkzeuge', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
+  if (cmd === 'messenger') return messengerAn();
   if (cmd === 'setzen' && Array.isArray(arg)) {
     wzCache = [...new Set(arg.filter(k => WZ_ALLE.includes(k)))].slice(0, 10);
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ start: wzCache })); } catch {}
@@ -995,7 +1006,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['whatsapp', 'telegram', 'threema', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -1299,31 +1310,54 @@ ipcMain.handle('status', async e => {
 });
 const pageWins = {};
 // Karte: Person wollte Google Maps direkt in der Karten-Seite statt der eigenen Karte (17.12.).
+// Messenger (WhatsApp, Telegram, Threema Web) ebenso, damit der Bildfilter auch in Chats wirkt (17.12.).
 // Eigene Ansicht wie eine Lumen-Seite, aber als Webseite: gefilterte Sitzung, Inhaltsprüfung, keine Lumen-Rechte.
 const MAPS_OK = u => /^https:\/\/(www\.google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/|consent\.google\.[a-z.]+\/|accounts\.google\.com\/)/i.test(u);
-function kartePage() {
+const WEBAPPS = {
+  karte: { url: 'https://www.google.com/maps?hl=de', ok: MAPS_OK, titel: 'Karte' },
+  whatsapp: { url: 'https://web.whatsapp.com/', ok: u => /^https:\/\/([a-z0-9-]+\.)*whatsapp\.(com|net)\//i.test(u), titel: 'WhatsApp' },
+  telegram: { url: 'https://web.telegram.org/k/', ok: u => /^https:\/\/([a-z0-9-]+\.)*(telegram\.org|t\.me)\//i.test(u), titel: 'Telegram' },
+  threema: { url: 'https://web.threema.ch/', ok: u => /^https:\/\/([a-z0-9-]+\.)*threema\.ch\//i.test(u), titel: 'Threema' }
+};
+const MESSENGER = ['whatsapp', 'telegram', 'threema'];
+const messengerAn = () => (Array.isArray(s.messenger) ? s.messenger : []).filter(m => MESSENGER.includes(m));
+// Telegram: Gruppen und Kanäle haben negative Kennungen in der Adresse (#-100…). Mit «nur Kontakte» sind sie gesperrt.
+const tgFreiZeit = new Map(); // Kanal-Kennung -> erlaubt bis (Freigabe für 1 Stunde)
+const tgKanal = url => { const m = /^https:\/\/web\.telegram\.org\/[^#]*#(-\d+|@[A-Za-z0-9_]{3,})/.exec(String(url)); return m ? m[1].toLowerCase() : null; }; // -100… = Gruppe/Kanal, @name = öffentlich über Suche oder Link
+function telegramPruefen(vwc, url) {
+  const k = tgKanal(url);
+  if (s.telegramNurKontakte === false || !s.enabled || !k) return;
+  if ((s.telegramFrei || []).includes(k) || (tgFreiZeit.get(k) || 0) > Date.now()) return;
+  // Gruppe oder Kanal: erst nach Freigabe durch die Vertrauensperson (Passwort oder Code), wie bei gesperrten Seiten
+  lastBlocked.set(vwc.id, url); countDay('pages'); noteBlocked('kanal', '');
+  setImmediate(() => { if (!vwc.isDestroyed()) vwc.loadURL(BLOCKED + '#kanal'); });
+}
+function kartePage(name = 'karte') {
+  const W = WEBAPPS[name]; if (!W) return null;
   if (!win || win.isDestroyed() || locked || overlay) return null;
-  if (inner && inner.name === 'karte' && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
+  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
   const view = new WebContentsView({ webPreferences: { session: ses, preload: path.join(__dirname, 'ui', 'content-preload.js'), sandbox: true, contextIsolation: true, devTools: false } });
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
   const vwc = view.webContents;
-  vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (MAPS_OK(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
-  vwc.on('will-navigate', (ev, url) => { if (MAPS_OK(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
-  vwc.loadURL('https://www.google.com/maps?hl=de');
+  vwc.setUserAgent(vwc.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '')); // Web-Messenger verlangen einen normalen Browser
+  vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (W.ok(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
+  vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
+  if (name === 'telegram') { vwc.on('did-navigate-in-page', (ev, url) => telegramPruefen(vwc, url)); vwc.on('did-navigate', (ev, url) => telegramPruefen(vwc, url)); }
+  vwc.loadURL(W.url);
   const shim = {
     webContents: vwc,
     isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
     focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
     isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
   };
-  inner = { name: 'karte', view, shim };
+  inner = { name, view, shim };
   layout(); vwc.focus();
-  win.webContents.send('inner', { name: 'karte', title: 'Karte' });
+  win.webContents.send('inner', { name, title: W.titel });
   return shim;
 }
-function openPage(name) { pageWins[name] = name === 'karte' ? kartePage() : innerPage(name); }
+function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = WEBAPPS[name] ? kartePage(name) : innerPage(name); }
 function maybeTour() {
   if (!s.setupDone) return;
   const f = path.join(app.getPath('userData'), 'einfuehrung.json');
@@ -2079,6 +2113,8 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       for (const k of ['quietFrom', 'quietTo', 'eveningFrom', 'eveningTo']) if (k in p) next[k] = /^\d{1,2}:\d{2}$/.test(p[k]) ? p[k] : '';
       if ('reportEmail' in p) next.reportEmail = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(p.reportEmail).trim()) ? String(p.reportEmail).trim() : '';
       if ('reportDay' in p) next.reportDay = Math.max(0, Math.min(6, Math.round(+p.reportDay || 0)));
+      if (Array.isArray(p.messenger)) next.messenger = [...new Set(p.messenger.filter(m => MESSENGER.includes(m)))];
+      if ('telegramNurKontakte' in p) next.telegramNurKontakte = !!p.telegramNurKontakte;
       if (p.setupDone) next.setupDone = true;
       let final = next;
       if (typeof arg.newPin === 'string') {
@@ -2091,7 +2127,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if (typeof arg.newPin === 'string' && arg.newPin) unlockedUntil.set(wc.id, Date.now() + 10 * 60000);
       cache.clear();
       broadcast('settings-changed', publicSettings());
-      checkTime();
+      checkTime(); try { layout(); } catch {}
       return { ok: true };
     }
     case 'protect': {
@@ -2199,7 +2235,8 @@ function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[
 function noteSettingsChange(a, b) {
   const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
-    (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict');
+    (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
+    (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
   countDay('aenderungen'); if (looser) countDay('gelockert');
 }
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv

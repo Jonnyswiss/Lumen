@@ -6,6 +6,9 @@ const BROWSERS = ['Safari', 'Google Chrome', 'Firefox', 'Microsoft Edge', 'Opera
 
 const STREAMING = ['TV', 'Prime Video', 'Disney+', 'Netflix', 'Plex', 'Infuse', 'VLC', 'IINA', 'Movist', 'Kodi', 'QuickTime Player'];
 const val = g => document.querySelector(`[data-group="${g}"] .sel`).dataset.value;
+document.querySelectorAll('#msgWahl .chip').forEach(b => b.onclick = () => b.classList.toggle('sel'));
+const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desktop'], threema: ['Threema', 'Threema Beta'] };
+const msgGewaehlt = () => [...document.querySelectorAll('#msgWahl .chip.sel')].map(b => b.dataset.m);
 document.querySelectorAll('[data-group]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   g.querySelectorAll('button').forEach(x => x.classList.toggle('sel', x === b));
@@ -25,7 +28,8 @@ async function saveAll() {
   const quiet = val('quiet').split('-');
   const patch = {
     strictness: val('strictness'),
-    blockedApps: [...(val('blockBrowsers') === 'yes' ? BROWSERS : []), ...(val('streaming') === 'block' ? STREAMING : [])],
+    blockedApps: [...(val('blockBrowsers') === 'yes' ? BROWSERS : []), ...(val('streaming') === 'block' ? STREAMING : []), ...msgGewaehlt().flatMap(m => MSG_APPS[m])],
+    messenger: msgGewaehlt(), telegramNurKontakte: $('tgKontakte').checked,
     quietFrom: quiet[0] || '', quietTo: quiet[1] || '',
     browserMinutes: +val('minutes'),
     setupDone: true

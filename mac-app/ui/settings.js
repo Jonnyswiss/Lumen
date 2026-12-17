@@ -31,6 +31,8 @@ async function render() {
   $('quietFrom').value = s.quietFrom || '';
   $('quietTo').value = s.quietTo || '';
   $('appLimits').value = s.appLimits.map(l => `${l.app} = ${l.minutes}`).join('\n');
+  const ma = s.messenger || []; $('mWhatsapp').checked = ma.includes('whatsapp'); $('mTelegram').checked = ma.includes('telegram'); $('mThreema').checked = ma.includes('threema');
+  $('telegramNurKontakte').checked = s.telegramNurKontakte !== false;
   $('blocklist').value = s.blocklist.join('\n');
   $('allowlist').value = s.allowlist.join('\n');
   $('eveningFrom').value = s.eveningFrom || ''; $('eveningTo').value = s.eveningTo || '06:00';
@@ -73,6 +75,8 @@ $('save').onclick = async () => {
   patch.focusMinutes = +$('focusMinutes').value || 15; patch.focusLongMinutes = +$('focusLongMinutes').value || 0; patch.focusSites = lines('focusSites');
   patch.quietFrom = $('quietFrom').value.trim();
   patch.quietTo = $('quietTo').value.trim();
+  patch.messenger = [['mWhatsapp', 'whatsapp'], ['mTelegram', 'telegram'], ['mThreema', 'threema']].filter(([id]) => $(id).checked).map(([, m]) => m);
+  patch.telegramNurKontakte = $('telegramNurKontakte').checked;
   patch.appLimits = lines('appLimits').map(l => { const [app, min] = l.split('='); return { app: (app || '').trim(), minutes: +(min || '').trim() || 0 }; }).filter(l => l.app);
   const arg = { patch };
   const a = $('newPin').value, b = $('newPin2').value;
@@ -219,3 +223,10 @@ function rmRender(i) {
 }
 async function rmLoad() { try { rmRender(await k.settings('removalGet')); } catch {} }
 rmLoad(); setInterval(() => { if (!document.activeElement || document.activeElement.tagName !== 'INPUT') rmLoad(); }, 30000);
+
+// Normale Messenger-Apps sperren (wirkt nach «Speichern»)
+$('mAppsSperren').onclick = () => {
+  const list = currentBlocked(), neu = ['WhatsApp', 'Telegram', 'Telegram Desktop', 'Threema', 'Threema Beta'].filter(a => !list.some(x => x.toLowerCase() === a.toLowerCase()));
+  $('blockedApps').value = [...list, ...neu].join('\n'); renderApps();
+  say($('saveMsg'), neu.length ? 'Messenger-Apps werden gesperrt. Unten auf „Speichern“ klicken.' : 'Sie sind schon gesperrt.');
+};

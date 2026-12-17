@@ -4,6 +4,7 @@ const B = window.lumenBlocked;
 if (kind === 'text') $('lead').textContent = 'Der Text dieser Seite ist nicht gut für dich. Jetzt ist ein guter Moment, dich neu zu entscheiden. Atme einmal tief durch.';
 if (kind === 'video') { $('title').textContent = 'Dieses Video ist gesperrt'; $('lead').textContent = 'Titel oder Bilder dieses Videos zeigen freizügige Kleidung oder Anzügliches. Du musst dir das nicht ansehen. Was brauchst du gerade wirklich?'; }
 if (kind === 'suche') { $('title').textContent = 'Diese Suche ist gesperrt'; $('lead').textContent = 'Der Suchbegriff passt nicht zu dem, was du dir vorgenommen hast. Atme kurz durch. Was brauchst du gerade wirklich?'; }
+if (kind === 'kanal') { $('title').textContent = 'Telegram-Kanal gesperrt'; $('lead').textContent = 'Öffentliche Kanäle und Gruppen sind in Lumen gesperrt, bis deine Vertrauensperson sie freigibt. Chats mit deinen Kontakten gehen weiter.'; }
 if (kind === 'eigene') { $('title').textContent = 'Diese Seite ist gesperrt'; $('lead').textContent = 'Sie steht auf deiner eigenen Sperrliste. Was wolltest du eigentlich tun?'; }
 if (kind === 'abend') {
   $('title').textContent = 'Abendruhe';
@@ -43,7 +44,7 @@ if (kind === 'fokus') {
     tick(); t = setInterval(tick, 1000);
   };
 }
-if (kind === 'explizit' || kind === 'text' || kind === 'suche' || kind === 'video') $('note').textContent = 'Lumen hat diesen Moment ohne Adresse in deinem Tagebuch vermerkt. So erkennst du später dein Muster.';
+if (kind === 'explizit' || kind === 'text' || kind === 'suche' || kind === 'video' || kind === 'kanal') $('note').textContent = 'Lumen hat diesen Moment ohne Adresse in deinem Tagebuch vermerkt. So erkennst du später dein Muster.';
 $('home').onclick = () => location.replace('lumen://app/start.html');
 $('sos').onclick = () => B && B.sos();
 $('diary').onclick = () => B && B.diary();
@@ -58,7 +59,7 @@ $('relPin').onkeydown = e => { if (e.key === 'Enter') release('hour'); };
 if (B) B.info().then(i => {
   if (i && kind === 'fokus' && i.fokus) { $('title').textContent = 'Fokuszeit: ' + i.fokus.titel; $('lead').textContent = `Bis ${i.fokus.bis} Uhr bist du bei «${i.fokus.titel}». ` + (i.fokus.art === 'nur' ? 'Diese Seite gehört nicht zu deinen gewählten Seiten.' : 'Diese Seite lenkt eher ab.') + ' Du schaffst das.'; }
   if (!i || kind === 'abend' || kind === 'fokus' || kind === 'schlaf') return;
-  if (i.canRelease && i.host && kind !== 'suche' && kind !== 'video') { $('rel').classList.remove('hidden'); $('relHost').textContent = i.host; }
+  if (i.canRelease && i.host && kind !== 'suche' && kind !== 'video') { $('rel').classList.remove('hidden'); $('relHost').textContent = kind === 'kanal' ? 'diesen Kanal' : i.host; }
   if (i.why) { $('why').classList.remove('hidden'); $('whyTxt').textContent = i.why; }
   const pl = (i.plaene || []).filter(p => p.wenn && p.dann).slice(0, 3);
   if (pl.length) {
