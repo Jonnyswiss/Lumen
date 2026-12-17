@@ -626,7 +626,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'activate': closeInner(); activate(arg); break;
     case 'openSettings': openSettings(); break;
     case 'closeToBrowser': { if (inner && e.sender === inner.view.webContents) { closeInner(); win.webContents.focus(); break; } const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
-    case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); break;
+    case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); setTimeout(maybeTour, 700); break; // Einführung direkt nach der Einrichtung
     case 'restart': app.relaunch(); app.exit(0); break;
     case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
     case 'toggleBookmark': {
@@ -695,7 +695,7 @@ let wizardWin = null;
 function openWizard() {
   if (wizardWin && !wizardWin.isDestroyed()) return wizardWin.focus();
   wizardWin = new BrowserWindow({
-    width: 640, height: 640, resizable: false, title: 'Lumen einrichten', parent: win || undefined, modal: !!win,
+    width: 680, height: 720, resizable: false, title: 'Lumen einrichten', backgroundColor: '#fbf4e8', parent: win || undefined, modal: !!win,
     webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
   });
   wizardWin.setMenuBarVisibility(false);
