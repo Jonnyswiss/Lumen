@@ -171,7 +171,7 @@ function setupFilter() {
     }
     cb({ requestHeaders: d.requestHeaders });
   });
-  ses.setPermissionRequestHandler((wc, perm, cb) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm)));
+  ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm) || (perm === 'geolocation' && !!inner && inner.name === 'karte' && inner.view.webContents === wc && MAPS_OK(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps in der Karten-Seite
 }
 
 // ---------- Bilderkennung (lokal, im verborgenen Fenster) ----------
@@ -1298,7 +1298,32 @@ ipcMain.handle('status', async e => {
   };
 });
 const pageWins = {};
-function openPage(name) { pageWins[name] = innerPage(name); }
+// Karte: Person wollte Google Maps direkt in der Karten-Seite statt der eigenen Karte (17.12.).
+// Eigene Ansicht wie eine Lumen-Seite, aber als Webseite: gefilterte Sitzung, Inhaltsprüfung, keine Lumen-Rechte.
+const MAPS_OK = u => /^https:\/\/(www\.google\.[a-z.]+\/maps|maps\.google\.[a-z.]+\/|consent\.google\.[a-z.]+\/|accounts\.google\.com\/)/i.test(u);
+function kartePage() {
+  if (!win || win.isDestroyed() || locked || overlay) return null;
+  if (inner && inner.name === 'karte' && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
+  closeInner(true);
+  const view = new WebContentsView({ webPreferences: { session: ses, preload: path.join(__dirname, 'ui', 'content-preload.js'), sandbox: true, contextIsolation: true, devTools: false } });
+  view.setBackgroundColor('#fbf4e8');
+  win.contentView.addChildView(view);
+  const vwc = view.webContents;
+  vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (MAPS_OK(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
+  vwc.on('will-navigate', (ev, url) => { if (MAPS_OK(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
+  vwc.loadURL('https://www.google.com/maps?hl=de');
+  const shim = {
+    webContents: vwc,
+    isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
+    focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
+    isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
+  };
+  inner = { name: 'karte', view, shim };
+  layout(); vwc.focus();
+  win.webContents.send('inner', { name: 'karte', title: 'Karte' });
+  return shim;
+}
+function openPage(name) { pageWins[name] = name === 'karte' ? kartePage() : innerPage(name); }
 function maybeTour() {
   if (!s.setupDone) return;
   const f = path.join(app.getPath('userData'), 'einfuehrung.json');
