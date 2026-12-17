@@ -7,7 +7,7 @@ const BROWSERS = ['Safari', 'Google Chrome', 'Firefox', 'Microsoft Edge', 'Opera
 const STREAMING = ['TV', 'Prime Video', 'Disney+', 'Netflix', 'Plex', 'Infuse', 'VLC', 'IINA', 'Movist', 'Kodi', 'QuickTime Player'];
 const val = g => document.querySelector(`[data-group="${g}"] .sel`).dataset.value;
 document.querySelectorAll('#msgWahl .chip').forEach(b => b.onclick = () => b.classList.toggle('sel'));
-const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desktop'], threema: ['Threema', 'Threema Beta'] };
+const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desktop'], threema: ['Threema', 'Threema Beta'], zoom: ['zoom.us'] };
 const msgGewaehlt = () => [...document.querySelectorAll('#msgWahl .chip.sel')].map(b => b.dataset.m);
 document.querySelectorAll('[data-group]').forEach(g => g.addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
