@@ -1637,7 +1637,7 @@ function nachrEinstSetzen(k, v) {
   try { fs.writeFileSync(path.join(app.getPath('userData'), 'nachrichten.json'), JSON.stringify(nachrEinstCache)); } catch {}
 }
 function nachrZahlen() {
-  const z = { mail: mailKonto() ? nachrMail : 0 };
+  const z = { mail: mailKonten().length ? nachrMail : 0 };
   for (const n of NACHR_QUELLEN) z[n] = messengerAn().includes(n) ? (nachrTitel[n] != null ? nachrTitel[n] : nachrMeld[n]) : 0;
   return z;
 }
@@ -1691,23 +1691,31 @@ function nachrHintergrund() {
 }
 // Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
 const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
+const mailProKonto = {}; // id -> ungelesen (für die Zahlen links in Mail)
 async function mailPruefen() {
-  const k = mailKonto();
-  if (!k) { nachrMail = 0; return nachrSenden(); }
+  const konten = mailKonten();
+  if (!konten.length) { nachrMail = 0; return nachrSenden(); }
   if (mailLaeuft) return; mailLaeuft = true;
+  const strict = s.strictness === 'strict' || riskNow(0);
+  const neuAlle = [];
   try {
-    const r = await mailM().ungelesen(k);
-    const strict = s.strictness === 'strict' || riskNow(0);
-    const ok = r.list.filter(m => !m.werbung && !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict)));
-    nachrMail = ok.length;
-    const neu = ok.filter(m => !mailBekannt.has(m.uid));
-    for (const m of r.list) mailBekannt.add(m.uid);
-    if (!mailErsteRunde && neu.length && !nachrSichtbar('mail')) {
-      if (neu.length <= 3) for (const m of neu) nachrMitteilung('mail', m.from.name || m.from.address || '', m.subject || '(ohne Betreff)');
-      else nachrMitteilung('mail', '', `${neu.length} neue Mails`);
+    let summe = 0;
+    for (const k of konten) {
+      try {
+        const r = await mailM().ungelesen(k);
+        const ok = r.list.filter(m => !m.werbung && !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict)));
+        mailProKonto[k.id] = ok.length; summe += ok.length;
+        for (const m of ok) if (!mailBekannt.has(k.id + ':' + m.uid)) neuAlle.push(m);
+        for (const m of r.list) mailBekannt.add(k.id + ':' + m.uid);
+      } catch {}
+    }
+    nachrMail = summe;
+    if (!mailErsteRunde && neuAlle.length && !nachrSichtbar('mail')) {
+      if (neuAlle.length <= 3) for (const m of neuAlle) nachrMitteilung('mail', m.from.name || m.from.address || '', m.subject || '(ohne Betreff)');
+      else nachrMitteilung('mail', '', `${neuAlle.length} neue Mails`);
     }
     mailErsteRunde = false;
-  } catch {} finally { mailLaeuft = false; }
+  } finally { mailLaeuft = false; }
   nachrSenden();
 }
 setInterval(() => { if (app.isReady()) mailPruefen(); }, 2 * 60000);
@@ -1715,7 +1723,7 @@ function nachrMenu() {
   const z = nachrZahlen(), e = nachrEinst();
   const zeile = (n, x) => `${NACHR_NAMEN[n]}   ${x ? x + ' neu' : 'nichts Neues'}`;
   const items = [{ label: 'Neue Nachrichten', enabled: false }];
-  items.push(mailKonto() ? { label: zeile('mail', z.mail), click: () => openPage('mail') } : { label: 'Mail einrichten …', click: () => openPage('mail') });
+  items.push(mailKonten().length ? { label: zeile('mail', z.mail), click: () => openPage('mail') } : { label: 'Mail einrichten …', click: () => openPage('mail') });
   for (const n of NACHR_QUELLEN) if (messengerAn().includes(n)) items.push({ label: zeile(n, z[n]), click: () => openPage(n) });
   if (!messengerAn().some(n => NACHR_QUELLEN.includes(n))) items.push({ label: 'Messenger: unter Einstellungen auswählen', enabled: false });
   items.push({ type: 'separator' },
@@ -2291,34 +2299,42 @@ const MAIL_PRESETS = {
   'outlook.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'hotmail.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'live.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587],
   'gmx.ch': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.net': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.de': ['imap.gmx.net', 993, 'mail.gmx.net', 587],
   'bluewin.ch': ['imaps.bluewin.ch', 993, 'smtpauths.bluewin.ch', 465], 'yahoo.com': ['imap.mail.yahoo.com', 993, 'smtp.mail.yahoo.com', 465] };
+// Mehrere Konten (Wunsch 18.12.): mail.json = { konten: [{ id, name, user, imapUser, imapHost, imapPort, smtpHost, smtpPort, farbe, pass (verschlüsselt) }] }
 let mailFile = null, mailAcc = null;
+const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f'];
 function mailLoad() {
   if (mailAcc !== null) return mailAcc;
   mailFile = path.join(app.getPath('userData'), 'mail.json');
-  try { mailAcc = JSON.parse(fs.readFileSync(mailFile, 'utf8')); } catch { mailAcc = {}; }
-  return mailAcc;
+  let d = {}; try { d = JSON.parse(fs.readFileSync(mailFile, 'utf8')); } catch {}
+  if (!Array.isArray(d.konten)) d = { konten: d.user && d.pass ? [{ ...d, id: 'k1', farbe: MAIL_FARBEN[0] }] : [] }; // altes Einzelkonto übernehmen
+  mailAcc = d; return mailAcc;
 }
-function mailKonto() {
-  const a = mailLoad(); if (!a.user || !a.pass) return null;
-  let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {}
-  return pass ? { ...a, pass } : null;
+function mailSpeichern() { fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 }); }
+function mailKonten() {
+  return mailLoad().konten.map(a => { let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {} return pass ? { ...a, pass } : null; }).filter(Boolean);
 }
+const mailKonto = id => mailKonten().find(k => k.id === id) || null;
+const mailKurz = k => (k.titel || '').trim() || (({ 'icloud.com': 'iCloud', 'me.com': 'iCloud', 'mac.com': 'iCloud', 'gmail.com': 'Gmail', 'googlemail.com': 'Gmail', 'bluewin.ch': 'Bluewin', 'gmx.ch': 'GMX', 'gmx.net': 'GMX', 'gmx.de': 'GMX', 'yahoo.com': 'Yahoo' })[(k.user.split('@')[1] || '').toLowerCase()] || k.user);
 // Verständliche Fehler, je nach Anbieter mit dem passenden Hinweis (iCloud braucht ein App-Passwort)
 function mailErr(e, user) {
   const m = String((e && (e.responseText || e.response || e.message)) || e);
-  const d = (String(user || (mailAcc && mailAcc.user) || '').split('@')[1] || '').toLowerCase();
+  const d = (String(user || '').split('@')[1] || '').toLowerCase();
   const auth = (e && e.authenticationFailed) || /AUTHENTICATIONFAILED|authentication failed|invalid credentials|login failed|\b535\b|\b534\b|Invalid login|Username and Password not accepted/i.test(m);
   if (auth) {
     if (/^(icloud|me|mac)\.com$/.test(d)) return 'Apple hat die Anmeldung abgelehnt. Gib das App-Passwort ein (sieht so aus: abcd-efgh-ijkl-mnop), nicht dein normales Apple-Passwort. Erstelle sonst ein neues.';
     if (/^(gmail|googlemail)\.com$/.test(d)) return 'Google hat die Anmeldung abgelehnt. Gib das App-Passwort von Google ein (16 Buchstaben), nicht dein normales Passwort.';
     if (/^gmx\./.test(d)) return 'GMX hat die Anmeldung abgelehnt. Prüfe das Passwort und ob bei GMX «POP3/IMAP-Abruf» erlaubt ist.';
-    return 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und Passwort.';
+    return 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und Passwort.' + (user ? ` (${user})` : '');
   }
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|timeout|Greeting never received/i.test(m)) return 'Der Mail-Server ist nicht erreichbar. Bist du online?' + (e && e.stufe === 'smtp' ? ' (Ausgang)' : '');
   if (e && e.stufe === 'smtp') return 'Empfangen geht, aber Senden nicht: ' + m.slice(0, 140);
   return 'Fehler: ' + m.slice(0, 160);
 }
-const MAIL_TRACKER = /\/(open|opened|track|tracking|pixel|beacon|wf\/open|e\/o|o\.gif|t\.gif|spacer\.gif)(\b|\/|\?|\.)|[?&](open_id|trk|tracking_id)=|(^https?:\/\/)([^/]*\.)?(list-manage\.com\/track|mailtrack\.io|mailstat\.us|mandrillapp\.com\/track|sendgrid\.net\/wf\/open|hubspotemail\.net|t\.sidekickopen|emltrk\.com|pixel\.)/i;
+// Zuletzt geladene Listen merken, damit Mail beim Öffnen sofort etwas zeigt (nur auf diesem Mac)
+let mailCache = null; const mailCacheFile = () => path.join(app.getPath('userData'), 'mail-liste.json');
+function mailCacheLesen() { if (!mailCache) { try { mailCache = JSON.parse(fs.readFileSync(mailCacheFile(), 'utf8')); } catch { mailCache = {}; } } return mailCache; }
+let mailCacheT = null;
+function mailCacheSchreiben(key, list) { mailCacheLesen()[key] = list.slice(0, 80); clearTimeout(mailCacheT); mailCacheT = setTimeout(() => { try { fs.writeFileSync(mailCacheFile(), JSON.stringify(mailCache), { mode: 0o600 }); } catch {} }, 1500); }
 async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
   let html = msg.html || '', shown = 0, hidden = 0;
   const strict = s.strictness === 'strict' || riskNow(0);
@@ -2356,35 +2372,57 @@ async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder 
 }
 ipcMain.handle('mail', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/mail')) return null;
-  const a = mailLoad();
+  mailLoad(); arg = arg || {};
+  const strict = s.strictness === 'strict' || riskNow(0);
+  const sauber = m => !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || '') + ' ' + (m.vorschau || ''), strict));
   try {
-    if (cmd === 'konto') return a.user ? { user: a.user, name: a.name || '', imapHost: a.imapHost, smtpHost: a.smtpHost, ok: !!mailKonto() } : null;
-    if (cmd === 'preset') { const d = String(arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
-    if (cmd === 'setKonto' && arg && arg.user && arg.pass) {
+    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
+    if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
+    if (cmd === 'setKonto' && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
       const k = { name: String(arg.name || '').slice(0, 80), user: String(arg.user).trim(), imapHost: String(arg.imapHost || '').trim(), imapPort: +arg.imapPort || 993, smtpHost: String(arg.smtpHost || '').trim(), smtpPort: +arg.smtpPort || 587 };
       if (!k.user.includes('@')) return { ok: false, error: 'Bitte die ganze E-Mail-Adresse eingeben.' };
+      const alt = mailAcc.konten.find(x => x.user.toLowerCase() === k.user.toLowerCase());
       const pass = String(arg.pass).trim();
       let t; try { t = await mailM().test({ ...k, pass }); } catch (err) { return { ok: false, error: mailErr(err, k.user) }; }
-      mailAcc = { ...k, imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
-      fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 });
-      return { ok: true };
+      const id = alt ? alt.id : 'k' + Date.now().toString(36);
+      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
+      mailAcc.konten = alt ? mailAcc.konten.map(x => x.id === id ? neu : x) : [...mailAcc.konten, neu];
+      mailSpeichern(); mailM().schliessen(id); setTimeout(mailPruefen, 500);
+      return { ok: true, id };
     }
-    if (cmd === 'abmelden') { mailAcc = {}; try { fs.unlinkSync(mailFile); } catch {} mailBekannt.clear(); mailErsteRunde = true; nachrMail = 0; nachrSenden(); return true; }
-    const k = mailKonto(); if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
-    if (cmd === 'ordner') return { ok: true, list: await mailM().folders(k) };
+    if (cmd === 'umbenennen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, titel: String(arg.titel || '').slice(0, 40) } : x); mailSpeichern(); return true; }
+    if (cmd === 'abmelden' && arg.id) {
+      mailAcc.konten = mailAcc.konten.filter(x => x.id !== arg.id); mailSpeichern(); mailM().schliessen(arg.id);
+      const c = mailCacheLesen(); for (const key of Object.keys(c)) if (key.startsWith(arg.id + '|')) delete c[key]; mailCacheSchreiben('_', []);
+      delete mailProKonto[arg.id]; setTimeout(mailPruefen, 300); return true;
+    }
     if (cmd === 'liste') {
-      const l = await mailM().list(k, arg && arg.folder, 60);
-      const strict = s.strictness === 'strict' || riskNow(0);
-      let gefiltert = 0;
-      const out = l.filter(m => { const bad = s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict); if (bad) gefiltert++; return !bad; })
-        .map(m => ({ uid: m.uid, subject: m.subject, von: m.from.name || m.from.address || '', adresse: m.from.address || '', date: m.date, seen: m.seen, werbung: m.werbung || m.spam }));
-      return { ok: true, list: out, gefiltert };
+      // konto: id oder 'alle'; fach: 'INBOX' | 'sent' | 'trash'. cache: true = sofort die gemerkte Liste
+      const konten = arg.konto === 'alle' || !arg.konto ? mailKonten() : [mailKonto(arg.konto)].filter(Boolean);
+      if (!konten.length) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
+      const fach = ['sent', 'trash'].includes(arg.fach) ? arg.fach : 'INBOX';
+      const key = (arg.konto || 'alle') + '|' + fach;
+      if (arg.cache) return { ok: true, list: (mailCacheLesen()[key] || []), cache: true };
+      let gefiltert = 0; const fehler = []; let out = [];
+      await Promise.all(konten.map(async k => {
+        try {
+          const ordner = await mailM().ordnerFuer(k, fach); if (!ordner) return;
+          const l = await mailM().list(k, ordner, 60);
+          for (const m of l) { if (!sauber(m)) { gefiltert++; continue; }
+            out.push({ konto: k.id, ordner, uid: m.uid, subject: m.subject, von: m.from.name || m.from.address || '', adresse: m.from.address || '', an: m.to, date: m.date, seen: m.seen, werbung: m.werbung || m.spam, vorschau: m.vorschau || '' }); }
+        } catch (err) { fehler.push(mailErr(err, k.user)); }
+      }));
+      out.sort((x, y) => new Date(y.date) - new Date(x.date));
+      if (!fehler.length || out.length) mailCacheSchreiben(key, out);
+      return { ok: true, list: out, gefiltert, fehler };
     }
-    if (cmd === 'lesen' && arg && arg.uid) {
-      const m = await mailM().get(k, arg.folder, arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
-      setTimeout(mailPruefen, 1500); // Zähler oben rechts nachführen
-      const strict = s.strictness === 'strict' || riskNow(0);
+    const k = mailKonto(arg.konto) || mailKonten()[0];
+    if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
+    if (cmd === 'lesen' && arg.uid) {
+      // Erst beim Öffnen prüft Lumen Text und Bilder genau (Wunsch 18.12.: die Liste soll schnell da sein)
+      const m = await mailM().get(k, arg.ordner || 'INBOX', arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
+      setTimeout(mailPruefen, 1500); // Zähler nachführen
       if (s.enabled !== false && textfilter.bad(m.subject + ' ' + (m.text || '').slice(0, 20000), strict)) { stats.pages++; countDay('pages'); noteBlocked('text', ''); return { ok: true, gesperrt: true, subject: '' }; }
       const c = m.html ? await mailCleanHtml(m) : { html: '', shown: 0, hidden: 0 };
       if (c.hidden) { stats.images += c.hidden; countDay('images'); }
@@ -2394,14 +2432,14 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
         let h = ''; try { h = new URL(x[1]).hostname.replace(/^www\./, ''); } catch { continue; } links.push({ url: x[1], text: t || h, host: h });
       }
       for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
-      return { ok: true, links, subject: m.subject, from: m.from, to: m.to, date: m.date, html: c.html, text: m.html ? '' : m.text, hidden: c.hidden, messageId: m.messageId, references: m.references };
+      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
     }
-    if (cmd === 'loeschen' && arg && arg.uid) { await mailM().loeschen(k, arg.folder || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
-    if (cmd === 'senden' && arg && arg.to) {
+    if (cmd === 'loeschen' && arg.uid) { await mailM().loeschen(k, arg.ordner || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
+    if (cmd === 'senden' && arg.to) {
       await mailM().send(k, { to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
       return { ok: true };
     }
-  } catch (err) { return { ok: false, error: mailErr(err) }; }
+  } catch (err) { return { ok: false, error: mailErr(err, arg && mailKonto(arg.konto) ? mailKonto(arg.konto).user : '') }; }
   return null;
 });
 
