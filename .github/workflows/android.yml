@@ -4,6 +4,8 @@ on:
   push:
     paths: ['android-app/**', '.github/workflows/android.yml']
   workflow_dispatch:
+permissions:
+  contents: write
 concurrency:
   group: android-${{ github.ref }}
   cancel-in-progress: true
@@ -70,6 +72,13 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: bash android-app/werkzeuge/emulator-test.sh
-      - uses: actions/upload-artifact@v4
+      - name: Protokoll zeigen
         if: always()
-        with: { name: emulator-test, path: test-ergebnis/, retention-days: 14 }
+        run: cat test-ergebnis/lumen-log.txt | tail -300 || true
+      - name: Bildschirmfotos ablegen (Entwurf «android-test», nicht öffentlich)
+        if: always()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          cd test-ergebnis && zip -q ../emulator-test.zip * && cd ..
+          gh release view android-test >/dev/null 2>&1 || gh release create android-test --draft --title "Android-Test (Entwurf)" --notes "Bildschirmfotos aus dem Emulator-Test" 
+          gh release upload android-test emulator-test.zip apk/*.apk --clobber
