@@ -48,7 +48,7 @@ let offen = false;
 $('auge').innerHTML = svg('auge');
 $('auge').onclick = () => { offen = !offen; for (const f of ['pin1', 'pin2']) $(f).type = offen ? 'text' : 'password'; $('auge').innerHTML = svg(offen ? 'augeZu' : 'auge'); };
 
-const sichtbar = () => steps.filter(s => !(platform !== 'darwin' && ['protect', 'remote'].includes(s.dataset.step)));
+const sichtbar = () => steps.filter(s => !(!['darwin', 'win32'].includes(platform) && ['protect', 'remote'].includes(s.dataset.step)));
 function show(richtung = 1) {
   const st = steps[i], name = st.dataset.step;
   steps.forEach((s, n) => { s.classList.toggle('on', n === i); s.classList.toggle('gone', richtung > 0 ? n < i : false); });
@@ -79,7 +79,7 @@ function zusammenfassung() {
     ['Nachtruhe', q ? q.split('-').map(x => +x.split(':')[0]).join(' bis ') + ' Uhr' : 'Keine'],
     ['Surfzeit pro Tag', m ? (m / 60) + (m === 60 ? ' Stunde' : ' Stunden') : 'Unbegrenzt']
   ];
-  if (platform === 'darwin') {
+  if (['darwin', 'win32'].includes(platform)) {
     rows.push(['Schutz gegen Entfernen', protectedNow ? 'Eingerichtet' : null]);
     rows.push(['Freigabe-Code', remoteDone ? 'Eingerichtet' : null]);
   }

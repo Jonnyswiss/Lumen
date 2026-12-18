@@ -1,0 +1,75 @@
+# Baut Lumen für Windows auf einem Windows-Rechner von GitHub, installiert es und prüft Schutz, Wächter und Sperren.
+# Läuft bei Änderungen auf Arbeitszweigen (claude/…), damit main nur geprüfte Windows-Stände bekommt.
+name: Lumen für Windows prüfen
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['mac-app/**', '.github/workflows/windows-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen
+        working-directory: mac-app
+        shell: pwsh
+        run: |
+          npm ci
+          node build/build.mjs
+          $env:LUMEN_OUT = "$env:RUNNER_TEMP\out"
+          node build/pack-win.mjs
+      - name: Installationsprogramm bauen
+        shell: pwsh
+        run: |
+          $v = node -p "require('./mac-app/package.json').version"
+          $mk = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $mk) { $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null; $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          & $mk /V2 "/DQUELLE=$env:RUNNER_TEMP\out\Lumen-win32-x64" "/DVERSION=$v" "/DAUSGABE=$env:RUNNER_TEMP\Lumen-Windows-Setup.exe" mac-app\build\windows\lumen.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          Get-Item "$env:RUNNER_TEMP\Lumen-Windows-Setup.exe" | Format-List Name, Length
+      - name: Installieren
+        shell: pwsh
+        run: |
+          Start-Process "$env:RUNNER_TEMP\Lumen-Windows-Setup.exe" -ArgumentList '/S' -Wait
+          Get-ChildItem 'C:\Program Files\Lumen' | Select-Object -First 12 Name
+          (Get-Item 'C:\Program Files\Lumen\Lumen.exe').VersionInfo | Format-List ProductName, FileDescription, OriginalFilename, ProductVersion
+          Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Uninstall\Lumen' | Format-List DisplayName, DisplayVersion
+      - name: Lumen starten und Bildschirmfoto
+        shell: pwsh
+        continue-on-error: true
+        run: |
+          $p = Start-Process 'C:\Program Files\Lumen\Lumen.exe' -PassThru
+          Start-Sleep -Seconds 25
+          if ($p.HasExited) { Write-Host "Lumen hat sich beendet: $($p.ExitCode)"; exit 1 } else { Write-Host 'Lumen läuft' }
+          Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width, $b.Height
+          [System.Drawing.Graphics]::FromImage($bmp).CopyFromScreen($b.Location, [System.Drawing.Point]::Empty, $b.Size)
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\bilder" | Out-Null
+          $bmp.Save("$env:RUNNER_TEMP\bilder\lumen-windows.png")
+          Get-Process Lumen | Stop-Process -Force
+      - name: Schutz, Wächter und Sperren prüfen
+        shell: pwsh
+        run: node mac-app\build\windows\smoke-test.js
+      - name: Deinstallieren
+        shell: pwsh
+        run: |
+          Start-Process 'C:\Program Files\Lumen\Lumen deinstallieren.exe' -ArgumentList '/S' -Wait
+          Start-Sleep -Seconds 5
+          if (Test-Path 'C:\Program Files\Lumen\Lumen.exe') { Write-Host 'Lumen ist noch da'; exit 1 } else { Write-Host 'Lumen entfernt' }
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lumen-windows
+          path: |
+            ${{ runner.temp }}\bilder
+            ${{ runner.temp }}\Lumen-Windows-Setup.exe
+          retention-days: 7

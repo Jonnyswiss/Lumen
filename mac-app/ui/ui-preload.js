@@ -17,6 +17,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   karte: (cmd, arg) => ipcRenderer.invoke('karte', cmd, arg),
   timer: (cmd, arg) => ipcRenderer.invoke('timer', cmd, arg),
   aufgaben: (cmd, arg) => ipcRenderer.invoke('aufgaben', cmd, arg),
+  notizen: (cmd, arg) => ipcRenderer.invoke('notizen', cmd, arg),
   side: cmd => ipcRenderer.invoke('side', cmd),
   uebersetzer: (cmd, arg) => ipcRenderer.invoke('uebersetzer', cmd, arg),
   werkzeuge: (cmd, arg) => ipcRenderer.invoke('werkzeuge', cmd, arg),
@@ -29,11 +30,11 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;
-  window.addEventListener('keydown', ev => { if (ev.metaKey && (ev.key === '[' || ev.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { ev.preventDefault(); ipcRenderer.invoke('ui', 'closeToBrowser'); } });
+  window.addEventListener('keydown', ev => { if (ev.metaKey && (ev.key === '[' || ev.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) { ev.preventDefault(); ipcRenderer.invoke('ui', 'closeToBrowser'); } });
 });
 
 // WISCHEN-START (aus lib/wischen.js, build/build.mjs führt es nach)
@@ -107,3 +108,37 @@ function lumenWischen(ipc) {
 if (typeof module !== 'undefined' && module.exports) module.exports = lumenWischen;
 // WISCHEN-ENDE
 lumenWischen(ipcRenderer);
+
+// ---------- Windows (Lumen für Windows) ----------
+// Texte der Lumen-Seiten sprechen vom Mac; unter Windows heisst es «PC», Tastenkürzel mit Strg statt ⌘.
+// Die Kopfzeile reserviert rechts Platz für Minimieren/Maximieren/Schliessen, links fällt der Platz für die Mac-Ampel weg.
+if (process.platform === 'win32' && location.protocol === 'lumen:' && !location.pathname.endsWith('/datenschutz.html')) {
+  const ERSATZ = [[/\bmacOS\b/g, 'Windows'], [/\bMacs\b/g, 'PCs'], [/\bMac\b/g, 'PC'], [/⌘\s?/g, 'Strg+'], [/⌥/g, 'Alt+'], [/⇧/g, 'Umschalt+'], [/\bim Finder\b/g, 'im Explorer'], [/\bDock\b/g, 'Taskleiste']];
+  const ersetze = t => { let n = t; for (const [re, z] of ERSATZ) n = n.replace(re, z); return n; };
+  const AUS = /^(TEXTAREA|INPUT|SCRIPT|STYLE|CODE|PRE)$/;
+  const text = node => {
+    if (node.nodeType === 3) { const p = node.parentNode; if (p && !AUS.test(p.nodeName) && !(p.isContentEditable)) { const n = ersetze(node.nodeValue); if (n !== node.nodeValue) node.nodeValue = n; } return; }
+    if (node.nodeType !== 1 || AUS.test(node.nodeName) || node.isContentEditable) return;
+    for (const a of ['title', 'placeholder', 'aria-label']) { const v = node.getAttribute && node.getAttribute(a); if (v) { const n = ersetze(v); if (n !== v) node.setAttribute(a, n); } }
+    for (const c of node.childNodes) text(c);
+  };
+  window.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.classList.add('win');
+    text(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') text(m.target); else for (const n of m.addedNodes) text(n); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+    const st = document.createElement('style');
+    st.textContent = '#tabsRow{padding:0 150px 0 8px!important}';
+    document.head.appendChild(st);
+    // Kopfzeilen-Farbe an die Fensterknöpfe melden (hell/dunkel)
+    if (location.pathname.endsWith('/browser.html')) {
+      let letzte = '';
+      const melden = () => { const h = document.querySelector('header'); if (!h) return; const cs = getComputedStyle(h), fg = getComputedStyle(document.body).color, k = cs.backgroundColor + '|' + fg; if (k !== letzte) { letzte = k; ipcRenderer.invoke('titelfarbe', { bg: cs.backgroundColor, fg }); } };
+      setTimeout(melden, 300);
+      new MutationObserver(() => setTimeout(melden, 50)).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      new MutationObserver(() => setTimeout(melden, 50)).observe(document.head, { childList: true, subtree: true, characterData: true });
+    }
+  });
+  // Strg+[ wie ⌘[ am Mac: zurück zum Browser
+  window.addEventListener('keydown', ev => { if (ev.ctrlKey && !ev.metaKey && ev.key === '[' && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) ipcRenderer.invoke('ui', 'closeToBrowser'); });
+}

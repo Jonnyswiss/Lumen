@@ -6,7 +6,8 @@ const os = require('os');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const APP = '/Applications/Lumen.app';
+const P = require('./plattform');
+const APP = P.APP;
 const PUBKEY = fs.readFileSync(path.join(__dirname, 'update-key.pem'), 'utf8');
 const sh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 24 }, (e, out, err) => e ? rej(new Error(err || e.message)) : res(out)));
 
@@ -18,18 +19,26 @@ function cmpVersion(a, b) {
 function signedText(m) {
   return [m.version, m.arm64 && m.arm64.sha256, m.x64 && m.x64.sha256].join('\n');
 }
-function verifyManifest(m) {
+// Windows hat ein eigenes Manifest (latest-win.json); die Signatur deckt «win» mit ab, damit sich die beiden nie vertauschen lassen
+function signedTextWin(m) {
+  return [m.version, 'win', m.win && m.win.sha256].join('\n');
+}
+function verifyManifest(m, win = false) {
   if (!m || !m.version || !m.signature) return false;
-  try { return crypto.verify(null, Buffer.from(signedText(m)), PUBKEY, Buffer.from(m.signature, 'base64')); } catch { return false; }
+  try { return crypto.verify(null, Buffer.from(win ? signedTextWin(m) : signedText(m)), PUBKEY, Buffer.from(m.signature, 'base64')); } catch { return false; }
 }
 function installedVersion() {
-  try { return JSON.parse(fs.readFileSync(path.join(APP, 'Contents/Resources/app/package.json'), 'utf8')).version; } catch { return null; }
+  try { return JSON.parse(fs.readFileSync(path.join(P.appResources(APP), 'package.json'), 'utf8')).version; } catch { return null; }
 }
 function manifestUrl() {
-  try { return JSON.parse(fs.readFileSync(path.join(APP, 'Contents/Resources/app/package.json'), 'utf8')).lumenUpdate.manifest; } catch { return ''; }
+  try {
+    const u = JSON.parse(fs.readFileSync(path.join(P.appResources(APP), 'package.json'), 'utf8')).lumenUpdate.manifest;
+    return P.WIN ? u.replace(/latest\.json$/, 'latest-win.json') : u;
+  } catch { return ''; }
 }
 
 async function checkAndInstall(log, hooks = {}) {
+  if (P.WIN) return require('./win/update').checkAndInstall(log, hooks, { manifestUrl, installedVersion, verifyManifest, cmpVersion });
   const url = manifestUrl();
   if (!url) return 'kein Update-Ort eingestellt';
   const cur = installedVersion();
@@ -78,4 +87,4 @@ async function checkAndInstall(log, hooks = {}) {
   }
 }
 
-module.exports = { checkAndInstall, verifyManifest, signedText, cmpVersion };
+module.exports = { checkAndInstall, verifyManifest, signedText, signedTextWin, cmpVersion };

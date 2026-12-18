@@ -9,6 +9,7 @@ const path = require('path');
 const { execFile } = require('child_process');
 const totp = require('./totp');
 const begleiter = require('./begleiter');
+const P = require('./plattform');
 
 const WAIT = 24 * 3600 * 1000;           // Bedenkzeit
 const SENT_EXPIRES = 7 * 24 * 3600 * 1000; // ohne Antwort verfällt der Antrag nach 7 Tagen
@@ -18,10 +19,11 @@ const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } c
 const defaultSh = (cmd, args) => new Promise((res, rej) => execFile(cmd, args, { maxBuffer: 1 << 24 }, (e, out, err) => e ? rej(new Error(err || e.message)) : res(out)));
 
 function create(opts = {}) {
-  const DIR = opts.dir || '/Library/Application Support/Lumen';
-  const APP = opts.app || '/Applications/Lumen.app';
-  const PLIST = opts.plist || '/Library/LaunchDaemons/ch.lumen.waechter.plist';
-  const RESERVE = path.join(DIR, 'reserve', 'Lumen.app');
+  const WIN = opts.win ?? P.WIN;
+  const DIR = opts.dir || P.SYSTEM_DIR;
+  const APP = opts.app || P.APP;
+  const PLIST = opts.plist || P.DIENST;
+  const RESERVE = path.join(DIR, 'reserve', WIN ? 'Lumen' : 'Lumen.app');
   const INBOX = path.join(DIR, 'antrag');
   const STATE = path.join(DIR, 'entfernen.json');
   const EVENTS = path.join(DIR, 'ereignisse.json');
@@ -30,10 +32,15 @@ function create(opts = {}) {
   const log = opts.log || (() => {});
   const now = opts.now || (() => Date.now());
   const isRoot = opts.root ?? (process.getuid && process.getuid() === 0);
+  // Ordner kopieren: am Mac mit ditto (behält Signatur und Attribute), unter Windows mit Node
+  const kopieren = opts.kopieren || (WIN ? async (a, b) => fs.cpSync(a, b, { recursive: true, force: true, verbatimSymlinks: true }) : (a, b) => sh('/usr/bin/ditto', [a, b]));
+  const entfernenOrdner = WIN ? async d => fs.rmSync(d, { recursive: true, force: true, maxRetries: 3 }) : d => sh('/bin/rm', ['-rf', d]);
+  // Geheime Datei nur für SYSTEM/root lesbar machen (Windows: Rechte setzen; am Mac reicht chmod 600)
+  const privat = opts.privat || (WIN ? f => { try { require('child_process').execFileSync('icacls.exe', [f, '/inheritance:r', '/grant:r', '*S-1-5-18:F', '*S-1-5-32-544:F', '/Q'], { windowsHide: true, timeout: 15000 }); } catch (e) { log('Rechte', e.message); } } : () => {});
   let paused = false, busy = false;
   const usedWindows = new Set();
 
-  const versionOf = p => { const j = readJson(path.join(p, 'Contents/Resources/app/package.json')); return j && j.version; };
+  const versionOf = p => { const j = readJson(path.join(WIN ? path.join(p, 'resources', 'app') : path.join(p, 'Contents/Resources/app'), 'package.json')); return j && j.version; };
   const writePublic = (f, data) => { fs.writeFileSync(f + '.tmp', JSON.stringify(data)); fs.chmodSync(f + '.tmp', 0o644); fs.renameSync(f + '.tmp', f); };
   const day = () => new Date(now()).toLocaleDateString('sv-SE');
 
@@ -52,21 +59,25 @@ function create(opts = {}) {
     const va = versionOf(APP);
     if (!va || va === versionOf(RESERVE)) return false;
     const tmp = RESERVE + '.neu';
-    await sh('/bin/rm', ['-rf', tmp]);
+    await entfernenOrdner(tmp);
     fs.mkdirSync(path.dirname(RESERVE), { recursive: true });
-    await sh('/usr/bin/ditto', [APP, tmp]);
-    if (isRoot) await sh('/usr/sbin/chown', ['-R', 'root:wheel', path.dirname(RESERVE)]);
-    await sh('/bin/rm', ['-rf', RESERVE + '.alt']);
-    if (fs.existsSync(RESERVE)) fs.renameSync(RESERVE, RESERVE + '.alt');
+    await kopieren(APP, tmp);
+    if (WIN) fs.writeFileSync(path.join(tmp, '.lumen-fertig'), va); // waechter.cmd übernimmt nur vollständige Kopien
+    if (isRoot && !WIN) await sh('/usr/sbin/chown', ['-R', 'root:wheel', path.dirname(RESERVE)]);
+    await entfernenOrdner(RESERVE + '.alt');
+    // Windows: Läuft der Wächter selbst aus der Reserve, lässt sich der Ordner nicht umbenennen (Dateien in Gebrauch).
+    // Dann bleibt die neue Kopie als «.neu» liegen und der Wächter startet neu; beim nächsten Start wird sie übernommen.
+    try { if (fs.existsSync(RESERVE)) fs.renameSync(RESERVE, RESERVE + '.alt'); }
+    catch (e) { if (WIN) { log('Reserve in Gebrauch, wird beim Neustart übernommen'); return 'spaeter'; } throw e; }
     fs.renameSync(tmp, RESERVE);
-    await sh('/bin/rm', ['-rf', RESERVE + '.alt']);
+    await entfernenOrdner(RESERVE + '.alt').catch(() => {});
     log('Reserve aktualisiert auf', va);
     return true;
   }
 
   // Den Dienst beim nächsten Start aus der Reserve laufen lassen (überlebt so das Löschen der App)
   function pointPlistToReserve() {
-    if (!fs.existsSync(RESERVE)) return false;
+    if (WIN || !fs.existsSync(RESERVE)) return false; // Windows: waechter.cmd zeigt von Anfang an auf die Reserve
     let t; try { t = fs.readFileSync(PLIST, 'utf8'); } catch { return false; }
     if (!t.includes(APP + '/Contents/')) return false;
     fs.writeFileSync(PLIST, t.split(APP + '/Contents/').join(RESERVE + '/Contents/'));
@@ -79,8 +90,8 @@ function create(opts = {}) {
     if (paused || busy || fs.existsSync(APP) || !fs.existsSync(RESERVE)) return false;
     busy = true;
     try {
-      await sh('/usr/bin/ditto', [RESERVE, APP]);
-      if (isRoot) { await sh('/usr/sbin/chown', ['-R', 'root:wheel', APP]); await sh('/bin/chmod', ['-R', 'go-w', APP]); }
+      await kopieren(RESERVE, APP);
+      if (isRoot && !WIN) { await sh('/usr/sbin/chown', ['-R', 'root:wheel', APP]); await sh('/bin/chmod', ['-R', 'go-w', APP]); }
       event('geloescht');
       log('Lumen war gelöscht und wurde wiederhergestellt');
       return true;
@@ -99,7 +110,7 @@ function create(opts = {}) {
     const s = readJson(SETTINGS);
     if (!s || !echterHash(s.pinHash) || !s.pinSalt) return false;
     fs.writeFileSync(PIN + '.tmp', JSON.stringify({ pinHash: s.pinHash, pinSalt: s.pinSalt }), { mode: 0o600 });
-    fs.chmodSync(PIN + '.tmp', 0o600); fs.renameSync(PIN + '.tmp', PIN);
+    fs.chmodSync(PIN + '.tmp', 0o600); privat(PIN + '.tmp'); fs.renameSync(PIN + '.tmp', PIN);
     writePublic(SETTINGS, { ...s, pinHash: 'waechter', pinSalt: null });
     log('Passwort-Prüfwert in geschützte Datei verschoben');
     return true;
@@ -209,6 +220,7 @@ function create(opts = {}) {
     busy = true; paused = true;
     log('Lumen wird auf Wunsch entfernt (Antrag von der Vertrauensperson bestätigt)');
     if (opts.dryRun) return;
+    if (WIN) return require('./win/entfernen').alles({ log, dir: DIR, app: APP });
     const q = s => `'${String(s).replace(/'/g, `'\\''`)}'`;
     const script = [
       `/usr/bin/pkill -f ${q(APP + '/Contents/MacOS/')}`,
