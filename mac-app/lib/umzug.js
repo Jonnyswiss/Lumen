@@ -19,6 +19,7 @@ function packen(dir, safeStorage, pw) {
   if (files['passwoerter.json'] && Array.isArray(files['passwoerter.json'].items)) files['passwoerter.json'] = { ...files['passwoerter.json'], items: files['passwoerter.json'].items.map(i => ({ ...i, pw: dec(i.pw), klar: true })).filter(i => i.pw != null) };
   if (files['profil.json']) { const p = files['profil.json']; files['profil.json'] = { klar: true, a: p.a ? dec(p.a) : null, z: p.z ? dec(p.z) : null }; }
   if (files['mail.json'] && files['mail.json'].pass) files['mail.json'] = { ...files['mail.json'], pass: dec(files['mail.json'].pass) };
+  if (files['mail.json'] && Array.isArray(files['mail.json'].konten)) files['mail.json'] = { konten: files['mail.json'].konten.map(k => ({ ...k, pass: k.pass ? dec(k.pass) : null })).filter(k => k.pass != null) };
   const salt = crypto.randomBytes(16), iv = crypto.randomBytes(12), key = crypto.scryptSync(pw, salt, 32, KDF);
   const c = crypto.createCipheriv('aes-256-gcm', key, iv);
   const data = Buffer.concat([c.update(JSON.stringify({ t: Date.now(), files })), c.final()]);
@@ -53,7 +54,7 @@ function einspielen(dir, safeStorage, inhalt) {
     }
     if (n === 'passwoerter.json') { schreiben(n, { ...j, items: (j.items || []).filter(i => i.pw != null).map(({ klar, ...i }) => ({ ...i, pw: enc(i.pw) })) }); continue; }
     if (n === 'profil.json') { schreiben(n, { a: j.a ? enc(j.a) : undefined, z: j.z ? enc(j.z) : undefined, u: Date.now() }); continue; }
-    if (n === 'mail.json') { schreiben(n, j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }
+    if (n === 'mail.json') { schreiben(n, Array.isArray(j.konten) ? { konten: j.konten.map(k => ({ ...k, pass: enc(k.pass) })) } : j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }
     schreiben(n, j);
   }
   return fertig;

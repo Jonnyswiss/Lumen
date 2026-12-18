@@ -1,34 +1,60 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Mail</title><link rel="stylesheet" href="style.css">
 <style>
-html,body{height:100%;margin:0}body{display:flex;flex-direction:column}
-.top{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid var(--bd)}
-.top h1{font:600 22px Fraunces,Georgia,serif;margin:0;flex:1}
-.seg{display:flex;gap:4px}.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:18px;padding:5px 12px;font-size:13px}.seg button.on{background:var(--fg);color:#fff;border-color:var(--fg)}
-.main{flex:1;display:grid;grid-template-columns:340px 1fr;min-height:0}
-.liste{overflow-y:auto;border-right:1px solid var(--bd);background:#fffaf0}
-.m{padding:11px 16px;border-bottom:1px solid #f1e7d3;cursor:pointer}
-.m:hover{background:#fbf1de}.m.on{background:#f6ead2}
-.m .r1{display:flex;justify-content:space-between;gap:8px;font-size:13.5px}.m .r1 b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.m .r1 span{color:var(--mut);font-size:12px;flex:none}
-.m .su{font-size:13px;color:var(--fg);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:2px}
-.m.neu .r1 b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#a8781f;margin-right:6px}
-.info{padding:10px 16px;font-size:12.5px;color:var(--mut)}
-.lesen{overflow-y:auto;padding:20px 26px;min-width:0}
-.lesen h2{font:600 21px Fraunces,Georgia,serif;margin:0 0 6px}
-.meta{font-size:13px;color:var(--mut);margin-bottom:12px}
-.hinweis{font-size:12.5px;background:#fff8e6;border:1px solid #ecd9b0;border-radius:10px;padding:7px 12px;margin-bottom:12px}
+/* Mail neu (18.12.): mehrere Adressen, links Konten, Mitte Liste nach Tagen, rechts Lesen */
+html,body{height:100%;margin:0}
+body{display:grid;grid-template-columns:230px 360px 1fr;background:var(--bg)}
+body.einrichten{display:block;overflow:auto}
+.konten{background:#f7f1e8;border-right:1px solid var(--bd);padding:16px 10px;display:flex;flex-direction:column;gap:2px;overflow-y:auto;min-height:0}
+.konten h1{font:600 22px Fraunces,Georgia,serif;margin:0 8px 12px}
+.schreib{background:var(--acc);color:#fff;border:0;border-radius:10px;padding:9px;font-weight:700;margin:0 4px 14px}
+.k{display:flex;align-items:center;gap:9px;padding:7px 10px;border-radius:9px;font-size:13.5px;cursor:pointer;position:relative}
+.k:hover{background:#f3e8d4}.k.an{background:#efe2c8;font-weight:700}
+.k .tx{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.k .z{margin-left:auto;font-size:12px;font-weight:700;color:#fff;background:#b5442e;border-radius:9px;padding:0 7px;line-height:18px;flex:none}
+.k .mehr{margin-left:auto;display:none;border:0;background:none;color:var(--mut);padding:0 4px;font-size:16px;line-height:1}
+.k:hover .mehr{display:block}.k:hover .mehr+.z{margin-left:4px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.grp{font:800 10.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:16px 10px 4px}
+.sub{padding-left:28px;font-size:13px;color:#4b5270}
+.add{color:var(--acc);font-size:13px;padding:8px 10px;margin-top:auto;border:0;background:none;text-align:left}
+.liste{border-right:1px solid var(--bd);background:#fffaf0;display:flex;flex-direction:column;min-height:0}
+.such{display:flex;gap:6px;padding:12px 14px;border-bottom:1px solid var(--bd)}
+.such input{flex:1;border:1px solid var(--bd);border-radius:16px;padding:7px 14px;background:#fff;font:inherit;outline:none}
+.such button{border:1px solid var(--bd);background:#fff;color:var(--fg);border-radius:16px;width:34px;padding:0}
+.tabs{display:flex;gap:6px;padding:8px 14px;border-bottom:1px solid #f1e7d3}
+.tabs button{padding:3px 11px;border-radius:12px;border:1px solid var(--bd);background:#fff;color:var(--fg);font-size:12.5px}.tabs button.an{background:var(--fg);color:#fff;border-color:var(--fg)}
+.ml{overflow-y:auto;flex:1}
+.tag{font:800 10.5px Nunito,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);padding:10px 16px 4px}
+.m{display:flex;gap:11px;padding:10px 16px;border-bottom:1px solid #f1e7d3;cursor:pointer}
+.m:hover{background:#fbf1de}.m.an{background:#f6ead2}
+.av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:700;font-size:13px;color:#fff;flex:none}
+.mi{flex:1;min-width:0}.r1{display:flex;gap:8px;font-size:13.5px}.r1 b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.r1 span{color:var(--mut);font-size:12px;flex:none}
+.m:not(.ug) .r1 b{font-weight:600;color:#4b5270}
+.su{font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.m.ug .su{font-weight:700}
+.m.ug .r1 b::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:#a8781f;margin-right:6px}
+.pv{font-size:12.5px;color:var(--mut);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-height:1em}
+.kb{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:5px;vertical-align:1px}
+.info{padding:12px 16px;font-size:12.5px;color:var(--mut)}
+.lesen{padding:22px 30px;overflow:auto;min-width:0}
+.lesen h2{font:600 22px Fraunces,Georgia,serif;margin:0 0 10px}
+.kopf{display:flex;gap:12px;align-items:center;margin-bottom:14px}.kopf .av{width:40px;height:40px}
+.kopf small{display:block;color:var(--mut);font-size:12.5px}
+.akt{display:flex;gap:6px;margin:0 0 14px;flex-wrap:wrap}.akt button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:9px;padding:6px 12px;font-size:13px}
+.pruef{font-size:12.5px;color:#5c7d4f;background:#eef4ea;border-radius:9px;padding:6px 12px;margin-bottom:14px;display:inline-block}
+.pruef.aus{color:#8a5a1a;background:#fbf0da}
+.text{background:#fff;border-radius:12px;padding:18px 20px;border:1px solid #f1e7d3}
+pre.tx{white-space:pre-wrap;font:14.5px/1.6 Nunito,-apple-system,sans-serif;margin:0}
 iframe{width:100%;border:0;min-height:300px;background:#fff;border-radius:12px}
-pre.text{white-space:pre-wrap;font:14.5px/1.6 Nunito,-apple-system,sans-serif;margin:0}
 .links{margin-top:14px}.links button{display:block;background:none;border:0;color:var(--acc);padding:3px 0;font-size:13px;text-align:left}
 .leer{display:grid;place-items:center;height:100%;color:var(--mut);font-size:14px;text-align:center}
+.kontoKarte{max-width:440px}
+.kontoKarte label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}
+/* Einrichtung */
 .setup{max-width:560px;margin:30px auto;padding:0 18px}
 .setup label{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}.setup input{width:100%;box-sizing:border-box}
 .row2{display:grid;grid-template-columns:1fr 90px;gap:8px}
 .err{color:#93352a;font-size:13px;min-height:18px;margin-top:8px}
-.compose{position:fixed;inset:0;background:rgba(38,48,79,.25);display:none;align-items:center;justify-content:center;z-index:9}
-.compose.show{display:flex}
-.compose .card{width:min(640px,92vw);margin:0}
-.compose input,.compose textarea{width:100%;box-sizing:border-box;margin-top:8px}
-.compose textarea{min-height:220px;font:14px/1.5 Nunito,-apple-system,sans-serif}
+.hinweis{font-size:12.5px;background:#fff8e6;border:1px solid #ecd9b0;border-radius:10px;padding:7px 12px;margin:8px 0 12px}
 .sh{font:600 20px Fraunces,Georgia,serif;margin:0 0 6px}
 .lab{font-weight:600;margin:16px 0 8px;font-size:14px}
 .anbieter{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
@@ -39,12 +65,23 @@ pre.text{white-space:pre-wrap;font:14.5px/1.6 Nunito,-apple-system,sans-serif;ma
 .anl{padding-left:20px;margin:6px 0 12px;font-size:14px;line-height:1.5}.anl li{margin-bottom:6px}
 .anl code{background:#f6ead2;border-radius:5px;padding:1px 5px;font-size:13px}
 .kn{margin:2px 0 8px}
+/* Schreiben */
+.compose{position:fixed;inset:0;background:rgba(38,48,79,.25);display:none;align-items:center;justify-content:center;z-index:9}
+.compose.show{display:flex}
+.compose .card{width:min(640px,92vw);margin:0}
+.compose input,.compose textarea,.compose select{width:100%;box-sizing:border-box;margin-top:8px}
+.compose textarea{min-height:220px;font:14px/1.5 Nunito,-apple-system,sans-serif}
 </style></head><body>
-<div class="top"><h1>Mail</h1><div class="seg" id="seg"><button data-v="post" class="on">Posteingang</button><button data-v="werbung">Werbung</button></div>
-  <button id="neu">Neue Mail</button><button class="sec" id="reload" title="Aktualisieren">↻</button><button class="sec" id="konto" title="Mail-Konto">Konto</button></div>
+<div class="konten" id="konten"></div>
+<div class="liste" id="listeBox">
+  <div class="such"><input id="such" placeholder="Mails durchsuchen" autocomplete="off" spellcheck="false"><button id="reload" title="Aktualisieren">↻</button></div>
+  <div class="tabs" id="tabs"><button data-v="alle" class="an">Alle</button><button data-v="ungelesen">Ungelesen</button><button data-v="werbung">Werbung</button></div>
+  <div class="ml" id="liste"></div>
+</div>
+<div class="lesen" id="lesen"><div class="leer">Wähle links eine Mail.</div></div>
 <div class="setup hidden" id="setup">
-  <div class="card" id="schritt1"><h2 class="sh">Mail einrichten</h2>
-  <p class="small" style="font-size:13.5px">Lumen holt deine Mails direkt bei deinem Anbieter. Bilder werden vor dem Anzeigen geprüft, Werbung kommt in ein eigenes Fach. Dein Passwort bleibt verschlüsselt auf diesem Mac.</p>
+  <div class="card" id="schritt1"><button class="zur hidden" id="sAbbruch">‹ Zurück zu Mail</button><h2 class="sh" id="sTitel">Mail einrichten</h2>
+  <p class="small" style="font-size:13.5px">Lumen holt deine Mails direkt bei deinem Anbieter. Bilder werden erst beim Öffnen einer Mail geprüft, Werbung kommt in ein eigenes Fach. Dein Passwort bleibt verschlüsselt auf diesem Mac. Du kannst mehrere Adressen hinzufügen.</p>
   <div class="lab">Wo ist deine E-Mail-Adresse?</div>
   <div class="anbieter" id="anbieter"></div></div>
   <div class="card hidden" id="schritt2">
@@ -56,17 +93,14 @@ pre.text{white-space:pre-wrap;font:14.5px/1.6 Nunito,-apple-system,sans-serif;ma
     <label>E-Mail-Adresse</label><input id="sUser" type="text" inputmode="email" autocomplete="off" spellcheck="false">
     <label id="sPassL">App-Passwort</label><input id="sPass" type="password" autocomplete="new-password" spellcheck="false">
     <details id="sMore"><summary class="small" style="font-size:13px;margin-top:10px">Server (nur bei «Anderer Anbieter» nötig)</summary>
-      <label>Eingang (IMAP) und Port</label><div class="row2"><input id="sImap"><input id="sImapP" value="993"></div>
-      <label>Ausgang (SMTP) und Port</label><div class="row2"><input id="sSmtp"><input id="sSmtpP" value="587"></div></details>
+      <label>Eingang (IMAP) und Port</label><div class="row2"><input id="sImap" type="text"><input id="sImapP" type="text" value="993"></div>
+      <label>Ausgang (SMTP) und Port</label><div class="row2"><input id="sSmtp" type="text"><input id="sSmtpP" type="text" value="587"></div></details>
     <div style="margin-top:16px"><button id="sSave">Verbinden</button></div><div class="err" id="sErr"></div></div>
-</div>
-<div class="main" id="main">
-  <div class="liste" id="liste"></div>
-  <div class="lesen" id="lesen"><div class="leer">Wähle links eine Mail.</div></div>
 </div>
 <div class="compose" id="compose"><div class="card">
   <b id="cTitle">Neue Mail</b>
-  <input id="cTo" placeholder="An" autocomplete="off"><input id="cSub" placeholder="Betreff"><textarea id="cText"></textarea>
+  <select id="cVon" title="Absender"></select>
+  <input id="cTo" type="text" placeholder="An" autocomplete="off"><input id="cSub" type="text" placeholder="Betreff"><textarea id="cText"></textarea>
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="cSend">Senden</button><button class="sec" id="cCancel">Abbrechen</button><span class="err" id="cErr" style="margin:0"></span></div>
 </div></div>
 <script src="mail.js"></script><script src="look.js"></script></body></html>
