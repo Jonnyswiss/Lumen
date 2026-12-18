@@ -52,13 +52,17 @@ $('statBtn').onclick = e => { e.stopPropagation(); L && L.statistik && L.statist
 $('fz').onclick = () => L && L.fokus && L.fokus();
 $('prg').onclick = e => { e.preventDefault(); L && L.programm && L.programm(); };
 // Symbole unter der Heute-Karte öffnen die Bereiche direkt
+let startZahl = {};
 async function symbole() {
   const l = window.lumenArStart((L && L.symbole && await L.symbole()) || window.LUMEN_START_STANDARD);
-  $('symbole').innerHTML = l.map(k => `<a class="ic" href="#" data-seite="${k}"${k === 'programm' ? ' id="progTile"' : ''}><div class="${window.LUMEN_TON[k]}">${window.lumenSvg(k, 24)}</div>${k === 'programm' ? '<i class="dotp" id="prgDot"></i>' : ''}${window.LUMEN_NAMEN[k]}</a>`).join('');
+  $('symbole').innerHTML = l.map(k => `<a class="ic" href="#" data-seite="${k}"${k === 'programm' ? ' id="progTile"' : ''}><div class="${window.LUMEN_TON[k]}">${window.lumenSvg(k, 24)}</div>${k === 'programm' ? '<i class="dotp" id="prgDot"></i>' : ''}${startZahl[k] ? `<i class="nz">${startZahl[k] > 99 ? '99+' : startZahl[k]}</i>` : ''}${window.LUMEN_NAMEN[k]}</a>`).join('');
   if ($('prgDot')) $('prgDot').style.display = window._prgPunkt ? 'block' : 'none';
   for (const a of document.querySelectorAll('.ic[data-seite]')) a.onclick = e => { e.preventDefault(); L && L.seite && L.seite(a.dataset.seite); };
 }
 symbole();
+// Neue Nachrichten als Zahl auf den Symbolen (Mail, WhatsApp, Telegram, Threema), alle 15 Sekunden nachgeführt
+async function startNachr() { const z = (L && L.nachrichten && await L.nachrichten()) || {}; if (JSON.stringify(z) !== JSON.stringify(startZahl)) { startZahl = z; symbole(); } }
+startNachr(); setInterval(startNachr, 15000); document.addEventListener('visibilitychange', () => { if (!document.hidden) startNachr(); });
 $('anpassen').onclick = e => { e.preventDefault(); L && L.seite && L.seite('werkzeuge'); };
 
 // Wort für heute als Band unten (bei «christlich» nur Bibel, bei «ohne» als Weisheit)

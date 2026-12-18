@@ -29,7 +29,8 @@ if (location.href.startsWith('lumen://app/start')) {
     seite: n => ipcRenderer.invoke('startInfo', 'seite', n),
     symbole: () => ipcRenderer.invoke('startInfo', 'symbole'),
     ermutigung: () => ipcRenderer.invoke('startInfo', 'ermutigung'),
-    ermutigungWeg: () => ipcRenderer.invoke('startInfo', 'ermutigungWeg')
+    ermutigungWeg: () => ipcRenderer.invoke('startInfo', 'ermutigungWeg'),
+    nachrichten: () => ipcRenderer.invoke('startInfo', 'nachrichten')
   });
 }
 if (location.href.startsWith('lumen://app/blocked')) {
