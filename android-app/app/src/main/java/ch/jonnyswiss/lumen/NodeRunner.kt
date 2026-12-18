@@ -3,7 +3,6 @@ package ch.jonnyswiss.lumen
 import android.content.Context
 import android.util.Log
 import java.io.File
-import kotlin.concurrent.thread
 
 /** Packt die Node-Dateien aus (nur nach einem Update) und startet Node in einem eigenen Thread. */
 object NodeRunner {
@@ -39,9 +38,11 @@ object NodeRunner {
         val dir = auspacken(ctx)
         val daten = File(ctx.filesDir, "lumen").apply { mkdirs() }
         File(ctx.cacheDir, "tmp").mkdirs()
-        thread(name = "lumen-node", isDaemon = true, stackSize = 16L * 1024 * 1024) {
+        val t = Thread(null, {
             val code = startNode(arrayOf("node", File(dir, "start.js").absolutePath, port.toString(), token, daten.absolutePath, BuildConfig.VERSION_NAME, safeKey))
             Log.w("Lumen", "Node beendet: $code")
-        }
+        }, "lumen-node", 16L * 1024 * 1024)
+        t.isDaemon = true
+        t.start()
     }
 }
