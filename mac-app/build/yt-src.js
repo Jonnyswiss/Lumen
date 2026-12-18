@@ -72,23 +72,14 @@ if (/(^|\.)youtube\.com$/.test(location.hostname)) {
     sperrHinweis(v, titel, kanal, text);
     zuletzt = v;
   };
-  // «Video nicht verfügbar» wegen YouTube-Sperrmodus: Lumen bietet an, das Video mit eigener Prüfung zu laden
+  // «Video nicht verfügbar» wegen YouTube-Sperrmodus: Ist der Titel unauffällig, lädt Lumen das Video von selbst
+  // ohne diesen Modus und prüft es beim Abspielen Bild für Bild streng (Wunsch: Titel ok → abspielen, erst bei Auffälligem stoppen).
+  const versucht = new Set();
   const sperrHinweis = (v, titel, kanal, text) => {
-    const alt = document.getElementById('lumen-yt-frei');
     const err = [...document.querySelectorAll('#movie_player .ytp-error, yt-playability-error-supported-renderers')].some(el => el.offsetParent && el.getClientRects().length);
-    if (!err || ipcRenderer.sendSync('ytfrei-ist') === true) { if (alt && (!err || alt.dataset.v !== v)) alt.remove(); return; }
-    if (alt && alt.dataset.v === v) return;
-    if (alt) alt.remove();
-    const host = document.querySelector('ytd-watch-metadata') || document.querySelector('#below');
-    if (!host || !host.parentNode) return;
-    const d = document.createElement('div'); d.id = 'lumen-yt-frei'; d.dataset.v = v;
-    d.style.cssText = 'margin:14px 0;padding:16px 18px;border-radius:14px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:14px/1.5 -apple-system,Helvetica,sans-serif';
-    const h = document.createElement('div'); h.textContent = 'YouTube hält dieses Video im Sperrmodus zurück'; h.style.cssText = 'font:600 16px Georgia,serif;margin-bottom:4px';
-    const p = document.createElement('div'); p.textContent = 'Der Sperrmodus von YouTube trifft oft auch harmlose Videos. Lumen hat Titel und Beschreibung geprüft. Du kannst das Video ohne den YouTube-Sperrmodus laden; Lumen prüft dann jedes Bild streng und sperrt beim ersten auffälligen Bild.';
-    const b = document.createElement('button'); b.textContent = 'Mit Lumen-Prüfung ansehen';
-    b.style.cssText = 'margin-top:10px;padding:8px 14px;border:0;border-radius:10px;background:#a8781f;color:#fff;font:600 14px -apple-system,Helvetica,sans-serif;cursor:pointer';
-    b.onclick = () => { b.disabled = true; ipcRenderer.invoke('ytfrei', { v, titel, kanal, text }).then(ok => { if (!ok) { b.remove(); p.textContent = 'Lumen lässt dieses Video nicht zu.'; } }); };
-    d.append(h, p, b); host.parentNode.insertBefore(d, host);
+    if (!err || versucht.has(v) || ipcRenderer.sendSync('ytfrei-ist') === true) return;
+    versucht.add(v);
+    ipcRenderer.invoke('ytfrei', { v, titel, kanal, text }).catch(() => {});
   };
   globalThis.__lumenVideoBad = () => { if (globalThis.__lumenYtStreng) { const vid = document.querySelector('video'); if (vid) vid.pause(); ipcRenderer.send('videosperre'); } };
   document.addEventListener('yt-navigate-finish', () => setTimeout(pruefen, 400));
