@@ -781,8 +781,9 @@ function newTab(url = START, hintergrund) {
   wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); // Zoomen mit zwei Fingern auf dem Trackpad
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
-  wc.setWindowOpenHandler(({ url, disposition }) => { if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
-  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.setWindowOpenHandler(({ url, disposition }) => { if (messengerLink(url)) return { action: 'deny' }; if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
+  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.on('will-redirect', (ev, url, inPlace, mainFrame) => { if ((ev.isMainFrame != null ? ev.isMainFrame : mainFrame) && /^https?:/.test(wc.getURL()) && messengerLink(url, wc)) ev.preventDefault(); }); // Umleitung einer Seite zu wa.me & Co.
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
@@ -865,6 +866,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
     case 'closeTab': closeTab(arg); break;
+    case 'innerZu': if (inner) { closeInner(); win.webContents.focus(); } break; // eigener Tab der Messenger-/Web-App-Ansicht
     case 'activate': closeInner(); activate(arg); break;
     case 'openSettings': openSettings(); break;
     case 'closeToBrowser': { if (inner && e.sender === inner.view.webContents) { closeInner(); win.webContents.focus(); break; } const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
@@ -1117,7 +1119,7 @@ function openOverlay(mode, extra = {}) {
 }
 function closeOverlay() { overlay = null; focusKind = null; layout(); if (win && !win.isDestroyed()) win.webContents.send('overlay', { mode: null }); }
 if (process.env.LUMEN_TEST) global.__lumenTest = { focus: () => focus, openOverlay, setKind: k => { focusKind = k; } };
-if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; } });
+if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; }, newTab: u => newTab(u).id, tabsInfo: () => tabs.map(t => ({ id: t.id, url: t.view.webContents.getURL(), aktiv: t.id === activeId })), tabJs: (id, js) => tabs.find(t => t.id === id).view.webContents.executeJavaScript(js), ui: (c, a) => win.webContents.executeJavaScript(`window.lumen.ui(${JSON.stringify(c)}, ${JSON.stringify(a)})`), barTabs: () => win.webContents.executeJavaScript(`[...document.querySelectorAll('#tabs .tab')].map(e => e.className + ':' + e.textContent)`) });
 function focusTick() {
   if (!s.enabled || !s.focusGuard || locked || overlay || !win || win.isDestroyed()) return;
   const t = active();
@@ -1741,6 +1743,43 @@ const WEBAPPS = {
   threema: { url: 'https://web.threema.ch/', ok: u => /^https:\/\/([a-z0-9-]+\.)*threema\.ch\//i.test(u), titel: 'Threema' }
 };
 const MESSENGER = ['whatsapp', 'telegram', 'threema', 'zoom'];
+// ---------- Messenger-Links auf Webseiten (Wunsch 18.12.) ----------
+// Ein Link wie wa.me/41…, t.me/kanal oder zoom.us/j/… ersetzt nicht mehr die offene Webseite im selben Tab.
+// Lumen wechselt in die Messenger-Ansicht (sie erscheint als eigener Tab oben), die Webseite bleibt offen.
+// Ist der Messenger in Lumen nicht eingeschaltet, öffnet der Link in einem neuen Tab.
+function messengerZiel(roh) {
+  let x; try { x = new URL(String(roh || '')); } catch { return null; }
+  const h = x.hostname.toLowerCase(), p = x.pathname, q = x.searchParams;
+  const waSend = (phone, text) => { const z = new URLSearchParams(); if (phone) z.set('phone', phone); if (text) z.set('text', text); const qs = z.toString(); return 'https://web.whatsapp.com/' + (qs ? 'send?' + qs : ''); };
+  if (x.protocol === 'whatsapp:') return { name: 'whatsapp', ziel: waSend((q.get('phone') || '').replace(/\D/g, ''), q.get('text')) };
+  if (x.protocol === 'tg:') { const d = q.get('domain'); return { name: 'telegram', ziel: d && /^[A-Za-z0-9_]{3,}$/.test(d) ? 'https://web.telegram.org/k/#@' + d : WEBAPPS.telegram.url }; }
+  if (!/^https?:$/.test(x.protocol)) return null;
+  if (h === 'wa.me' || h === 'www.wa.me') { const tel = (/^\/(\d{5,})/.exec(p) || [])[1]; return { name: 'whatsapp', ziel: waSend(tel, q.get('text')) }; }
+  if (/^(api\.|www\.)?whatsapp\.com$/.test(h) && /^\/send\/?$/.test(p)) return { name: 'whatsapp', ziel: waSend((q.get('phone') || '').replace(/\D/g, ''), q.get('text')) };
+  if (h === 'chat.whatsapp.com') { const c = (/^\/(?:invite\/)?([A-Za-z0-9]{10,})/.exec(p) || [])[1]; return { name: 'whatsapp', ziel: c ? 'https://web.whatsapp.com/accept?code=' + c : WEBAPPS.whatsapp.url }; }
+  if (h === 'web.whatsapp.com') return { name: 'whatsapp', ziel: x.toString().replace(/^http:/, 'https:') };
+  if (/^(www\.)?(t\.me|telegram\.me|telegram\.dog)$/.test(h)) {
+    const inv = (/^\/(?:\+|joinchat\/)([A-Za-z0-9_-]{8,})/.exec(p) || [])[1], u = (/^\/(?:s\/)?([A-Za-z0-9_]{3,})\/?$/.exec(p) || [])[1];
+    return { name: 'telegram', ziel: inv ? 'https://web.telegram.org/k/#?tgaddr=' + encodeURIComponent('tg://join?invite=' + inv) : u ? 'https://web.telegram.org/k/#@' + u : WEBAPPS.telegram.url };
+  }
+  if (h === 'web.telegram.org') return { name: 'telegram', ziel: x.toString().replace(/^http:/, 'https:') };
+  if (h === 'threema.id' || h === 'web.threema.ch') return { name: 'threema', ziel: WEBAPPS.threema.url };
+  if (/(^|\.)zoom\.(us|com)$/.test(h)) { const id = (/^\/(?:j|my|wc\/join)\/(\d{9,11})/.exec(p) || [])[1]; if (id) return { name: 'zoom', ziel: 'https://app.zoom.us/wc/join/' + id + (q.get('pwd') ? '?pwd=' + encodeURIComponent(q.get('pwd')) : '') }; }
+  return null;
+}
+// true = Lumen hat den Link übernommen (Messenger-Ansicht oder neuer Tab); die Webseite im Tab bleibt, wie sie ist.
+function messengerLink(url, wc) {
+  const m = messengerZiel(url); if (!m) return false;
+  if (wc && !/^https?:/.test(wc.getURL() || '')) return false; // auf der Startseite oder einer leeren Seite: wie bisher
+  if (locked || overlay) return true;
+  if (messengerAn().includes(m.name)) {
+    openPage(m.name);
+    if (inner && inner.name === m.name && m.ziel !== WEBAPPS[m.name].url && WEBAPPS[m.name].ok(m.ziel)) { try { inner.view.webContents.loadURL(m.ziel); } catch {} }
+    return true;
+  }
+  if (/^https?:/.test(url)) newTab(url); // Messenger in Lumen nicht eingeschaltet: neuer Tab, die Seite bleibt offen
+  return true;
+}
 // ---------- Eigene Web-Apps (Wunsch 18.12.): jede Seite mit Web-Version als eigene Ansicht, wie WhatsApp ----------
 // Liste nur auf diesem Mac (webapps.json). Es gilt der normale Filter plus die Schutzregeln aus lib/dienste.js.
 const WA_TOENE = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
@@ -1865,14 +1904,14 @@ function kartePage(name = 'karte') {
   const bg = msgBg[name];
   if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
     win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
-    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
     return bg.shim;
   }
   const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
   inner = { name, view, shim };
   layout(); view.webContents.focus();
-  win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+  win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
   return shim;
 }
 function webappView(name) {
