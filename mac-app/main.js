@@ -579,6 +579,29 @@ function zoomMenu() {
   const t = active(); if (!t) return; const p = Math.round(t.view.webContents.getZoomFactor() * 100);
   Menu.buildFromTemplate([{ label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) }, { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + p + ' %', enabled: false }]).popup({ window: win });
 }
+// Rechtsklick (Zwei-Finger-Klick) zum Kopieren und Einsetzen: überall in Lumen (Tabs, Lumen-Seiten, Adressleiste, Mail, Messenger, Karte)
+function bearbeitenPunkte(p) {
+  const f = p.editFlags || {};
+  return [{ label: 'Widerrufen', role: 'undo', enabled: f.canUndo !== false }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
+    { label: 'Ausschneiden', role: 'cut', enabled: f.canCut !== false }, { label: 'Kopieren', role: 'copy', enabled: f.canCopy !== false }, { label: 'Einsetzen', role: 'paste', enabled: f.canPaste !== false },
+    { label: 'Alles auswählen', role: 'selectAll' }];
+}
+function bearbeitenMenue(wc) {
+  wc.on('context-menu', (ev, p) => {
+    const items = [];
+    if (p.isEditable) {
+      for (const w of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: w, click: () => wc.replaceMisspelling(w) });
+      if (items.length) items.push({ type: 'separator' });
+      items.push(...bearbeitenPunkte(p));
+    } else if (String(p.selectionText || '').trim()) items.push({ label: 'Kopieren', role: 'copy' });
+    if (p.linkURL && /^(https?|mailto):/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL.replace(/^mailto:/, '')) });
+    if (p.mediaType === 'image' && p.srcURL && !p.isEditable) items.push({ type: 'separator' }, { label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) });
+    while (items.length && items[0].type === 'separator') items.shift();
+    if (items.length) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || win || undefined });
+  });
+}
+app.on('web-contents-created', (e, wc) => setImmediate(() => { if (!wc.isDestroyed() && wc.listenerCount('context-menu') === 0) bearbeitenMenue(wc); }));
+
 function newTab(url = START) {
   const view = new WebContentsView({
     webPreferences: {
@@ -600,16 +623,18 @@ function newTab(url = START) {
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => { // Rechtsklick: Nachschlagen, Übersetzen, Kopieren
     const sel = String(p.selectionText || '').trim().slice(0, 4000), items = [];
-    if (sel) {
+    if (p.isEditable) items.push(...bearbeitenPunkte(p), { type: 'separator' });
+    if (sel && !p.isEditable) {
       const kurz = sel.length > 28 ? sel.slice(0, 26) + '…' : sel;
       if (sel.split(/\s+/).length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', sel) });
       items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) }, { type: 'separator' }, { label: 'Kopieren', role: 'copy' });
-    } else if (p.isEditable) items.push({ label: 'Ausschneiden', role: 'cut' }, { label: 'Kopieren', role: 'copy' }, { label: 'Einsetzen', role: 'paste' });
-    else {
+    } else if (sel) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) });
+    else if (!p.isEditable) {
       items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Neu laden', click: () => wc.reload() });
       if (/^https?:/.test(wc.getURL())) items.push({ type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
     }
     if (p.linkURL && /^https?:/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link in neuem Tab öffnen', click: () => newTab(p.linkURL) }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) });
+    while (items.length && items[items.length - 1].type === 'separator') items.pop();
     if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
   });
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
