@@ -198,6 +198,7 @@ final class Guard: ObservableObject {
         if !AppStore.shared.isUnlocked { AppStore.shared.finishChanges() }
         Sync.tick()
         TimerTool.tick()
+        b.dienstPruefen(b.url)   // abgelaufene Freigaben (TikTok & Co.) schliessen
         guard s.enabled, s.focusGuard, mode == nil, AppStore.shared.setupDone else { return }
         let url = b.url
         let isWeb = url?.scheme == "http" || url?.scheme == "https"

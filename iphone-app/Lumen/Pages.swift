@@ -593,7 +593,10 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
                 return (await BrowserModel.shared.release(pin: a["pin"] as? String ?? "", always: a["mode"] as? String == "always"), nil)
             default:
                 let c = Diary.shared.config
-                return (["why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? "",
+                let bu = BrowserModel.shared.lastBlockedURL?.absoluteString ?? ""
+                let zurueck = BrowserModel.shared.lastBlockedURL.flatMap { u in u.host.map { "\(u.scheme ?? "https")://\($0)/" } } ?? ""
+                return (["dienst": bu.isEmpty ? "" : Dienste.name(bu), "dienstText": bu.isEmpty ? "" : Dienste.regelText(bu), "zurueck": zurueck, "minuten": 30,
+                         "why": c["why"] as? String ?? "", "plaene": c["plaene"] as? [Any] ?? [], "contact": c["contact"] as? String ?? "",
                          "host": BrowserModel.shared.lastBlockedHost, "canRelease": AppStore.shared.hasPin,
                          "fokus": FocusTimes.active().map { ["titel": $0["titel"] ?? "", "bis": $0["bis"] ?? "", "art": $0["art"] ?? ""] as Any } ?? NSNull()] as [String: Any], nil)
             }

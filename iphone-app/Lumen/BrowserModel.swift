@@ -15,6 +15,7 @@ enum BlockReason: Equatable {
     case evening
     case fokus
     case schlaf
+    case dienst(String)   // Schutzregeln für Dienste (Mac 1.73): dienst, dienstzu, dienstteil
 
     /// Art der Sperrseite aus der Mac-App (blocked.html#…)
     var kind: String {
@@ -25,6 +26,7 @@ enum BlockReason: Equatable {
         case .evening: return "abend"
         case .fokus: return "fokus"
         case .schlaf: return "schlaf"
+        case .dienst(let art): return art
         }
     }
 }
@@ -88,6 +90,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             wv.observe(\.url, options: [.new]) { [weak self] wv, _ in Task { @MainActor in
                 self?.url = wv.url
                 History.record(wv.url, title: wv.title ?? "")
+                self?.dienstPruefen(wv.url)
             } },
             wv.observe(\.title, options: [.new]) { [weak self] wv, _ in Task { @MainActor in
                 self?.title = wv.title ?? ""
@@ -221,6 +224,15 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             guard await store.unlock(pin) else { return ["ok": false, "error": "Passwort oder Code stimmt nicht."] }
         }
         let clean = host.hasPrefix("www.") ? String(host.dropFirst(4)) : host
+        if Dienste.stufe(url.absoluteString) == "freigabe", let k = Dienste.schluessel(url.absoluteString) {
+            // TikTok & Co.: Freigabe gilt 30 Minuten, der Filter bleibt dabei an
+            Dienste.frei[k] = Date().addingTimeInterval(30 * 60)
+            if !wasUnlocked { store.forgetChanges(); store.lockNow() }
+            Report.count("freigaben")
+            lastBlocked = nil
+            open(url: url)
+            return ["ok": true, "minuten": 30]
+        }
         if always {
             store.updateSettings(force: byCode) { s in if !s.allowlist.contains(clean) { s.allowlist.append(clean) } }
         } else {
@@ -246,6 +258,40 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
     }
 
     var lastBlockedURL: URL? { lastBlocked }
+
+    // MARK: Schutzregeln für Dienste (Instagram, TikTok …), gleiche Regeln wie am Mac (lib/dienste.js)
+
+    enum DienstZiel { case block(String), redirect(URL) }
+    func dienstZiel(_ url: URL) -> DienstZiel? {
+        guard store.settings.enabled, url.scheme == "https" || url.scheme == "http" else { return nil }
+        let u = url.absoluteString, st = Dienste.stufe(u)
+        if st == "offen" { return nil }
+        if st == "zu" { return .block("dienstzu") }
+        if st == "freigabe" { return Dienste.istFrei(u) ? nil : .block("dienst") }
+        if Dienste.teilZu(u) { return .block("dienstteil") }
+        if let z = Dienste.startZiel(u), let zu = URL(string: z), zu != url { return .redirect(zu) }
+        return nil
+    }
+    private var dienstUmgeleitet = Date.distantPast
+    /// Seitenwechsel ohne neues Laden (Instagram & Co.) und abgelaufene Freigaben
+    func dienstPruefen(_ url: URL?) {
+        guard let url, blocked == nil, let r = dienstZiel(url) else { return }
+        switch r {
+        case .block(let art): showBlocked(.dienst(art), host: url.host ?? "", url: url)
+        case .redirect(let z):
+            if Date().timeIntervalSince(dienstUmgeleitet) > 15 { dienstUmgeleitet = Date(); webView.load(URLRequest(url: z)) }
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard store.settings.enabled, let u = webView.url?.absoluteString, let css = Dienste.css(u) else { return }
+        let js = "(() => { const st = document.createElement('style'); st.textContent = \(Self.jsString(css)); (document.head || document.documentElement).appendChild(st); })()"
+        webView.evaluateJavaScript(js, in: nil, in: world) { _ in }
+        if let extra = Dienste.js(u) { webView.evaluateJavaScript(extra, in: nil, in: .page) { _ in } }
+    }
+    static func jsString(_ s: String) -> String {
+        (try? JSONSerialization.data(withJSONObject: [s])).flatMap { String(data: $0, encoding: .utf8) }.map { String($0.dropFirst().dropLast()) } ?? "''"
+    }
 
     var lastBlockedHost: String {
         let h = lastBlocked?.host?.lowercased() ?? ""
@@ -401,6 +447,10 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
             }
             return .allow
         case .allow:
+            if isMain, let r = dienstZiel(url) {
+                if case .redirect(let z) = r { webView.load(URLRequest(url: z)) } else if case .block(let art) = r { showBlocked(.dienst(art), host: url.host ?? "", url: url) }
+                return .cancel
+            }
             if isMain { blocked = nil }
             // „+2“ verhindert, dass Links in fremden Apps (z. B. YouTube-App) aufgehen.
             return WKNavigationActionPolicy(rawValue: WKNavigationActionPolicy.allow.rawValue + 2) ?? .allow

@@ -22,6 +22,8 @@ for f in src.iterdir():
         shutil.copy2(f, dst / f.name)
 # Textfilter (für Dokumente, Nachschlagen, Übersetzer)
 shutil.copy2(src.parent / 'lib' / 'textfilter.js', dst / 'textfilter.js')
+# Schutzregeln für Dienste (Instagram, TikTok …)
+shutil.copy2(src.parent / 'lib' / 'dienste.js', dst / 'dienste.js')
 # Wettertexte und Symbole aus main.js (WX_CODES) als JSON
 import json as _json, re as _re, subprocess as _sp
 _m = _re.search(r'const WX_CODES = (\{[\s\S]*?\});', (src.parent / 'main.js').read_text(encoding='utf-8'))

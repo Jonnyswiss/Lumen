@@ -6,11 +6,26 @@ import JavaScriptCore
 enum Dienste {
     private static let ctx: JSContext? = {
         guard let c = JSContext() else { return nil }
+        // JavaScriptCore hat kein «URL» (gibt es nur in Webseiten): kleine Nachbildung für https-Adressen
+        c.evaluateScript(urlPolyfill)
         c.evaluateScript("var module = { exports: {} }; var exports = module.exports;")
         c.evaluateScript(Web.text("dienste.js"))
         c.evaluateScript("var D = module.exports;")
         return c
     }()
+    private static let urlPolyfill = #"""
+if (typeof URL === 'undefined') {
+  var URL = function (u, base) {
+    var m = /^([a-z][a-z0-9+.-]*:)\/\/(?:[^@\/?#]*@)?([^:\/?#]*)(?::(\d+))?([^?#]*)(\?[^#]*)?(#.*)?$/i.exec(String(u));
+    if (!m) throw new TypeError('Invalid URL');
+    this.protocol = m[1].toLowerCase(); this.hostname = m[2].toLowerCase(); this.port = m[3] || '';
+    this.pathname = m[4] || '/'; this.search = m[5] || ''; this.hash = m[6] || '';
+    this.host = this.hostname + (this.port ? ':' + this.port : ''); this.origin = this.protocol + '//' + this.host;
+    this.href = this.origin + this.pathname + this.search + this.hash;
+  };
+  URL.prototype.toString = function () { return this.href; };
+}
+"""#
     private static func settingsJS() -> [String: Any] { ["dienstRegeln": AppStore.shared.settings.dienstRegeln] }
     private static func call(_ fn: String, _ args: [Any]) -> JSValue? {
         ctx?.objectForKeyedSubscript("D")?.objectForKeyedSubscript(fn)?.call(withArguments: args)
@@ -27,6 +42,12 @@ enum Dienste {
     static func css(_ url: String) -> String? {
         guard stufe(url) == "schutz", let c = ctx else { return nil }
         let r = c.evaluateScript("(u => { try { const d = D.finde(new URL(u).hostname); return d && d.css || ''; } catch (e) { return ''; } })")?.call(withArguments: [url])?.toString() ?? ""
+        return r.isEmpty ? nil : r
+    }
+    /// Zusatz-Skript des Dienstes (z. B. Spotify), falls Schutz gilt
+    static func js(_ url: String) -> String? {
+        guard stufe(url) == "schutz", let c = ctx else { return nil }
+        let r = c.evaluateScript("(u => { try { const d = D.finde(new URL(u).hostname); return d && d.js || ''; } catch (e) { return ''; } })")?.call(withArguments: [url])?.toString() ?? ""
         return r.isEmpty ? nil : r
     }
     static func beliebt() -> [[String: Any]] {
