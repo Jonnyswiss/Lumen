@@ -747,7 +747,7 @@ ipcMain.on('geste', (e, d) => {
   const istInner = !!(inner && inner.view.webContents === wc), t = tabs.find(x => x.view.webContents === wc), istTab = !!(t && t.id === activeId && !inner);
   if (d && d.frage) { e.returnValue = !an ? { an: false } : istInner ? { an: true, zurueck: true, vor: false } : istTab ? { an: true, zurueck: wc.navigationHistory.canGoBack(), vor: wc.navigationHistory.canGoForward() } : { an: false }; return; }
   if (!an) return;
-  if (istInner && d === 'zurueck') { closeInner(); if (win && !win.isDestroyed()) win.webContents.focus(); }
+  if (istInner && d === 'zurueck') { innerZurueck(); if (win && !win.isDestroyed()) win.webContents.focus(); }
   else if (istTab && d === 'zurueck') wc.navigationHistory.goBack();
   else if (istTab && d === 'vor') wc.navigationHistory.goForward();
 });
