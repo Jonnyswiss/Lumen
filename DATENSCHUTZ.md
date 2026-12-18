@@ -8,7 +8,7 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
 - Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
-- Die Prüfung von Bildern, Videos und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
+- Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
 
