@@ -3051,6 +3051,7 @@ app.whenReady().then(() => {
   settings.init(app.getPath('userData'));
   s = settings.load();
   ses = session.fromPartition('persist:lumen');
+  ses.setUserAgent(ses.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '')); // wie ein normaler Chrome: YouTube und Google liefern sonst teils abgespeckte oder kaputte Seiten
   serveUi(session.defaultSession);
   // Standort nur für die Lumen-Seite «Wetter und Karte»
   session.defaultSession.setPermissionRequestHandler((wc, perm, cb, d) => cb(perm !== 'geolocation' || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/wetter') || String((d && d.requestingUrl) || wc.getURL()).startsWith('lumen://app/karte')));

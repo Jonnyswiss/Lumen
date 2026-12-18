@@ -58,8 +58,13 @@ function aktivFuer(wc) {
 }
 
 // Netzwerk: Antwort für onBeforeRequest, oder null, wenn Lumen normal weitermacht
+// YouTube: die fest eingebauten Listen (Stand beim Herausgeben) veralten schnell, ihre Skripte und Sperren
+// auf YouTube legen dann den Player lahm (weisser Bildschirm, Werbeblocker-Sperre von YouTube). Auf YouTube darum nur Werbeflächen ausblenden; der Bild- und Videofilter von Lumen läuft wie überall.
+const YT_EIGEN = /(^|\.)(youtube\.com|youtube-nocookie\.com|googlevideo\.com|ytimg\.com|youtubei\.googleapis\.com)$/;
+const ytHost = u => { try { return YT_EIGEN.test(new URL(u).hostname); } catch { return false; } };
 function netz(d) {
   if (!d.webContents || d.resourceType === 'mainFrame') return null;
+  if (ytHost(d.url) || ytHost(d.webContents.getURL())) return null;
   if (!aktivFuer(d.webContents) || !eng()) return null;
   try {
     const req = B.Request.fromRawDetails({ requestId: String(d.id), url: d.url, sourceUrl: d.frame && d.frame.url ? d.frame.url : (d.referrer || d.webContents.getURL()), type: d.resourceType || 'other', tabId: d.webContents.id });
@@ -89,7 +94,7 @@ function setup(o) {
       });
       if (active === false) return;
       if (styles.length) wc.insertCSS(styles, { cssOrigin: 'user' }).catch(() => {});
-      for (const sc of scripts) wc.executeJavaScript(sc, true).catch(() => {});
+      if (!ytHost(url)) for (const sc of scripts) wc.executeJavaScript(sc, true).catch(() => {});
     } catch {}
   });
   ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', () => true);
