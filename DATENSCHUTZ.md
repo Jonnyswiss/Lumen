@@ -54,7 +54,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Nachschlagen | Wikipedia und Wiktionary (Wikimedia Foundation, USA) | das gesuchte Wort |
 | Wetter | Open-Meteo (Schweiz); Ortsname: OpenStreetMap Nominatim | dein Ort, **auf etwa 1 km gerundet** |
 | Karte und Navigation | OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan) | der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route |
-| Mail | der Mail-Anbieter, den du eingerichtet hast (z. B. iCloud) | was dein Anbieter ohnehin weiss. Bilder aus Mails holt Lumen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
+| Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Mac, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
 | Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 

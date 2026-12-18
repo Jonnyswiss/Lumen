@@ -17,6 +17,8 @@ button.icon:disabled{opacity:.3}
 .shield{font-size:13px}
 .badge{-webkit-app-region:no-drag;font-size:12px;color:#8a6416;background:#fbefd6;border-radius:20px;padding:3px 10px;white-space:nowrap}
 .badge.warn{color:#8a4b00;background:#fdf0dc}
+#zoomBtn{transition:background .2s,color .2s,transform .2s}
+#zoomBtn.hinweis{background:#a8781f;color:#fff;transform:scale(1.12)}
 #lock{position:fixed;inset:112px 0 0 0;display:grid;place-items:center;background:var(--bg)}
 #lock .card{max-width:440px;text-align:center;padding:32px}
 #bmbar{height:34px;display:flex;align-items:center;gap:2px;padding:0 10px;background:#fffdf9;border-top:1px solid #f1e8d8;overflow:hidden}

@@ -572,7 +572,7 @@ function seiteZoom(r) {
   const t = active(); if (!t || inner) return; const wc = t.view.webContents;
   const f = wc.getZoomFactor(); let n = 1;
   if (r > 0) n = ZOOM_STUFEN.find(z => z > f + 0.01) || 3; else if (r < 0) n = [...ZOOM_STUFEN].reverse().find(z => z < f - 0.01) || 0.5;
-  wc.setZoomFactor(n); zoomMelden();
+  wc.setZoomFactor(n); zoomMelden(); zoomHinweis(Math.round(n * 100));
 }
 function zoomMelden() { const t = active(); if (win && !win.isDestroyed() && t) win.webContents.send('zoom', Math.round(t.view.webContents.getZoomFactor() * 100)); sendWerbe(); }
 function zoomMenu() {
@@ -580,29 +580,132 @@ function zoomMenu() {
   Menu.buildFromTemplate([{ label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) }, { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + p + ' %', enabled: false }]).popup({ window: win });
 }
 // Rechtsklick (Zwei-Finger-Klick) zum Kopieren und Einsetzen: überall in Lumen (Tabs, Lumen-Seiten, Adressleiste, Mail, Messenger, Karte)
-function bearbeitenPunkte(p) {
-  const f = p.editFlags || {};
-  return [{ label: 'Widerrufen', role: 'undo', enabled: f.canUndo !== false }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
+const kmText = t => String(t || '').replace(/\s+/g, ' ').trim();
+let kmBibel = null;
+function kmBibelRef(q) { // «Joh 3,16», «1 Kor 13», «Psalm 23» → Bibelseite
+  if (!kmBibel) { try { kmBibel = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bibel', 'index.json'), 'utf8')); } catch { kmBibel = []; } }
+  const m = /^\s*((?:[1-5]\s*\.?\s*)?[a-zäöüß]+)\.?\s*(\d{1,3})(?:\s*[,:.]\s*(\d{1,3}))?(?:\s*[-–]\s*\d{1,3})?\s*$/i.exec(q || '');
+  if (!m) return null;
+  const nm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s.]/g, '');
+  const n = nm(m[1]); if (n.length < 2) return null;
+  const b = kmBibel.find(x => nm(x[2]) === n) || kmBibel.find(x => nm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').startsWith(n));
+  if (!b) return null;
+  const c = Math.max(1, Math.min(+m[2], b[3])), v = +(m[3] || 0);
+  return { ref: encodeURIComponent(b[2]) + '/' + c + (v ? '/' + v : ''), titel: b[2] + ' ' + c + (v ? ',' + v : '') };
+}
+const kmSprechen = new Set();
+function kmVorlesen(wc, text) {
+  const t = String(text || '').slice(0, 20000); if (!t) return;
+  kmSprechen.add(wc.id); wc.once('did-start-navigation', () => kmSprechen.delete(wc.id));
+  wc.executeJavaScript(`(()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(${JSON.stringify(t)});u.lang=document.documentElement.lang||'de-DE';speechSynthesis.speak(u);})()`).catch(() => {});
+}
+function kmAufgabe(t) { const a = agLoad(), x = agClean({ t: t.slice(0, 200), datum: todayStr() }); if (x) { a.liste.push(x); agSave(); } }
+function kmTagebuch(t, quelle) {
+  const dd = diaryLoad(), d = dd.days[todayStr()] ||= {};
+  d.notizen = ((d.notizen ? d.notizen + '\n\n' : '') + '„' + t.slice(0, 2000) + '“' + (quelle ? ' (' + quelle + ')' : '')).slice(0, 20000);
+  diarySave(); broadcastDiary();
+}
+const kmWortFile = () => path.join(app.getPath('userData'), 'meinwort.json');
+function kmMeinWort() { try { const w = JSON.parse(fs.readFileSync(kmWortFile(), 'utf8')); return w && w.tag === todayStr() ? w : null; } catch { return null; } }
+function bearbeitenPunkte(p, wc) {
+  const f = p.editFlags || {}, items = [];
+  for (const w of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: w, click: () => wc.replaceMisspelling(w) });
+  if (items.length) items.push({ type: 'separator' });
+  items.push({ label: 'Widerrufen', role: 'undo', enabled: f.canUndo !== false }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
     { label: 'Ausschneiden', role: 'cut', enabled: f.canCut !== false }, { label: 'Kopieren', role: 'copy', enabled: f.canCopy !== false }, { label: 'Einsetzen', role: 'paste', enabled: f.canPaste !== false },
-    { label: 'Alles auswählen', role: 'selectAll' }];
+    { label: 'Als reinen Text einsetzen', role: 'pasteAndMatchStyle', enabled: f.canPaste !== false }, { label: 'Alles auswählen', role: 'selectAll' });
+  // Adresse und Kontakt aus «Mein Profil» (Zahlungsangaben bleiben beim Ausfüllen mit Touch ID)
+  try {
+    const st = pfS(), ad = st.available() ? st.adresse() : {};
+    const N = [['given-name', 'Vorname'], ['family-name', 'Nachname'], ['street-address', 'Strasse'], ['address-line2', 'Adresszusatz'], ['postal-code', 'PLZ'], ['address-level2', 'Ort'], ['country', 'Land'], ['email', 'E-Mail'], ['tel', 'Telefon']];
+    const sub = N.filter(([k]) => ad[k]).map(([k, l]) => ({ label: l + ': ' + String(ad[k]).slice(0, 40), click: () => wc.insertText(String(ad[k])) }));
+    if (ad['given-name'] && ad['family-name']) sub.unshift({ label: 'Name: ' + ad['given-name'] + ' ' + ad['family-name'], click: () => wc.insertText(ad['given-name'] + ' ' + ad['family-name']) });
+    items.push({ type: 'separator' }, sub.length ? { label: 'Aus «Mein Profil» einsetzen', submenu: sub } : { label: 'Aus «Mein Profil» einsetzen …', click: () => openPage('profil') });
+  } catch {}
+  if (process.platform === 'darwin') items.push({ label: 'Emoji und Symbole …', click: () => app.showEmojiPanel() });
+  return items;
+}
+// Zwei-Finger-Klick: ein Menü für Tabs ('tab'), Lumen-Seiten ('lumen') und Mail/Messenger/Karte ('app')
+async function kontextMenue(wc, p, art) {
+  if (wc.isDestroyed()) return;
+  const url = wc.getURL(), web = /^https?:/.test(url), items = [], sep = () => items.push({ type: 'separator' });
+  const sel = String(p.selectionText || '').trim().slice(0, 4000), selK = kmText(sel);
+  const darf = !locked && !overlay;
+  if (p.isEditable) { items.push(...bearbeitenPunkte(p, wc)); sep(); }
+  if (sel && !p.isEditable) {
+    items.push({ label: 'Kopieren', role: 'copy' }); sep();
+    const kurz = selK.length > 28 ? selK.slice(0, 26) + '…' : selK;
+    if (darf && selK.split(' ').length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', selK) });
+    if (darf) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', selK) });
+    if (darf && selK.length <= 200 && !(s.enabled && suchfilter.bad(selK))) items.push({ label: 'Mit Google suchen (gefiltert)', click: () => newTab('https://www.google.com/search?safe=active&q=' + encodeURIComponent(selK)) });
+    items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } } : { label: 'Vorlesen', click: () => kmVorlesen(wc, sel) });
+    sep();
+    const br = kmBibelRef(selK);
+    if (br && darf) items.push({ label: 'Bibelstelle öffnen: ' + br.titel, click: () => { closeInner(); const t = active(), u = 'lumen://app/bibel.html#' + br.ref; if (t && art === 'tab' && t.view.webContents === wc) wc.loadURL(u); else newTab(u); } });
+    items.push({ label: 'Als Aufgabe merken', click: () => kmAufgabe(selK) });
+    let quelle = ''; try { quelle = web ? new URL(url).hostname.replace(/^www\./, '') : ''; } catch {}
+    // Bibel: Stelle aus der Adresse (#Buch/Kapitel)
+    const bm = /^lumen:\/\/app\/bibel\.html#([^/]+)\/(\d+)/.exec(url);
+    if (bm) quelle = decodeURIComponent(bm[1]) + ' ' + bm[2];
+    items.push({ label: 'Ins Tagebuch übernehmen', click: () => kmTagebuch(selK, quelle) });
+    if (bm) {
+      sep();
+      items.push({ label: 'Bibelvers kopieren mit Stellenangabe', click: () => clipboard.writeText('„' + selK + '“ (' + quelle + ')') },
+        { label: 'Vers als Wort für heute merken', click: () => { try { fs.writeFileSync(kmWortFile(), JSON.stringify({ tag: todayStr(), text: selK.slice(0, 400), ref: quelle, bible: '#' + bm[1] + '/' + bm[2] })); } catch {} for (const w of require('electron').webContents.getAllWebContents()) if ((w.getURL() || '').startsWith('lumen://app/start')) w.reload(); } });
+    }
+    sep();
+  }
+  if (p.linkURL && /^(https?|mailto):/.test(p.linkURL)) {
+    const l = p.linkURL, http = /^https?:/.test(l);
+    if (http && darf) items.push({ label: 'Link in neuem Tab öffnen', click: () => { closeInner(); newTab(l); } }, { label: 'Link im Hintergrund öffnen', click: () => newTab(l, true) });
+    items.push({ label: 'Link kopieren', click: () => clipboard.writeText(l.replace(/^mailto:/, '')) });
+    if (http) items.push({ label: 'Link als Lesezeichen sichern', enabled: !bookmarks.some(b => b.url === l), click: () => { bookmarks.push({ url: l, title: (kmText(p.linkText) || l).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
+      { label: 'Link per Mail senden', click: () => shell.openExternal('mailto:?subject=' + encodeURIComponent(kmText(p.linkText).slice(0, 80)) + '&body=' + encodeURIComponent(l)) });
+    sep();
+  }
+  if (p.mediaType === 'image' && /^https?:/.test(p.srcURL || '') && !p.isEditable) {
+    // Nur Bilder, die der Bildfilter freigegeben hat
+    let ok = false; try { ok = await wc.executeJavaScript(`(()=>{const e=document.elementFromPoint(${+p.x},${+p.y});const i=e&&(e.tagName==='IMG'?e:e.closest&&e.closest('img'));return !!i&&i.getAttribute('data-kf')==='ok';})()`); } catch {}
+    if (ok) {
+      const src = p.srcURL;
+      if (darf) items.push({ label: 'Bild in neuem Tab öffnen', click: () => { closeInner(); newTab(src); } });
+      items.push({ label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) }, { label: 'Bild sichern unter …', click: () => wc.downloadURL(src) }, { label: 'Bildadresse kopieren', click: () => clipboard.writeText(src) });
+      sep();
+    }
+  }
+  if (!sel && !p.isEditable && !p.linkURL && p.mediaType !== 'image') {
+    if (url.startsWith('lumen://app/start')) {
+      if (darf) items.push({ label: 'Startseite anpassen …', click: () => openPage('werkzeuge') }, { label: 'Darstellung …', click: () => openPage('darstellung') });
+    } else if (art === 'tab') {
+      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Vorwärts', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() }, { label: 'Neu laden', click: () => wc.reload() });
+      if (web) {
+        const hat = bookmarks.some(b => b.url === url); sep();
+        items.push({ label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => { const i = bookmarks.findIndex(b => b.url === url); if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (wc.getTitle() || url).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
+          { label: 'Link der Seite kopieren', click: () => clipboard.writeText(url) },
+          { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(require('./lib/reader')).catch(() => {}) });
+        sep();
+        items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+      } else sep();
+      items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
+        : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
+        { label: 'Drucken …', click: () => wc.print() });
+      sep();
+      const z = Math.round(wc.getZoomFactor() * 100);
+      items.push({ label: 'Zoom (jetzt ' + z + ' %)', submenu: [{ label: 'Vergrössern', click: () => seiteZoom(1) }, { label: 'Verkleinern', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', click: () => seiteZoom(0) }] });
+    }
+  }
+  while (items.length && items[items.length - 1].type === 'separator') items.pop();
+  while (items.length && items[0].type === 'separator') items.shift();
+  for (let i = items.length - 1; i > 0; i--) if (items[i].type === 'separator' && items[i - 1].type === 'separator') items.splice(i, 1);
+  if (items.length && !wc.isDestroyed()) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || win || undefined });
 }
 function bearbeitenMenue(wc) {
-  wc.on('context-menu', (ev, p) => {
-    const items = [];
-    if (p.isEditable) {
-      for (const w of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: w, click: () => wc.replaceMisspelling(w) });
-      if (items.length) items.push({ type: 'separator' });
-      items.push(...bearbeitenPunkte(p));
-    } else if (String(p.selectionText || '').trim()) items.push({ label: 'Kopieren', role: 'copy' });
-    if (p.linkURL && /^(https?|mailto):/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL.replace(/^mailto:/, '')) });
-    if (p.mediaType === 'image' && p.srcURL && !p.isEditable) items.push({ type: 'separator' }, { label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) });
-    while (items.length && items[0].type === 'separator') items.shift();
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || win || undefined });
-  });
+  const art = (wc.getURL() || '').startsWith('lumen://') ? 'lumen' : 'app';
+  wc.on('context-menu', (ev, p) => kontextMenue(wc, p, (wc.getURL() || '').startsWith('lumen://') ? 'lumen' : art));
 }
 app.on('web-contents-created', (e, wc) => setImmediate(() => { if (!wc.isDestroyed() && wc.listenerCount('context-menu') === 0) bearbeitenMenue(wc); }));
 
-function newTab(url = START) {
+function newTab(url = START, hintergrund) {
   const view = new WebContentsView({
     webPreferences: {
       session: ses,
@@ -618,33 +721,41 @@ function newTab(url = START) {
   wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); // Zoomen mit zwei Fingern auf dem Trackpad
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
-  wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) newTab(url); return { action: 'deny' }; });
+  wc.setWindowOpenHandler(({ url, disposition }) => { if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
-  wc.on('context-menu', (ev, p) => { // Rechtsklick: Nachschlagen, Übersetzen, Kopieren
-    const sel = String(p.selectionText || '').trim().slice(0, 4000), items = [];
-    if (p.isEditable) items.push(...bearbeitenPunkte(p), { type: 'separator' });
-    if (sel && !p.isEditable) {
-      const kurz = sel.length > 28 ? sel.slice(0, 26) + '…' : sel;
-      if (sel.split(/\s+/).length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', sel) });
-      items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) }, { type: 'separator' }, { label: 'Kopieren', role: 'copy' });
-    } else if (sel) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) });
-    else if (!p.isEditable) {
-      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Neu laden', click: () => wc.reload() });
-      if (/^https?:/.test(wc.getURL())) items.push({ type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
-    }
-    if (p.linkURL && /^https?:/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link in neuem Tab öffnen', click: () => newTab(p.linkURL) }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) });
-    while (items.length && items[items.length - 1].type === 'separator') items.pop();
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
-  });
+  wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
   for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
-  activate(t.id);
+  if (hintergrund && activeId != null) { layout(); sendTabs(); } else activate(t.id);
   return t;
 }
+function lesezeichenUmschalten(t) {
+  if (!t || t.view.webContents.isDestroyed()) return;
+  const url = t.view.webContents.getURL();
+  if (!/^https?:/.test(url)) return;
+  const i = bookmarks.findIndex(b => b.url === url);
+  if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (t.view.webContents.getTitle() || url).slice(0, 60) });
+  saveBookmarks(); sendTabs();
+}
+// Trackpad-Gesten (lib/wischen.js im Preload): Wischen mit zwei Fingern = zurück/vor, Zoom-Anzeige
+ipcMain.on('geste', (e, d) => {
+  const wc = e.sender, an = lookLoad().wischen !== false && !locked && !overlay;
+  const istInner = !!(inner && inner.view.webContents === wc), t = tabs.find(x => x.view.webContents === wc), istTab = !!(t && t.id === activeId && !inner);
+  if (d && d.frage) { e.returnValue = !an ? { an: false } : istInner ? { an: true, zurueck: true, vor: false } : istTab ? { an: true, zurueck: wc.navigationHistory.canGoBack(), vor: wc.navigationHistory.canGoForward() } : { an: false }; return; }
+  if (!an) return;
+  if (istInner && d === 'zurueck') { closeInner(); if (win && !win.isDestroyed()) win.webContents.focus(); }
+  else if (istTab && d === 'zurueck') wc.navigationHistory.goBack();
+  else if (istTab && d === 'vor') wc.navigationHistory.goForward();
+});
+ipcMain.on('geste-zoom', (e, scale) => {
+  const t = active(); if (!t || t.view.webContents !== e.sender || !Number.isFinite(+scale)) return;
+  zoomHinweis(Math.round(t.view.webContents.getZoomFactor() * Math.max(1, Math.min(5, +scale)) * 100));
+});
+function zoomHinweis(p) { if (win && !win.isDestroyed()) win.webContents.send('zoomHinweis', p); }
 function activate(id) { activeId = id; layout(); sendTabs(); zoomMelden(); }
 // ---- Ermutigungen der Vertrauensperson (Link aus dem Lumen Begleiter) → still auf die Startseite ----
 const ermFile = () => path.join(app.getPath('userData'), 'ermutigungen.json');
@@ -693,14 +804,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); setTimeout(maybeTour, 700); break; // Einführung direkt nach der Einrichtung
     case 'restart': app.relaunch(); app.exit(0); break;
     case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
-    case 'toggleBookmark': {
-      if (!t) break;
-      const url = t.view.webContents.getURL();
-      if (!/^https?:/.test(url)) break;
-      const i = bookmarks.findIndex(b => b.url === url);
-      if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (t.view.webContents.getTitle() || url).slice(0, 60) });
-      saveBookmarks(); sendTabs(); break;
-    }
+    case 'toggleBookmark': lesezeichenUmschalten(t); break;
     case 'removeBookmark': { const i = bookmarks.findIndex(b => b.url === arg); if (i >= 0) { bookmarks.splice(i, 1); saveBookmarks(); sendTabs(); } break; }
     case 'moveBookmark': {
       const from = bookmarks.findIndex(b => b.url === (arg && arg.url));
@@ -1253,6 +1357,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
   if (cmd === 'ermutigung') return ermutigungAktuell();
+  if (cmd === 'meinWort') return kmMeinWort();
   if (cmd === 'nachrichten') return nachrZahlen();
   if (cmd === 'ermutigungWeg') { const l = ermutigungen(); if (l.length) { l[l.length - 1].weg = true; try { fs.writeFileSync(ermFile(), JSON.stringify(l)); } catch {} } return true; }
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
@@ -1638,7 +1743,7 @@ function nachrEinstSetzen(k, v) {
   try { fs.writeFileSync(path.join(app.getPath('userData'), 'nachrichten.json'), JSON.stringify(nachrEinstCache)); } catch {}
 }
 function nachrZahlen() {
-  const z = { mail: mailKonto() ? nachrMail : 0 };
+  const z = { mail: mailKonten().length ? nachrMail : 0 };
   for (const n of NACHR_QUELLEN) z[n] = messengerAn().includes(n) ? (nachrTitel[n] != null ? nachrTitel[n] : nachrMeld[n]) : 0;
   return z;
 }
@@ -1692,23 +1797,31 @@ function nachrHintergrund() {
 }
 // Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
 const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
+const mailProKonto = {}; // id -> ungelesen (für die Zahlen links in Mail)
 async function mailPruefen() {
-  const k = mailKonto();
-  if (!k) { nachrMail = 0; return nachrSenden(); }
+  const konten = mailKonten();
+  if (!konten.length) { nachrMail = 0; return nachrSenden(); }
   if (mailLaeuft) return; mailLaeuft = true;
+  const strict = s.strictness === 'strict' || riskNow(0);
+  const neuAlle = [];
   try {
-    const r = await mailM().ungelesen(k);
-    const strict = s.strictness === 'strict' || riskNow(0);
-    const ok = r.list.filter(m => !m.werbung && !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict)));
-    nachrMail = ok.length;
-    const neu = ok.filter(m => !mailBekannt.has(m.uid));
-    for (const m of r.list) mailBekannt.add(m.uid);
-    if (!mailErsteRunde && neu.length && !nachrSichtbar('mail')) {
-      if (neu.length <= 3) for (const m of neu) nachrMitteilung('mail', m.from.name || m.from.address || '', m.subject || '(ohne Betreff)');
-      else nachrMitteilung('mail', '', `${neu.length} neue Mails`);
+    let summe = 0;
+    for (const k of konten) {
+      try {
+        const r = await mailM().ungelesen(k);
+        const ok = r.list.filter(m => !m.werbung && !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict)));
+        mailProKonto[k.id] = ok.length; summe += ok.length;
+        for (const m of ok) if (!mailBekannt.has(k.id + ':' + m.uid)) neuAlle.push(m);
+        for (const m of r.list) mailBekannt.add(k.id + ':' + m.uid);
+      } catch {}
+    }
+    nachrMail = summe;
+    if (!mailErsteRunde && neuAlle.length && !nachrSichtbar('mail')) {
+      if (neuAlle.length <= 3) for (const m of neuAlle) nachrMitteilung('mail', m.from.name || m.from.address || '', m.subject || '(ohne Betreff)');
+      else nachrMitteilung('mail', '', `${neuAlle.length} neue Mails`);
     }
     mailErsteRunde = false;
-  } catch {} finally { mailLaeuft = false; }
+  } finally { mailLaeuft = false; }
   nachrSenden();
 }
 setInterval(() => { if (app.isReady()) mailPruefen(); }, 2 * 60000);
@@ -1716,7 +1829,7 @@ function nachrMenu() {
   const z = nachrZahlen(), e = nachrEinst();
   const zeile = (n, x) => `${NACHR_NAMEN[n]}   ${x ? x + ' neu' : 'nichts Neues'}`;
   const items = [{ label: 'Neue Nachrichten', enabled: false }];
-  items.push(mailKonto() ? { label: zeile('mail', z.mail), click: () => openPage('mail') } : { label: 'Mail einrichten …', click: () => openPage('mail') });
+  items.push(mailKonten().length ? { label: zeile('mail', z.mail), click: () => openPage('mail') } : { label: 'Mail einrichten …', click: () => openPage('mail') });
   for (const n of NACHR_QUELLEN) if (messengerAn().includes(n)) items.push({ label: zeile(n, z[n]), click: () => openPage(n) });
   if (!messengerAn().some(n => NACHR_QUELLEN.includes(n))) items.push({ label: 'Messenger: unter Einstellungen auswählen', enabled: false });
   items.push({ type: 'separator' },
@@ -2310,34 +2423,42 @@ const MAIL_PRESETS = {
   'outlook.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'hotmail.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587], 'live.com': ['outlook.office365.com', 993, 'smtp.office365.com', 587],
   'gmx.ch': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.net': ['imap.gmx.net', 993, 'mail.gmx.net', 587], 'gmx.de': ['imap.gmx.net', 993, 'mail.gmx.net', 587],
   'bluewin.ch': ['imaps.bluewin.ch', 993, 'smtpauths.bluewin.ch', 465], 'yahoo.com': ['imap.mail.yahoo.com', 993, 'smtp.mail.yahoo.com', 465] };
+// Mehrere Konten (Wunsch 18.12.): mail.json = { konten: [{ id, name, user, imapUser, imapHost, imapPort, smtpHost, smtpPort, farbe, pass (verschlüsselt) }] }
 let mailFile = null, mailAcc = null;
+const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f'];
 function mailLoad() {
   if (mailAcc !== null) return mailAcc;
   mailFile = path.join(app.getPath('userData'), 'mail.json');
-  try { mailAcc = JSON.parse(fs.readFileSync(mailFile, 'utf8')); } catch { mailAcc = {}; }
-  return mailAcc;
+  let d = {}; try { d = JSON.parse(fs.readFileSync(mailFile, 'utf8')); } catch {}
+  if (!Array.isArray(d.konten)) d = { konten: d.user && d.pass ? [{ ...d, id: 'k1', farbe: MAIL_FARBEN[0] }] : [] }; // altes Einzelkonto übernehmen
+  mailAcc = d; return mailAcc;
 }
-function mailKonto() {
-  const a = mailLoad(); if (!a.user || !a.pass) return null;
-  let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {}
-  return pass ? { ...a, pass } : null;
+function mailSpeichern() { fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 }); }
+function mailKonten() {
+  return mailLoad().konten.map(a => { let pass = null; try { pass = safeStorage.decryptString(Buffer.from(a.pass, 'base64')); } catch {} return pass ? { ...a, pass } : null; }).filter(Boolean);
 }
+const mailKonto = id => mailKonten().find(k => k.id === id) || null;
+const mailKurz = k => (k.titel || '').trim() || (({ 'icloud.com': 'iCloud', 'me.com': 'iCloud', 'mac.com': 'iCloud', 'gmail.com': 'Gmail', 'googlemail.com': 'Gmail', 'bluewin.ch': 'Bluewin', 'gmx.ch': 'GMX', 'gmx.net': 'GMX', 'gmx.de': 'GMX', 'yahoo.com': 'Yahoo' })[(k.user.split('@')[1] || '').toLowerCase()] || k.user);
 // Verständliche Fehler, je nach Anbieter mit dem passenden Hinweis (iCloud braucht ein App-Passwort)
 function mailErr(e, user) {
   const m = String((e && (e.responseText || e.response || e.message)) || e);
-  const d = (String(user || (mailAcc && mailAcc.user) || '').split('@')[1] || '').toLowerCase();
+  const d = (String(user || '').split('@')[1] || '').toLowerCase();
   const auth = (e && e.authenticationFailed) || /AUTHENTICATIONFAILED|authentication failed|invalid credentials|login failed|\b535\b|\b534\b|Invalid login|Username and Password not accepted/i.test(m);
   if (auth) {
     if (/^(icloud|me|mac)\.com$/.test(d)) return 'Apple hat die Anmeldung abgelehnt. Gib das App-Passwort ein (sieht so aus: abcd-efgh-ijkl-mnop), nicht dein normales Apple-Passwort. Erstelle sonst ein neues.';
     if (/^(gmail|googlemail)\.com$/.test(d)) return 'Google hat die Anmeldung abgelehnt. Gib das App-Passwort von Google ein (16 Buchstaben), nicht dein normales Passwort.';
     if (/^gmx\./.test(d)) return 'GMX hat die Anmeldung abgelehnt. Prüfe das Passwort und ob bei GMX «POP3/IMAP-Abruf» erlaubt ist.';
-    return 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und Passwort.';
+    return 'Anmeldung abgelehnt. Prüfe E-Mail-Adresse und Passwort.' + (user ? ` (${user})` : '');
   }
   if (/ENOTFOUND|EAI_AGAIN|ECONNREFUSED|ETIMEDOUT|ECONNRESET|timeout|Greeting never received/i.test(m)) return 'Der Mail-Server ist nicht erreichbar. Bist du online?' + (e && e.stufe === 'smtp' ? ' (Ausgang)' : '');
   if (e && e.stufe === 'smtp') return 'Empfangen geht, aber Senden nicht: ' + m.slice(0, 140);
   return 'Fehler: ' + m.slice(0, 160);
 }
-const MAIL_TRACKER = /\/(open|opened|track|tracking|pixel|beacon|wf\/open|e\/o|o\.gif|t\.gif|spacer\.gif)(\b|\/|\?|\.)|[?&](open_id|trk|tracking_id)=|(^https?:\/\/)([^/]*\.)?(list-manage\.com\/track|mailtrack\.io|mailstat\.us|mandrillapp\.com\/track|sendgrid\.net\/wf\/open|hubspotemail\.net|t\.sidekickopen|emltrk\.com|pixel\.)/i;
+// Zuletzt geladene Listen merken, damit Mail beim Öffnen sofort etwas zeigt (nur auf diesem Mac)
+let mailCache = null; const mailCacheFile = () => path.join(app.getPath('userData'), 'mail-liste.json');
+function mailCacheLesen() { if (!mailCache) { try { mailCache = JSON.parse(fs.readFileSync(mailCacheFile(), 'utf8')); } catch { mailCache = {}; } } return mailCache; }
+let mailCacheT = null;
+function mailCacheSchreiben(key, list) { mailCacheLesen()[key] = list.slice(0, 80); clearTimeout(mailCacheT); mailCacheT = setTimeout(() => { try { fs.writeFileSync(mailCacheFile(), JSON.stringify(mailCache), { mode: 0o600 }); } catch {} }, 1500); }
 async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
   let html = msg.html || '', shown = 0, hidden = 0;
   const strict = s.strictness === 'strict' || riskNow(0);
@@ -2375,35 +2496,57 @@ async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder 
 }
 ipcMain.handle('mail', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/mail')) return null;
-  const a = mailLoad();
+  mailLoad(); arg = arg || {};
+  const strict = s.strictness === 'strict' || riskNow(0);
+  const sauber = m => !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || '') + ' ' + (m.vorschau || ''), strict));
   try {
-    if (cmd === 'konto') return a.user ? { user: a.user, name: a.name || '', imapHost: a.imapHost, smtpHost: a.smtpHost, ok: !!mailKonto() } : null;
-    if (cmd === 'preset') { const d = String(arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
-    if (cmd === 'setKonto' && arg && arg.user && arg.pass) {
+    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
+    if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
+    if (cmd === 'setKonto' && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
       const k = { name: String(arg.name || '').slice(0, 80), user: String(arg.user).trim(), imapHost: String(arg.imapHost || '').trim(), imapPort: +arg.imapPort || 993, smtpHost: String(arg.smtpHost || '').trim(), smtpPort: +arg.smtpPort || 587 };
       if (!k.user.includes('@')) return { ok: false, error: 'Bitte die ganze E-Mail-Adresse eingeben.' };
+      const alt = mailAcc.konten.find(x => x.user.toLowerCase() === k.user.toLowerCase());
       const pass = String(arg.pass).trim();
       let t; try { t = await mailM().test({ ...k, pass }); } catch (err) { return { ok: false, error: mailErr(err, k.user) }; }
-      mailAcc = { ...k, imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
-      fs.writeFileSync(mailFile, JSON.stringify(mailAcc), { mode: 0o600 });
-      return { ok: true };
+      const id = alt ? alt.id : 'k' + Date.now().toString(36);
+      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
+      mailAcc.konten = alt ? mailAcc.konten.map(x => x.id === id ? neu : x) : [...mailAcc.konten, neu];
+      mailSpeichern(); mailM().schliessen(id); setTimeout(mailPruefen, 500);
+      return { ok: true, id };
     }
-    if (cmd === 'abmelden') { mailAcc = {}; try { fs.unlinkSync(mailFile); } catch {} mailBekannt.clear(); mailErsteRunde = true; nachrMail = 0; nachrSenden(); return true; }
-    const k = mailKonto(); if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
-    if (cmd === 'ordner') return { ok: true, list: await mailM().folders(k) };
+    if (cmd === 'umbenennen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, titel: String(arg.titel || '').slice(0, 40) } : x); mailSpeichern(); return true; }
+    if (cmd === 'abmelden' && arg.id) {
+      mailAcc.konten = mailAcc.konten.filter(x => x.id !== arg.id); mailSpeichern(); mailM().schliessen(arg.id);
+      const c = mailCacheLesen(); for (const key of Object.keys(c)) if (key.startsWith(arg.id + '|')) delete c[key]; mailCacheSchreiben('_', []);
+      delete mailProKonto[arg.id]; setTimeout(mailPruefen, 300); return true;
+    }
     if (cmd === 'liste') {
-      const l = await mailM().list(k, arg && arg.folder, 60);
-      const strict = s.strictness === 'strict' || riskNow(0);
-      let gefiltert = 0;
-      const out = l.filter(m => { const bad = s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || ''), strict); if (bad) gefiltert++; return !bad; })
-        .map(m => ({ uid: m.uid, subject: m.subject, von: m.from.name || m.from.address || '', adresse: m.from.address || '', date: m.date, seen: m.seen, werbung: m.werbung || m.spam }));
-      return { ok: true, list: out, gefiltert };
+      // konto: id oder 'alle'; fach: 'INBOX' | 'sent' | 'trash'. cache: true = sofort die gemerkte Liste
+      const konten = arg.konto === 'alle' || !arg.konto ? mailKonten() : [mailKonto(arg.konto)].filter(Boolean);
+      if (!konten.length) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
+      const fach = ['sent', 'trash'].includes(arg.fach) ? arg.fach : 'INBOX';
+      const key = (arg.konto || 'alle') + '|' + fach;
+      if (arg.cache) return { ok: true, list: (mailCacheLesen()[key] || []), cache: true };
+      let gefiltert = 0; const fehler = []; let out = [];
+      await Promise.all(konten.map(async k => {
+        try {
+          const ordner = await mailM().ordnerFuer(k, fach); if (!ordner) return;
+          const l = await mailM().list(k, ordner, 60);
+          for (const m of l) { if (!sauber(m)) { gefiltert++; continue; }
+            out.push({ konto: k.id, ordner, uid: m.uid, subject: m.subject, von: m.from.name || m.from.address || '', adresse: m.from.address || '', an: m.to, date: m.date, seen: m.seen, werbung: m.werbung || m.spam, vorschau: m.vorschau || '' }); }
+        } catch (err) { fehler.push(mailErr(err, k.user)); }
+      }));
+      out.sort((x, y) => new Date(y.date) - new Date(x.date));
+      if (!fehler.length || out.length) mailCacheSchreiben(key, out);
+      return { ok: true, list: out, gefiltert, fehler };
     }
-    if (cmd === 'lesen' && arg && arg.uid) {
-      const m = await mailM().get(k, arg.folder, arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
-      setTimeout(mailPruefen, 1500); // Zähler oben rechts nachführen
-      const strict = s.strictness === 'strict' || riskNow(0);
+    const k = mailKonto(arg.konto) || mailKonten()[0];
+    if (!k) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
+    if (cmd === 'lesen' && arg.uid) {
+      // Erst beim Öffnen prüft Lumen Text und Bilder genau (Wunsch 18.12.: die Liste soll schnell da sein)
+      const m = await mailM().get(k, arg.ordner || 'INBOX', arg.uid); if (!m) return { ok: false, error: 'Nicht gefunden.' };
+      setTimeout(mailPruefen, 1500); // Zähler nachführen
       if (s.enabled !== false && textfilter.bad(m.subject + ' ' + (m.text || '').slice(0, 20000), strict)) { stats.pages++; countDay('pages'); noteBlocked('text', ''); return { ok: true, gesperrt: true, subject: '' }; }
       const c = m.html ? await mailCleanHtml(m) : { html: '', shown: 0, hidden: 0 };
       if (c.hidden) { stats.images += c.hidden; countDay('images'); }
@@ -2413,14 +2556,14 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
         let h = ''; try { h = new URL(x[1]).hostname.replace(/^www\./, ''); } catch { continue; } links.push({ url: x[1], text: t || h, host: h });
       }
       for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
-      return { ok: true, links, subject: m.subject, from: m.from, to: m.to, date: m.date, html: c.html, text: m.html ? '' : m.text, hidden: c.hidden, messageId: m.messageId, references: m.references };
+      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
     }
-    if (cmd === 'loeschen' && arg && arg.uid) { await mailM().loeschen(k, arg.folder || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
-    if (cmd === 'senden' && arg && arg.to) {
+    if (cmd === 'loeschen' && arg.uid) { await mailM().loeschen(k, arg.ordner || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
+    if (cmd === 'senden' && arg.to) {
       await mailM().send(k, { to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
       return { ok: true };
     }
-  } catch (err) { return { ok: false, error: mailErr(err) }; }
+  } catch (err) { return { ok: false, error: mailErr(err, arg && mailKonto(arg.konto) ? mailKonto(arg.konto).user : '') }; }
   return null;
 });
 
@@ -2574,7 +2717,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { ausrichtung: 'katholisch', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { ausrichtung: 'katholisch', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de', wischen: true };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -2603,6 +2746,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
     if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
     if ('anim' in arg) l.anim = !!arg.anim;
+    if ('wischen' in arg) l.wischen = !!arg.wischen;
     if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
     if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;

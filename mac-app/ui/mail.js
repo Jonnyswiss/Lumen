@@ -1,76 +1,75 @@
+// Mail in Lumen (neu 18.12.): mehrere Adressen, Liste sofort aus dem Speicher, genaue Prüfung erst beim Öffnen einer Mail
 const $ = id => document.getElementById(id), M = window.lumen.mail;
-let fach = 'post', list = [], cur = null, reply = null, gefiltert = 0;
-const fmt = d => { const x = new Date(d), n = new Date(); return x.toDateString() === n.toDateString() ? x.toTimeString().slice(0, 5) : x.toLocaleDateString('de-CH', { day: 'numeric', month: 'short' }); };
+let konten = [], sel = { konto: 'alle', fach: 'INBOX' }, filter = 'alle', such = '', list = [], cur = null, reply = null, offenKonto = null, ladeNr = 0;
+const esc = t => String(t == null ? '' : t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f', '#26304f', '#5b7f86'];
+const farbe = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return FARBEN[h % FARBEN.length]; };
+const kuerzel = t => { const w = String(t || '?').replace(/["'<>@].*$/, '').trim().split(/[\s.\-_]+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : (w[0] || '')[1] || '')).toUpperCase(); };
+const kontoVon = id => konten.find(k => k.id === id) || {};
+const zeit = d => { const x = new Date(d), n = new Date(); if (x.toDateString() === n.toDateString()) return x.toTimeString().slice(0, 5); const tage = (n - x) / 864e5; return tage < 6 ? x.toLocaleDateString('de-CH', { weekday: 'short' }) : x.toLocaleDateString('de-CH', { day: 'numeric', month: 'short' }); };
+const gruppe = d => { const x = new Date(d), n = new Date(); const h = new Date(n.getFullYear(), n.getMonth(), n.getDate()); if (x >= h) return 'Heute'; if (x >= new Date(h - 864e5)) return 'Gestern'; if (x >= new Date(h - 6 * 864e5)) return 'Diese Woche'; if (x >= new Date(h - 30 * 864e5)) return 'Dieser Monat'; return 'Früher'; };
+
 async function start() {
-  const k = await M('konto');
-  if (!k || !k.ok) { setupZeigen(k ? k.user : ''); return; }
-  $('setup').classList.add('hidden'); $('main').classList.remove('hidden'); document.querySelectorAll('.top button').forEach(b => b.classList.remove('hidden'));
-  laden();
+  konten = (await M('konten')) || [];
+  if (!konten.length) return setupZeigen('', false);
+  document.body.classList.remove('einrichten'); $('setup').classList.add('hidden');
+  for (const id of ['konten', 'listeBox', 'lesen']) $(id).classList.remove('hidden');
+  if (sel.konto !== 'alle' && !konten.some(k => k.id === sel.konto)) sel = { konto: 'alle', fach: 'INBOX' };
+  kontenZeigen(); laden();
 }
-async function laden() {
-  $('liste').innerHTML = '<div class="info">Lade Mails …</div>';
-  const r = await M('liste', { folder: 'INBOX' });
-  if (!r || !r.ok) { $('liste').innerHTML = ''; const d = document.createElement('div'); d.className = 'info'; d.textContent = (r && r.error) || 'Mails konnten nicht geladen werden.'; $('liste').append(d); return; }
-  list = r.list; gefiltert = r.gefiltert; zeigeListe();
+function kontenZeigen() {
+  const box = $('konten'); const summe = konten.reduce((a, k) => a + (k.ungelesen || 0), 0);
+  let h = '<h1>Mail</h1><button class="schreib" id="neu">✎ Neue Mail</button>';
+  h += `<div class="k${sel.konto === 'alle' ? ' an' : ''}" data-k="alle" data-f="INBOX"><span class="tx">Alle Posteingänge</span>${summe ? `<span class="z">${summe}</span>` : ''}</div>`;
+  h += '<div class="grp">' + (konten.length > 1 ? 'Konten' : 'Konto') + '</div>';
+  for (const k of konten) {
+    const an = sel.konto === k.id;
+    h += `<div class="k${an && sel.fach === 'INBOX' && filter !== 'werbung' ? ' an' : ''}" data-k="${esc(k.id)}" data-f="INBOX" title="${esc(k.user)}"><i class="dot" style="background:${esc(k.farbe)}"></i><span class="tx">${esc(k.titel)}</span><button class="mehr" data-mehr="${esc(k.id)}" title="Konto verwalten">⋯</button>${k.ungelesen ? `<span class="z">${k.ungelesen}</span>` : ''}${k.ok ? '' : ' ⚠︎'}</div>`;
+    if (an) for (const [f, t] of [['INBOX', 'Posteingang'], ['werbung', 'Werbung'], ['sent', 'Gesendet'], ['trash', 'Papierkorb']])
+      h += `<div class="k sub${(f === 'werbung' ? filter === 'werbung' && sel.fach === 'INBOX' : sel.fach === f && (f !== 'INBOX' || filter !== 'werbung')) ? ' an' : ''}" data-k="${esc(k.id)}" data-f="${f}"><span class="tx">${t}</span></div>`;
+  }
+  h += '<button class="add" id="add">+ Weitere Adresse hinzufügen</button>';
+  box.innerHTML = h;
+  for (const el of box.querySelectorAll('.k[data-k]')) el.onclick = ev => {
+    if (ev.target.dataset.mehr) return kontoVerwalten(ev.target.dataset.mehr);
+    const f = el.dataset.f;
+    sel = { konto: el.dataset.k, fach: f === 'werbung' ? 'INBOX' : f };
+    filter = f === 'werbung' ? 'werbung' : 'alle'; tabsZeigen(); cur = null; kontenZeigen(); laden();
+  };
+  $('neu').onclick = () => compose(null);
+  $('add').onclick = () => setupZeigen('', true);
 }
-function zeigeListe() {
-  const box = $('liste'); box.innerHTML = '';
-  const l = list.filter(m => fach === 'werbung' ? m.werbung : !m.werbung);
+function tabsZeigen() { for (const b of document.querySelectorAll('#tabs button')) b.classList.toggle('an', b.dataset.v === filter); }
+async function laden(still) {
+  const nr = ++ladeNr;
+  const c = await M('liste', { ...sel, cache: true });
+  if (nr !== ladeNr) return;
+  if (c && c.ok && c.list.length) { list = c.list; zeigeListe('Aktualisiere …'); }
+  else if (!still) $('liste').innerHTML = '<div class="info">Lade Mails …</div>';
+  const r = await M('liste', sel);
+  if (nr !== ladeNr) return;
+  if (!r || !r.ok) { zeigeListe((r && r.error) || 'Mails konnten nicht geladen werden.'); return; }
+  list = r.list;
+  const info = [r.gefiltert ? `${r.gefiltert} unangemessene Mail${r.gefiltert > 1 ? 's' : ''} ausgeblendet.` : '', ...(r.fehler || [])].filter(Boolean).join(' ');
+  zeigeListe(info);
+  konten = (await M('konten')) || konten; kontenZeigen();
+}
+function zeigeListe(info) {
+  const box = $('liste'); const q = such.toLowerCase();
+  let l = list.filter(m => sel.fach !== 'INBOX' ? true : filter === 'werbung' ? m.werbung : !m.werbung);
+  if (filter === 'ungelesen') l = l.filter(m => !m.seen);
+  if (q) l = list.filter(m => (m.subject + ' ' + m.von + ' ' + m.adresse + ' ' + m.vorschau).toLowerCase().includes(q));
+  let h = '', g = '';
   for (const m of l) {
-    const el = document.createElement('div'); el.className = 'm' + (m.seen ? '' : ' neu') + (cur === m.uid ? ' on' : '');
-    el.innerHTML = '<div class="r1"><b></b><span></span></div><div class="su"></div>';
-    el.querySelector('b').textContent = m.von; el.querySelector('span').textContent = fmt(m.date); el.querySelector('.su').textContent = m.subject || '(ohne Betreff)';
-    el.onclick = () => lesen(m, el); box.append(el);
+    const gg = gruppe(m.date); if (gg !== g) { g = gg; h += `<div class="tag">${gg}</div>`; }
+    const k = kontoVon(m.konto); const name = sel.fach === 'sent' ? (m.an || m.von) : m.von;
+    h += `<div class="m${m.seen ? '' : ' ug'}${cur && cur.uid === m.uid && cur.konto === m.konto ? ' an' : ''}" data-i="${list.indexOf(m)}"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div class="mi"><div class="r1"><b>${esc(name)}</b><span>${esc(zeit(m.date))}</span></div><div class="su">${esc(m.subject || '(ohne Betreff)')}</div><div class="pv">${konten.length > 1 && sel.konto === 'alle' ? `<i class="kb" style="background:${esc(k.farbe || '#999')}" title="${esc(k.user || '')}"></i>` : ''}${esc(m.vorschau)}</div></div></div>`;
   }
-  const info = document.createElement('div'); info.className = 'info';
-  info.textContent = (l.length ? '' : (fach === 'werbung' ? 'Keine Werbung. ' : 'Keine Mails. ')) + (gefiltert ? `${gefiltert} unangemessene Mail${gefiltert > 1 ? 's' : ''} ausgeblendet.` : '');
-  box.append(info);
+  if (!l.length) h += `<div class="info">${q ? 'Nichts gefunden.' : filter === 'werbung' ? 'Keine Werbung.' : filter === 'ungelesen' ? 'Alles gelesen.' : 'Keine Mails.'}</div>`;
+  if (info) h += `<div class="info">${esc(info)}</div>`;
+  box.innerHTML = h;
+  for (const el of box.querySelectorAll('.m[data-i]')) el.onclick = () => lesen(list[+el.dataset.i], el);
 }
-async function lesen(m, el) {
-  cur = m.uid; m.seen = true; document.querySelectorAll('.m.on').forEach(x => x.classList.remove('on')); el.classList.add('on'); el.classList.remove('neu');
-  const box = $('lesen'); box.innerHTML = '<div class="leer">Lade und prüfe Bilder …</div>';
-  const r = await M('lesen', { folder: 'INBOX', uid: m.uid });
-  box.innerHTML = '';
-  if (!r || !r.ok) { box.innerHTML = '<div class="leer"></div>'; box.firstChild.textContent = (r && r.error) || 'Fehler beim Laden.'; return; }
-  if (r.gesperrt) { box.innerHTML = '<div class="leer">Diese Mail enthält unangemessene Inhalte und wird nicht angezeigt.</div>'; return; }
-  const h = document.createElement('h2'); h.textContent = r.subject || '(ohne Betreff)';
-  const meta = document.createElement('div'); meta.className = 'meta'; meta.textContent = `${r.from} · ${new Date(r.date).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' })}`;
-  const act = document.createElement('div'); act.style.margin = '0 0 12px';
-  const rb = document.createElement('button'); rb.className = 'sec'; rb.textContent = 'Antworten';
-  rb.onclick = () => compose({ to: m.adresse, subject: /^(re|aw):/i.test(r.subject) ? r.subject : 'Re: ' + r.subject, text: '\n\n' + (r.text ? r.text.split('\n').map(l => '> ' + l).join('\n') : ''), inReplyTo: r.messageId, references: [...(r.references || []), r.messageId].filter(Boolean) });
-  const db = document.createElement('button'); db.className = 'sec'; db.textContent = 'Löschen'; db.style.marginLeft = '6px';
-  db.onclick = async () => { db.disabled = true; const x = await M('loeschen', { folder: 'INBOX', uid: m.uid }); if (x && x.ok) { list = list.filter(y => y.uid !== m.uid); cur = null; zeigeListe(); box.innerHTML = '<div class="leer">In den Papierkorb gelegt.</div>'; } else { db.disabled = false; alert((x && x.error) || 'Löschen ging nicht.'); } };
-  act.append(rb, db);
-  box.append(h, meta, act);
-  if (r.hidden) { const n = document.createElement('div'); n.className = 'hinweis'; n.textContent = `${r.hidden} Bild${r.hidden > 1 ? 'er' : ''} wurde${r.hidden > 1 ? 'n' : ''} ausgeblendet.`; box.append(n); }
-  if (r.html) {
-    const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin');
-    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><style>body{font:14.5px/1.55 -apple-system,Helvetica,sans-serif;color:#26304f;margin:14px;word-wrap:break-word}img{max-width:100%;height:auto}a{color:#a8781f;pointer-events:none}</style></head><body>${r.html}</body></html>`;
-    f.onload = () => { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch {} };
-    box.append(f);
-  } else { const p = document.createElement('pre'); p.className = 'text'; p.textContent = r.text; box.append(p); }
-  if (r.links && r.links.length) {
-    const l = document.createElement('details'); l.className = 'links'; const s = document.createElement('summary'); s.className = 'small'; s.textContent = `Links in dieser Mail (${r.links.length}), öffnen im gefilterten Browser`; l.append(s);
-    for (const x of r.links) { const b = document.createElement('button'); b.textContent = `${x.text} (${x.host})`; b.onclick = () => window.lumen.ui('openLink', x.url); l.append(b); }
-    box.append(l);
-  }
-}
-function compose(o) {
-  reply = o || {}; $('compose').classList.add('show'); $('cErr').textContent = '';
-  $('cTitle').textContent = o && o.inReplyTo ? 'Antworten' : 'Neue Mail';
-  $('cTo').value = reply.to || ''; $('cSub').value = reply.subject || ''; $('cText').value = reply.text || '';
-  (reply.to ? $('cText') : $('cTo')).focus();
-}
-$('neu').onclick = () => compose(null);
-$('cCancel').onclick = () => $('compose').classList.remove('show');
-$('cSend').onclick = async () => {
-  $('cErr').textContent = 'Sende …'; $('cSend').disabled = true;
-  const r = await M('senden', { to: $('cTo').value, subject: $('cSub').value, text: $('cText').value, inReplyTo: reply.inReplyTo, references: reply.references });
-  $('cSend').disabled = false;
-  if (r && r.ok) { $('compose').classList.remove('show'); } else $('cErr').textContent = (r && r.error) || 'Senden fehlgeschlagen.';
-};
-$('reload').onclick = laden;
-for (const b of document.querySelectorAll('#seg button')) b.onclick = () => { fach = b.dataset.v; document.querySelectorAll('#seg button').forEach(x => x.classList.toggle('on', x === b)); zeigeListe(); };
 // Einrichtung in zwei Schritten: Anbieter wählen, dann eine kurze Anleitung nur für diesen Anbieter (Wunsch 17.12.: für iCloud ganz einfach)
 const ANBIETER = {
   icloud: { name: 'iCloud', klein: '@icloud.com, @me.com', domain: 'icloud.com', pw: 'App-Passwort von Apple', ph: 'abcd-efgh-ijkl-mnop',
@@ -91,6 +90,68 @@ const ANBIETER = {
   andere: { name: 'Anderer Anbieter', klein: 'Server selbst eingeben', pw: 'Passwort', ph: '', andere: true,
     schritte: ['Gib Adresse und Passwort ein. Die Serverangaben findest du auf der Hilfeseite deines Anbieters (Stichwort «IMAP»).', 'Eingang ist meist Port <code>993</code>, Ausgang <code>587</code> oder <code>465</code>.'] }
 };
+async function lesen(m, el) {
+  cur = m; m.seen = true; offenKonto = null;
+  document.querySelectorAll('.m.an').forEach(x => x.classList.remove('an')); el.classList.add('an'); el.classList.remove('ug');
+  const box = $('lesen'); box.innerHTML = '<div class="leer">Öffne und prüfe die Mail …</div>';
+  const r = await M('lesen', { konto: m.konto, ordner: m.ordner, uid: m.uid });
+  if (cur !== m) return;
+  box.innerHTML = '';
+  if (!r || !r.ok) { box.innerHTML = `<div class="leer">${esc((r && r.error) || 'Fehler beim Laden.')}</div>`; return; }
+  if (r.gesperrt) { box.innerHTML = '<div class="leer">Diese Mail enthält unangemessene Inhalte und wird nicht angezeigt.</div>'; return; }
+  const name = String(r.from || '').replace(/<.*>/, '').replace(/"/g, '').trim() || r.fromAddr;
+  const k = kontoVon(m.konto);
+  box.innerHTML = `<h2>${esc(r.subject || '(ohne Betreff)')}</h2>
+    <div class="kopf"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div><b>${esc(name)}</b>${r.fromAddr && r.fromAddr !== name ? ` <span class="small" style="color:var(--mut)">&lt;${esc(r.fromAddr)}&gt;</span>` : ''}<small>${konten.length > 1 ? 'an ' + esc(k.titel || r.kontoUser) + ' · ' : ''}${esc(new Date(r.date).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }))}</small></div></div>
+    <div class="akt"><button id="rAnt">↩ Antworten</button><button id="rWei">↪ Weiterleiten</button><button id="rDel">🗑 Löschen</button></div>
+    <div class="pruef${r.hidden ? ' aus' : ''}">${r.hidden ? `Beim Öffnen geprüft: ${r.hidden} Bild${r.hidden > 1 ? 'er' : ''} ausgeblendet` : r.shown ? `✓ Beim Öffnen geprüft: ${r.shown} Bild${r.shown > 1 ? 'er' : ''} unbedenklich` : '✓ Beim Öffnen geprüft'}</div>`;
+  const zitat = (r.text || '').split('\n').map(l => '> ' + l).join('\n');
+  $('rAnt').onclick = () => compose({ konto: m.konto, to: r.fromAddr || m.adresse, subject: /^(re|aw):/i.test(r.subject) ? r.subject : 'Re: ' + r.subject, text: '\n\n' + zitat, inReplyTo: r.messageId, references: [...(r.references || []), r.messageId].filter(Boolean) });
+  $('rWei').onclick = () => compose({ konto: m.konto, to: '', subject: /^(fwd|wg):/i.test(r.subject) ? r.subject : 'Wg: ' + r.subject, text: `\n\n---------- Weitergeleitete Mail ----------\nVon: ${r.from}\nDatum: ${new Date(r.date).toLocaleString('de-CH')}\nBetreff: ${r.subject}\n\n${r.text || ''}` });
+  $('rDel').onclick = async () => { $('rDel').disabled = true; const x = await M('loeschen', { konto: m.konto, ordner: m.ordner, uid: m.uid }); if (x && x.ok) { list = list.filter(y => y !== m); cur = null; zeigeListe(); box.innerHTML = '<div class="leer">In den Papierkorb gelegt.</div>'; } else { $('rDel').disabled = false; alert((x && x.error) || 'Löschen ging nicht.'); } };
+  if (r.html) {
+    const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin');
+    f.srcdoc = `<!doctype html><html><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data:; style-src 'unsafe-inline'"><style>body{font:14.5px/1.55 -apple-system,Helvetica,sans-serif;color:#26304f;margin:14px;word-wrap:break-word}img{max-width:100%;height:auto}a{color:#a8781f;pointer-events:none}</style></head><body>${r.html}</body></html>`;
+    f.onload = () => { try { f.style.height = (f.contentDocument.documentElement.scrollHeight + 20) + 'px'; } catch {} };
+    box.append(f);
+  } else { const d = document.createElement('div'); d.className = 'text'; const p = document.createElement('pre'); p.className = 'tx'; p.textContent = r.text; d.append(p); box.append(d); }
+  if (r.links && r.links.length) {
+    const l = document.createElement('details'); l.className = 'links'; const s = document.createElement('summary'); s.className = 'small'; s.textContent = `Links in dieser Mail (${r.links.length}), öffnen im gefilterten Browser`; l.append(s);
+    for (const x of r.links) { const b = document.createElement('button'); b.textContent = `${x.text} (${x.host})`; b.onclick = () => window.lumen.ui('openLink', x.url); l.append(b); }
+    box.append(l);
+  }
+}
+// Konto verwalten: Name in der Liste ändern oder von Lumen trennen
+function kontoVerwalten(id) {
+  const k = kontoVon(id); offenKonto = id; cur = null;
+  $('lesen').innerHTML = `<div class="kontoKarte card"><h2 class="sh"><i class="dot" style="display:inline-block;background:${esc(k.farbe)}"></i> ${esc(k.titel)}</h2><p class="small">${esc(k.user)}</p>
+    <label>Name in der Liste</label><input id="kTitel" type="text" value="${esc(k.titel)}"><div style="margin-top:10px;display:flex;gap:8px"><button id="kSave">Speichern</button><button class="sec" id="kNeu">Passwort neu eingeben</button></div>
+    <hr style="border:0;border-top:1px solid var(--bd);margin:18px 0"><p class="small">Trennen entfernt die Adresse nur aus Lumen. Deine Mails bleiben beim Anbieter, nichts wird gelöscht.</p><button class="sec" id="kWeg">Konto von Lumen trennen</button></div>`;
+  $('kSave').onclick = async () => { await M('umbenennen', { id, titel: $('kTitel').value }); start(); };
+  $('kNeu').onclick = () => setupZeigen(k.user, true);
+  $('kWeg').onclick = async () => { if (!confirm(`${k.user} von Lumen trennen?`)) return; await M('abmelden', { id }); $('lesen').innerHTML = '<div class="leer">Konto getrennt.</div>'; start(); };
+}
+function compose(o) {
+  reply = o || {}; $('compose').classList.add('show'); $('cErr').textContent = '';
+  $('cTitle').textContent = o && o.inReplyTo ? 'Antworten' : o && /^Wg:/.test(o.subject || '') ? 'Weiterleiten' : 'Neue Mail';
+  $('cVon').innerHTML = konten.map(k => `<option value="${esc(k.id)}">Von: ${esc(k.name ? k.name + ' <' + k.user + '>' : k.user)}</option>`).join('');
+  $('cVon').value = reply.konto || (sel.konto !== 'alle' ? sel.konto : (konten[0] || {}).id);
+  $('cVon').classList.toggle('hidden', konten.length < 2);
+  $('cTo').value = reply.to || ''; $('cSub').value = reply.subject || ''; $('cText').value = reply.text || '';
+  (reply.to ? $('cText') : $('cTo')).focus();
+  if (reply.to) $('cText').setSelectionRange(0, 0);
+}
+$('cCancel').onclick = () => $('compose').classList.remove('show');
+$('cSend').onclick = async () => {
+  $('cErr').textContent = 'Sende …'; $('cSend').disabled = true;
+  const r = await M('senden', { konto: $('cVon').value, to: $('cTo').value, subject: $('cSub').value, text: $('cText').value, inReplyTo: reply.inReplyTo, references: reply.references });
+  $('cSend').disabled = false;
+  if (r && r.ok) { $('compose').classList.remove('show'); } else $('cErr').textContent = (r && r.error) || 'Senden fehlgeschlagen.';
+};
+$('reload').onclick = () => laden();
+$('such').oninput = () => { such = $('such').value.trim(); zeigeListe(); };
+for (const b of document.querySelectorAll('#tabs button')) b.onclick = () => { filter = b.dataset.v; tabsZeigen(); kontenZeigen(); zeigeListe(); };
+setInterval(() => { if (!document.hidden && !document.body.classList.contains('einrichten')) laden(true); }, 2 * 60000);
 let gewaehlt = null;
 function zeigeAnbieter() {
   $('schritt1').classList.remove('hidden'); $('schritt2').classList.add('hidden');
@@ -112,18 +173,23 @@ function waehle(id, adresse) {
   if (a.hinweis) $('aKnopf').insertAdjacentHTML('beforeend', '<p class="hinweis">' + a.hinweis + '</p>');
   $('sPassL').textContent = a.pw; $('sPass').placeholder = a.ph || '';
   $('sUser').placeholder = a.domain ? 'name@' + a.domain : 'name@anbieter.ch';
+  $('sUser').value = ''; $('sName').value = '';
   if (adresse) $('sUser').value = adresse; else { try { const m = JSON.parse(localStorage.getItem('mailMerk') || '{}'); if (m.user) $('sUser').value = m.user; if (m.name) $('sName').value = m.name; } catch {} }
+  if (!$('sName').value && konten[0] && konten[0].name) $('sName').value = konten[0].name;
   $('sMore').classList.toggle('hidden', !a.andere); $('sMore').open = !!a.andere;
   $('sErr').textContent = '';
 }
-const merke = () => { try { localStorage.setItem('mailMerk', JSON.stringify({ user: $('sUser').value, name: $('sName').value })); } catch {} };
+const merke = () => { try { localStorage.setItem('mailMerk', JSON.stringify({ user: $('sUser').value, name: $('sName').value, mehr: !!konten.length })); } catch {} };
 $('sZur').onclick = zeigeAnbieter;
+$('sAbbruch').onclick = () => { try { localStorage.removeItem('mailMerk'); } catch {} start(); };
 $('sUser').oninput = merke; $('sName').oninput = merke;
-function setupZeigen(user) {
-  $('setup').classList.remove('hidden'); $('main').classList.add('hidden'); document.querySelectorAll('.top button').forEach(b => b.classList.add('hidden'));
-  let id = null; try { id = localStorage.getItem('mailAnbieter'); } catch {}
+function setupZeigen(user, weitere) {
+  document.body.classList.add('einrichten'); $('setup').classList.remove('hidden');
+  for (const id of ['konten', 'listeBox', 'lesen']) $(id).classList.add('hidden');
+  $('sAbbruch').classList.toggle('hidden', !weitere); $('sTitel').textContent = weitere ? 'Weitere Adresse hinzufügen' : 'Mail einrichten';
+  let id = null; try { id = user ? null : localStorage.getItem('mailMerk') && localStorage.getItem('mailAnbieter'); } catch {}
   const d = String(user || '').split('@')[1] || '';
-  if (/^(icloud|me|mac)\.com$/i.test(d)) id = 'icloud'; else if (/^(gmail|googlemail)\.com$/i.test(d)) id = 'gmail'; else if (/^bluewin\.ch$/i.test(d)) id = 'bluewin'; else if (/^gmx\./i.test(d)) id = 'gmx';
+  if (/^(icloud|me|mac)\.com$/i.test(d)) id = 'icloud'; else if (/^(gmail|googlemail)\.com$/i.test(d)) id = 'gmail'; else if (/^bluewin\.ch$/i.test(d)) id = 'bluewin'; else if (/^gmx\./i.test(d)) id = 'gmx'; else if (user) id = 'andere';
   if (id && ANBIETER[id] && !ANBIETER[id].aus) waehle(id, user); else zeigeAnbieter();
 }
 $('sSave').onclick = async () => {
@@ -132,16 +198,13 @@ $('sSave').onclick = async () => {
   if (!pass) { $('sErr').textContent = 'Bitte das ' + $('sPassL').textContent + ' einfügen.'; return; }
   let srv = { imapHost: $('sImap').value, imapPort: $('sImapP').value, smtpHost: $('sSmtp').value, smtpPort: $('sSmtpP').value };
   if (!ANBIETER[gewaehlt] || !ANBIETER[gewaehlt].andere) {
-    const p = await M('preset', user) || await M('preset', 'x@' + ANBIETER[gewaehlt].domain);
+    const p = await M('preset', { user }) || await M('preset', { user: 'x@' + ANBIETER[gewaehlt].domain });
     srv = { imapHost: p.imapHost, imapPort: p.imapPort, smtpHost: p.smtpHost, smtpPort: p.smtpPort };
   } else if (!srv.imapHost || !srv.smtpHost) { $('sErr').textContent = 'Bitte die Server für Eingang und Ausgang eintragen.'; return; }
   $('sErr').textContent = 'Verbinde … (kann bis zu einer halben Minute dauern)'; $('sSave').disabled = true;
   const r = await M('setKonto', { name: $('sName').value, user, pass, ...srv });
   $('sSave').disabled = false;
-  if (r && r.ok) { $('sPass').value = ''; $('sErr').textContent = ''; try { localStorage.removeItem('mailMerk'); } catch {} start(); } else $('sErr').textContent = (r && r.error) || 'Verbindung fehlgeschlagen.';
+  if (r && r.ok) { $('sPass').value = ''; $('sErr').textContent = ''; try { localStorage.removeItem('mailMerk'); } catch {} sel = { konto: 'alle', fach: 'INBOX' }; start(); } else $('sErr').textContent = (r && r.error) || 'Verbindung fehlgeschlagen.';
 };
-$('konto').onclick = async () => {
-  const k = await M('konto');
-  if (confirm(`Verbunden mit ${k ? k.user : 'deinem Konto'}.\n\nMöchtest du dieses Konto von Lumen trennen? Deine Mails bleiben beim Anbieter, nichts wird gelöscht.`)) { await M('abmelden'); setupZeigen(''); }
-};
-start();
+// War die Einrichtung angefangen (z. B. um das App-Passwort zu holen), geht es dort weiter
+(async () => { let m = null; try { m = JSON.parse(localStorage.getItem('mailMerk') || 'null'); } catch {} konten = (await M('konten')) || []; if (m && m.user !== undefined && (m.mehr || !konten.length)) setupZeigen('', !!konten.length); else start(); })();
