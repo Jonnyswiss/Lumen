@@ -17,14 +17,14 @@ async function load() {
   st.push(row($('filter'), 'Texte prüfen', ...on(s.enabled && s.textFilter)));
   st.push(row($('filter'), 'Sichere Suche', ...on(s.enabled && s.safeSearch)));
   st.push(row($('filter'), 'Sperrliste', ...(s.blockDomains ? ['g', (s.blockExtended ? 'gross' : 'Standard') + (s.listDate ? ', Stand ' + new Date(s.listDate).toLocaleDateString('de-CH') : '')] : ['r', 'aus'])));
-  if (s.mac) {
+  if (s.mac || s.win) {
     st.push(row($('schutz'), 'Passwort der Vertrauensperson', ...on(s.hasPin, 'festgelegt', 'fehlt')));
     st.push(row($('schutz'), 'Geschützter Modus', ...on(s.protected, 'eingerichtet', 'nicht eingerichtet')));
     st.push(row($('schutz'), 'Wächter-Dienst', ...(s.daemon ? (s.alive ? ['g', 'läuft'] : ['r', 'antwortet nicht (zuletzt ' + when(s.lastBeat) + ')']) : ['r', 'nicht installiert'])));
     st.push(row($('schutz'), 'Sperre für alle Apps (hosts)', ...on(s.hosts, 'aktiv', 'nicht aktiv')));
     row($('schutz'), 'Lumen ist Standardbrowser', s.defaultBrowser ? 'g' : 'o', s.defaultBrowser ? 'ja' : 'nein');
   }
-  $('schutz').parentElement.style.display = s.mac ? '' : 'none';
+  $('schutz').parentElement.style.display = s.mac || s.win ? '' : 'none';
   const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let k = 0; k < 3; k++) if ((x[k] || 0) !== (y[k] || 0)) return (x[k] || 0) - (y[k] || 0); return 0; };
   const upToDate = !s.latest || cmp(s.version, s.latest) >= 0;
   row($('daten'), 'Lumen-Version', upToDate ? 'g' : 'o', s.version + (s.latest ? (upToDate ? ' (aktuell)' : ' – neu: ' + s.latest + ', kommt automatisch') : ''));

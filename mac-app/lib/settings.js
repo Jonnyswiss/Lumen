@@ -1,5 +1,5 @@
 // Einstellungen von Lumen.
-// Geschützter Modus: Datei liegt in /Library/Application Support/Lumen (gehört root),
+// Geschützter Modus: Datei liegt in /Library/Application Support/Lumen (gehört root; Windows: C:\\ProgramData\\Lumen),
 // das Benutzerkonto kann sie nur lesen. Speichern geht nur mit dem Admin-Passwort.
 // Ungeschützter Modus (vor der Einrichtung): Datei liegt im Benutzerordner.
 const fs = require('fs');
@@ -7,10 +7,11 @@ const path = require('path');
 const crypto = require('crypto');
 const { execFile } = require('child_process');
 
-const SYSTEM_DIR = '/Library/Application Support/Lumen';
+const plattform = require('./plattform');
+const SYSTEM_DIR = plattform.SYSTEM_DIR;
 const SYSTEM_FILE = path.join(SYSTEM_DIR, 'settings.json');
 const USAGE_FILE = path.join(SYSTEM_DIR, 'usage.json');
-const DAEMON_PLIST = '/Library/LaunchDaemons/ch.lumen.waechter.plist';
+const DAEMON_PLIST = plattform.DIENST;
 
 const DEFAULTS = {
   enabled: true,
@@ -114,7 +115,7 @@ async function waechterFrage(job, versuche = 40) {
 }
 // Den Schlüssel der Freigabe-Codes nochmals lesen (für den QR-Code des Begleiters); braucht das Admin-Passwort
 async function readRemoteKey() {
-  const out = await runAsAdmin(`/bin/cat ${shQuote(REMOTE_KEY)}`, 'Lumen: Um den Begleiter zu verbinden, ist das Passwort der Vertrauensperson (Administrator) nötig.');
+  const out = plattform.WIN ? await require('./win/schutz-admin').schluesselLesen(REMOTE_KEY) : await runAsAdmin(`/bin/cat ${shQuote(REMOTE_KEY)}`, 'Lumen: Um den Begleiter zu verbinden, ist das Passwort der Vertrauensperson (Administrator) nötig.');
   const hex = String(out).trim();
   if (!/^[0-9a-f]{20,}$/i.test(hex)) throw new Error('Kein Schlüssel gefunden.');
   return Buffer.from(hex, 'hex');
@@ -157,6 +158,7 @@ async function save(s) {
     return;
   }
   const t = teilen(s);
+  if (plattform.WIN) return require('./win/schutz-admin').speichern(t, SYSTEM_FILE, PIN_FILE);
   const base = path.join(require('os').tmpdir(), `lumen-${process.pid}-${Date.now()}`);
   const tmp = base + '.json', tmpPin = base + '-p.json';
   fs.writeFileSync(tmp, JSON.stringify(t.oeffentlich, null, 2));
@@ -172,6 +174,7 @@ async function save(s) {
 
 // Schutz einrichten: Einstellungen in den Systemordner, Hintergrunddienst installieren.
 async function protect(s, appPath) {
+  if (plattform.WIN) return require('./win/schutz-admin').einrichten(teilen(s), appPath);
   // Der Wächter läuft aus einer root-geschützten Reserve-Kopie; so überlebt er das Löschen der App und legt sie zurück.
   const reserve = path.join(SYSTEM_DIR, 'reserve', 'Lumen.app');
   const exe = path.join(reserve, 'Contents', 'MacOS', 'Lumen');
@@ -222,6 +225,7 @@ async function unprotect() {
   const ohne = current.pinHash === WAECHTER ? { ...current, pinHash: null, pinSalt: null } : current;
   fs.mkdirSync(path.dirname(userFile), { recursive: true });
   fs.writeFileSync(userFile, JSON.stringify(ohne, null, 2));
+  if (plattform.WIN) return require('./win/schutz-admin').aufheben();
   await runAsAdmin(
     `/bin/launchctl bootout system/ch.lumen.waechter 2>/dev/null; /bin/rm -f ${shQuote(DAEMON_PLIST)}; /bin/rm -rf ${shQuote(SYSTEM_DIR)}; /usr/bin/sed -i '' '/# >>> Lumen/,/# <<< Lumen/d' /etc/hosts; /usr/bin/dscacheutil -flushcache; /usr/bin/killall -HUP mDNSResponder; true`,
     'Lumen: Zum Aufheben des Schutzes ist das Passwort der Vertrauensperson (Administrator) nötig.');
@@ -231,6 +235,7 @@ async function unprotect() {
 const REMOTE_KEY = path.join(SYSTEM_DIR, 'freigabe.key');
 const REMOTE_CODES = path.join(SYSTEM_DIR, 'codes.json');
 async function saveRemoteKey(hex) {
+  if (plattform.WIN) return require('./win/schutz-admin').schluesselSpeichern(hex, REMOTE_KEY);
   const tmp = path.join(require('os').tmpdir(), `lumen-k-${process.pid}-${Date.now()}`);
   fs.writeFileSync(tmp, hex, { mode: 0o600 });
   try {
@@ -239,6 +244,7 @@ async function saveRemoteKey(hex) {
   } finally { fs.rmSync(tmp, { force: true }); }
 }
 async function removeRemoteKey() {
+  if (plattform.WIN) return require('./win/schutz-admin').schluesselEntfernen(REMOTE_KEY, REMOTE_CODES);
   await runAsAdmin(`/bin/rm -f ${shQuote(REMOTE_KEY)} ${shQuote(REMOTE_CODES)}`, 'Lumen: Zum Entfernen der Freigabe-Codes ist das Passwort der Vertrauensperson (Administrator) nötig.');
 }
 function readRemoteCodes() { return readJson(REMOTE_CODES); }

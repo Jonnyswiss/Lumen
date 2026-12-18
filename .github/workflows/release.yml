@@ -11,6 +11,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      exists: ${{ steps.v.outputs.exists }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -69,3 +72,55 @@ jobs:
         run: |
           gh release create "v${{ steps.v.outputs.version }}" --target "$GITHUB_SHA" --title "Lumen ${{ steps.v.outputs.version }}" --notes-file mac-app/build/release-notes.md \
             "$RUNNER_TEMP/release/Lumen-mac-AppleSilicon.zip" "$RUNNER_TEMP/release/Lumen-mac-Intel.zip" "$RUNNER_TEMP/release/latest.json"
+
+  # Windows: baut auf einem Windows-Rechner (Symbol und Versionsangaben in Lumen.exe), lädt Installer, Update-Paket
+  # und signiertes Manifest (latest-win.json) zum selben Release hoch.
+  windows:
+    needs: release
+    if: needs.release.outputs.exists == 'no'
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Bauen
+        working-directory: mac-app
+        shell: pwsh
+        run: |
+          npm ci
+          node build/build.mjs
+          $env:LUMEN_OUT = "$env:RUNNER_TEMP\out"
+          node build/pack-win.mjs
+      - name: Installationsprogramm und Update-Paket
+        shell: pwsh
+        run: |
+          $v = '${{ needs.release.outputs.version }}'
+          $mk = (Get-Command makensis -ErrorAction SilentlyContinue).Source
+          if (-not $mk) { $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          if (-not (Test-Path $mk)) { choco install nsis -y --no-progress | Out-Null; $mk = "${env:ProgramFiles(x86)}\NSIS\makensis.exe" }
+          New-Item -ItemType Directory -Force "$env:RUNNER_TEMP\release" | Out-Null
+          & $mk /V2 "/DQUELLE=$env:RUNNER_TEMP\out\Lumen-win32-x64" "/DVERSION=$v" "/DAUSGABE=$env:RUNNER_TEMP\release\Lumen-Windows-Setup.exe" mac-app\build\windows\lumen.nsi
+          if ($LASTEXITCODE) { exit 1 }
+          # Update-Paket: Ordner «Lumen» im Zip (der Wächter packt es mit tar.exe aus)
+          Rename-Item "$env:RUNNER_TEMP\out\Lumen-win32-x64" 'Lumen'
+          Push-Location "$env:RUNNER_TEMP\out"
+          tar.exe -a -c -f "$env:RUNNER_TEMP\release\Lumen-Windows.zip" Lumen
+          if ($LASTEXITCODE) { exit 1 }
+          Pop-Location
+      - name: Update signieren
+        shell: bash
+        env:
+          LUMEN_SIGNING_KEY: ${{ secrets.LUMEN_SIGNING_KEY }}
+        run: |
+          test -n "$LUMEN_SIGNING_KEY" || { echo "Secret LUMEN_SIGNING_KEY fehlt"; exit 1; }
+          umask 077; printf '%s\n' "$LUMEN_SIGNING_KEY" > "$RUNNER_TEMP/key.pem"
+          node mac-app/build/release-win.mjs "${{ needs.release.outputs.version }}" "${GITHUB_REPOSITORY_OWNER}" "$RUNNER_TEMP/key.pem" "$RUNNER_TEMP/release"
+          rm -f "$RUNNER_TEMP/key.pem"
+      - name: Zum Release hochladen
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release upload "v${{ needs.release.outputs.version }}" --clobber \
+            "$RUNNER_TEMP/release/Lumen-Windows-Setup.exe" "$RUNNER_TEMP/release/Lumen-Windows.zip" "$RUNNER_TEMP/release/latest-win.json"

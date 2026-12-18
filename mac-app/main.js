@@ -5,6 +5,7 @@ const umzugLib = require('./lib/umzug');
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
+const plattform = require('./lib/plattform'); // Mac oder Windows: Systempfade und Schutz
 const werbe = require('./lib/werbeblocker'); // Werbeblocker und Cookie-Banner (lokal)
 const webappIds = new Set(); // Messenger, Karte, Zoom: ohne Werbeblocker, damit sie sicher laufen
 const filter = require('./lib/filter');
@@ -419,8 +420,9 @@ const VID_DECODABLE = /\.(mp4|m4v|mov|webm|ogv)$/i;
 const ARCHIVE = /\.(zip)$/i;
 const OPAQUE = /\.(rar|7z|tar|gz|tgz|bz2|xz|iso|img)$/i;
 // Programme und Installer (z. B. ein anderer Browser) nur mit Freigabe der Vertrauensperson
-const PROGRAMM = /\.(pkg|mpkg|dmg|app)$/i;
-const PROGRAMM_IN_ZIP = /(^|\/)[^/]+\.app(\/|$)|\.(pkg|mpkg|dmg)$/i;
+// Programme: am Mac pkg, dmg, app; unter Windows zusätzlich exe, msi, msix, appx und Skripte
+const PROGRAMM = plattform.WIN ? /\.(pkg|mpkg|dmg|app|exe|msi|msix|msixbundle|appx|appxbundle|bat|cmd|com|scr|ps1|vbs|jar)$/i : /\.(pkg|mpkg|dmg|app)$/i;
+const PROGRAMM_IN_ZIP = plattform.WIN ? /(^|\/)[^/]+\.app(\/|$)|\.(pkg|mpkg|dmg|exe|msi|msix|msixbundle|appx|appxbundle|bat|cmd|com|scr|ps1|vbs|jar)$/i : /(^|\/)[^/]+\.app(\/|$)|\.(pkg|mpkg|dmg)$/i;
 const PROGRAMM_GRUND = 'Programme und Installer brauchen die Freigabe deiner Vertrauensperson.';
 const NEVER = /\.(torrent)$/i;
 const publicDl = d => ({ id: d.id, name: d.name, state: d.state, reason: d.reason || '', received: d.received, total: d.total, done: !!d.path, freigabe: !!d.wartet && !!s.pinHash });
@@ -477,9 +479,9 @@ async function checkDownload(file, name) {
     } finally { dlFiles.delete(token); }
   }
   if (ARCHIVE.test(name)) {
-    const list = await sh('/usr/bin/unzip', ['-Z1', file]);
+    const list = plattform.WIN ? await sh(path.join(process.env.SystemRoot || 'C:\\Windows', 'System32', 'tar.exe'), ['-tf', file]) : await sh('/usr/bin/unzip', ['-Z1', file]);
     if (list === null) return strict ? { ok: false, reason: 'Archiv konnte nicht geprüft werden.' } : { ok: true };
-    const entries = list.split('\n');
+    const entries = list.split(/\r?\n/);
     if (entries.some(e => PROGRAMM_IN_ZIP.test(e))) return { ok: false, programm: true, reason: PROGRAMM_GRUND };
     if (entries.some(e => VID.test(e) || IMG.test(e) || ARCHIVE.test(e) || OPAQUE.test(e) || NEVER.test(e)))
       return { ok: false, reason: 'Das Archiv enthält Bilder, Videos oder weitere Archive, die nicht geprüft werden können.' };
@@ -493,7 +495,7 @@ function setupDownloads() {
   const tmpDir = path.join(os.tmpdir(), 'lumen-downloads');
   fs.mkdirSync(tmpDir, { recursive: true });
   ses.on('will-download', (e, item) => {
-    const name = item.getFilename().replace(/[\/:]/g, '_');
+    const name = item.getFilename().replace(plattform.WIN ? /[\/:\\<>"|?*\x00-\x1f]/g : /[\/:]/g, '_');
     const tmp = uniquePath(tmpDir, name);
     item.setSavePath(tmp);
     const d = { id: ++dlSeq, name, state: 'Lädt …', received: 0, total: item.getTotalBytes() };
@@ -845,6 +847,13 @@ function toUrl(input) {
   return 'https://www.google.com/search?safe=active&q=' + encodeURIComponent(q);
 }
 
+// Windows: Farbe der Fensterknöpfe an die Kopfzeile anpassen (meldet browser.html)
+ipcMain.handle('titelfarbe', (e, f) => {
+  if (!plattform.WIN || !win || win.isDestroyed() || e.sender !== win.webContents || !f) return;
+  const ok = c => typeof c === 'string' && /^rgba?\([\d\s.,]+\)$|^#[0-9a-f]{3,8}$/i.test(c);
+  const hex = c => { const m = /rgba?\((\d+)[\s,]+(\d+)[\s,]+(\d+)/.exec(c); return m ? '#' + [m[1], m[2], m[3]].map(x => (+x).toString(16).padStart(2, '0')).join('') : c; };
+  if (ok(f.bg) && ok(f.fg)) try { win.setTitleBarOverlay({ color: hex(f.bg), symbolColor: hex(f.fg), height: 36 }); } catch {}
+});
 ipcMain.handle('ui', (e, cmd, arg) => {
   const t = active();
   switch (cmd) {
@@ -1609,7 +1618,8 @@ function flushUsage() {
 }
 
 // ---- Tagebuch-Abgleich Mac <-> iPhone über iCloud Drive (verschlüsselt, gleiches Format wie die Sicherung) ----
-const ICLOUD = path.join(os.homedir(), 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
+// Windows: iCloud für Windows legt iCloud Drive unter %USERPROFILE%\iCloudDrive ab
+const ICLOUD = plattform.WIN ? path.join(os.homedir(), 'iCloudDrive') : path.join(os.homedir(), 'Library', 'Mobile Documents', 'com~apple~CloudDocs');
 const SYNC_FILE = path.join(ICLOUD, 'Lumen', 'Tagebuch.lumensicherung');
 let syncT = null, syncing = false;
 function syncState(patch) {
@@ -1705,16 +1715,16 @@ async function latestVersion() {
 ipcMain.handle('status', async e => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
   const mac = process.platform === 'darwin';
-  let hosts = false; try { hosts = fs.readFileSync('/etc/hosts', 'utf8').includes('>>> Lumen'); } catch {}
+  let hosts = false; try { hosts = fs.readFileSync(plattform.HOSTS, 'utf8').includes('>>> Lumen'); } catch {}
   let listDate = null; try { listDate = fs.statSync(path.join(DATA, 'domains.txt')).mtimeMs; } catch {}
   const st = syncState();
   const u = settings.readUsage();
   return {
-    version: START_VERSION || app.getVersion(), latest: await latestVersion(), mac,
+    version: START_VERSION || app.getVersion(), latest: await latestVersion(), mac, win: plattform.WIN,
     enabled: !!s.enabled, imageFilter: !!s.imageFilter, textFilter: !!s.textFilter, videoFilter: !!s.videoFilter, safeSearch: !!s.safeSearch,
     blockDomains: !!s.blockDomains, blockExtended: !!s.blockExtended, listDate, hasPin: !!s.pinHash,
     protected: settings.isProtected(), daemon: settings.daemonInstalled(), alive: watcherAlive(), lastBeat: u.updated || 0, hosts,
-    defaultBrowser: mac ? app.isDefaultProtocolClient('https') : null,
+    defaultBrowser: mac ? app.isDefaultProtocolClient('https') : plattform.WIN ? await istStandardWin() : null,
     sync: { on: !!st.on, last: st.last || 0, error: st.error || '' }, lastBackup: (diaryLoad().config || {}).lastBackup || ''
   };
 });
@@ -2784,11 +2794,11 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
     case 'report': { if (!isUnlocked(wc)) return { ok: false }; const r = weekReport(); const p = riskProfile(); return { ok: true, report: r, text: reportText(r), risk: describeSlots(p) }; }
     case 'apps': {
       if (!isUnlocked(wc)) return { ok: false };
-      return { ok: true, apps: await listMacApps() };
+      return { ok: true, apps: plattform.WIN ? await listWinApps() : await listMacApps() };
     }
     case 'remoteSetup': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
-      if (process.platform !== 'darwin' || !settings.isProtected() || !settings.daemonInstalled()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
+      if (!plattform.SCHUTZ || !settings.isProtected() || !settings.daemonInstalled()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
       const key = crypto.randomBytes(20);
       try { await settings.saveRemoteKey(key.toString('hex')); } catch (err) { return { ok: false, error: 'Nicht eingerichtet: ' + err.message }; }
       const b32 = totp.base32(key);
@@ -2878,10 +2888,10 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
     }
     case 'protect': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
-      if (process.platform !== 'darwin') return { ok: false, error: 'Nur auf dem Mac möglich.' };
+      if (!plattform.SCHUTZ) return { ok: false, error: 'Nur auf dem Mac und unter Windows möglich.' };
       if (!s.pinHash) return { ok: false, error: 'Bitte zuerst ein Passwort festlegen.' };
-      const appPath = path.resolve(process.execPath, '..', '..', '..');
-      if (!appPath.startsWith('/Applications/')) return { ok: false, error: 'Bitte Lumen zuerst in den Ordner „Programme" verschieben.' };
+      const appPath = plattform.appAusExe(process.execPath);
+      if (!plattform.amRichtigenOrt(appPath)) return { ok: false, error: plattform.WIN ? 'Bitte Lumen zuerst mit dem Installationsprogramm (Lumen-Windows-Setup.exe) installieren.' : 'Bitte Lumen zuerst in den Ordner „Programme" verschieben.' };
       try { await settings.protect(s, appPath); } catch (err) { return { ok: false, error: 'Nicht eingerichtet: ' + err.message }; }
       s = settings.load();
       return { ok: true };
@@ -2905,6 +2915,8 @@ function macVorname() {
   if (nameAuto !== null) return nameAuto;
   nameAuto = '';
   try { if (process.platform === 'darwin') nameAuto = String(require('child_process').execFileSync('/usr/bin/id', ['-F'], { timeout: 2000 })).trim().split(/\s+/)[0] || ''; } catch {}
+  // Windows: Kontoname, wenn er wie ein Vorname aussieht (z. B. «Anna», nicht «anna.m» oder «PC-Nutzer»)
+  if (plattform.WIN) { const u = (() => { try { return os.userInfo().username; } catch { return ''; } })(); nameAuto = /^[A-ZÄÖÜ][a-zäöüéèàç]{1,20}$/.test(u) ? u : ''; }
   if (/^(root|admin|administrator|user|benutzer)$/i.test(nameAuto)) nameAuto = '';
   return nameAuto.slice(0, 30);
 }
@@ -2996,7 +3008,7 @@ function noteSettingsChange(a, b) {
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv
 function watcherAlive() { const u = settings.readUsage(); return !!u.updated && Date.now() - u.updated < 3 * 60000; }
 function watcherTick() {
-  if (process.platform !== 'darwin' || !settings.isProtected()) return;
+  if (!plattform.SCHUTZ || !settings.isProtected()) return;
   if (!settings.daemonInstalled() || !watcherAlive()) countDay('waechterAus');
 }
 // ---------- Antrag zum Entfernen (die Prüfung macht allein der Wächter) ----------
@@ -3009,7 +3021,7 @@ function removalJob(job) {
 }
 const REMOVAL_WAIT = 24 * 3600 * 1000;
 function removalInfo() {
-  const prot = process.platform === 'darwin' && settings.isProtected() && settings.daemonInstalled();
+  const prot = plattform.SCHUTZ && settings.isProtected() && settings.daemonInstalled();
   const st = removalState();
   return { protected: prot, watcher: prot && watcherAlive(), inbox: fs.existsSync(path.join(REMOVAL_DIR, 'antrag')), codes: !!settings.readRemoteCodes(), email: s.reportEmail || '',
     state: st && { status: st.status, seit: st.seit, readyAt: st.seit + REMOVAL_WAIT, gesendetAm: st.gesendetAm || 0, antwort: st.antwort || null }, now: Date.now() };
@@ -3073,7 +3085,7 @@ function begleiterDaten(r) {
 }
 async function begleiterBerichtLink(r) {
   const p = begleiter.enc(begleiterDaten(r));
-  if (process.platform === 'darwin' && settings.isProtected() && settings.daemonInstalled() && settings.readRemoteCodes() && p.length < 1700) {
+  if (plattform.SCHUTZ && settings.isProtected() && settings.daemonInstalled() && settings.readRemoteCodes() && p.length < 1700) {
     const a = await settings.waechterFrage({ cmd: 'siegel', p }, 24);
     if (a.ergebnis === 'ok' && a.p && a.s) return begleiter.link('b', a.p + '.' + a.s);
   }
@@ -3237,6 +3249,8 @@ async function listMacApps() {
   for (const b of s.blockedApps || []) if (!found.has(b.toLowerCase())) list.push({ name: b, label: APP_NAMES_DE[b] || b, icon: '', blocked: true, missing: true });
   return list;
 }
+// Windows: Programme aus dem Startmenü (lib/win/apps.js)
+async function listWinApps() { return require('./lib/win/apps').liste({ app, shell }, s.blockedApps || []); }
 
 function inQuiet() {
   const m = x => { const r = /^(\d{1,2}):(\d{2})$/.exec(x || ''); return r ? (+r[1]) * 60 + (+r[2]) : null; };
@@ -3344,10 +3358,18 @@ function buildMenu() {
   ]));
 }
 
+// Windows: Farben der Fensterknöpfe passend zur Kopfzeile (hell oder dunkel)
+function titelLeiste() {
+  let dunkel = false;
+  try { const l = lookLoad(); dunkel = l.thema === 'dunkel' || (l.thema === 'system' && require('electron').nativeTheme.shouldUseDarkColors); } catch {}
+  return dunkel ? { color: '#1d2233', symbolColor: '#e8e2d6', height: 36 } : { color: '#f7f1e8', symbolColor: '#26304f', height: 36 };
+}
 function createWindow() {
   win = new BrowserWindow({
     width: 1280, height: 860, minWidth: 600, minHeight: 400, title: 'Lumen',
-    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : plattform.WIN ? 'hidden' : 'default',
+    // Windows: eigene Kopfzeile wie am Mac; Minimieren/Maximieren/Schliessen oben rechts in der Tab-Zeile
+    ...(plattform.WIN ? { titleBarOverlay: titelLeiste(), icon: path.join(UI, 'icon-gross.png') } : {}),
     webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
   });
   try { win.setBounds(screen.getPrimaryDisplay().workArea); } catch {}
@@ -3427,18 +3449,47 @@ app.whenReady().then(() => {
 });
 // Als Standardbrowser: Links aus anderen Apps im Lumen-Browser öffnen
 let pendingUrls = [];
+// Windows: Links aus anderen Programmen kommen als Startargument; ein zweites Lumen gibt sie an das laufende weiter
+if (plattform.WIN) {
+  if (!app.requestSingleInstanceLock()) app.exit(0);
+  const urlAus = argv => (argv || []).slice(1).find(a => /^https?:\/\//i.test(a));
+  const u0 = urlAus(process.argv); if (u0) pendingUrls.push(u0);
+  app.on('second-instance', (e, argv) => {
+    const u = urlAus(argv);
+    if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.focus(); if (u && tabs.length) newTab(u); else if (u) pendingUrls.push(u); }
+    else if (u) pendingUrls.push(u);
+  });
+}
 function makeDefaultBrowser() {
+  // Windows: Lumen ist vom Installationsprogramm als Browser angemeldet; wählen muss man es in den Windows-Einstellungen
+  if (plattform.WIN) { shell.openExternal('ms-settings:defaultapps?registeredAppMachine=Lumen').catch(() => {}); return; }
   if (process.platform !== 'darwin') return;
   // macOS fragt dann selbst nach, ob Lumen der Standardbrowser sein soll
   app.setAsDefaultProtocolClient('http'); app.setAsDefaultProtocolClient('https');
 }
 function askDefaultBrowser() {
+  if (plattform.WIN) return askDefaultBrowserWin();
   if (process.platform !== 'darwin' || !app.isPackaged || app.isDefaultProtocolClient('https')) return;
   const f = path.join(app.getPath('userData'), 'standardbrowser.json');
   let last = ''; try { last = JSON.parse(fs.readFileSync(f, 'utf8')).asked; } catch {}
   if (last === todayStr()) return; // höchstens einmal am Tag fragen
   try { fs.writeFileSync(f, JSON.stringify({ asked: todayStr() })); } catch {}
   makeDefaultBrowser();
+}
+function istStandardWin() {
+  return new Promise(res => require('child_process').execFile('reg.exe', ['query', 'HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\UserChoice', '/v', 'ProgId'], { windowsHide: true, timeout: 5000 }, (e, out) => res(!e && /Lumen/i.test(String(out)))));
+}
+// Windows: Ist Lumen nicht Standardbrowser, einmal pro Woche freundlich fragen (öffnet die Windows-Einstellungen)
+async function askDefaultBrowserWin() {
+  if (!app.isPackaged) return;
+  if (await istStandardWin()) return;
+  const f = path.join(app.getPath('userData'), 'standardbrowser.json');
+  let last = 0; try { last = JSON.parse(fs.readFileSync(f, 'utf8')).am || 0; } catch {}
+  if (Date.now() - last < 7 * 24 * 3600 * 1000) return;
+  try { fs.writeFileSync(f, JSON.stringify({ am: Date.now() })); } catch {}
+  if (!win || win.isDestroyed()) return;
+  const r = await dialog.showMessageBox(win, { type: 'question', buttons: ['Einstellungen öffnen', 'Später'], defaultId: 0, cancelId: 1, message: 'Lumen als Standardbrowser verwenden?', detail: 'Dann öffnen sich Links aus anderen Programmen (Mail, Word …) geschützt in Lumen. In den Windows-Einstellungen bei «Lumen» auf «Als Standard festlegen» klicken.' });
+  if (r.response === 0) makeDefaultBrowser();
 }
 app.on('open-file', (e, file) => { e.preventDefault(); });
 app.on('open-url', (e, url) => {
