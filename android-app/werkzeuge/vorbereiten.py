@@ -2,7 +2,7 @@
 """Bereitet den Android-Bau vor: übernimmt die Seiten und die Logik der Mac-App (mac-app/)
 und legt nodejs-mobile (libnode.so) an die richtige Stelle.
 
-Aufruf: python3 werkzeuge/vorbereiten.py <ordner-mit-nodejs-mobile-paket>
+Aufruf: python3 werkzeuge/vorbereiten.py <ordner-mit-nodejs-mobile-paket> [icudt74l.dat]
 Das Paket kommt aus «npm pack nodejs-mobile-react-native» (Ordner package/android/libnode).
 """
 import json, os, re, shutil, sys
@@ -79,6 +79,8 @@ def node_projekt():
             rel = os.path.relpath(q, MAC)
             if (d.endswith('.json') and os.path.dirname(rel) == 'ui') or rel in ('ui/bibel/index.json', 'ui/bilder/liste.json'):
                 kopiere(q, os.path.join('mac', rel))
+    # ICU-Daten (Sprachen, Unicode-Klassen in regulären Ausdrücken): nodejs-mobile bringt sie nicht mit
+    if len(sys.argv) > 2: kopiere(sys.argv[2], 'icu/' + os.path.basename(sys.argv[2]))
     with open(os.path.join(ziel, 'dateien.txt'), 'w') as f: f.write('\n'.join(liste) + '\n')
     return len(liste)
 

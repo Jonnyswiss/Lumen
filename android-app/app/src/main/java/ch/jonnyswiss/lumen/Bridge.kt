@@ -80,14 +80,20 @@ class Bridge(private val onMessage: (JSONObject) -> Unit, private val onRequest:
         verbunden = false
     }
 
-    fun send(o: JSONObject) {
-        val z = o.toString() + "\n"
-        synchronized(lock) {
-            val w = out
-            if (w == null) { vorher.add(z); return }
-            try { w.write(z); w.flush() } catch (e: Exception) { Log.w("Lumen", "Senden fehlgeschlagen", e) }
+    // Schreiben läuft in einem eigenen Thread (Android verbietet Netzwerk auf dem Hauptthread)
+    private val schlange = java.util.concurrent.LinkedBlockingQueue<String>()
+    private val schreiber = thread(name = "lumen-bridge-schreiben", isDaemon = true) {
+        while (true) {
+            val z = schlange.take()
+            synchronized(lock) {
+                val w = out
+                if (w == null) vorher.add(z)
+                else try { w.write(z); if (schlange.isEmpty()) w.flush() } catch (e: Exception) { Log.w("Lumen", "Senden fehlgeschlagen", e) }
+            }
         }
     }
+
+    fun send(o: JSONObject) { schlange.put(o.toString() + "\n") }
 
     /** Wartet auf die Antwort (nie auf dem Hauptthread lange benutzen). */
     fun request(o: JSONObject, timeoutMs: Long = 5000): Any? {

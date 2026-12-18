@@ -2,11 +2,14 @@
 # Installiert Lumen im Emulator, öffnet die App und macht Bildschirmfotos der wichtigsten Seiten.
 set -x
 mkdir -p test-ergebnis
+# Emulator erst zur Ruhe kommen lassen (sonst meldet der Startbildschirm «reagiert nicht»)
+sleep 45
+adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS || true
 adb install -r apk/*.apk
 adb shell pm grant ch.jonnyswiss.lumen android.permission.POST_NOTIFICATIONS || true
 adb logcat -c
 adb shell am start -n ch.jonnyswiss.lumen/.MainActivity
-foto() { sleep "$2"; adb exec-out screencap -p > "test-ergebnis/$1.png"; }
+foto() { sleep "$2"; adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; adb exec-out screencap -p > "test-ergebnis/$1.png"; }
 foto 01-start-3s 3
 foto 02-start-12s 9
 foto 03-start-25s 13
