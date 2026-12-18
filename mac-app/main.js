@@ -2459,6 +2459,7 @@ let mailCache = null; const mailCacheFile = () => path.join(app.getPath('userDat
 function mailCacheLesen() { if (!mailCache) { try { mailCache = JSON.parse(fs.readFileSync(mailCacheFile(), 'utf8')); } catch { mailCache = {}; } } return mailCache; }
 let mailCacheT = null;
 function mailCacheSchreiben(key, list) { mailCacheLesen()[key] = list.slice(0, 80); clearTimeout(mailCacheT); mailCacheT = setTimeout(() => { try { fs.writeFileSync(mailCacheFile(), JSON.stringify(mailCache), { mode: 0o600 }); } catch {} }, 1500); }
+const MAIL_TRACKER = /\/(open|opened|track|tracking|pixel|beacon|wf\/open|e\/o|o\.gif|t\.gif|spacer\.gif)(\b|\/|\?|\.)|[?&](open_id|trk|tracking_id)=|(^https?:\/\/)([^/]*\.)?(list-manage\.com\/track|mailtrack\.io|mailstat\.us|mandrillapp\.com\/track|sendgrid\.net\/wf\/open|hubspotemail\.net|t\.sidekickopen|emltrk\.com|pixel\.)/i;
 async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
   let html = msg.html || '', shown = 0, hidden = 0;
   const strict = s.strictness === 'strict' || riskNow(0);
@@ -2500,7 +2501,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
   const strict = s.strictness === 'strict' || riskNow(0);
   const sauber = m => !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || '') + ' ' + (m.vorschau || ''), strict));
   try {
-    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
+    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
     if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
     if (cmd === 'setKonto' && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
@@ -2514,6 +2515,13 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       mailAcc.konten = alt ? mailAcc.konten.map(x => x.id === id ? neu : x) : [...mailAcc.konten, neu];
       mailSpeichern(); mailM().schliessen(id); setTimeout(mailPruefen, 500);
       return { ok: true, id };
+    }
+    // Weitere Adressen desselben Kontos (z. B. iCloud-Aliase): gleiche Anmeldung, kein Passwort nötig (Wunsch 18.12.)
+    if (cmd === 'alias' && arg.id) {
+      const a = String(arg.adresse || '').trim().toLowerCase();
+      if (!arg.weg && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(a)) return { ok: false, error: 'Bitte eine ganze E-Mail-Adresse eingeben.' };
+      mailAcc.konten = mailAcc.konten.map(x => { if (x.id !== arg.id) return x; const l = (x.aliase || []).filter(y => y !== a); return { ...x, aliase: arg.weg ? l : (a === x.user.toLowerCase() ? l : [...l, a]) }; });
+      mailSpeichern(); return { ok: true };
     }
     if (cmd === 'umbenennen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, titel: String(arg.titel || '').slice(0, 40) } : x); mailSpeichern(); return true; }
     if (cmd === 'abmelden' && arg.id) {
@@ -2560,7 +2568,8 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
     }
     if (cmd === 'loeschen' && arg.uid) { await mailM().loeschen(k, arg.ordner || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
     if (cmd === 'senden' && arg.to) {
-      await mailM().send(k, { to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
+      const von = [k.user, ...(k.aliase || [])].find(x => x.toLowerCase() === String(arg.von || '').toLowerCase()) || k.user;
+      await mailM().send(k, { von, to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
       return { ok: true };
     }
   } catch (err) { return { ok: false, error: mailErr(err, arg && mailKonto(arg.konto) ? mailKonto(arg.konto).user : '') }; }

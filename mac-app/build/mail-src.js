@@ -130,7 +130,8 @@ async function loeschen(a, folder, uid) {
 }
 async function send(a, m) {
   const t = nodemailer.createTransport({ host: a.smtpHost, port: a.smtpPort || 587, secure: (a.smtpPort || 587) === 465, auth: { user: a.user, pass: a.pass } });
-  const r = await t.sendMail({ from: a.name ? `"${a.name.replace(/"/g, '')}" <${a.user}>` : a.user, to: m.to, subject: m.subject, text: m.text, inReplyTo: m.inReplyTo || undefined, references: m.references || undefined });
+  const von = m.von || a.user;
+  const r = await t.sendMail({ from: a.name ? `"${a.name.replace(/"/g, '')}" <${von}>` : von, to: m.to, subject: m.subject, text: m.text, inReplyTo: m.inReplyTo || undefined, references: m.references || undefined });
   return r;
 }
 module.exports = { folders, list, get, test, send, ungelesen, loeschen, ordnerFuer, schliessen };
