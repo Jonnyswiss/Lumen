@@ -107,3 +107,37 @@ function lumenWischen(ipc) {
 if (typeof module !== 'undefined' && module.exports) module.exports = lumenWischen;
 // WISCHEN-ENDE
 lumenWischen(ipcRenderer);
+
+// ---------- Windows (Lumen für Windows) ----------
+// Texte der Lumen-Seiten sprechen vom Mac; unter Windows heisst es «PC», Tastenkürzel mit Strg statt ⌘.
+// Die Kopfzeile reserviert rechts Platz für Minimieren/Maximieren/Schliessen, links fällt der Platz für die Mac-Ampel weg.
+if (process.platform === 'win32' && location.protocol === 'lumen:') {
+  const ERSATZ = [[/\bmacOS\b/g, 'Windows'], [/\bMacs\b/g, 'PCs'], [/\bMac\b/g, 'PC'], [/⌘\s?/g, 'Strg+'], [/⌥/g, 'Alt+'], [/⇧/g, 'Umschalt+'], [/\bim Finder\b/g, 'im Explorer'], [/\bDock\b/g, 'Taskleiste']];
+  const ersetze = t => { let n = t; for (const [re, z] of ERSATZ) n = n.replace(re, z); return n; };
+  const AUS = /^(TEXTAREA|INPUT|SCRIPT|STYLE|CODE|PRE)$/;
+  const text = node => {
+    if (node.nodeType === 3) { const p = node.parentNode; if (p && !AUS.test(p.nodeName) && !(p.isContentEditable)) { const n = ersetze(node.nodeValue); if (n !== node.nodeValue) node.nodeValue = n; } return; }
+    if (node.nodeType !== 1 || AUS.test(node.nodeName) || node.isContentEditable) return;
+    for (const a of ['title', 'placeholder', 'aria-label']) { const v = node.getAttribute && node.getAttribute(a); if (v) { const n = ersetze(v); if (n !== v) node.setAttribute(a, n); } }
+    for (const c of node.childNodes) text(c);
+  };
+  window.addEventListener('DOMContentLoaded', () => {
+    document.documentElement.classList.add('win');
+    text(document.body);
+    new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') text(m.target); else for (const n of m.addedNodes) text(n); } })
+      .observe(document.body, { childList: true, subtree: true, characterData: true });
+    const st = document.createElement('style');
+    st.textContent = '#tabsRow{padding:0 150px 0 8px!important}';
+    document.head.appendChild(st);
+    // Kopfzeilen-Farbe an die Fensterknöpfe melden (hell/dunkel)
+    if (location.pathname.endsWith('/browser.html')) {
+      let letzte = '';
+      const melden = () => { const h = document.querySelector('header'); if (!h) return; const cs = getComputedStyle(h), fg = getComputedStyle(document.body).color, k = cs.backgroundColor + '|' + fg; if (k !== letzte) { letzte = k; ipcRenderer.invoke('titelfarbe', { bg: cs.backgroundColor, fg }); } };
+      setTimeout(melden, 300);
+      new MutationObserver(() => setTimeout(melden, 50)).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'style'] });
+      new MutationObserver(() => setTimeout(melden, 50)).observe(document.head, { childList: true, subtree: true, characterData: true });
+    }
+  });
+  // Strg+[ wie ⌘[ am Mac: zurück zum Browser
+  window.addEventListener('keydown', ev => { if (ev.ctrlKey && !ev.metaKey && ev.key === '[' && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) ipcRenderer.invoke('ui', 'closeToBrowser'); });
+}

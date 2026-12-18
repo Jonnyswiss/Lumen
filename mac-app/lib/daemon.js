@@ -296,4 +296,4 @@ if (require.main === module) {
   tick().catch(e => log('Fehler', e.message));
 }
 
-module.exports = { inQuietHours, appOf, buildBlock, stripBlock, bundlePathOf, urteilNachId, browserNameOf };
+module.exports = { inQuietHours, appOf, buildBlock, stripBlock, bundlePathOf, urteilNachId, browserNameOf, resolveSafe };
