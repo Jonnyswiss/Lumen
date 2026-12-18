@@ -530,7 +530,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -590,7 +590,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -781,8 +781,9 @@ function newTab(url = START, hintergrund) {
   wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); // Zoomen mit zwei Fingern auf dem Trackpad
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
-  wc.setWindowOpenHandler(({ url, disposition }) => { if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
-  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.setWindowOpenHandler(({ url, disposition }) => { if (messengerLink(url)) return { action: 'deny' }; if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
+  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.on('will-redirect', (ev, url, inPlace, mainFrame) => { if ((ev.isMainFrame != null ? ev.isMainFrame : mainFrame) && /^https?:/.test(wc.getURL()) && messengerLink(url, wc)) ev.preventDefault(); }); // Umleitung einer Seite zu wa.me & Co.
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
@@ -865,6 +866,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
     case 'closeTab': closeTab(arg); break;
+    case 'innerZu': if (inner) { closeInner(); win.webContents.focus(); } break; // eigener Tab der Messenger-/Web-App-Ansicht
     case 'activate': closeInner(); activate(arg); break;
     case 'openSettings': openSettings(); break;
     case 'closeToBrowser': { if (inner && e.sender === inner.view.webContents) { closeInner(); win.webContents.focus(); break; } const bw = BrowserWindow.fromWebContents(e.sender); if (bw && bw !== win && !bw.isDestroyed()) bw.close(); if (win && !win.isDestroyed()) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); } break; }
@@ -1117,7 +1119,7 @@ function openOverlay(mode, extra = {}) {
 }
 function closeOverlay() { overlay = null; focusKind = null; layout(); if (win && !win.isDestroyed()) win.webContents.send('overlay', { mode: null }); }
 if (process.env.LUMEN_TEST) global.__lumenTest = { focus: () => focus, openOverlay, setKind: k => { focusKind = k; } };
-if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; } });
+if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; }, newTab: u => newTab(u).id, tabsInfo: () => tabs.map(t => ({ id: t.id, url: t.view.webContents.getURL(), aktiv: t.id === activeId })), tabJs: (id, js) => tabs.find(t => t.id === id).view.webContents.executeJavaScript(js), ui: (c, a) => win.webContents.executeJavaScript(`window.lumen.ui(${JSON.stringify(c)}, ${JSON.stringify(a)})`), barTabs: () => win.webContents.executeJavaScript(`[...document.querySelectorAll('#tabs .tab')].map(e => e.className + ':' + e.textContent)`) });
 function focusTick() {
   if (!s.enabled || !s.focusGuard || locked || overlay || !win || win.isDestroyed()) return;
   const t = active();
@@ -1421,8 +1423,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -1757,6 +1759,43 @@ const WEBAPPS = {
   threema: { url: 'https://web.threema.ch/', ok: u => /^https:\/\/([a-z0-9-]+\.)*threema\.ch\//i.test(u), titel: 'Threema' }
 };
 const MESSENGER = ['whatsapp', 'telegram', 'threema', 'zoom'];
+// ---------- Messenger-Links auf Webseiten (Wunsch 18.12.) ----------
+// Ein Link wie wa.me/41…, t.me/kanal oder zoom.us/j/… ersetzt nicht mehr die offene Webseite im selben Tab.
+// Lumen wechselt in die Messenger-Ansicht (sie erscheint als eigener Tab oben), die Webseite bleibt offen.
+// Ist der Messenger in Lumen nicht eingeschaltet, öffnet der Link in einem neuen Tab.
+function messengerZiel(roh) {
+  let x; try { x = new URL(String(roh || '')); } catch { return null; }
+  const h = x.hostname.toLowerCase(), p = x.pathname, q = x.searchParams;
+  const waSend = (phone, text) => { const z = new URLSearchParams(); if (phone) z.set('phone', phone); if (text) z.set('text', text); const qs = z.toString(); return 'https://web.whatsapp.com/' + (qs ? 'send?' + qs : ''); };
+  if (x.protocol === 'whatsapp:') return { name: 'whatsapp', ziel: waSend((q.get('phone') || '').replace(/\D/g, ''), q.get('text')) };
+  if (x.protocol === 'tg:') { const d = q.get('domain'); return { name: 'telegram', ziel: d && /^[A-Za-z0-9_]{3,}$/.test(d) ? 'https://web.telegram.org/k/#@' + d : WEBAPPS.telegram.url }; }
+  if (!/^https?:$/.test(x.protocol)) return null;
+  if (h === 'wa.me' || h === 'www.wa.me') { const tel = (/^\/(\d{5,})/.exec(p) || [])[1]; return { name: 'whatsapp', ziel: waSend(tel, q.get('text')) }; }
+  if (/^(api\.|www\.)?whatsapp\.com$/.test(h) && /^\/send\/?$/.test(p)) return { name: 'whatsapp', ziel: waSend((q.get('phone') || '').replace(/\D/g, ''), q.get('text')) };
+  if (h === 'chat.whatsapp.com') { const c = (/^\/(?:invite\/)?([A-Za-z0-9]{10,})/.exec(p) || [])[1]; return { name: 'whatsapp', ziel: c ? 'https://web.whatsapp.com/accept?code=' + c : WEBAPPS.whatsapp.url }; }
+  if (h === 'web.whatsapp.com') return { name: 'whatsapp', ziel: x.toString().replace(/^http:/, 'https:') };
+  if (/^(www\.)?(t\.me|telegram\.me|telegram\.dog)$/.test(h)) {
+    const inv = (/^\/(?:\+|joinchat\/)([A-Za-z0-9_-]{8,})/.exec(p) || [])[1], u = (/^\/(?:s\/)?([A-Za-z0-9_]{3,})\/?$/.exec(p) || [])[1];
+    return { name: 'telegram', ziel: inv ? 'https://web.telegram.org/k/#?tgaddr=' + encodeURIComponent('tg://join?invite=' + inv) : u ? 'https://web.telegram.org/k/#@' + u : WEBAPPS.telegram.url };
+  }
+  if (h === 'web.telegram.org') return { name: 'telegram', ziel: x.toString().replace(/^http:/, 'https:') };
+  if (h === 'threema.id' || h === 'web.threema.ch') return { name: 'threema', ziel: WEBAPPS.threema.url };
+  if (/(^|\.)zoom\.(us|com)$/.test(h)) { const id = (/^\/(?:j|my|wc\/join)\/(\d{9,11})/.exec(p) || [])[1]; if (id) return { name: 'zoom', ziel: 'https://app.zoom.us/wc/join/' + id + (q.get('pwd') ? '?pwd=' + encodeURIComponent(q.get('pwd')) : '') }; }
+  return null;
+}
+// true = Lumen hat den Link übernommen (Messenger-Ansicht oder neuer Tab); die Webseite im Tab bleibt, wie sie ist.
+function messengerLink(url, wc) {
+  const m = messengerZiel(url); if (!m) return false;
+  if (wc && !/^https?:/.test(wc.getURL() || '')) return false; // auf der Startseite oder einer leeren Seite: wie bisher
+  if (locked || overlay) return true;
+  if (messengerAn().includes(m.name)) {
+    openPage(m.name);
+    if (inner && inner.name === m.name && m.ziel !== WEBAPPS[m.name].url && WEBAPPS[m.name].ok(m.ziel)) { try { inner.view.webContents.loadURL(m.ziel); } catch {} }
+    return true;
+  }
+  if (/^https?:/.test(url)) newTab(url); // Messenger in Lumen nicht eingeschaltet: neuer Tab, die Seite bleibt offen
+  return true;
+}
 // ---------- Eigene Web-Apps (Wunsch 18.12.): jede Seite mit Web-Version als eigene Ansicht, wie WhatsApp ----------
 // Liste nur auf diesem Mac (webapps.json). Es gilt der normale Filter plus die Schutzregeln aus lib/dienste.js.
 const WA_TOENE = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
@@ -1881,14 +1920,14 @@ function kartePage(name = 'karte') {
   const bg = msgBg[name];
   if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
     win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
-    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
     return bg.shim;
   }
   const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
   inner = { name, view, shim };
   layout(); view.webContents.focus();
-  win.webContents.send('inner', { name, title: W.titel }); nachrGesehen(name);
+  win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
   return shim;
 }
 function webappView(name) {
@@ -2501,6 +2540,92 @@ ipcMain.handle('aufgaben', (e, cmd, arg) => {
   if (cmd === 'loeschen') { a.liste = a.liste.filter(y => y.id !== arg); agSave(); return a.liste; }
   if (cmd === 'aufraeumen') { a.liste = a.liste.filter(y => !y.erledigt); agSave(); return a.liste; }
   if (cmd === 'tagebuch') { openDiary(); return true; }
+  return null;
+});
+// ---------- Notizen (1.79): Ordner, Anheften, Checklisten, Bilder; alles lokal in notizen.json ----------
+let nzFile = null, nz = null, nzT = null;
+const NZ_FARBEN = ['#c9973a', '#6f8fb8', '#8aa67a', '#b8796f', '#9a86b8', '#6fa3a0', '#c27a9a', '#8a8a8a'];
+const nzId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const nzLoad = () => {
+  if (nz) return nz; nzFile = path.join(app.getPath('userData'), 'notizen.json');
+  try { nz = JSON.parse(fs.readFileSync(nzFile, 'utf8')); } catch { nz = {}; }
+  if (!Array.isArray(nz.ordner)) nz.ordner = [{ id: 'persoenlich', name: 'Persönlich', farbe: NZ_FARBEN[0] }, { id: 'ideen', name: 'Ideen', farbe: NZ_FARBEN[3] }];
+  if (!Array.isArray(nz.notizen)) nz.notizen = [];
+  const grenze = Date.now() - 30 * 864e5; nz.notizen = nz.notizen.filter(n => !n.geloescht || n.geloescht > grenze); // Papierkorb leert sich nach 30 Tagen
+  return nz;
+};
+const nzSave = (sofort) => { clearTimeout(nzT); const w = () => { try { fs.writeFileSync(nzFile, JSON.stringify(nz), { mode: 0o600 }); } catch {} }; if (sofort) w(); else nzT = setTimeout(w, 400); };
+// Nur harmlose Formatierung bleibt erhalten (kein Skript, keine fremden Bilder)
+function nzHtml(h) {
+  h = String(h || '').slice(0, 8e6);
+  h = h.replace(/<(script|style|iframe|object|embed|link|meta|svg|math|form|input|button|textarea|select|video|audio|source)\b[\s\S]*?(<\/\1\s*>|$)/gi, '');
+  h = h.replace(/<\/?(?!\/?(?:p|div|br|b|strong|i|em|u|s|mark|h2|h3|ul|ol|li|blockquote|a|img|span)\b)[a-z][^>]*>/gi, '');
+  return h.replace(/<([a-z0-9]+)\b([^>]*)>/gi, (m, tag, attrs) => {
+    tag = tag.toLowerCase(); let out = '';
+    const at = n => { const r = new RegExp('\\s' + n + '\\s*=\\s*("([^"]*)"|\'([^\']*)\')', 'i').exec(attrs); return r ? (r[2] ?? r[3]) : null; };
+    if (tag === 'a') { const u = at('href'); if (u && /^(https?:|mailto:)/i.test(u.trim())) out = ` href="${u.trim().replace(/"/g, '%22')}"`; }
+    if (tag === 'img') { const u = at('src'); if (!u || !/^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(u) || !nzBilder.has(nzBildHash(u))) return ''; out = ` src="${u}"`; }
+    if (tag === 'ul' && /\bck\b/.test(at('class') || '')) out = ' class="ck"';
+    if (tag === 'li') { const c = at('data-c'); if (c === '1' || c === '0') out = ` data-c="${c}"`; }
+    return `<${tag}${out}>`;
+  });
+}
+// Bilder kommen nur in eine Notiz, wenn der Bildfilter sie geprüft hat (Fingerabdruck merken)
+const nzBilder = new Set();
+const nzBildHash = u => require('crypto').createHash('sha256').update(u).digest('hex');
+function nzText(h) { return String(h || '').replace(/<(br|\/p|\/div|\/li|\/h2|\/h3|\/blockquote)[^>]*>/gi, '\n').replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' ').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, '&').replace(/\n{3,}/g, '\n\n').trim(); }
+function nzListe() { const a = nzLoad(); for (const n of a.notizen) for (const m of (n.html || '').matchAll(/src="(data:image[^"]+)"/g)) nzBilder.add(nzBildHash(m[1])); return { ordner: a.ordner, notizen: a.notizen, farben: NZ_FARBEN }; }
+function nzExportHtml(n) {
+  return `<!doctype html><html lang="de"><head><meta charset="utf-8"><title>${(n.titel || 'Notiz').replace(/</g, '&lt;')}</title><style>body{font:15px/1.6 -apple-system,Helvetica,sans-serif;color:#26304f;max-width:720px;margin:40px auto;padding:0 24px}h1{font:600 30px Georgia,serif;margin:0 0 18px}h2{font:600 22px Georgia,serif}h3{font:600 18px Georgia,serif}blockquote{border-left:3px solid #a8781f;margin:12px 0;padding:4px 14px;background:#fff3d6;font-style:italic}mark{background:#f6dd8f}img{max-width:100%;border-radius:8px}ul.ck{list-style:none;padding-left:4px}ul.ck li:before{content:'☐  '}ul.ck li[data-c="1"]:before{content:'☑  '}ul.ck li[data-c="1"]{text-decoration:line-through;color:#857a6a}</style></head><body><h1>${(n.titel || 'Ohne Titel').replace(/</g, '&lt;')}</h1>${nzHtml(n.html)}</body></html>`;
+}
+ipcMain.handle('notizen', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/notizen')) return null;
+  const a = nzLoad();
+  if (cmd === 'liste') return nzListe();
+  if (cmd === 'speichern' && arg) {
+    let n = a.notizen.find(x => x.id === arg.id);
+    if (!n) { n = { id: nzId(), erstellt: Date.now() }; a.notizen.push(n); }
+    if ('titel' in arg) n.titel = String(arg.titel || '').replace(/[\r\n]+/g, ' ').slice(0, 200);
+    if ('html' in arg) n.html = nzHtml(arg.html);
+    if ('ordner' in arg) n.ordner = a.ordner.some(o => o.id === arg.ordner) ? arg.ordner : '';
+    if ('pin' in arg) n.pin = !!arg.pin;
+    if ('geloescht' in arg) n.geloescht = arg.geloescht ? Date.now() : 0;
+    if ('titel' in arg || 'html' in arg) n.geaendert = Date.now(); else n.geaendert ||= Date.now();
+    nzSave(); return n;
+  }
+  if (cmd === 'endgueltig') { a.notizen = a.notizen.filter(x => x.id !== arg); nzSave(true); return true; }
+  if (cmd === 'papierkorbLeeren') { a.notizen = a.notizen.filter(x => !x.geloescht); nzSave(true); return true; }
+  if (cmd === 'ordner' && arg) {
+    const name = String(arg.name || '').trim().slice(0, 40);
+    let o = a.ordner.find(x => x.id === arg.id);
+    if (arg.weg && o) { a.ordner = a.ordner.filter(x => x !== o); for (const n of a.notizen) if (n.ordner === o.id) n.ordner = ''; }
+    else if (o) { if (name) o.name = name; if (NZ_FARBEN.includes(arg.farbe)) o.farbe = arg.farbe; }
+    else if (name && a.ordner.length < 40) { o = { id: nzId(), name, farbe: NZ_FARBEN.includes(arg.farbe) ? arg.farbe : NZ_FARBEN[a.ordner.length % NZ_FARBEN.length] }; a.ordner.push(o); }
+    nzSave(); return nzListe();
+  }
+  if (cmd === 'bild' && typeof arg === 'string') {
+    const m = /^data:(image\/(png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(arg);
+    if (!m || arg.length > 6e6) return { ok: false, error: 'Dieses Bild ist zu gross.' };
+    if (s.enabled !== false && s.imageFilter !== false) {
+      try { const r = await classifyBytes(Buffer.from(m[3], 'base64'), m[1]); if (!r.ok || verdictOf(r.scores) === 'bad') return { ok: false, error: 'Lumen hat dieses Bild nicht eingefügt.' }; }
+      catch { return { ok: false, error: 'Das Bild liess sich nicht prüfen.' }; }
+    }
+    nzBilder.add(nzBildHash(arg)); return { ok: true };
+  }
+  if (cmd === 'link' && typeof arg === 'string' && /^https?:\/\//i.test(arg)) { if (!locked && Date.now() >= sosUntil()) { closeInner(); newTab(arg); } return true; }
+  if (cmd === 'export' && arg) {
+    const n = a.notizen.find(x => x.id === arg.id); if (!n) return false;
+    const w = BrowserWindow.fromWebContents(e.sender) || win, pdf = arg.art === 'pdf';
+    const name = (n.titel || 'Notiz').replace(/[\/\\:*?"<>|]+/g, ' ').trim().slice(0, 80) || 'Notiz';
+    const r = await dialog.showSaveDialog(w, { title: pdf ? 'Als PDF sichern' : 'Als Text sichern', defaultPath: path.join(app.getPath('documents'), name + (pdf ? '.pdf' : '.txt')), filters: [pdf ? { name: 'PDF', extensions: ['pdf'] } : { name: 'Text', extensions: ['txt'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try {
+      if (!pdf) { fs.writeFileSync(r.filePath, (n.titel ? n.titel + '\n\n' : '') + nzText(n.html.replace(/<li data-c="1">/g, '<li>☑ ').replace(/<li data-c="0">/g, '<li>☐ ').replace(/<li>/g, '<li>• '))); return true; }
+      const pw = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true } });
+      await pw.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(nzExportHtml(n)).toString('base64'));
+      fs.writeFileSync(r.filePath, await pw.webContents.printToPDF({ pageSize: 'A4', margins: { marginType: 'default' } })); pw.destroy(); return true;
+    } catch { return false; }
+  }
   return null;
 });
 // ---------- Nachschlagen und Übersetzen ----------
