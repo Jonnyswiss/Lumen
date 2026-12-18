@@ -2,12 +2,12 @@
 
 Stand: 18. Dezember 2026
 
-Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+Diese Erklärung gilt für die App **Lumen** für Mac, Windows und Android, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
 ## Kurz gesagt
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
-- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
+- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac, PC oder Handy**.
 - Die Prüfung von Bildern, Videos und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
@@ -76,9 +76,11 @@ Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Text
 
 Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
 
-## 7. Chrome-Erweiterung
+## 7. Chrome-Erweiterung und Android
 
 Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
+
+In der **Android-App** bleiben die Daten im privaten App-Speicher auf dem Handy. Für den Schutz nutzt sie, nur wenn du es einschaltest, drei Rechte von Android: Den **Bedienungshilfe-Dienst «Lumen-Wächter»**, der erkennt, welche App gerade offen ist, damit gesperrte Apps und Zeitlimits greifen und die Einstellungen von Lumen geschützt sind. Er liest dafür den Namen der App und Bildschirmtexte, die Lumen erwähnen, speichert sie nicht und schickt nichts weg. Den **Geräteadministrator**, damit Lumen nicht einfach gelöscht werden kann. Und einen **lokalen VPN-Filter**: Er prüft nur die Namen der aufgerufenen Webseiten (DNS) auf dem Handy und gibt erlaubte Anfragen an den DNS-Server deines Netzes weiter. Es gibt keinen Lumen-Server, und der übrige Datenverkehr läuft nicht durch Lumen.
 
 ## 8. GitHub
 
