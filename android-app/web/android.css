@@ -1,0 +1,80 @@
+/* Lumen für Android: Anpassungen fürs Handy. Die Seiten selbst kommen unverändert aus der Mac-App. */
+html{-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+textarea,input,select{font-size:16px!important}
+
+/* ---------- Browser-Leiste (browser.html) ---------- */
+html.android body:has(#toolbar){--oben:58px;--unten:64px}
+html.android header:has(#toolbar){height:auto;background:#fffdf9;border-bottom:1px solid var(--bd)}
+html.android #tabsRow,html.android #bmbar{display:none!important}
+html.android #toolbar{height:58px;padding:0 8px;gap:2px}
+html.android #toolbar > :is(#forward,#reload,#reader,#star,#zoomBtn,#sucheBtn,#wbBtn,#ueBtn,#pwBtn,#hist,#dl,#nachrBtn,#settings,#diary,#time,#risk){display:none!important}
+html.android #toolbar button.icon{width:40px;height:40px}
+html.android #addrForm{height:40px;border-radius:20px;min-width:0}
+html.android #addr{font-size:15px!important}
+html.android #sosBtn{height:34px;padding:0 10px;margin:0 2px 0 6px;font-size:0;gap:0}
+html.android #sosBtn svg{width:18px;height:18px}
+html.android #sosBtn::before{display:none}
+html.android #update{position:fixed;left:12px;right:12px;bottom:calc(var(--unten) + 10px);z-index:20;padding:10px;font-size:14px}
+html.android #lock{inset:var(--oben) 0 var(--unten) 0}
+html.android #ov{inset:var(--oben) 0 0 0;padding:12px 10px 28px}
+html.android .ovcard{padding:20px 16px;border-radius:18px}
+html.android .ovhead h2{font-size:21px}
+html.android .ovicon{width:42px;height:42px}
+html.android .yn{flex-direction:column}
+html.android .timer b{font-size:28px}
+html.android .ovbtns{flex-wrap:wrap}
+
+#lumenNav{position:fixed;left:0;right:0;bottom:0;height:var(--unten);display:flex;background:#fffdf9;border-top:1px solid var(--bd);z-index:10}
+#lumenNav button{flex:1;border:0;background:none;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font:600 11.5px Nunito,-apple-system,sans-serif;padding:0}
+#lumenNav button svg{width:23px;height:23px}
+#lumenNav button.on{color:var(--acc)}
+#lumenNav button.on span{color:var(--fg)}
+body:has(#ov:not(.hidden)) #lumenNav{display:none}
+#lumenMehr{width:40px;height:40px}
+#lumenSheet{position:fixed;inset:0;z-index:30;background:rgba(38,48,79,.28);display:flex;align-items:flex-end}
+#lumenSheet.hidden{display:none}
+#lumenSheet .box{width:100%;max-height:82vh;overflow:auto;background:#fffdf9;border-radius:20px 20px 0 0;padding:10px 14px 18px;box-shadow:0 -10px 40px rgba(60,40,10,.18)}
+#lumenSheet .griff{width:40px;height:4px;border-radius:2px;background:#e3d6bf;margin:0 auto 10px}
+#lumenSheet h3{font:600 15px Fraunces,Georgia,serif;margin:12px 4px 6px}
+#lumenSheet .reihe{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#lumenSheet .reihe button{border:0;background:#f7f1e8;border-radius:14px;padding:12px 4px 9px;color:var(--fg);display:flex;flex-direction:column;align-items:center;gap:5px;font-size:11.5px}
+#lumenSheet .reihe button svg{width:22px;height:22px;color:var(--acc)}
+#lumenSheet .tabs{display:flex;flex-direction:column;gap:6px}
+#lumenSheet .tabz{display:flex;align-items:center;gap:8px;background:#f7f1e8;border-radius:12px;padding:10px 12px}
+#lumenSheet .tabz.on{outline:2px solid var(--acc)}
+#lumenSheet .tabz span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:14px}
+#lumenSheet .tabz button{border:0;background:none;font-size:18px;color:var(--mut);padding:0 4px}
+
+/* ---------- Lumen-Seiten ---------- */
+html.android body{overscroll-behavior-y:contain}
+html.android header .brand small{display:none}
+html.android main{padding-left:14px;padding-right:14px}
+html.android .card{padding:16px}
+html.android .hero,html.android .grid2,html.android .grid3{grid-template-columns:1fr!important}
+html.android .sheet{padding:22px 18px;max-height:85vh}
+/* Tagebuch */
+html.android header:has(.datenav){flex-wrap:wrap;gap:10px;padding:10px 14px}
+html.android .datenav{order:3;width:100%;justify-content:center}
+html.android .date{min-width:0;font-size:14px}
+html.android .ring{width:96px;height:96px}
+html.android .pure{flex-direction:column}
+html.android .sos{right:14px;left:14px;bottom:14px;text-align:center}
+/* Bibel */
+html.android body:has(#books){display:block;height:auto;overflow:auto}
+html.android nav:has(#books){width:auto;max-height:34vh;border-right:none;border-bottom:1px solid var(--bd)}
+html.android nav #books a{display:inline-block}
+html.android body:has(#books) main{padding:18px 16px 60px;overflow:visible}
+/* Startseite: ruhig, ohne Symbolgruppe (die Werkzeuge liegen unter «Mehr») */
+html.android body:has(#streakCard) .wrap,html.android body:has(#heuteCard) .wrap{padding:16px 14px 40px}
+html.android body:has(#heuteCard) #symbole,html.android body:has(#heuteCard) #anpassen,html.android body:has(#heuteCard) .icons{display:none!important}
+html.android body:has(#heuteCard) .top h1{font-size:24px}
+/* Verlauf */
+html.android header:has(#clear){flex-wrap:wrap;padding:14px 14px 10px}
+html.android header:has(#clear) #q{width:100%;order:3}
+html.android body:has(#list) main{padding:6px 12px 40px}
+html.android .row .x.ok{visibility:visible}
+/* Einstellungen und Werkzeuge: Karten untereinander */
+html.android .grid{grid-template-columns:1fr!important}
+html.android .wrap{max-width:100%!important}
+/* Tastenkürzel gibt es am Handy nicht */
+html.android kbd,html.android .kbd,html.android .shortcut{display:none!important}

@@ -1,0 +1,23 @@
+#!/bin/bash
+# Installiert Lumen im Emulator, öffnet die App und macht Bildschirmfotos der wichtigsten Seiten.
+set -x
+mkdir -p test-ergebnis
+adb install -r apk/*.apk
+adb shell pm grant ch.jonnyswiss.lumen android.permission.POST_NOTIFICATIONS || true
+adb logcat -c
+adb shell am start -n ch.jonnyswiss.lumen/.MainActivity
+foto() { sleep "$2"; adb exec-out screencap -p > "test-ergebnis/$1.png"; }
+foto 01-start-3s 3
+foto 02-start-12s 9
+foto 03-start-25s 13
+# Einrichtung schliessen (Zurück), dann die Leiste unten antippen
+W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); BW=${W%x*}; BH=${W#*x}
+adb shell input keyevent 4; foto 04-nach-zurueck 4
+tippe() { adb shell input tap $(( BW * $1 / 10 )) $(( BH - 110 )); }
+tippe 3; foto 05-browser 4
+tippe 5; foto 06-mein-tag 6
+tippe 7; foto 07-mein-plan 6
+tippe 9; foto 08-mehr 6
+tippe 1; foto 09-start-wieder 5
+adb logcat -d > test-ergebnis/logcat.txt
+grep -E "LumenNode|Lumen |LumenWeb|AndroidRuntime|FATAL" test-ergebnis/logcat.txt > test-ergebnis/lumen-log.txt || true

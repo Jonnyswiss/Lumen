@@ -5,3 +5,14 @@ out/
 !mac-app/lib/update-key.pem
 .DS_Store
 out/
+# Android: wird beim Bau erzeugt (android-app/werkzeuge/vorbereiten.py)
+android-app/app/src/main/assets/
+android-app/app/src/main/jniLibs/
+android-app/app/src/main/cpp/libnode/
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/app/.cxx/
+android-app/local.properties
+android-app/signierung.properties
+android-app/*.jks
