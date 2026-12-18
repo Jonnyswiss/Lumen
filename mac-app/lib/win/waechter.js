@@ -27,7 +27,10 @@ function log(...a) {
 // ---------- systemweite Sperre über die hosts-Datei ----------
 let lastHosts = '', hostsFehlerAm = 0;
 function syncHosts(s) {
-  const want = s && s.enabled !== false && s.systemWide !== false ? daemon.buildBlock(s).replace(/\n/g, '\r\n') : '';
+  // Windows: Nur Safe-Search und die eigene Sperrliste. Die grosse Liste (über 45 000 Adressen) würde den DNS-Dienst
+  // von Windows minutenlang lahmlegen (auf GitHub geprüft: über eine Minute pro Abfrage). Sie gilt weiterhin im Lumen-Browser,
+  // und alle anderen Browser sind ohnehin gesperrt.
+  const want = s && s.enabled !== false && s.systemWide !== false ? daemon.buildBlock({ ...s, blockDomains: false }).replace(/\n/g, '\r\n') : '';
   let cur = ''; try { cur = fs.readFileSync(P.HOSTS, 'utf8'); } catch {}
   const base = daemon.stripBlock(cur.replace(/\r\n/g, '\n')).replace(/\n/g, '\r\n');
   const next = want ? base + want : base;

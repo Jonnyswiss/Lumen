@@ -46,7 +46,7 @@ const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch
   for (let i = 0; i < 45 && !lebt; i++) { await warte(2000); const u = settings.readUsage(); lebt = !!u.updated && Date.now() - u.updated < 30000; }
   ok(lebt, 'Wächter läuft (Herzschlag in usage.json)');
   let hosts = ''; for (let i = 0; i < 10 && !hosts.includes('>>> Lumen'); i++) { await warte(1500); hosts = fs.readFileSync(P.HOSTS, 'utf8'); }
-  ok(hosts.includes('>>> Lumen'), 'Sperrliste in hosts eingetragen (' + hosts.split('\n').length + ' Zeilen)');
+  ok(hosts.includes('>>> Lumen') && hosts.length < 200000, 'Sperrliste in hosts eingetragen (' + hosts.split('\n').length + ' Zeilen)');
   ok(fs.existsSync(path.join(P.RESERVE, 'Lumen.exe')), 'Reserve-Kopie vorhanden');
 
   // Passwort über den Wächter prüfen
@@ -79,7 +79,10 @@ const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch
   const h2 = (() => { for (let i = 0; i < 20; i++) { try { return fs.readFileSync(P.HOSTS, 'utf8'); } catch {} } return ''; })();
   ok(h2.includes('>>> Lumen'), 'Sperrliste nach 45 s noch da (' + h2.split('\n').length + ' Zeilen)');
   try { console.log('Virenschutz-Meldungen:\n' + execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Get-MpThreatDetection | Format-List ThreatID,Resources,InitialDetectionTime | Out-String; Get-MpThreat | Format-List ThreatName | Out-String']).toString().trim()); } catch (e) { console.log('Virenschutz nicht abfragbar', e.message); }
-  try { console.log('Namensauflösung google.com:', execFileSync('powershell.exe', ['-NoProfile', '-Command', '(Resolve-DnsName www.google.com -Type A -ErrorAction SilentlyContinue | Select-Object -First 2 | Out-String)']).toString().trim()); } catch {}
+  { const t0 = Date.now(); let out = ''; try { out = execFileSync('powershell.exe', ['-NoProfile', '-Command', '[System.Net.Dns]::GetHostAddresses("www.google.com") | ForEach-Object { $_.IPAddressToString }']).toString().trim(); } catch {}
+    const dauer = Date.now() - t0; console.log('www.google.com →', out.replace(/\s+/g, ' '), '(' + dauer + ' ms)');
+    ok(dauer < 8000, 'Namensauflösung schnell (' + dauer + ' ms)');
+    ok(/216\.239\.38\.120/.test(out), 'Google zeigt auf SafeSearch (forcesafesearch.google.com)'); }
   console.log('--- Wächter-Protokoll ---\n' + (fs.existsSync(path.join(P.SYSTEM_DIR, 'waechter.log')) ? fs.readFileSync(path.join(P.SYSTEM_DIR, 'waechter.log'), 'utf8').slice(-3000) : '(leer)'));
 
   if (process.argv.includes('--behalten')) { console.log('Schutz bleibt für weitere Tests eingerichtet'); process.exit(fehler ? 1 : 0); }
