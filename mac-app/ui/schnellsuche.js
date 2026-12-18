@@ -17,7 +17,7 @@ const EXTRA = {
   schild: '<path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m9 9 6 6"/>',
   uhr: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'
 };
-const icon = k => svg(SYM[k] || EXTRA[k] || EXTRA.web);
+const icon = k => String(k || '').startsWith('w_') ? window.lumenSvg(k, 18) : svg(SYM[k] || EXTRA[k] || EXTRA.web);
 
 // Suchwörter, damit man auch mit eigenen Worten hinfindet
 const WORTE = {
@@ -65,6 +65,8 @@ function punkte(q, name, worte) {
 function seiten() {
   const an = D.messenger || [], out = [{ k: 'home', name: 'Start', sub: 'Startseite' }];
   for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
+  for (const w of window.LUMEN_WEBAPPS || []) out.push({ k: w.id, name: w.name, sub: 'Meine Web-Apps · ' + w.host });
+  out.push({ k: 'webapp-neu', name: 'Web-App hinzufügen', sub: 'Eigene Web-App in die Seitenleiste', ic: 'alle' });
   out.push({ k: 'werkzeuge', name: 'Alle Werkzeuge', sub: 'Übersicht, Symbole der Startseite wählen', ic: 'alle' },
     { k: 'verlauf', name: 'Verlauf', sub: 'Besuchte Seiten' }, { k: 'downloads', name: 'Downloads', sub: 'Heruntergeladene Dateien' },
     { k: 'status', name: 'Status', sub: 'Schutz, Wächter und Version' }, { k: 'hilfe', name: 'Einführung und Hilfe', sub: 'Häufige Fragen' },

@@ -34,6 +34,7 @@ const DEFAULTS = {
   messenger: [],            // Web-Messenger in Lumen: 'whatsapp', 'telegram', 'threema'
   modus: 'kampf', // 'glaube' = ohne Reinheits-Teile (Zähler, Notfall, Plan «Freiheit», Frühwarnung); in der Einrichtung gewählt
   telegramNurKontakte: true, // Telegram-Gruppen und -Kanäle sperren, bis die Vertrauensperson sie einzeln freigibt
+  dienstRegeln: {},        // Schutzregeln je Dienst/Web-App, nur Abweichungen (lib/dienste.js)
   telegramFrei: [],         // freigegebene Telegram-Kanäle/Gruppen (Kennungen)            // [{ app: 'YouTube', minutes: 30 }]
   browserMinutes: 0,        // Tageslimit für den Lumen-Browser, 0 = unbegrenzt
   quietFrom: '',            // z. B. '22:30' – Sperrzeit für Browser und begrenzte Apps

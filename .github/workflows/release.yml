@@ -31,14 +31,26 @@ jobs:
           npm ci
           node build/build.mjs
           LUMEN_OUT="$RUNNER_TEMP/out" node build/pack.mjs
-      - name: Ad-hoc signieren und packen
+      - name: Signieren und packen
         if: steps.v.outputs.exists == 'no'
+        env:
+          LUMEN_CODESIGN_KEY: ${{ secrets.LUMEN_CODESIGN_KEY }}
         run: |
           curl -sSL -o rc.tgz "https://github.com/indygreg/apple-platform-rs/releases/download/apple-codesign%2F0.29.0/apple-codesign-0.29.0-x86_64-unknown-linux-musl.tar.gz"
           tar xzf rc.tgz
           RC=$(find . -name rcodesign -type f | head -1)
           mkdir -p "$RUNNER_TEMP/release"
-          for a in arm64 x64; do "$RC" sign "$RUNNER_TEMP/out/Lumen-darwin-$a/Lumen.app"; done
+          # Mit festem Zertifikat signieren, damit macOS Lumen nach Updates wiedererkennt (kein Schlüsselbund-Passwort bei jedem Update).
+          # Fehlt der Schlüssel, wie bisher ad hoc.
+          if [ -n "$LUMEN_CODESIGN_KEY" ]; then
+            umask 077; printf '%s\n' "$LUMEN_CODESIGN_KEY" > "$RUNNER_TEMP/cs-key.pem"
+            node mac-app/build/codesign-dr.mjs mac-app/build/codesign-cert.pem "$RUNNER_TEMP/dr.bin"
+            for a in arm64 x64; do "$RC" sign --pem-file mac-app/build/codesign-cert.pem --pem-file "$RUNNER_TEMP/cs-key.pem" --timestamp-url none --code-requirements-path "$RUNNER_TEMP/dr.bin" "$RUNNER_TEMP/out/Lumen-darwin-$a/Lumen.app"; done
+            rm -f "$RUNNER_TEMP/cs-key.pem"
+          else
+            echo "Kein LUMEN_CODESIGN_KEY: ad hoc signiert"
+            for a in arm64 x64; do "$RC" sign "$RUNNER_TEMP/out/Lumen-darwin-$a/Lumen.app"; done
+          fi
           (cd "$RUNNER_TEMP/out/Lumen-darwin-arm64" && zip -qry "$RUNNER_TEMP/release/Lumen-mac-AppleSilicon.zip" Lumen.app)
           (cd "$RUNNER_TEMP/out/Lumen-darwin-x64" && zip -qry "$RUNNER_TEMP/release/Lumen-mac-Intel.zip" Lumen.app)
       - name: Update signieren

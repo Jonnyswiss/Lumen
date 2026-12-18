@@ -65,3 +65,35 @@ window.lumenGruppen = an => window.LUMEN_GRUPPEN.map(([g, l]) => [g, l.filter(([
   window.lumenGruppen = an => gr(an).map(([g, l]) => [g, l.filter(([k]) => !window.lumenArWeg().includes(k))]).filter(([, l]) => l.length);
   document.addEventListener('lumen-ausrichtung', () => { window.lumenArSym(); if (window.lumenSymNeu) try { window.lumenSymNeu(); } catch {} });
 })();
+
+// Eigene Web-Apps (Wunsch 18.12.): kommen aus lumen://app/webapps.js, mit dem echten Symbol der Seite
+window.LUMEN_WEBAPPS = [];
+window.lumenWebApps = l => {
+  const T = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
+  window.LUMEN_WEBAPPS = (Array.isArray(l) ? l : []).filter(w => w && /^w_[a-z0-9_]+$/.test(w.id));
+  for (const w of window.LUMEN_WEBAPPS) {
+    w.name = String(w.name || '').replace(/[<>&"'`]/g, '') || 'Web-App';
+    w.host = String(w.host || '').replace(/[^a-z0-9.-]/gi, '');
+    if (!/^data:image\/[a-z.+-]+;base64,[A-Za-z0-9+/=]+$/.test(w.icon || '')) w.icon = '';
+    window.LUMEN_NAMEN[w.id] = w.name; window.LUMEN_TON[w.id] = w.icon && w.voll ? 'weiss' : (T.includes(w.ton) ? w.ton : 'navy');
+  }
+};
+(() => {
+  const svg = window.lumenSvg;
+  window.lumenSvg = (k, s) => {
+    const w = window.LUMEN_WEBAPPS.find(x => x.id === k);
+    if (!w) return svg(k, s);
+    if (w.icon) return w.voll ? `<img src="${w.icon}" alt="" style="width:100%;height:100%;border-radius:inherit;object-fit:cover;display:block">`
+      : `<img src="${w.icon}" alt="" style="width:${s || 20}px;height:${s || 20}px;object-fit:contain;display:block">`;
+    return `<b style="font:800 ${Math.round((s || 20) * 0.8)}px/1 Nunito,sans-serif">${w.name[0].toUpperCase()}</b>`;
+  };
+  const gr = window.lumenGruppen;
+  window.lumenGruppen = an => {
+    const l = gr(an), w = window.LUMEN_WEBAPPS;
+    if (!w.length) return l;
+    const i = l.findIndex(([g]) => g === 'Messenger'), j = i >= 0 ? i + 1 : Math.min(2, l.length);
+    const eig = w.filter(x => x.gruppe !== 'Microsoft 365'), ms = w.filter(x => x.gruppe === 'Microsoft 365');
+    const neu = []; if (eig.length) neu.push(['Meine Web-Apps', eig.map(x => [x.id, x.host])]); if (ms.length) neu.push(['Microsoft 365', ms.map(x => [x.id, x.host])]);
+    return [...l.slice(0, j), ...neu, ...l.slice(j)];
+  };
+})();
