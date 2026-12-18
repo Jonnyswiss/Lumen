@@ -65,3 +65,51 @@ function bilderZeigen() {
 }
 
 $('bildKlar').onchange = () => set({ bildKlar: $('bildKlar').checked });
+
+// ---------- Kleine Vorschau neben jeder Einstellung ----------
+// Zeigt die aktuelle Wahl; fährt man über einen anderen Knopf, zeigt sie diese Möglichkeit, bevor man klickt.
+const MV_THEMA = { creme: ['#fbf4e8', '#fffdf9', '#26304f', '#857a6a', '#eadfcd'], weiss: ['#ffffff', '#ffffff', '#111111', '#555555', '#e3e3e3'], dunkel: ['#16181d', '#20232a', '#ece7df', '#a49c90', '#33363e'] };
+const MV_RUHIG = { creme: ['#f6f1e7', '#fbf8f1', '#22252b', '#6b655c', '#d8cfbf'] };
+const MV_FARBE = { gold: '#a8781f', salbei: '#4f7a4a', himmelblau: '#3f6f9f', weinrot: '#8e2f3c', kirchenjahr: '#6b4a8c' };
+const MV_SEGS = { thema: 'thema', stil: 'stil', farbe: 'farbe', dichte: 'dichte', schrift: 'schrift', uhr: 'uhr', abend: 'abend' };
+const mvs = [];
+function mvZeichnen(mv, l) {
+  let th = l.thema || 'creme'; const macDunkel = th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches;
+  if (th === 'system') th = macDunkel ? 'dunkel' : 'creme';
+  const ruhig = l.stil === 'ruhig';
+  const [bg, card, fg, mut, bd] = (ruhig && MV_RUHIG[th]) || MV_THEMA[th] || MV_THEMA.creme;
+  let acc = ruhig ? '#8a2b22' : (MV_FARBE[l.farbe] || MV_FARBE.gold);
+  if (th === 'dunkel' && !ruhig) acc = { '#a8781f': '#d9b46a' }[acc] || acc;
+  const st = mv.style;
+  st.setProperty('--mbg', bg); st.setProperty('--mcard', card); st.setProperty('--mfg', fg); st.setProperty('--mmut', mut); st.setProperty('--mbd', bd); st.setProperty('--macc', acc);
+  st.setProperty('--mk', { normal: 1, gross: 1.12, sehrgross: 1.25 }[l.schrift] || 1);
+  st.setProperty('--mg', { kompakt: .55, normal: 1, luftig: 1.5 }[l.dichte] || 1);
+  mv.classList.toggle('dunkel', th === 'dunkel'); mv.classList.toggle('ruhig', ruhig);
+  const abend = l.abend === 'immer' || (l.abend === 'auto' && mv.dataset.key === 'abend');
+  mv.classList.toggle('abend', abend);
+  const n = new Date(), hh = String(n.getHours()).padStart(2, '0'), mm = String(n.getMinutes()).padStart(2, '0');
+  const uhr = mv.querySelector('.uh');
+  if (l.uhr === 'aus') uhr.innerHTML = '';
+  else if (l.uhr === 'analog') { const h = (n.getHours() % 12 + n.getMinutes() / 60) * 30, m = n.getMinutes() * 6, p = (a, r) => [8 + r * Math.sin(a * Math.PI / 180), 8 - r * Math.cos(a * Math.PI / 180)].map(x => x.toFixed(1)); const [hx, hy] = p(h, 3.6), [mx, my] = p(m, 5.6); uhr.innerHTML = `<svg viewBox="0 0 16 16"><circle cx="8" cy="8" r="7" fill="${card}" stroke="${bd}"/><line x1="8" y1="8" x2="${hx}" y2="${hy}" stroke="${fg}" stroke-width="1.4" stroke-linecap="round"/><line x1="8" y1="8" x2="${mx}" y2="${my}" stroke="${fg}" stroke-width="1" stroke-linecap="round"/></svg>`; }
+  else uhr.textContent = hh + ':' + mm + (l.sekunden ? ':' + String(n.getSeconds()).padStart(2, '0') : '');
+  const name = look.name != null ? look.name : (look.anzeigeName || '');
+  mv.querySelector('.gr').textContent = 'Guten Tag' + (name ? ', ' + name : '');
+  mv.querySelector('.hw').textContent = '';
+}
+function mvAlle() { for (const mv of mvs) mvZeichnen(mv, mv.dataset.hover ? { ...look, [mv.dataset.key]: mv.dataset.hover } : look); }
+for (const [segId, key] of Object.entries(MV_SEGS)) {
+  const seg = $(segId); if (!seg) continue;
+  const card = seg.closest('.card'); if (!card || card.classList.contains('mitV')) continue;
+  const links = document.createElement('div'); links.className = 'links';
+  while (card.firstChild) links.append(card.firstChild);
+  const mv = document.createElement('div'); mv.className = 'tf-mv'; mv.dataset.key = key; mv.setAttribute('aria-hidden', 'true');
+  mv.innerHTML = '<div class="t"><span class="lg">L</span><span class="gr"></span><span class="uh"></span></div><div class="k"><small>Heute</small><b>Hl. Lazarus</b><span>Ein Wort für deinen Tag.</span><span class="bt">Tagebuch</span></div><div class="ic"><i></i><i></i><i></i><i></i></div><span class="hw"></span>';
+  card.classList.add('mitV'); card.append(links, mv); mvs.push(mv);
+  seg.addEventListener('mouseover', e => { const b = e.target.closest('button[data-v]'); if (b) { mv.dataset.hover = b.dataset.v; mvZeichnen(mv, { ...look, [key]: b.dataset.v }); } });
+  seg.addEventListener('mouseleave', () => { delete mv.dataset.hover; mvZeichnen(mv, look); });
+}
+{ const r0 = render; render = function () { r0(); mvAlle(); }; }
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', mvAlle);
+setInterval(mvAlle, 30000);
+if ($('sekunden')) $('sekunden').addEventListener('change', () => setTimeout(mvAlle, 300));
+mvAlle();
