@@ -36,7 +36,7 @@ function zeichnen() {
 
 // ---------- Fenster «Web-App hinzufügen» ----------
 const FARBEN = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
-let ton = 'navy', nameSelbst = false, pruefT = null, pruefNr = 0, ok = false;
+let ton = 'navy', gewaehltK = '', nameSelbst = false, pruefT = null, pruefNr = 0, ok = false;
 $('farben').innerHTML = FARBEN.map(f => `<i class="${f}${f === ton ? ' sel' : ''}" data-t="${f}" title="Farbe"></i>`).join('');
 for (const i of document.querySelectorAll('#farben i')) i.onclick = () => { ton = i.dataset.t; for (const x of document.querySelectorAll('#farben i')) x.classList.toggle('sel', x === i); vorschau(); };
 function vorschau() { const v = $('vorschau'); v.className = 'tile ' + ton; v.textContent = ($('wName').value.trim()[0] || '?').toUpperCase(); }
@@ -53,11 +53,11 @@ async function pruefen() {
   note((r.stufe === 'schutz' ? `${r.name} bekommt Schutzregeln. ` : '') + r.text, r.stufe);
   ok = true; $('wOk').disabled = false;
 }
-$('wUrl').oninput = () => { clearTimeout(pruefT); pruefT = setTimeout(pruefen, 350); };
+$('wUrl').oninput = () => { gewaehltK = ''; clearTimeout(pruefT); pruefT = setTimeout(pruefen, 350); };
 $('wName').oninput = () => { nameSelbst = !!$('wName').value.trim(); vorschau(); };
 $('wUrl').onkeydown = $('wName').onkeydown = e => { if (e.key === 'Enter' && ok) hinzu(); if (e.key === 'Escape') zu(); };
 function oeffnen(url, name) {
-  $('dim').classList.remove('hidden'); nameSelbst = false;
+  $('dim').classList.remove('hidden'); nameSelbst = false; gewaehltK = '';
   $('wUrl').value = url || ''; $('wName').value = name || ''; vorschau(); note(''); ok = false; $('wOk').disabled = true; $('wOk').textContent = 'Hinzufügen';
   if (url) pruefen();
   $('wUrl').focus();
@@ -68,7 +68,7 @@ $('dim').onclick = e => { if (e.target === $('dim')) zu(); };
 async function hinzu() {
   if (!ok) return;
   $('wOk').disabled = true; $('wOk').textContent = 'Symbol wird geholt …';
-  const r = await L.werkzeuge('webappNeu', { url: $('wUrl').value.trim(), name: $('wName').value.trim(), ton });
+  const r = await L.werkzeuge('webappNeu', { k: gewaehltK || undefined, url: $('wUrl').value.trim(), name: $('wName').value.trim(), ton });
   if (!r || !r.ok) { $('wOk').disabled = false; $('wOk').textContent = 'Hinzufügen'; return note((r && r.fehler) || 'Hinzufügen ging nicht.', 'err'); }
   location.replace('werkzeuge.html');
 }
@@ -77,9 +77,16 @@ $('wOk').onclick = hinzu;
 window.lumenSymNeu = () => zeichnen();
 Promise.all([L.werkzeuge('start'), L.werkzeuge('messenger'), L.werkzeuge('webapps'), L.werkzeuge('beliebt')]).then(([f, m, w, b]) => {
   start = f || []; msg = m || []; wa = w || []; zeichnen();
-  const da = new Set(wa.map(x => x.host.replace(/^www\./, '')));
-  const bl = (b || []).filter(x => ![...da].some(h => h === x.url || h.endsWith('.' + x.url) || x.url.endsWith('.' + h)));
-  $('chips').innerHTML = bl.map((x, i) => `<button class="chip" data-i="${i}">${esc(x.name)}${TAG[x.stufe] || ''}</button>`).join('') || '<span class="klein">Alle schon hinzugefügt.</span>';
-  for (const c of document.querySelectorAll('.chip')) c.onclick = () => { const x = bl[+c.dataset.i]; nameSelbst = false; $('wUrl').value = x.url; $('wName').value = x.name; vorschau(); pruefen(); };
+  const bl = (b || []).filter(x => !x.da && !x.gruppe);
+  const ms = (b || []).filter(x => x.gruppe === 'Microsoft 365' && !x.da);
+  $('chips').innerHTML = bl.map((x, i) => `<button class="chip" data-i="${i}">${esc(x.name)}${TAG[x.stufe] || ''}</button>`).join('') +
+    (ms.length ? `<button class="chip" id="msAlle">Microsoft 365 <span class="tag s" style="background:#e0eaf3;color:#3f6690">${ms.length} Apps</span></button>` : '') || '<span class="klein">Alle schon hinzugefügt.</span>';
+  for (const c of document.querySelectorAll('.chip[data-i]')) c.onclick = () => { const x = bl[+c.dataset.i]; gewaehltK = x.k; nameSelbst = false; $('wUrl').value = x.url.replace(/^https:\/\/(www\.)?/, '').replace(/\/$/, ''); $('wName').value = x.name; vorschau(); pruefen(); };
+  if ($('msAlle')) $('msAlle').onclick = async () => {
+    $('msAlle').disabled = true; $('msAlle').textContent = 'Microsoft 365 wird hinzugefügt …';
+    const r = await L.werkzeuge('paket', 'Microsoft 365');
+    if (r && r.ok) location.replace('werkzeuge.html'); else { $('msAlle').textContent = 'Ging nicht'; }
+  };
   if (location.hash === '#neu') oeffnen();
+  window.addEventListener('hashchange', () => { if (location.hash === '#neu') oeffnen(); });
 });

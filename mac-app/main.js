@@ -48,7 +48,7 @@ const stats = { pages: 0, images: 0 };
 
 function publicSettings() {
   const { pinHash, pinSalt, ...rest } = s;
-  return { ...rest, dienste: dienste.liste(), webApps: webAppsLaden().map(w => ({ id: w.id, name: w.name, host: w.host, key: dienste.schluessel(w.url) })), remoteCodes: fs.existsSync(settings.REMOTE_KEY), hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
+  return { ...rest, dienste: dienste.liste(), beliebt: dienste.BELIEBT.map(x => ({ k: x.k, name: x.name, host: new URL(x.url).hostname.replace(/^www\./, ''), gruppe: x.gruppe || '', key: dienste.schluessel(x.url) })), webApps: webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, key: dienste.schluessel(w.url) })), remoteCodes: fs.existsSync(settings.REMOTE_KEY), hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
 }
 function reloadSettings() {
   const before = JSON.stringify(s);
@@ -182,7 +182,7 @@ function setupFilter() {
     cb({ requestHeaders: d.requestHeaders });
   });
   ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm) || (perm === 'geolocation' && !!inner && inner.name === 'karte' && inner.view.webContents === wc && MAPS_OK(String((d && d.requestingUrl) || wc.getURL()))) ||
-    (['media', 'display-capture', 'notifications'].includes(perm) && !!inner && MESSENGER.includes(inner.name) && inner.view.webContents === wc && WEBAPPS[inner.name].ok(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps; Kamera/Mikrofon nur für Zoom und Messenger in ihrer Lumen-Seite
+    (['media', 'display-capture'].includes(perm) && !!inner && istWebApp(inner.name) && webappDef(inner.name).kamera && inner.view.webContents === wc && webappDef(inner.name).ok(String((d && d.requestingUrl) || wc.getURL()))) || (['media', 'display-capture', 'notifications'].includes(perm) && !!inner && MESSENGER.includes(inner.name) && inner.view.webContents === wc && WEBAPPS[inner.name].ok(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps; Kamera/Mikrofon nur für Zoom und Messenger in ihrer Lumen-Seite
 }
 
 // ---------- Bilderkennung (lokal, im verborgenen Fenster) ----------
@@ -597,7 +597,7 @@ function wzStart() {
   return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
-ipcMain.handle('werkzeuge', (e, cmd, arg) => {
+ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
   if (cmd === 'messenger') return messengerAn();
@@ -605,8 +605,8 @@ ipcMain.handle('werkzeuge', (e, cmd, arg) => {
   if (cmd === 'webappPruefen') { const u = waAdresse(arg); return u ? { ...waPruefen(u), url: u } : { ok: false, leer: true }; }
   if (cmd === 'webappNeu') return webAppNeu(arg);
   if (cmd === 'webappWeg') return webAppWeg(String(arg || ''));
-  if (cmd === 'beliebt') return [['notion.so', 'Notion'], ['calendar.google.com', 'Google Kalender'], ['duolingo.com', 'Duolingo'], ['instagram.com', 'Instagram'], ['open.spotify.com', 'Spotify'], ['facebook.com', 'Facebook'], ['tiktok.com', 'TikTok']]
-    .map(([h, n]) => ({ url: h, name: n, stufe: dienste.stufe('https://' + h + '/', s) })).filter(x => x.stufe !== 'zu');
+  if (cmd === 'beliebt') { const da = new Set(webAppsLaden().map(w => w.id)); return dienste.BELIEBT.map(x => ({ k: x.k, url: x.url, name: x.name, gruppe: x.gruppe || '', da: da.has('w_' + x.k), stufe: dienste.stufe(x.url, s) })).filter(x => x.stufe !== 'zu'); }
+  if (cmd === 'paket') { const r = []; for (const x of dienste.BELIEBT.filter(x => x.gruppe === arg)) r.push(await webAppNeu({ k: x.k }, true)); waGeaendert(); return { ok: r.some(x => x.ok) }; }
   if (cmd === 'setzen' && Array.isArray(arg)) {
     wzCache = [...new Set(arg.filter(k => WZ_ALLE.includes(k) || istWebApp(k)))].slice(0, 10);
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ start: wzCache })); } catch {}
@@ -1107,6 +1107,7 @@ function openOverlay(mode, extra = {}) {
 }
 function closeOverlay() { overlay = null; focusKind = null; layout(); if (win && !win.isDestroyed()) win.webContents.send('overlay', { mode: null }); }
 if (process.env.LUMEN_TEST) global.__lumenTest = { focus: () => focus, openOverlay, setKind: k => { focusKind = k; } };
+if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; } });
 function focusTick() {
   if (!s.enabled || !s.focusGuard || locked || overlay || !win || win.isDestroyed()) return;
   const t = active();
@@ -1746,7 +1747,7 @@ function eigeneWebApp(name) {
   const w = webAppsLaden().find(x => x.id === name); if (!w) return null;
   const b = dienste.basis(w.host), d = dienste.finde(w.host);
   const ok = u => { let h = ''; try { const x = new URL(u); if (x.protocol !== 'https:') return false; h = x.hostname.toLowerCase(); } catch { return false; } return dienste.passt(h, b) || !!(d && d.hosts.some(z => dienste.passt(h, z))); };
-  return { url: w.url, titel: w.name, eigen: true, ok };
+  return { url: w.url, titel: w.name, eigen: true, kamera: !!w.kamera, ok };
 }
 const webappDef = name => WEBAPPS[name] || eigeneWebApp(name);
 function waAdresse(roh) {
@@ -1765,9 +1766,9 @@ function waPruefen(url) {
   return { ok: true, name: dienste.name(url), stufe: st, text: dienste.regelText(url, s) };
 }
 // Das echte Symbol der Seite holen (Apple-Touch-Symbol oder Favicon), direkt von der Seite selbst
-async function waSymbol(url) {
+async function waSymbol(url, extra) {
   const ua = ses.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '');
-  const kand = [];
+  const kand = [], vorne = (extra || []).map(u => ({ u, voll: true }));
   let origin = ''; try { origin = new URL(url).origin; } catch { return null; }
   try {
     const r = await ses.fetch(url, { headers: { 'User-Agent': ua, Accept: 'text/html' }, signal: AbortSignal.timeout(8000) });
@@ -1784,7 +1785,7 @@ async function waSymbol(url) {
     try { origin = new URL(base).origin; } catch {}
   } catch {}
   kand.push({ u: origin + '/apple-touch-icon.png', voll: true }, { u: origin + '/favicon.ico', voll: false });
-  for (const k of kand.slice(0, 6)) {
+  for (const k of [...vorne, ...kand.slice(0, 6)]) {
     try {
       const r = await ses.fetch(k.u, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(8000) });
       const typ = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
@@ -1796,17 +1797,23 @@ async function waSymbol(url) {
   }
   return null;
 }
-async function webAppNeu(arg) {
-  const url = waAdresse(arg && arg.url); if (!url) return { ok: false, fehler: 'Bitte eine Adresse wie notion.so eingeben.' };
+// arg: { k } aus der Liste der gängigen Web-Apps, oder { url, name, ton } für eine eigene
+async function webAppNeu(arg, still) {
+  arg = arg || {};
+  let bel = arg.k ? dienste.BELIEBT.find(x => x.k === arg.k) : null;
+  const url = bel ? bel.url : waAdresse(arg.url); if (!url) return { ok: false, fehler: 'Bitte eine Adresse wie notion.so eingeben.' };
   const pr = waPruefen(url); if (!pr.ok) return pr;
   if (Object.values(WEBAPPS).some(W => W.ok(url))) return { ok: false, fehler: 'Das gibt es in Lumen schon, unter Messenger oder Karte.' };
   const host = new URL(url).hostname.toLowerCase(), b = dienste.basis(host), l = webAppsLaden();
-  if (l.length >= 20) return { ok: false, fehler: 'Du hast schon 20 Web-Apps. Entferne zuerst eine.' };
-  if (l.some(w => dienste.basis(w.host) === b)) return { ok: false, fehler: 'Diese Web-App ist schon da.' };
-  const sym = await waSymbol(url);
-  const w = { id: 'w_' + b.replace(/[^a-z0-9]/g, '_').slice(0, 50), url, host, name: waName(arg.name) || pr.name, ton: WA_TOENE.includes(arg.ton) ? arg.ton : 'navy', icon: sym ? sym.icon : '', voll: !!(sym && sym.voll), at: Date.now() };
+  if (!bel) { const g = dienste.BELIEBT.filter(x => dienste.basis(new URL(x.url).hostname) === b); if (g.length === 1 && new URL(url).pathname.length <= 1) bel = g[0]; } // instagram.com getippt = Instagram aus der Liste
+  if (l.length >= 30) return { ok: false, fehler: 'Du hast schon 30 Web-Apps. Entferne zuerst eine.' };
+  let id = bel ? 'w_' + bel.k : 'w_' + b.replace(/[^a-z0-9]/g, '_').slice(0, 50);
+  if (l.some(w => w.id === id || (!bel && w.url === url))) return { ok: false, fehler: 'Diese Web-App ist schon da.' };
+  const sym = await waSymbol(bel ? bel.url : url, bel && bel.icons);
+  const w = { id, url: bel ? bel.url : url, host: bel ? new URL(bel.url).hostname : host, name: (!bel || !arg.name ? '' : waName(arg.name)) || (bel ? bel.name : waName(arg.name) || pr.name),
+    ton: WA_TOENE.includes(arg.ton) ? arg.ton : 'navy', icon: sym ? sym.icon : '', voll: !!(sym && sym.voll), gruppe: bel && bel.gruppe || '', kamera: !!(bel && bel.kamera), at: Date.now() };
   webAppsSpeichern([...webAppsLaden(), w]);
-  waGeaendert();
+  if (!still) waGeaendert();
   return { ok: true, id: w.id, icon: !!w.icon };
 }
 function webAppWeg(id) {
@@ -1819,7 +1826,7 @@ function webAppWeg(id) {
 function waGeaendert() { try { if (sideView && !sideView.webContents.isDestroyed()) sideView.webContents.reload(); } catch {} startNeuLaden(); layout(); }
 // Für die Lumen-Seiten (Seitenleiste, Startseite, Alle Werkzeuge, ⌘K): lumen://app/webapps.js
 function webAppsSkript() {
-  const l = webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, ton: WA_TOENE.includes(w.ton) ? w.ton : 'navy', icon: WA_ICON.test(w.icon || '') ? w.icon : '', voll: !!w.voll }));
+  const l = webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, ton: WA_TOENE.includes(w.ton) ? w.ton : 'navy', icon: WA_ICON.test(w.icon || '') ? w.icon : '', voll: !!w.voll, gruppe: w.gruppe === 'Microsoft 365' ? w.gruppe : '' }));
   return 'window.lumenWebApps && window.lumenWebApps(' + JSON.stringify(l).replace(/</g, '\\u003c') + ');';
 }
 const messengerAn = () => (Array.isArray(s.messenger) ? s.messenger : []).filter(m => MESSENGER.includes(m));
@@ -2799,6 +2806,14 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
     }
     case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
     case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: await sendReport(true) };
+    case 'webapps': { // Vertrauensperson: gängige Web-Apps hinzufügen oder entfernen (Wunsch 18.12.)
+      if (!isUnlocked(wc) || !arg) return { ok: false };
+      const fehler = [];
+      for (const k of (Array.isArray(arg.an) ? arg.an : []).slice(0, 30)) { const r = await webAppNeu({ k: String(k) }, true); if (!r.ok && !/schon da/.test(r.fehler || '')) fehler.push(r.fehler); }
+      for (const id of (Array.isArray(arg.weg) ? arg.weg : [])) webAppWeg(String(id));
+      waGeaendert(); broadcast('settings-changed', publicSettings());
+      return { ok: !fehler.length, fehler: fehler[0] || '' };
+    }
     case 'save': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
       const next = { ...s };

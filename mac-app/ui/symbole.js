@@ -92,6 +92,8 @@ window.lumenWebApps = l => {
     const l = gr(an), w = window.LUMEN_WEBAPPS;
     if (!w.length) return l;
     const i = l.findIndex(([g]) => g === 'Messenger'), j = i >= 0 ? i + 1 : Math.min(2, l.length);
-    return [...l.slice(0, j), ['Meine Web-Apps', w.map(x => [x.id, x.host])], ...l.slice(j)];
+    const eig = w.filter(x => x.gruppe !== 'Microsoft 365'), ms = w.filter(x => x.gruppe === 'Microsoft 365');
+    const neu = []; if (eig.length) neu.push(['Meine Web-Apps', eig.map(x => [x.id, x.host])]); if (ms.length) neu.push(['Microsoft 365', ms.map(x => [x.id, x.host])]);
+    return [...l.slice(0, j), ...neu, ...l.slice(j)];
   };
 })();

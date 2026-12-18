@@ -41,12 +41,40 @@ const DIENSTE = [
     zu: [/^\/r\/(popular|all)(\/|$)/, /^\/explore(\/|$)/], css: 'a[href^="/r/popular"],a[href^="/r/all"],a[href^="/explore"]{display:none!important}' },
   { id: 'spotify', name: 'Spotify', hosts: ['spotify.com'], stufe: 'schutz',
     text: 'Lieder mit «E»-Zeichen (anstössiger Text) werden ausgeblendet und übersprungen.', js: SPOTIFY_JS },
+  { id: 'microsoft', name: 'Microsoft 365', stufe: 'offen', text: 'Outlook, Word, Excel und Co. Läuft durch den Lumen-Filter wie Mail. Bing und MSN gehören nicht dazu.',
+    hosts: ['microsoft.com', 'live.com', 'office.com', 'office.net', 'office365.com', 'microsoftonline.com', 'cloud.microsoft', 'sharepoint.com', 'onedrive.com', 'microsoft365.com', 'msauth.net', 'msftauth.net', 'live.net', 'outlook.com', 'onenote.com', 'onenote.net', 'skype.com', 'svc.ms', 'officeapps.live.com'] },
   { id: 'tiktok', name: 'TikTok', hosts: ['tiktok.com'], stufe: 'freigabe',
     text: 'TikTok zeigt endlos neue Videos, die du nicht ausgesucht hast. Es öffnet sich nur mit Freigabe deiner Vertrauensperson, jeweils für 30 Minuten.' },
   { id: 'snapchat', name: 'Snapchat', hosts: ['snapchat.com'], stufe: 'freigabe',
     text: 'Snapchat öffnet sich nur mit Freigabe deiner Vertrauensperson, jeweils für 30 Minuten.' }
 ];
 
+// Gängige Web-Apps zum Hinzufügen (für dich unter «Alle Werkzeuge», für die Vertrauensperson in den Einstellungen)
+const MSICON = n => `https://res.cdn.office.net/files/fabric-cdn-prod_20230815.002/assets/brand-icons/product/png/${n}_48x1.png`;
+const BELIEBT = [
+  { k: 'instagram', name: 'Instagram', url: 'https://www.instagram.com/' },
+  { k: 'facebook', name: 'Facebook', url: 'https://www.facebook.com/' },
+  { k: 'fbmessenger', name: 'Messenger', url: 'https://www.messenger.com/' },
+  { k: 'x', name: 'X', url: 'https://x.com/home' },
+  { k: 'threads', name: 'Threads', url: 'https://www.threads.net/' },
+  { k: 'reddit', name: 'Reddit', url: 'https://www.reddit.com/' },
+  { k: 'linkedin', name: 'LinkedIn', url: 'https://www.linkedin.com/feed/' },
+  { k: 'spotify', name: 'Spotify', url: 'https://open.spotify.com/' },
+  { k: 'tiktok', name: 'TikTok', url: 'https://www.tiktok.com/' },
+  { k: 'snapchat', name: 'Snapchat', url: 'https://www.snapchat.com/web' },
+  { k: 'notion', name: 'Notion', url: 'https://www.notion.so/' },
+  { k: 'gkalender', name: 'Google Kalender', url: 'https://calendar.google.com/' },
+  { k: 'gdrive', name: 'Google Drive', url: 'https://drive.google.com/' },
+  { k: 'duolingo', name: 'Duolingo', url: 'https://www.duolingo.com/learn' },
+  { k: 'outlook', name: 'Outlook', url: 'https://outlook.office.com/mail/', gruppe: 'Microsoft 365', icons: [MSICON('outlook')] },
+  { k: 'word', name: 'Word', url: 'https://www.office.com/launch/word', gruppe: 'Microsoft 365', icons: [MSICON('word')] },
+  { k: 'excel', name: 'Excel', url: 'https://www.office.com/launch/excel', gruppe: 'Microsoft 365', icons: [MSICON('excel')] },
+  { k: 'powerpoint', name: 'PowerPoint', url: 'https://www.office.com/launch/powerpoint', gruppe: 'Microsoft 365', icons: [MSICON('powerpoint')] },
+  { k: 'onedrive', name: 'OneDrive', url: 'https://onedrive.live.com/', gruppe: 'Microsoft 365', icons: [MSICON('onedrive')] },
+  { k: 'onenote', name: 'OneNote', url: 'https://www.office.com/launch/onenote', gruppe: 'Microsoft 365', icons: [MSICON('onenote')] },
+  { k: 'teams', name: 'Teams', url: 'https://teams.microsoft.com/', gruppe: 'Microsoft 365', icons: [MSICON('teams')], kamera: true },
+  { k: 'todo', name: 'To Do', url: 'https://to-do.office.com/tasks/', gruppe: 'Microsoft 365', icons: [MSICON('todo')] }
+];
 const ZWEITE = new Set(['co', 'com', 'org', 'net', 'ac', 'gov', 'edu']);
 // Hauptdomain (instagram.com, bbc.co.uk): gilt mit allen Unterseiten als «dieselbe Seite»
 function basis(host) {
@@ -107,4 +135,4 @@ function regelnSaeubern(r) {
   return out;
 }
 
-module.exports = { DIENSTE, STUFEN, FREIGABE_MIN, basis, finde, schluessel, stufe, teilZu, startZiel, name, regelText, liste, lockerer, regelnSaeubern, passt };
+module.exports = { BELIEBT, DIENSTE, STUFEN, FREIGABE_MIN, basis, finde, schluessel, stufe, teilZu, startZiel, name, regelText, liste, lockerer, regelnSaeubern, passt };
