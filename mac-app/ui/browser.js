@@ -14,6 +14,15 @@ function render() {
     el.onclick = () => k.ui('activate', t.id);
     el.append(label, x); box.append(el);
   }
+  // Messenger, Karte und eigene Web-Apps erscheinen als eigener Tab: die Webseite daneben bleibt offen (Wunsch 18.12.)
+  if (innerPage && innerPage.tab) {
+    const el = document.createElement('div'); el.className = 'tab active app';
+    const label = document.createElement('span'); label.textContent = innerPage.title;
+    const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = innerPage.title + ' schliessen (läuft im Hintergrund weiter)';
+    x.onclick = e => { e.stopPropagation(); k.ui('innerZu'); };
+    el.append(label, x); box.append(el);
+    requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
+  }
   const a = tabs.find(t => t.active);
   if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title; return; }
   if (a) {
