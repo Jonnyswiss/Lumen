@@ -6324,6 +6324,7 @@ if (location.href.startsWith("lumen://app/start")) {
     symbole: () => ipcRenderer.invoke("startInfo", "symbole"),
     ermutigung: () => ipcRenderer.invoke("startInfo", "ermutigung"),
     ermutigungWeg: () => ipcRenderer.invoke("startInfo", "ermutigungWeg"),
+    meinWort: () => ipcRenderer.invoke("startInfo", "meinWort"),
     nachrichten: () => ipcRenderer.invoke("startInfo", "nachrichten")
   });
 }

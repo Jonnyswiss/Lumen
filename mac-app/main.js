@@ -580,25 +580,128 @@ function zoomMenu() {
   Menu.buildFromTemplate([{ label: 'Vergrössern', accelerator: 'CmdOrCtrl+Plus', click: () => seiteZoom(1) }, { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + p + ' %', enabled: false }]).popup({ window: win });
 }
 // Rechtsklick (Zwei-Finger-Klick) zum Kopieren und Einsetzen: überall in Lumen (Tabs, Lumen-Seiten, Adressleiste, Mail, Messenger, Karte)
-function bearbeitenPunkte(p) {
-  const f = p.editFlags || {};
-  return [{ label: 'Widerrufen', role: 'undo', enabled: f.canUndo !== false }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
+const kmText = t => String(t || '').replace(/\s+/g, ' ').trim();
+let kmBibel = null;
+function kmBibelRef(q) { // «Joh 3,16», «1 Kor 13», «Psalm 23» → Bibelseite
+  if (!kmBibel) { try { kmBibel = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bibel', 'index.json'), 'utf8')); } catch { kmBibel = []; } }
+  const m = /^\s*((?:[1-5]\s*\.?\s*)?[a-zäöüß]+)\.?\s*(\d{1,3})(?:\s*[,:.]\s*(\d{1,3}))?(?:\s*[-–]\s*\d{1,3})?\s*$/i.exec(q || '');
+  if (!m) return null;
+  const nm = x => String(x).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[\s.]/g, '');
+  const n = nm(m[1]); if (n.length < 2) return null;
+  const b = kmBibel.find(x => nm(x[2]) === n) || kmBibel.find(x => nm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').startsWith(n));
+  if (!b) return null;
+  const c = Math.max(1, Math.min(+m[2], b[3])), v = +(m[3] || 0);
+  return { ref: encodeURIComponent(b[2]) + '/' + c + (v ? '/' + v : ''), titel: b[2] + ' ' + c + (v ? ',' + v : '') };
+}
+const kmSprechen = new Set();
+function kmVorlesen(wc, text) {
+  const t = String(text || '').slice(0, 20000); if (!t) return;
+  kmSprechen.add(wc.id); wc.once('did-start-navigation', () => kmSprechen.delete(wc.id));
+  wc.executeJavaScript(`(()=>{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(${JSON.stringify(t)});u.lang=document.documentElement.lang||'de-DE';speechSynthesis.speak(u);})()`).catch(() => {});
+}
+function kmAufgabe(t) { const a = agLoad(), x = agClean({ t: t.slice(0, 200), datum: todayStr() }); if (x) { a.liste.push(x); agSave(); } }
+function kmTagebuch(t, quelle) {
+  const dd = diaryLoad(), d = dd.days[todayStr()] ||= {};
+  d.notizen = ((d.notizen ? d.notizen + '\n\n' : '') + '„' + t.slice(0, 2000) + '“' + (quelle ? ' (' + quelle + ')' : '')).slice(0, 20000);
+  diarySave(); broadcastDiary();
+}
+const kmWortFile = () => path.join(app.getPath('userData'), 'meinwort.json');
+function kmMeinWort() { try { const w = JSON.parse(fs.readFileSync(kmWortFile(), 'utf8')); return w && w.tag === todayStr() ? w : null; } catch { return null; } }
+function bearbeitenPunkte(p, wc) {
+  const f = p.editFlags || {}, items = [];
+  for (const w of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: w, click: () => wc.replaceMisspelling(w) });
+  if (items.length) items.push({ type: 'separator' });
+  items.push({ label: 'Widerrufen', role: 'undo', enabled: f.canUndo !== false }, { label: 'Wiederholen', role: 'redo', enabled: f.canRedo !== false }, { type: 'separator' },
     { label: 'Ausschneiden', role: 'cut', enabled: f.canCut !== false }, { label: 'Kopieren', role: 'copy', enabled: f.canCopy !== false }, { label: 'Einsetzen', role: 'paste', enabled: f.canPaste !== false },
-    { label: 'Alles auswählen', role: 'selectAll' }];
+    { label: 'Als reinen Text einsetzen', role: 'pasteAndMatchStyle', enabled: f.canPaste !== false }, { label: 'Alles auswählen', role: 'selectAll' });
+  // Adresse und Kontakt aus «Mein Profil» (Zahlungsangaben bleiben beim Ausfüllen mit Touch ID)
+  try {
+    const st = pfS(), ad = st.available() ? st.adresse() : {};
+    const N = [['given-name', 'Vorname'], ['family-name', 'Nachname'], ['street-address', 'Strasse'], ['address-line2', 'Adresszusatz'], ['postal-code', 'PLZ'], ['address-level2', 'Ort'], ['country', 'Land'], ['email', 'E-Mail'], ['tel', 'Telefon']];
+    const sub = N.filter(([k]) => ad[k]).map(([k, l]) => ({ label: l + ': ' + String(ad[k]).slice(0, 40), click: () => wc.insertText(String(ad[k])) }));
+    if (ad['given-name'] && ad['family-name']) sub.unshift({ label: 'Name: ' + ad['given-name'] + ' ' + ad['family-name'], click: () => wc.insertText(ad['given-name'] + ' ' + ad['family-name']) });
+    items.push({ type: 'separator' }, sub.length ? { label: 'Aus «Mein Profil» einsetzen', submenu: sub } : { label: 'Aus «Mein Profil» einsetzen …', click: () => openPage('profil') });
+  } catch {}
+  if (process.platform === 'darwin') items.push({ label: 'Emoji und Symbole …', click: () => app.showEmojiPanel() });
+  return items;
+}
+// Zwei-Finger-Klick: ein Menü für Tabs ('tab'), Lumen-Seiten ('lumen') und Mail/Messenger/Karte ('app')
+async function kontextMenue(wc, p, art) {
+  if (wc.isDestroyed()) return;
+  const url = wc.getURL(), web = /^https?:/.test(url), items = [], sep = () => items.push({ type: 'separator' });
+  const sel = String(p.selectionText || '').trim().slice(0, 4000), selK = kmText(sel);
+  const darf = !locked && !overlay;
+  if (p.isEditable) { items.push(...bearbeitenPunkte(p, wc)); sep(); }
+  if (sel && !p.isEditable) {
+    items.push({ label: 'Kopieren', role: 'copy' }); sep();
+    const kurz = selK.length > 28 ? selK.slice(0, 26) + '…' : selK;
+    if (darf && selK.split(' ').length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', selK) });
+    if (darf) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', selK) });
+    if (darf && selK.length <= 200 && !(s.enabled && suchfilter.bad(selK))) items.push({ label: 'Mit Google suchen (gefiltert)', click: () => newTab('https://www.google.com/search?safe=active&q=' + encodeURIComponent(selK)) });
+    items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } } : { label: 'Vorlesen', click: () => kmVorlesen(wc, sel) });
+    sep();
+    const br = kmBibelRef(selK);
+    if (br && darf) items.push({ label: 'Bibelstelle öffnen: ' + br.titel, click: () => { closeInner(); const t = active(), u = 'lumen://app/bibel.html#' + br.ref; if (t && art === 'tab' && t.view.webContents === wc) wc.loadURL(u); else newTab(u); } });
+    items.push({ label: 'Als Aufgabe merken', click: () => kmAufgabe(selK) });
+    let quelle = ''; try { quelle = web ? new URL(url).hostname.replace(/^www\./, '') : ''; } catch {}
+    // Bibel: Stelle aus der Adresse (#Buch/Kapitel)
+    const bm = /^lumen:\/\/app\/bibel\.html#([^/]+)\/(\d+)/.exec(url);
+    if (bm) quelle = decodeURIComponent(bm[1]) + ' ' + bm[2];
+    items.push({ label: 'Ins Tagebuch übernehmen', click: () => kmTagebuch(selK, quelle) });
+    if (bm) {
+      sep();
+      items.push({ label: 'Bibelvers kopieren mit Stellenangabe', click: () => clipboard.writeText('„' + selK + '“ (' + quelle + ')') },
+        { label: 'Vers als Wort für heute merken', click: () => { try { fs.writeFileSync(kmWortFile(), JSON.stringify({ tag: todayStr(), text: selK.slice(0, 400), ref: quelle, bible: '#' + bm[1] + '/' + bm[2] })); } catch {} for (const w of require('electron').webContents.getAllWebContents()) if ((w.getURL() || '').startsWith('lumen://app/start')) w.reload(); } });
+    }
+    sep();
+  }
+  if (p.linkURL && /^(https?|mailto):/.test(p.linkURL)) {
+    const l = p.linkURL, http = /^https?:/.test(l);
+    if (http && darf) items.push({ label: 'Link in neuem Tab öffnen', click: () => { closeInner(); newTab(l); } }, { label: 'Link im Hintergrund öffnen', click: () => newTab(l, true) });
+    items.push({ label: 'Link kopieren', click: () => clipboard.writeText(l.replace(/^mailto:/, '')) });
+    if (http) items.push({ label: 'Link als Lesezeichen sichern', enabled: !bookmarks.some(b => b.url === l), click: () => { bookmarks.push({ url: l, title: (kmText(p.linkText) || l).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
+      { label: 'Link per Mail senden', click: () => shell.openExternal('mailto:?subject=' + encodeURIComponent(kmText(p.linkText).slice(0, 80)) + '&body=' + encodeURIComponent(l)) });
+    sep();
+  }
+  if (p.mediaType === 'image' && /^https?:/.test(p.srcURL || '') && !p.isEditable) {
+    // Nur Bilder, die der Bildfilter freigegeben hat
+    let ok = false; try { ok = await wc.executeJavaScript(`(()=>{const e=document.elementFromPoint(${+p.x},${+p.y});const i=e&&(e.tagName==='IMG'?e:e.closest&&e.closest('img'));return !!i&&i.getAttribute('data-kf')==='ok';})()`); } catch {}
+    if (ok) {
+      const src = p.srcURL;
+      if (darf) items.push({ label: 'Bild in neuem Tab öffnen', click: () => { closeInner(); newTab(src); } });
+      items.push({ label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) }, { label: 'Bild sichern unter …', click: () => wc.downloadURL(src) }, { label: 'Bildadresse kopieren', click: () => clipboard.writeText(src) });
+      sep();
+    }
+  }
+  if (!sel && !p.isEditable && !p.linkURL && p.mediaType !== 'image') {
+    if (url.startsWith('lumen://app/start')) {
+      if (darf) items.push({ label: 'Startseite anpassen …', click: () => openPage('werkzeuge') }, { label: 'Darstellung …', click: () => openPage('darstellung') });
+    } else if (art === 'tab') {
+      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Vorwärts', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() }, { label: 'Neu laden', click: () => wc.reload() });
+      if (web) {
+        const hat = bookmarks.some(b => b.url === url); sep();
+        items.push({ label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => { const i = bookmarks.findIndex(b => b.url === url); if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (wc.getTitle() || url).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
+          { label: 'Link der Seite kopieren', click: () => clipboard.writeText(url) },
+          { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(require('./lib/reader')).catch(() => {}) });
+        sep();
+        items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+      } else sep();
+      items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
+        : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
+        { label: 'Drucken …', click: () => wc.print() });
+      sep();
+      const z = Math.round(wc.getZoomFactor() * 100);
+      items.push({ label: 'Zoom (jetzt ' + z + ' %)', submenu: [{ label: 'Vergrössern', click: () => seiteZoom(1) }, { label: 'Verkleinern', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', click: () => seiteZoom(0) }] });
+    }
+  }
+  while (items.length && items[items.length - 1].type === 'separator') items.pop();
+  while (items.length && items[0].type === 'separator') items.shift();
+  for (let i = items.length - 1; i > 0; i--) if (items[i].type === 'separator' && items[i - 1].type === 'separator') items.splice(i, 1);
+  if (items.length && !wc.isDestroyed()) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || win || undefined });
 }
 function bearbeitenMenue(wc) {
-  wc.on('context-menu', (ev, p) => {
-    const items = [];
-    if (p.isEditable) {
-      for (const w of (p.dictionarySuggestions || []).slice(0, 4)) items.push({ label: w, click: () => wc.replaceMisspelling(w) });
-      if (items.length) items.push({ type: 'separator' });
-      items.push(...bearbeitenPunkte(p));
-    } else if (String(p.selectionText || '').trim()) items.push({ label: 'Kopieren', role: 'copy' });
-    if (p.linkURL && /^(https?|mailto):/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL.replace(/^mailto:/, '')) });
-    if (p.mediaType === 'image' && p.srcURL && !p.isEditable) items.push({ type: 'separator' }, { label: 'Bild kopieren', click: () => wc.copyImageAt(p.x, p.y) });
-    while (items.length && items[0].type === 'separator') items.shift();
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: BrowserWindow.fromWebContents(wc) || win || undefined });
-  });
+  const art = (wc.getURL() || '').startsWith('lumen://') ? 'lumen' : 'app';
+  wc.on('context-menu', (ev, p) => kontextMenue(wc, p, (wc.getURL() || '').startsWith('lumen://') ? 'lumen' : art));
 }
 app.on('web-contents-created', (e, wc) => setImmediate(() => { if (!wc.isDestroyed() && wc.listenerCount('context-menu') === 0) bearbeitenMenue(wc); }));
 
@@ -621,26 +724,7 @@ function newTab(url = START, hintergrund) {
   wc.setWindowOpenHandler(({ url, disposition }) => { if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
-  wc.on('context-menu', (ev, p) => { // Rechtsklick: Nachschlagen, Übersetzen, Kopieren
-    const sel = String(p.selectionText || '').trim().slice(0, 4000), items = [];
-    if (p.isEditable) items.push(...bearbeitenPunkte(p), { type: 'separator' });
-    if (sel && !p.isEditable) {
-      const kurz = sel.length > 28 ? sel.slice(0, 26) + '…' : sel;
-      if (sel.split(/\s+/).length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', sel) });
-      items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) }, { type: 'separator' }, { label: 'Kopieren', role: 'copy' });
-    } else if (sel) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) });
-    else if (!p.isEditable) {
-      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Vor', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() }, { label: 'Neu laden', click: () => wc.reload() });
-      if (/^https?:/.test(wc.getURL()) && !p.linkURL) {
-        const hat = bookmarks.some(b => b.url === wc.getURL());
-        items.push({ type: 'separator' }, { label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => lesezeichenUmschalten(t) }, { label: 'Seitenadresse kopieren', click: () => clipboard.writeText(wc.getURL()) },
-          { type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
-      }
-    }
-    if (p.linkURL && /^https?:/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link in neuem Tab öffnen', click: () => newTab(p.linkURL) }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) });
-    while (items.length && items[items.length - 1].type === 'separator') items.pop();
-    if (items.length) Menu.buildFromTemplate(items).popup({ window: win });
-  });
+  wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
   for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
@@ -1272,6 +1356,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (cmd === 'openDiary') { openDiary(); return true; }
   if (cmd === 'sos') { startSos(); return true; }
   if (cmd === 'ermutigung') return ermutigungAktuell();
+  if (cmd === 'meinWort') return kmMeinWort();
   if (cmd === 'nachrichten') return nachrZahlen();
   if (cmd === 'ermutigungWeg') { const l = ermutigungen(); if (l.length) { l[l.length - 1].weg = true; try { fs.writeFileSync(ermFile(), JSON.stringify(l)); } catch {} } return true; }
   if (cmd === 'calendar') { openPage('kalender', 'Lumen – Kalender', 1040, 820); return true; }
