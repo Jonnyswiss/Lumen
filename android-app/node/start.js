@@ -11,6 +11,7 @@ process.env.LUMEN_MAC = path.join(__dirname, 'mac');
 process.env.LUMEN_ANDROID = '1';
 process.env.TMPDIR = path.join(userData, '..', '..', 'cache', 'tmp'); // Android hat kein /tmp
 try { require('fs').mkdirSync(process.env.TMPDIR, { recursive: true }); } catch {}
+require('os').tmpdir = () => process.env.TMPDIR;
 process.argv.length = 2; // Geheimnisse nicht im Prozess herumliegen lassen
 Object.defineProperty(process, 'platform', { value: 'android' });
 
