@@ -117,7 +117,7 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
   function regeln(list, th) {
     let out = '';
     for (const r of list) {
-      if (r.type === 1) { const d = deklarationen(r.style, th); if (d) out += `${r.selectorText}{${d}}\n`; }
+      if (r.type === 1) { if (r.selectorText.includes('.tf-')) continue; const d = deklarationen(r.style, th); if (d) out += `${r.selectorText}{${d}}\n`; }
       else if (r.type === 4 && r.cssRules) { const inner = regeln(r.cssRules, th); if (inner) out += `@media ${r.conditionText || r.media.mediaText}{${inner}}\n`; }
     }
     return out;
@@ -137,11 +137,13 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
     else css = `html,body{background-color:#fff}\n` + css;
     return css;
   }
+  // Regeln und Elemente mit «tf-» (thema-fest) behalten ihre Farben, z. B. Vorschauen in der Darstellung
   // Farben, die eine Seite direkt am Element setzt: einzeln umrechnen und Original merken
   const inlineMerk = new WeakMap(), inlineEls = new Set();
   function inlineUmfaerben(root) {
     const th = themaAktiv;
     for (const el of root.querySelectorAll('[style]')) {
+      if (el.closest('[class*="tf-"]')) continue; // Vorschauen mit festen Farben
       const st = el.style; let merk = inlineMerk.get(el);
       for (let i = 0; i < st.length; i++) {
         const p = st[i]; if (!ARTEN[p] && !p.startsWith('--')) continue;
