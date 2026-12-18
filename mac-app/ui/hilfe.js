@@ -59,7 +59,7 @@ const KAP = () => [
     szene: () => `<div class="buch"><h4>Heute Morgen</h4><div class="chk on"><i>${svg('haken', 2.6)}</i>Aufstehen ohne Handy</div><div class="chk on"><i>${svg('haken', 2.6)}</i>Fünf Minuten Stille</div><div class="chk"><i></i>Ein Ziel für heute aufschreiben</div><div class="perlen"><i class="on"></i><i class="on"></i><i></i></div>${kampf() ? `<div class="notfall">${svg('rettung', 2)}Schwerer Moment? Notfall-Knopf</div>` : ''}</div>`,
     probe: ['Tagebuch öffnen', 'tagebuch'] },
   { kurz: 'Alltag', h: 'Alles für den Alltag', lead: 'Was du sonst in vielen Apps suchst, ist in Lumen eingebaut und gefiltert.',
-    punkte: [['mail', 'Mail mit mehreren Adressen. Die Glocke oben zeigt neue Nachrichten.'], ['chat', 'WhatsApp, Telegram, Threema und Zoom laufen in Lumen, mit Bildfilter.'], ['werkzeug', 'Kalender, Karte, Wetter, Aufgaben, Passwörter, Übersetzer und mehr.']],
+    punkte: [['mail', 'Mail mit mehreren Adressen. Die Glocke oben zeigt neue Nachrichten.'], ['chat', 'WhatsApp, Telegram, Threema und Zoom laufen in Lumen, mit Bildfilter. Weitere Web-Apps wie Notion oder Outlook fügst du selbst hinzu; für Instagram, TikTok und Co. gelten Schutzregeln, die deine Vertrauensperson anpasst.'], ['werkzeug', 'Kalender, Karte, Wetter, Aufgaben, Passwörter, Übersetzer und mehr.']],
     szene: () => `<div class="werk"><div class="wz"><span>${S('mail', 'blau')}<i class="badge">2</i></span>Mail</div><div class="wz"><span>${S('kalender', 'rot')}</span>Kalender</div><div class="wz"><span>${S('whatsapp', 'salbei')}<i class="badge">1</i></span>WhatsApp</div><div class="wz"><span>${S('karte', 'salbei')}</span>Karte</div><div class="wz"><span>${S('wetter', 'blau')}</span>Wetter</div><div class="wz"><span>${S('aufgaben', 'salbei')}</span>Aufgaben</div><div class="wz"><span>${S('passwoerter', 'navy')}</span>Passwörter</div><div class="wz"><span>${S('uebersetzer', 'lila')}</span>Übersetzer</div></div>`,
     probe: ['Mail einrichten', 'mail'] },
   { kurz: 'Gestalten', h: 'Mach Lumen zu deinem', lead: 'Farben, Schrift und Bilder: Lumen passt sich dir an.',
@@ -79,6 +79,7 @@ const SCHRITTE = () => [
   { k: 'tagebuch', i: 'buch', b: 'Den ersten Tagebucheintrag machen', s: 'Routine und Ziele für heute' },
   { k: 'mail', i: 'mail', b: 'Mail einrichten', s: 'Deine Adressen in Lumen lesen' },
   { k: 'werkzeuge', i: 'werkzeug', b: 'Startseite und Seitenleiste ordnen', s: 'Deine wichtigsten Symbole' },
+  { k: 'webapp-neu', i: 'werkzeug', b: 'Eine eigene Web-App hinzufügen', s: 'Zum Beispiel Notion oder Outlook' },
   { k: 'suche', i: 'suche', b: 'Die Schnellsuche ausprobieren', s: 'Drück ⌘ K und tipp «Wetter»' },
   { k: 'begleiter', i: 'handy', b: 'Den Begleiter verbinden', s: 'Mit deiner Vertrauensperson' }
 ].filter(Boolean);
