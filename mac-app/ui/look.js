@@ -77,6 +77,7 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
       window.lumenPatron = look.patron || ''; window.lumenNovene = look.novene || null; if (window.lumenPatronFest) window.lumenPatronFest(window.lumenPatron);
       window.lumenUhrArt = look.uhr || 'digital'; window.lumenUhrSek = !!look.sekunden; if (window.lumenUhr) window.lumenUhr();
       document.body && document.body.classList.toggle('bild', !!look.bild);
+      document.body && document.body.classList.toggle('bildklar', !!look.bild && !!look.bildKlar);
       if (document.body) document.body.style.setProperty('--bild', look.bild ? `url("bilder/${look.bild}.jpg")` : 'none');
     }
   }
