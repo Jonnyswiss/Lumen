@@ -100,6 +100,7 @@ struct BrowserView: View {
                         .background(LinearGradient(colors: [Color(hex: 0xc99a3c), Theme.accent], startPoint: .topLeading, endPoint: .bottomTrailing))
                         .clipShape(Capsule())
                 }
+                if store.settings.modus != "glaube" {
                 Button { nav.openSOS() } label: {
                     HStack(spacing: 6) {
                         Circle().fill(Color(hex: 0xe9b44c)).frame(width: 8, height: 8)
@@ -112,6 +113,7 @@ struct BrowserView: View {
                     .scaleEffect(risk.state == 2 ? 1.06 : 1)
                     .animation(risk.state == 2 ? .easeInOut(duration: 0.9).repeatForever(autoreverses: true) : .default, value: risk.state)
                     .clipShape(Capsule())
+                }
                 }
             }
             .padding(.horizontal, 12)

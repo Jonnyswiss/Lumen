@@ -181,6 +181,8 @@ final class AppStore: ObservableObject {
             || Set(b.allowlist).subtracting(a.allowlist).count > 0
             || (a.strict && !b.strict)
             || (!a.shopMode && b.shopMode)
+            || (a.modus != "glaube" && b.modus == "glaube")
+            || Dienste.lockerer(a.dienstRegeln, b.dienstRegeln)
         Report.count("aenderungen")
         if looser { Report.count("gelockert") }
     }

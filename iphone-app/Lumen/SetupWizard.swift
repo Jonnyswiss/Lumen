@@ -9,6 +9,7 @@ struct SetupWizard: View {
     @State private var pin2 = ""
     @State private var pinError = ""
     @State private var busy = false
+    @State private var vorname = ""
 
     var body: some View {
         ZStack {
@@ -55,12 +56,37 @@ struct SetupWizard: View {
 
     private var strictness: some View {
         VStack(alignment: .leading, spacing: 18) {
-            Text("Wie streng?").font(.title.weight(.semibold))
+            Text("Wie heisst du?").font(.title.weight(.semibold))
+            TextField("Vorname (für die Begrüssung, freiwillig)", text: $vorname)
+                .padding(12).background(Theme.card)
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(Theme.border))
+                .onChange(of: vorname) { _, v in _ = Look.handle("set", ["name": v], page: "wizard.html") }
+            Text("Wofür ist Lumen da?").font(.title.weight(.semibold)).padding(.top, 6)
+            modusWahl("glaube", "Sicher surfen und im Glauben wachsen", "Ohne Tageszähler, Notfall-Knopf, Meilensteine und Plan «Freiheit».")
+            modusWahl("kampf", "Kampf gegen Pornografie und Unreinheit", "Dazu Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit» und Frühwarnungen.")
+            Text("Wie streng?").font(.title.weight(.semibold)).padding(.top, 6)
             Text("Das lässt sich später mit dem Passwort ändern.").foregroundStyle(Theme.muted)
             choice(true, "Streng (empfohlen)", "Blendet auch leicht bekleidete Bilder und anzügliche Texte aus. Unsichere Bilder bleiben verschwommen.")
             choice(false, "Normal", "Blendet eindeutig unanständige Inhalte aus.")
             Button("Weiter") { step = 2 }.buttonStyle(LumenButtonStyle())
         }
+    }
+
+    private func modusWahl(_ value: String, _ title: String, _ text: String) -> some View {
+        Button { store.updateSettings { $0.modus = value } } label: {
+            HStack(alignment: .top, spacing: 12) {
+                Image(systemName: store.settings.modus == value ? "largecircle.fill.circle" : "circle")
+                    .foregroundStyle(Theme.accent).font(.title3)
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(title).font(.headline)
+                    Text(text).font(.subheadline).foregroundStyle(Theme.muted)
+                }
+                Spacer(minLength: 0)
+            }
+            .card()
+        }
+        .buttonStyle(.plain)
     }
 
     private func choice(_ value: Bool, _ title: String, _ text: String) -> some View {

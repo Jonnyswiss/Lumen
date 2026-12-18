@@ -283,7 +283,10 @@ struct SettingsForm: View {
     var body: some View {
         Form {
             section0
+            ModusSection()
             section1
+            SchutzregelnSection()
+            MessengerSection()
             section2
             section3
             section4
@@ -365,5 +368,73 @@ struct SafariGuide: View {
         .background(Theme.bg)
         .navigationTitle("Sperrliste für Safari")
         .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+
+// Wie am Mac: Ausrichtung (Glaube oder Kampf), Schutzregeln je Dienst, Messenger im Browser.
+struct ModusSection: View {
+    @EnvironmentObject var store: AppStore
+    var body: some View {
+        Section {
+            Picker("Wofür Lumen da ist", selection: Binding(get: { store.settings.modus },
+                                                         set: { v in store.updateSettings { $0.modus = v }; Navigation.shared.neuLaden() })) {
+                Text("Sicher surfen und im Glauben wachsen").tag("glaube")
+                Text("Kampf gegen Pornografie und Unreinheit").tag("kampf")
+            }
+            .pickerStyle(.inline)
+            .labelsHidden()
+        } header: { Text("Wofür Lumen da ist") } footer: {
+            Text(store.settings.modus == "glaube"
+                 ? "Ohne Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit» und Frühwarnungen."
+                 : "Mit Tageszähler, Notfall-Knopf, Meilensteinen, Plan «Freiheit», Frühwarnungen und Rückfall-Zahlen im Wochenbericht.")
+        }
+    }
+}
+
+struct SchutzregelnSection: View {
+    @EnvironmentObject var store: AppStore
+    private let dienste: [[String: Any]] = Dienste.liste()
+    private static let stufen: [(String, String)] = [("offen", "Offen"), ("schutz", "Mit Schutzregeln"), ("freigabe", "Nur mit Freigabe"), ("zu", "Gesperrt")]
+    private func binding(_ d: [String: Any]) -> Binding<String> {
+        let id = d["id"] as? String ?? "", std = d["stufe"] as? String ?? "offen"
+        return Binding(get: { store.settings.dienstRegeln[id] ?? std },
+                       set: { v in store.updateSettings { $0.dienstRegeln[id] = (v == std ? nil : v) } })
+    }
+    var body: some View {
+        Section {
+            ForEach(dienste.indices, id: \.self) { i in
+                let d = dienste[i]
+                Picker(selection: binding(d)) {
+                    ForEach(Self.stufen.filter { $0.0 != "schutz" || (d["schutz"] as? Bool ?? false) }, id: \.0) { Text($0.1).tag($0.0) }
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(d["name"] as? String ?? "")
+                        Text(d["host"] as? String ?? "").font(.caption).foregroundStyle(Theme.muted)
+                    }
+                }
+            }
+        } header: { Text("Schutzregeln") } footer: {
+            Text("Gilt überall im Lumen-Browser. «Nur mit Freigabe» öffnet den Dienst jeweils für 30 Minuten mit Passwort oder Code der Vertrauensperson.")
+        }
+    }
+}
+
+struct MessengerSection: View {
+    @EnvironmentObject var store: AppStore
+    var body: some View {
+        Section {
+            Toggle(isOn: Binding(get: { store.settings.messenger.contains("telegram") },
+                                 set: { v in store.updateSettings { s in
+                                     s.messenger.removeAll { $0 == "telegram" }
+                                     if v { s.messenger.append("telegram") } } })) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Telegram in Lumen")
+                    Text("web.telegram.org, Fotos und Videos laufen durch den Filter").font(.caption).foregroundStyle(Theme.muted)
+                }
+            }
+        } header: { Text("Messenger") } footer: {
+            Text("WhatsApp, Threema und Zoom haben am iPhone keine brauchbare Webversion. Ihre Apps lassen sich unter «Apps sperren» sperren.")
+        }
     }
 }

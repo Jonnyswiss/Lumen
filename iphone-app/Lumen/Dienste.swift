@@ -56,6 +56,10 @@ if (typeof URL === 'undefined') {
         return l
     }
     /// Liste für die Einstellungen der Vertrauensperson
+    /// Wurde eine Schutzregel gelockert? (für den Wochenbericht, wie Mac)
+    static func lockerer(_ a: [String: String], _ b: [String: String]) -> Bool {
+        call("lockerer", [["dienstRegeln": a], ["dienstRegeln": b]])?.toBool() ?? false
+    }
     static func liste() -> [[String: Any]] {
         guard let a = ctx?.evaluateScript("JSON.stringify(D.liste())")?.toString(), let d = a.data(using: .utf8),
               let l = try? JSONSerialization.jsonObject(with: d) as? [[String: Any]] else { return [] }

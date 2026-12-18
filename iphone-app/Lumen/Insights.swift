@@ -96,7 +96,7 @@ enum Risk {
 
     /// Ist jetzt (oder in leadMinutes) eine schwierige Zeit?
     static func now(leadMinutes: Double = 20) -> (slot: Slot, active: Bool)? {
-        guard AppStore.shared.settings.riskLearning else { return nil }
+        guard AppStore.shared.settings.riskLearning, AppStore.shared.settings.modus != "glaube" else { return nil }
         if Date().timeIntervalSince(cache.t) > 60 { cache = (Date(), profile(), pattern()) }
         // Kritische Phase nach dem eigenen Muster: ganzer Tag strenger
         if cache.pat["critical"] as? Bool == true { return (Slot(days: [], from: -1, to: -1, n: 0), true) }
@@ -145,7 +145,7 @@ enum Risk {
             let old = reqs.map(\.identifier).filter { $0.hasPrefix("lumen.risk.w") }
             center.removePendingNotificationRequests(withIdentifiers: old)
         }
-        guard AppStore.shared.settings.riskLearning else { return }
+        guard AppStore.shared.settings.riskLearning, AppStore.shared.settings.modus != "glaube" else { return }
         let (title, body) = warningText(active: false)
         for x in cache.p.slots {
             for wd in x.days {

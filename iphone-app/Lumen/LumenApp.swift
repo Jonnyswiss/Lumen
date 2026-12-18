@@ -72,6 +72,10 @@ final class Navigation: ObservableObject {
     lazy var calendarPage = PageModel(start: "kalender.html")
     lazy var helpPage = PageModel(start: "hilfe.html")
     lazy var statusPage = PageModel(start: "status.html")
+    /// Nach einem Moduswechsel: Startseite, Tagebuch und Plan neu laden
+    func neuLaden() {
+        for p in [startPage, journal, programmPage, mehrPage] { p.webView.reload() }
+    }
     func closePages() {
         showCalendar = false
         showLook = false

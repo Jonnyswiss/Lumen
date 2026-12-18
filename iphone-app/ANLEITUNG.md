@@ -39,7 +39,9 @@ Die Seiten kommen unverändert aus der Mac-App. Wenn sich das Mac-Tagebuch ände
 `python3 Werkzeuge/mac-seiten-uebernehmen.py <Ordner der Mac-App>/ui`
 
 ## Stand
-Erste Version. Sie wurde noch nicht auf einem echten iPhone gebaut. Zeigt Xcode einen Fehler, schick einfach ein Bildschirmfoto in den Chat.
+Gleicher Stand wie Lumen 1.77 am Mac: ruhige Startseite, Leiste unten (Start, Browser, Mein Tag, Mein Plan, Mehr), alle Werkzeuge unter «Mehr», Hell/Dunkel, Schutzregeln für Instagram, TikTok & Co., Telegram in Lumen, Wahl «Glauben» oder «Kampf» in der Einrichtung und in den Einstellungen.
+Noch nicht am iPhone: Mail (vorerst nur am Mac), Werbe- und Cookie-Blocker, Anfragen an den Begleiter.
+Diese Version wurde noch nicht auf einem echten iPhone gebaut. Zeigt Xcode einen Fehler, schick einfach ein Bildschirmfoto in den Chat.
 
 ## Tagebuch mit dem Mac abgleichen
 

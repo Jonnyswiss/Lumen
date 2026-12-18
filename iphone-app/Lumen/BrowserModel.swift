@@ -78,7 +78,7 @@ final class BrowserModel: NSObject, ObservableObject, WKNavigationDelegate, WKUI
         // «YouTube in Ruhe»: gleiches Skript wie am Mac
         ucc.addUserScript(WKUserScript(source: Web.text("youtube.js"), injectionTime: .atDocumentEnd, forMainFrameOnly: true, in: world))
 
-        let wv = WKWebView(frame: .zero, configuration: config)
+        let wv = LumenWebView(frame: .zero, configuration: config)
         wv.navigationDelegate = self
         wv.uiDelegate = self
         wv.allowsLinkPreview = false               // keine ungefilterte Vorschau beim langen Drücken

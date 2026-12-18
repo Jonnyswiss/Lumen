@@ -82,6 +82,7 @@ final class Guard: ObservableObject {
     // MARK: Notfall
 
     func startSos(showBrowser: Bool = true) {
+        if AppStore.shared.settings.modus == "glaube" { return }   // wie Mac: im Glaubens-Modus kein Notfall
         Diary.shared.startSos()
         Diary.shared.changed()
         Risk.scheduleWarnings()
