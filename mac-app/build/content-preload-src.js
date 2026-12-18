@@ -1,6 +1,7 @@
 const { ipcRenderer, webFrame } = require('electron');
 const css = require('../../chrome-erweiterung/src/content.css');
 webFrame.insertCSS(css);
+require('../lib/wischen.js')(ipcRenderer); // Wischen zurück/vor und Zoom-Anzeige
 // Messenger im Web (WhatsApp, Telegram, Threema): Mitteilungen gehen an Lumen statt direkt an den Mac.
 // Lumen prüft den Text, zählt neue Nachrichten (Zahl oben rechts) und zeigt dann selbst die Mitteilung.
 if (/^(web\.whatsapp\.com|web\.telegram\.org|web\.threema\.ch)$/.test(location.host)) webFrame.executeJavaScript(require('../lib/nachrichten-hook.js')).catch(() => {});

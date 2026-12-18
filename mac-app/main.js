@@ -572,7 +572,7 @@ function seiteZoom(r) {
   const t = active(); if (!t || inner) return; const wc = t.view.webContents;
   const f = wc.getZoomFactor(); let n = 1;
   if (r > 0) n = ZOOM_STUFEN.find(z => z > f + 0.01) || 3; else if (r < 0) n = [...ZOOM_STUFEN].reverse().find(z => z < f - 0.01) || 0.5;
-  wc.setZoomFactor(n); zoomMelden();
+  wc.setZoomFactor(n); zoomMelden(); zoomHinweis(Math.round(n * 100));
 }
 function zoomMelden() { const t = active(); if (win && !win.isDestroyed() && t) win.webContents.send('zoom', Math.round(t.view.webContents.getZoomFactor() * 100)); sendWerbe(); }
 function zoomMenu() {
@@ -602,7 +602,7 @@ function bearbeitenMenue(wc) {
 }
 app.on('web-contents-created', (e, wc) => setImmediate(() => { if (!wc.isDestroyed() && wc.listenerCount('context-menu') === 0) bearbeitenMenue(wc); }));
 
-function newTab(url = START) {
+function newTab(url = START, hintergrund) {
   const view = new WebContentsView({
     webPreferences: {
       session: ses,
@@ -618,7 +618,7 @@ function newTab(url = START) {
   wc.setVisualZoomLevelLimits(1, 3).catch(() => {}); // Zoomen mit zwei Fingern auf dem Trackpad
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
-  wc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) newTab(url); return { action: 'deny' }; });
+  wc.setWindowOpenHandler(({ url, disposition }) => { if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
   wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => { // Rechtsklick: Nachschlagen, Übersetzen, Kopieren
@@ -630,8 +630,12 @@ function newTab(url = START) {
       items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) }, { type: 'separator' }, { label: 'Kopieren', role: 'copy' });
     } else if (sel) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', sel) });
     else if (!p.isEditable) {
-      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Neu laden', click: () => wc.reload() });
-      if (/^https?:/.test(wc.getURL())) items.push({ type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+      items.push({ label: 'Zurück', enabled: wc.navigationHistory.canGoBack(), click: () => wc.navigationHistory.goBack() }, { label: 'Vor', enabled: wc.navigationHistory.canGoForward(), click: () => wc.navigationHistory.goForward() }, { label: 'Neu laden', click: () => wc.reload() });
+      if (/^https?:/.test(wc.getURL()) && !p.linkURL) {
+        const hat = bookmarks.some(b => b.url === wc.getURL());
+        items.push({ type: 'separator' }, { label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => lesezeichenUmschalten(t) }, { label: 'Seitenadresse kopieren', click: () => clipboard.writeText(wc.getURL()) },
+          { type: 'separator' }, { label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+      }
     }
     if (p.linkURL && /^https?:/.test(p.linkURL)) items.push({ type: 'separator' }, { label: 'Link in neuem Tab öffnen', click: () => newTab(p.linkURL) }, { label: 'Link kopieren', click: () => clipboard.writeText(p.linkURL) });
     while (items.length && items[items.length - 1].type === 'separator') items.pop();
@@ -642,9 +646,32 @@ function newTab(url = START) {
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
-  activate(t.id);
+  if (hintergrund && activeId != null) { layout(); sendTabs(); } else activate(t.id);
   return t;
 }
+function lesezeichenUmschalten(t) {
+  if (!t || t.view.webContents.isDestroyed()) return;
+  const url = t.view.webContents.getURL();
+  if (!/^https?:/.test(url)) return;
+  const i = bookmarks.findIndex(b => b.url === url);
+  if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (t.view.webContents.getTitle() || url).slice(0, 60) });
+  saveBookmarks(); sendTabs();
+}
+// Trackpad-Gesten (lib/wischen.js im Preload): Wischen mit zwei Fingern = zurück/vor, Zoom-Anzeige
+ipcMain.on('geste', (e, d) => {
+  const wc = e.sender, an = lookLoad().wischen !== false && !locked && !overlay;
+  const istInner = !!(inner && inner.view.webContents === wc), t = tabs.find(x => x.view.webContents === wc), istTab = !!(t && t.id === activeId && !inner);
+  if (d && d.frage) { e.returnValue = !an ? { an: false } : istInner ? { an: true, zurueck: true, vor: false } : istTab ? { an: true, zurueck: wc.navigationHistory.canGoBack(), vor: wc.navigationHistory.canGoForward() } : { an: false }; return; }
+  if (!an) return;
+  if (istInner && d === 'zurueck') { closeInner(); if (win && !win.isDestroyed()) win.webContents.focus(); }
+  else if (istTab && d === 'zurueck') wc.navigationHistory.goBack();
+  else if (istTab && d === 'vor') wc.navigationHistory.goForward();
+});
+ipcMain.on('geste-zoom', (e, scale) => {
+  const t = active(); if (!t || t.view.webContents !== e.sender || !Number.isFinite(+scale)) return;
+  zoomHinweis(Math.round(t.view.webContents.getZoomFactor() * Math.max(1, Math.min(5, +scale)) * 100));
+});
+function zoomHinweis(p) { if (win && !win.isDestroyed()) win.webContents.send('zoomHinweis', p); }
 function activate(id) { activeId = id; layout(); sendTabs(); zoomMelden(); }
 // ---- Ermutigungen der Vertrauensperson (Link aus dem Lumen Begleiter) → still auf die Startseite ----
 const ermFile = () => path.join(app.getPath('userData'), 'ermutigungen.json');
@@ -693,14 +720,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'closeWizard': if (wizardWin && !wizardWin.isDestroyed()) wizardWin.close(); setTimeout(maybeTour, 700); break; // Einführung direkt nach der Einrichtung
     case 'restart': app.relaunch(); app.exit(0); break;
     case 'updateNow': if (updateQuitAt) quitForUpdate(); break;
-    case 'toggleBookmark': {
-      if (!t) break;
-      const url = t.view.webContents.getURL();
-      if (!/^https?:/.test(url)) break;
-      const i = bookmarks.findIndex(b => b.url === url);
-      if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (t.view.webContents.getTitle() || url).slice(0, 60) });
-      saveBookmarks(); sendTabs(); break;
-    }
+    case 'toggleBookmark': lesezeichenUmschalten(t); break;
     case 'removeBookmark': { const i = bookmarks.findIndex(b => b.url === arg); if (i >= 0) { bookmarks.splice(i, 1); saveBookmarks(); sendTabs(); } break; }
     case 'moveBookmark': {
       const from = bookmarks.findIndex(b => b.url === (arg && arg.url));
@@ -2555,7 +2575,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { ausrichtung: 'katholisch', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de' };
+const LOOK_DEFAULT = { ausrichtung: 'katholisch', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de', wischen: true };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -2584,6 +2604,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
     if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
     if ('anim' in arg) l.anim = !!arg.anim;
+    if ('wischen' in arg) l.wischen = !!arg.wischen;
     if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
     if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
     if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;
