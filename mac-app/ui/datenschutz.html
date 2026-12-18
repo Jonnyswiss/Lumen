@@ -1,0 +1,171 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Datenschutz und Impressum</title><link rel="stylesheet" href="style.css">
+<!-- Inhalt = DATENSCHUTZ.md und IMPRESSUM.md im Hauptordner. Bei Änderungen beide Stellen gleich halten. -->
+<style>
+body{margin:0;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 60%,#f2e6d0 100%);color:#26304f;font:15px/1.55 Nunito,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;min-height:100vh}
+main{max-width:720px;margin:0 auto;padding:28px 24px 48px}
+.karte{background:#fffdf9;border:1px solid #eadfcd;border-radius:22px;box-shadow:0 18px 50px rgba(120,90,40,.10);padding:26px 32px;margin-bottom:22px}
+h1{font:600 26px/1.25 Fraunces,Georgia,serif;margin:0 0 12px}
+h2{font:600 19px Fraunces,Georgia,serif;margin:26px 0 8px}
+p,li{color:#4a5068}ul{padding-left:20px}li{margin:4px 0}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin:8px 0}th,td{border-top:1px solid #eadfcd;padding:7px 8px;text-align:left;vertical-align:top}th{color:#26304f}
+code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px}.url{word-break:break-all;color:#8a6a2a}
+strong{color:#26304f}
+</style></head><body><main>
+<section class="karte"><h1>Datenschutzerklärung für Lumen</h1>
+<p>Stand: 18. Dezember 2026</p>
+<p>Diese Erklärung gilt für die Mac-App <strong>Lumen</strong>, die <strong>Lumen-Chrome-Erweiterung</strong>, die Web-App <strong>Lumen Begleiter</strong> (<span class="url">https://jonnyswiss.github.io/Lumen/</span>) und die Download-Seite auf GitHub. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).</p>
+<h2>Kurz gesagt</h2>
+<ul>
+<li>Lumen hat <strong>keinen eigenen Server</strong>, <strong>kein Benutzerkonto</strong>, <strong>keine Werbung</strong>, <strong>keine Nutzungsstatistik</strong> und <strong>keine Absturzberichte</strong>.</li>
+<li>Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt <strong>auf deinem Mac</strong>.</li>
+<li>Die Prüfung von Bildern, Videos und Texten macht eine <strong>künstliche Intelligenz direkt auf deinem Gerät</strong>. Dafür wird nichts ins Internet geschickt.</li>
+<li>Der Herausgeber von Lumen bekommt <strong>keine</strong> deiner Daten zu sehen.</li>
+<li>Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.</li>
+</ul>
+<h2>1. Verantwortlich</h2>
+<p>Jonathan Schweizer<br>[Strasse und Hausnummer]<br>[PLZ Ort], Schweiz<br>E-Mail: [E-Mail-Adresse]</p>
+<p>Für Fragen zum Datenschutz schreibst du an dieselbe Adresse.</p>
+<h2>2. Grundsatz: Lumen läuft auf deinem Gerät</h2>
+<p>Lumen ist so gebaut, dass der Herausgeber keine Personendaten bearbeitet. Es gibt keine Datenbank, in der Nutzerinnen und Nutzer gespeichert werden, und Lumen meldet nichts über deine Nutzung an den Herausgeber.</p>
+<p>Weil Lumen beim Tagebuch, bei Rückfällen oder beim Glauben sehr persönliche Dinge festhalten kann (das sind <strong>besonders schützenswerte Personendaten</strong>), bleiben diese Einträge ausschliesslich bei dir.</p>
+<h2>3. Was auf deinem Mac gespeichert wird</h2>
+<p>Lumen speichert seine Daten in deinem Benutzerordner unter <code>~/Library/Application Support/Lumen/</code>, die Schutz-Einstellungen in <code>/Library/Application Support/Lumen/</code>.</p>
+<table>
+<thead>
+<tr>
+<th>Daten</th>
+<th>Speicherung</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine</td>
+<td>lokal, als Datei im Benutzerordner. Schutz durch dein Mac-Passwort; wir empfehlen, FileVault einzuschalten (Systemeinstellungen → Datenschutz &amp; Sicherheit).</td>
+</tr>
+<tr>
+<td>Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto</td>
+<td>lokal, <strong>verschlüsselt</strong> mit dem Schlüsselbund von macOS</td>
+</tr>
+<tr>
+<td>Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung</td>
+<td>lokal</td>
+</tr>
+<tr>
+<td>Wochenbericht-Zahlen</td>
+<td>lokal, nur Zahlen (keine Seiten, keine Texte)</td>
+</tr>
+<tr>
+<td>Passwort der Vertrauensperson, Freigabe-Schlüssel</td>
+<td>lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar</td>
+</tr>
+<tr>
+<td>Sicherung des Tagebuchs, Umzug auf einen neuen Mac</td>
+<td>Datei, die du selbst speicherst, <strong>verschlüsselt</strong> mit deinem Passwort</td>
+</tr>
+</tbody></table>
+<p>Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.</p>
+<h2>4. Wann Lumen mit dem Internet spricht</h2>
+<p>Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedingt deine <strong>IP-Adresse</strong>, die Uhrzeit und die angefragte Adresse. Das ist bei jedem Browser so. Darüber hinaus gilt:</p>
+<table>
+<thead>
+<tr>
+<th>Funktion</th>
+<th>Dienst</th>
+<th>Was der Dienst erfährt</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>Updates (stündlich)</td>
+<td>GitHub (GitHub Inc., USA)</td>
+<td>dass eine Lumen-Installation nach der neuesten Version fragt</td>
+</tr>
+<tr>
+<td>Webseiten, die du öffnest</td>
+<td>die jeweilige Webseite</td>
+<td>was jede Webseite erfährt; Lumen blockiert dabei Werbung, Tracker und Cookie-Banner</td>
+</tr>
+<tr>
+<td>Suche</td>
+<td>Google (mit SafeSearch) oder die Suchmaschine, die du nutzt</td>
+<td>deine Suchbegriffe</td>
+</tr>
+<tr>
+<td>YouTube</td>
+<td>Google / YouTube</td>
+<td>was YouTube bei jedem Besuch erfährt</td>
+</tr>
+<tr>
+<td>Seite übersetzen, Übersetzer</td>
+<td>Google Übersetzer</td>
+<td>die Adresse der Seite oder der Text, den du übersetzen lässt</td>
+</tr>
+<tr>
+<td>Nachschlagen</td>
+<td>Wikipedia und Wiktionary (Wikimedia Foundation, USA)</td>
+<td>das gesuchte Wort</td>
+</tr>
+<tr>
+<td>Wetter</td>
+<td>Open-Meteo (Schweiz); Ortsname: OpenStreetMap Nominatim</td>
+<td>dein Ort, <strong>auf etwa 1 km gerundet</strong></td>
+</tr>
+<tr>
+<td>Karte und Navigation</td>
+<td>OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan)</td>
+<td>der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route</td>
+</tr>
+<tr>
+<td>Mail</td>
+<td>der Mail-Anbieter, den du eingerichtet hast (z. B. iCloud)</td>
+<td>was dein Anbieter ohnehin weiss. Bilder aus Mails holt Lumen aus dem Internet, um sie zu prüfen; <strong>Zählpixel</strong>, mit denen Absender das Öffnen verfolgen, lädt Lumen <strong>nicht</strong></td>
+</tr>
+<tr>
+<td>WhatsApp, Telegram, Threema</td>
+<td>die Web-Versionen dieser Dienste</td>
+<td>was diese Dienste bei jeder Web-Anmeldung erfahren</td>
+</tr>
+<tr>
+<td>Abgleich mit dem iPhone</td>
+<td>Apple iCloud Drive</td>
+<td>nur eine <strong>verschlüsselte</strong> Datei; Apple kann sie nicht lesen</td>
+</tr>
+</tbody></table>
+<p>Den Standort deines Macs fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS.</p>
+<p>Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Du entscheidest selbst, ob du diese Werkzeuge nutzt; der Filter funktioniert ohne sie.</p>
+<h2>5. Die Vertrauensperson</h2>
+<p>Die Vertrauensperson sieht <strong>nie</strong> dein Tagebuch, deinen Verlauf oder deine Texte.</p>
+<ul>
+<li>Der <strong>Wochenbericht</strong> enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde). Lumen öffnet ihn als fertige Mail in <strong>deinem</strong> Mail-Programm; du schickst ihn selbst ab.</li>
+<li>Bei einer <strong>Bitte um Freigabe</strong> schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.</li>
+<li><strong>Freigabe-Codes</strong> werden auf beiden Geräten ohne Internet berechnet.</li>
+</ul>
+<h2>6. Lumen Begleiter (Web-App der Vertrauensperson)</h2>
+<p>Die Seite <span class="url">https://jonnyswiss.github.io/Lumen/</span> liegt bei GitHub Pages (GitHub Inc., USA). GitHub erfährt beim Aufruf die IP-Adresse und speichert sie nach eigenen Angaben zu Sicherheitszwecken. Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser <strong>nicht an den Server geschickt</strong>. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.</p>
+<h2>7. Chrome-Erweiterung</h2>
+<p>Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.</p>
+<h2>8. Download auf GitHub</h2>
+<p>Lumen wird über GitHub verteilt. Wenn du die Seite <span class="url">https://github.com/Jonnyswiss/Lumen</span> besuchst oder Lumen herunterlädst, gelten die Datenschutzbestimmungen von GitHub: <span class="url">https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement</span></p>
+<h2>9. Deine Rechte</h2>
+<p>Du hast nach DSG (und, falls anwendbar, DSGVO) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenherausgabe und Widerspruch. Da der Herausgeber keine Daten über dich hat, kann er dir in der Regel nur genau das bestätigen. Daten auf deinem Mac verwaltest du selbst. Für Daten bei den oben genannten Diensten wendest du dich an diese.</p>
+<p>Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB, <span class="url">www.edoeb.admin.ch</span>) beschweren, in der EU bei der Aufsichtsbehörde deines Landes.</p>
+<h2>10. Änderungen</h2>
+<p>Wenn Lumen neue Funktionen bekommt, die mit dem Internet sprechen, wird diese Erklärung angepasst. Die aktuelle Fassung steht in der App unter <strong>Hilfe → Datenschutz und Impressum</strong> und unter <span class="url">https://github.com/Jonnyswiss/Lumen/blob/main/DATENSCHUTZ.md</span></p>
+</section>
+<section class="karte"><h1>Impressum</h1>
+<p><strong>Herausgeber von Lumen</strong></p>
+<p>Jonathan Schweizer<br>[Strasse und Hausnummer]<br>[PLZ Ort], Schweiz<br>E-Mail: [E-Mail-Adresse]</p>
+<p>Lumen ist ein privates, nicht kommerzielles Projekt und kostenlos.</p>
+<h2>Haftung</h2>
+<p>Lumen wird mit Sorgfalt entwickelt, ein Filter kann aber nie alles erkennen und kann auch harmlose Inhalte sperren. Lumen ersetzt keine fachliche Hilfe. Lumen wird ohne Gewähr bereitgestellt; soweit gesetzlich zulässig, wird jede Haftung für Schäden aus der Nutzung ausgeschlossen. Für die Inhalte fremder Webseiten sind allein deren Betreiber verantwortlich.</p>
+<p>Wer in einer akuten Krise ist, wendet sich an die Dargebotene Hand (Telefon 143) oder in Notfällen an die Nummer 144 bzw. 112.</p>
+<h2>Urheberrecht und Quellen</h2>
+<ul>
+<li>Programmcode: © Jonathan Schweizer, MIT-Lizenz.</li>
+<li>Bibeltext: Allioli-Bibel (1914), gemeinfrei.</li>
+<li>Schriften: Fraunces und Nunito, SIL Open Font License.</li>
+<li>Hintergrundbilder: Pexels (Pexels-Lizenz); Fotografen und Quellen stehen bei jedem Bild unter Darstellung.</li>
+<li>Karten: © OpenStreetMap-Mitwirkende (ODbL); Luftbilder © Esri. Fahrplandaten: transport.opendata.ch.</li>
+<li>Wetterdaten: Open-Meteo (CC BY 4.0).</li>
+<li>Bilderkennung auf dem Gerät: NSFWJS und TensorFlow.js (MIT- bzw. Apache-Lizenz).</li>
+</ul>
+</section>
+</main><script src="look.js"></script></body></html>

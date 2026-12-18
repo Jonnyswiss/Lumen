@@ -31,3 +31,4 @@ function show() {
 $('prev').onclick = () => { if (i > 0) { i--; show(); } };
 $('next').onclick = () => { if (i < STEPS.length - 1) { i++; show(); } else K.ui('closeToBrowser'); };
 show();
+$('ds').onclick = () => K.ui('openDatenschutz');

@@ -691,6 +691,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openWarum': openPage('warum'); break;
+    case 'openDatenschutz': openPage('datenschutz'); break;
     case 'openPasswoerter': openPage('passwoerter'); break;
     case 'uebersetzen': uebersetzenMenu(t); break;
     case 'werbeblocker': werbeMenu(t); break;
@@ -811,7 +812,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
       if (k === 'home') { closeInner(); if (!locked) { if (t) t.view.webContents.loadURL(START); else newTab(); } }
       else if (k === 'verlauf') openHistory();
       else if (k === 'downloads') openDownloads();
-      else if (['status', 'hilfe', 'warum'].includes(k)) openPage(k);
+      else if (['status', 'hilfe', 'warum', 'datenschutz'].includes(k)) openPage(k);
       else if (k === 'sos') { if (!glaube()) startSos(); }
       else if (k === 'nachrichten' && locked) break;
       else seiteOeffnen(k);
@@ -1980,7 +1981,7 @@ async function wxRefresh(force) {
   if (!w.ort) return w;
   if (!force && w.daten && Date.now() - w.t < 30 * 60000) return w;
   try {
-    const { lat, lon } = w.ort;
+    const lat = (+w.ort.lat).toFixed(2), lon = (+w.ort.lon).toFixed(2); // Datenschutz: nur auf etwa 1 km genau an den Wetterdienst
     const d = await wxJson(`https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,is_day&hourly=temperature_2m,weather_code,precipitation_probability&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,sunrise,sunset&timezone=auto&forecast_days=7`);
     w.daten = d; w.t = Date.now(); wxSave();
   } catch (e) { w.fehler = String(e.message || e); }
@@ -2008,7 +2009,7 @@ ipcMain.handle('wetter', async (e, cmd, arg) => {
   if (cmd === 'setOrt' && arg && isFinite(arg.lat) && isFinite(arg.lon)) {
     let name = String(arg.name || '').slice(0, 80);
     if (!name) { // Ortsname aus der Position (OpenStreetMap)
-      try { const r = await wxJson(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=de&lat=${(+arg.lat).toFixed(3)}&lon=${(+arg.lon).toFixed(3)}`);
+      try { const r = await wxJson(`https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=de&lat=${(+arg.lat).toFixed(2)}&lon=${(+arg.lon).toFixed(2)}`);
         const a = r.address || {}; name = a.city || a.town || a.village || a.municipality || a.county || 'Mein Standort'; } catch { name = 'Mein Standort'; }
     }
     w.ort = { name, lat: Math.round(+arg.lat * 1000) / 1000, lon: Math.round(+arg.lon * 1000) / 1000, auto: !!arg.auto };
@@ -2292,19 +2293,29 @@ function mailErr(e, user) {
   if (e && e.stufe === 'smtp') return 'Empfangen geht, aber Senden nicht: ' + m.slice(0, 140);
   return 'Fehler: ' + m.slice(0, 160);
 }
+const MAIL_TRACKER = /\/(open|opened|track|tracking|pixel|beacon|wf\/open|e\/o|o\.gif|t\.gif|spacer\.gif)(\b|\/|\?|\.)|[?&](open_id|trk|tracking_id)=|(^https?:\/\/)([^/]*\.)?(list-manage\.com\/track|mailtrack\.io|mailstat\.us|mandrillapp\.com\/track|sendgrid\.net\/wf\/open|hubspotemail\.net|t\.sidekickopen|emltrk\.com|pixel\.)/i;
 async function mailCleanHtml(msg) { // Bilder prüfen: nur unbedenkliche Bilder werden eingebettet, alles andere bleibt weg
   let html = msg.html || '', shown = 0, hidden = 0;
   const strict = s.strictness === 'strict' || riskNow(0);
   html = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<(iframe|object|embed|form|link|meta|base)[^>]*>/gi, '').replace(/\son\w+\s*=\s*("[^"]*"|'[^']*'|[^\s>]+)/gi, '');
   const cid = new Map(msg.attachments.filter(a => a.cid && a.data).map(a => [a.cid, a]));
   const srcs = [...new Set([...html.matchAll(/<img[^>]+src\s*=\s*["']([^"']+)["']/gi)].map(m => m[1]))].slice(0, 40);
+  // Datenschutz: Zählpixel (unsichtbare Mini-Bilder, die dem Absender das Öffnen melden) werden gar nicht erst geladen
+  const pixel = new Set();
+  for (const m of html.matchAll(/<img\b[^>]*>/gi)) {
+    const tag = m[0], src = (tag.match(/src\s*=\s*["']([^"']+)["']/i) || [])[1]; if (!src || !/^https?:/i.test(src)) continue;
+    const dim = k => { const x = tag.match(new RegExp('\\b' + k + '\\s*=\\s*["\']?\\s*(\\d+)', 'i')) || tag.match(new RegExp('[\\s;"\']' + k + '\\s*:\\s*(\\d+)\\s*px', 'i')); return x ? +x[1] : null; };
+    const w = dim('width'), h = dim('height');
+    if ((w !== null && w <= 3) || (h !== null && h <= 3) || /display\s*:\s*none|visibility\s*:\s*hidden/i.test(tag) || MAIL_TRACKER.test(src)) pixel.add(src);
+  }
   const repl = new Map();
   for (const src of srcs) {
     let bytes = null, type = '';
+    if (pixel.has(src)) { repl.set(src, ''); continue; }
     try {
       if (/^cid:/i.test(src)) { const a = cid.get(src.slice(4).replace(/^<|>$/g, '')); if (a) { bytes = Buffer.from(a.data, 'base64'); type = a.type; } }
       else if (/^https?:/i.test(src) && s.enabled !== false) {
-        const r = await net.fetch(src, { headers: { 'User-Agent': 'Mozilla/5.0' } }); if (r.ok) { type = r.headers.get('content-type') || ''; bytes = Buffer.from(await r.arrayBuffer()); }
+        const r = await net.fetch(src, { headers: { 'User-Agent': 'Mozilla/5.0' }, credentials: 'omit', referrerPolicy: 'no-referrer' }); if (r.ok) { type = r.headers.get('content-type') || ''; bytes = Buffer.from(await r.arrayBuffer()); }
       }
     } catch {}
     if (!bytes || bytes.length > 5e6) { repl.set(src, ''); continue; }
@@ -2959,7 +2970,7 @@ function buildMenu() {
       { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
-    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }] },
+    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
     { role: 'window', label: 'Fenster', submenu: [{ role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }] }
   ]));
 }
