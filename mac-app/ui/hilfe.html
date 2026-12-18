@@ -1,32 +1,159 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Einführung</title><link rel="stylesheet" href="style.css">
 <style>
 body{margin:0;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 60%,#f2e6d0 100%);color:#26304f;font:15px/1.5 Nunito,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;min-height:100vh}
-main{max-width:620px;margin:0 auto;padding:28px 24px 40px}
-.tour{background:#fffdf9;border:1px solid #eadfcd;border-radius:22px;box-shadow:0 18px 50px rgba(120,90,40,.12);padding:30px 34px;text-align:center}
-.ico{width:76px;height:76px;margin:0 auto 14px;border-radius:50%;display:grid;place-items:center;color:#a8781f;background:radial-gradient(circle,#fff6dc 0%,#fbe7b6 52%,rgba(251,231,182,0) 72%)}
-.ico img{width:46px;height:46px;border-radius:12px}
-h1{font:600 25px/1.25 Fraunces,Georgia,serif;margin:0 0 10px}
-.tour p{margin:0 auto 10px;max-width:470px;color:#4a5068}
-.tour ul{text-align:left;max-width:440px;margin:6px auto 0;padding-left:20px;color:#4a5068}.tour li{margin:4px 0}
-.dots{display:flex;justify-content:center;gap:7px;margin:22px 0 16px}.dots i{width:8px;height:8px;border-radius:50%;background:#e6d8bd}.dots i.on{background:#a8781f}
-.nav{display:flex;justify-content:space-between;gap:10px}
-button{border:0;border-radius:14px;padding:11px 22px;background:linear-gradient(135deg,#d9b46a,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.24);color:#fff;font:inherit;font-weight:700;cursor:pointer}
-button.sec{background:#efe3cc;color:#26304f;box-shadow:none}button:disabled{visibility:hidden}
-h2{font:600 20px Fraunces,Georgia,serif;margin:34px 0 10px}
-details{background:#fffdf9;border:1px solid #eadfcd;border-radius:14px;padding:12px 16px;margin-bottom:9px}
-summary{cursor:pointer;font-weight:600}details p{margin:8px 0 2px;color:#4a5068}
-kbd{background:#f3ead9;border-radius:5px;padding:1px 6px;font:13px Nunito,-apple-system,sans-serif}
-</style></head><body><main>
-<section class="tour"><div class="ico" id="ico"></div><h1 id="h"></h1><div id="body"></div>
-<div class="dots" id="dots"></div>
-<div class="nav"><button class="sec" id="prev">Zurück</button><button id="next">Weiter</button></div></section>
-<h2>Häufige Fragen</h2>
-<details><summary>Eine gute Seite wurde gesperrt. Was tun?</summary><p>Unten auf der Sperrseite steht «Freigabe durch die Vertrauensperson». Sie gibt ihr Passwort ein und erlaubt die Seite für eine Stunde oder immer. Jede Freigabe zählt im Wochenbericht mit.</p></details>
-<details><summary>Wer sieht mein Tagebuch?</summary><p>Nur du. Es liegt auf diesem Mac. Der Wochenbericht enthält nur Zahlen. Sicherung und Abgleich mit dem iPhone sind mit deinem eigenen Passwort verschlüsselt.</p></details>
-<details><summary>Wie kommen Updates?</summary><p>Der Wächter-Dienst sucht stündlich nach einer neuen Version, prüft ihre Signatur und installiert sie selbst. Unter Lumen → Status siehst du, welche Version läuft.</p></details>
-<details><summary>Warum öffnen Links aus anderen Apps nicht in Lumen?</summary><p>Lumen muss Standardbrowser sein: Systemeinstellungen → Schreibtisch &amp; Dock → Standard-Webbrowser → Lumen. Oder im Menü «Lumen» → «Lumen als Standardbrowser festlegen».</p></details>
-<details><summary>Kann Lumen auch Apple TV oder Bücher filtern?</summary><p>Nein, in diese Apps kann kein Programm hineinschauen. Lumen kann sie ganz sperren (Einstellungen → Apps). Für Altersfilter in diesen Apps hilft die Bildschirmzeit von Apple.</p></details>
-<details><summary>Was bedeutet «Wächter antwortet nicht»?</summary><p>Der Dienst, der App-Sperren und Zeitlimits durchsetzt, läuft gerade nicht. Meist hilft ein Neustart des Macs. Bleibt es so, sollte die Vertrauensperson den geschützten Modus in den Einstellungen neu einrichten. Ausfälle stehen im Wochenbericht.</p></details>
-<details><summary>Ich bin gefallen. Was jetzt?</summary><p>Trag es ehrlich ins Tagebuch ein und steh wieder auf. Der Zähler beginnt neu, aber alles, was du gelernt hast, bleibt. Schau dir die Momente davor an: Uhrzeit, Gefühl, Auslöser. Daraus wird dein nächster Wenn-Dann-Plan.</p></details>
-<details><summary>Welche Daten sammelt Lumen?</summary><p>Keine. Lumen hat keinen Server, kein Konto und keine Statistik. Tagebuch und Einstellungen bleiben auf diesem Mac, Bilder prüft eine KI direkt auf dem Gerät. Einige Werkzeuge wie Wetter, Karte oder Übersetzen fragen fremde Dienste an.</p><p><button class="sec" id="ds">Datenschutz und Impressum lesen</button></p></details>
-</main><script src="hilfe.js"></script><script src="look.js"></script></body></html>
+.hidden{display:none!important}
+/* ---------- Rundgang ---------- */
+#tour{min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:28px 32px 34px;box-sizing:border-box}
+.kopf{width:100%;max-width:1040px;display:flex;align-items:center;gap:18px;margin-bottom:18px}
+.kapitel{flex:1;display:flex;gap:6px}
+.kapitel button{flex:1;border:0;background:none;padding:0 0 8px;font:600 12px Nunito,sans-serif;color:#b3a385;text-align:left;cursor:pointer;position:relative;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kapitel button::after{content:'';position:absolute;left:0;right:0;bottom:0;height:3px;border-radius:3px;background:#eadfcd;transition:background .3s}
+.kapitel button.gesehen{color:#8f7a52}.kapitel button.gesehen::after{background:#d9b46a}
+.kapitel button.on{color:#26304f}.kapitel button.on::after{background:#a8781f}
+.ueber{border:0;background:none;color:#857a6a;font:600 13.5px Nunito,sans-serif;cursor:pointer;padding:4px 2px;white-space:nowrap}.ueber:hover{color:#26304f}
+.buehne{width:100%;max-width:1040px;height:min(560px,calc(100vh - 150px));min-height:470px;display:grid;grid-template-columns:1.08fr 1fr;background:#fffdf9;border:1px solid #eadfcd;border-radius:26px;box-shadow:0 24px 60px rgba(120,90,40,.13);overflow:hidden}
+.bild{position:relative;background:radial-gradient(ellipse at 40% 30%,#fffaf0 0%,#fbefd8 55%,#f3e0bd 100%);display:grid;place-items:center;overflow:hidden}
+.bild::before{content:'';position:absolute;inset:-40%;background:repeating-conic-gradient(from 10deg at 50% 50%,rgba(255,220,140,0) 0deg,rgba(255,214,120,.22) 3deg,rgba(255,220,140,0) 8deg,rgba(255,220,140,0) 18deg);-webkit-mask:radial-gradient(circle,#000 0%,transparent 60%);opacity:.8}
+.szene{position:relative;width:86%;max-width:470px;animation:auf .5s ease both}
+@keyframes auf{from{opacity:0;transform:translateY(10px) scale(.985)}to{opacity:1;transform:none}}
+.text{padding:46px 48px 34px;display:flex;flex-direction:column}
+.nr{font:700 12px Nunito,sans-serif;color:#a8781f;letter-spacing:.08em;text-transform:uppercase;margin-bottom:10px}
+.text h1{font:560 31px/1.15 Fraunces,Georgia,serif;margin:0 0 12px;letter-spacing:-.01em}
+.text .lead{font-size:15.5px;color:#5d6278;margin:0 0 20px;line-height:1.55}
+.punkte{list-style:none;padding:0;margin:0;display:grid;gap:12px}
+.punkte li{display:flex;gap:12px;align-items:flex-start;font-size:14.5px;color:#3d4462;line-height:1.45}
+.punkte li .pi{flex:none;width:30px;height:30px;border-radius:9px;background:#fbefd6;color:#a8781f;display:grid;place-items:center;margin-top:-3px}
+.punkte li .pi svg{width:17px;height:17px}
+.punkte kbd,.faq kbd{background:#f3ead9;border:1px solid #e6d8bd;border-bottom-width:2px;border-radius:6px;padding:0 6px;font:600 12.5px Nunito,-apple-system,sans-serif;color:#26304f}
+.unten{margin-top:auto;display:flex;align-items:center;gap:12px;padding-top:22px}
+.unten .sp{flex:1}.unten button{white-space:nowrap}
+.go{border:0;border-radius:14px;padding:12px 26px;font:700 15px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#d9b46a,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.26);transition:transform .12s,filter .2s}
+.go:hover{filter:brightness(1.04)}.go:active{transform:scale(.97)}
+.probe{border:1.5px solid #e0cfa9;background:#fffdf9;color:#8a6418;border-radius:14px;padding:10.5px 18px;font:700 14px Nunito,sans-serif;cursor:pointer;display:flex;align-items:center;gap:8px}
+.probe:hover{background:#fdf3de}.probe svg{width:16px;height:16px}
+.zur{border:0;background:none;color:#857a6a;font:600 14px Nunito,sans-serif;cursor:pointer;padding:8px 4px}
+/* ---------- Szenen (kleine Bilder aus Lumen) ---------- */
+.fen{background:#fffdf9;border:1px solid #e6d8bd;border-radius:16px;box-shadow:0 18px 40px rgba(120,90,40,.16);overflow:hidden}
+.fen .leiste{height:30px;display:flex;align-items:center;gap:6px;padding:0 12px;background:#f6eedf;border-bottom:1px solid #eadfcd}
+.fen .leiste i{width:9px;height:9px;border-radius:50%;background:#e2d3b6}
+.fen .adr{flex:1;margin-left:10px;height:16px;border-radius:8px;background:#fffdf9;font:600 10px Nunito,sans-serif;color:#9a8b70;display:flex;align-items:center;padding:0 8px;gap:5px}
+.fen .adr svg{width:10px;height:10px;color:#6c9a5a}
+.inhalt{padding:16px}
+.logo-g{position:relative;width:150px;height:150px;margin:0 auto}
+.logo-g::after{content:'';position:absolute;inset:-70px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,190,.95) 0%,rgba(255,225,150,.35) 32%,rgba(255,225,150,0) 64%)}
+.logo-g img{position:relative;z-index:1;width:150px;height:150px;border-radius:34px;box-shadow:0 20px 44px rgba(184,134,43,.32)}
+.satz{text-align:center;font:440 21px/1.3 Fraunces,Georgia,serif;margin-top:28px;color:#26304f}.satz .g{color:#a8781f}
+.raster{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.kachel{border-radius:12px;height:74px;background:#ece2cf;position:relative;overflow:hidden}
+.kachel.w{filter:blur(7px) saturate(.7);transform:scale(1.02)}
+.kachel .ok{position:absolute;inset:0;display:grid;place-items:center}
+.schild{position:absolute;right:-14px;top:-18px;width:74px;height:74px;border-radius:50%;background:linear-gradient(135deg,#fdf6e6,#f6e2b6);border:1px solid #e6cf9b;display:grid;place-items:center;color:#a8781f;box-shadow:0 10px 24px rgba(168,120,31,.25)}
+.schild svg{width:36px;height:36px}
+.zeile{height:9px;border-radius:5px;background:#efe6d5;margin:9px 0}
+.pille{display:inline-flex;align-items:center;gap:6px;font:700 11px Nunito,sans-serif;border-radius:20px;padding:4px 10px;margin:10px 6px 0 0}
+.pille svg{width:12px;height:12px}
+.p-gruen{background:#e8f0e3;color:#4f7a4a}.p-gold{background:#fbefd6;color:#8a6418}
+.palette{background:#fffdf9;border:1px solid #e6d8bd;border-radius:16px;box-shadow:0 24px 50px rgba(60,50,30,.22);overflow:hidden}
+.palette .feld{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #f0e7d6;font-size:15px;color:#26304f}
+.palette .feld svg{width:18px;height:18px;color:#a8781f}
+.palette .feld .cur{width:1.5px;height:18px;background:#a8781f;animation:blink 1s steps(1) infinite;margin-left:-6px}
+@keyframes blink{50%{opacity:0}}
+.palette .tr{display:flex;align-items:center;gap:12px;padding:9px 16px;font-size:13.5px}
+.palette .tr.on{background:#fbefd6}
+.palette .tr span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;background:#f3ead9;color:#8a6418}.palette .tr span svg{width:16px;height:16px}
+.palette .tr small{margin-left:auto;color:#9a8b70;font-size:11.5px}
+.heute{border-radius:18px;padding:18px 20px;background:linear-gradient(155deg,#fffdf9 0%,#fbf0da 100%);border:1px solid #e6cf9b;box-shadow:0 18px 40px rgba(120,90,40,.14)}
+.heute .lab{font:700 11px Nunito,sans-serif;color:#a8781f;letter-spacing:.08em;text-transform:uppercase}
+.heute h3{font:560 23px/1.2 Fraunces,Georgia,serif;margin:6px 0 8px}
+.heute p{font-size:13px;color:#5d6278;margin:0}
+.band{margin-top:14px;border-radius:14px;padding:14px 18px;background:linear-gradient(90deg,#fbf0da,#fbf7f0 50%,#fbf0da);border:1px solid #ecdcb8;font:italic 440 15px/1.4 Fraunces,Georgia,serif;color:#3d4462;text-align:center}
+.buch{background:#fffdf9;border:1px solid #e6d8bd;border-radius:16px;box-shadow:0 18px 40px rgba(120,90,40,.16);padding:18px 20px}
+.buch h4{font:560 17px Fraunces,Georgia,serif;margin:0 0 10px}
+.chk{display:flex;align-items:center;gap:10px;font-size:13.5px;padding:6px 0;color:#3d4462}
+.chk i{width:18px;height:18px;border-radius:6px;border:1.5px solid #d6c4a0;display:grid;place-items:center}
+.chk.on i{background:#a8781f;border-color:#a8781f}.chk.on i svg{width:11px;height:11px;color:#fff}
+.chk.on{color:#9a8b70;text-decoration:line-through;text-decoration-color:#d6c4a0}
+.perlen{display:flex;gap:8px;margin-top:10px}.perlen i{width:14px;height:14px;border-radius:50%;border:1.5px solid #d9b46a}.perlen i.on{background:#a8781f;border-color:#a8781f}
+.notfall{margin-top:14px;display:flex;align-items:center;gap:10px;border-radius:12px;padding:10px 12px;background:#f6e6e7;color:#8e2f3c;font:700 13px Nunito,sans-serif}
+.notfall svg{width:18px;height:18px}
+.werk{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.wz{display:flex;flex-direction:column;align-items:center;gap:7px;font:600 11.5px Nunito,sans-serif;color:#3d4462}
+.wz span{width:54px;height:54px;border-radius:16px;display:grid;place-items:center;background:#fffdf9;border:1px solid #eadfcd;box-shadow:0 6px 14px rgba(120,90,40,.10);position:relative}
+.wz span svg{width:25px;height:25px}
+.wz .badge{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#a8781f;color:#fff;font:800 10.5px Nunito,sans-serif;display:grid;place-items:center;padding:0 4px;border:2px solid #fffdf9}
+.t-salbei{color:#4f7a4a}.t-blau{color:#3f6f9f}.t-rot{color:#8e2f3c}.t-gold{color:#a8781f}.t-navy{color:#26304f}.t-lila{color:#6b4a8c}.t-terra{color:#b0603a}
+.bilder{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.bilder div{height:96px;border-radius:12px;background-size:cover;background-position:center;box-shadow:0 8px 18px rgba(60,50,30,.18)}
+.bilder div.on{outline:3px solid #a8781f;outline-offset:2px}
+.farben{display:flex;gap:10px;margin-top:16px;justify-content:center}.farben i{width:26px;height:26px;border-radius:50%;border:3px solid #fffdf9;box-shadow:0 2px 6px rgba(0,0,0,.15)}
+.handy{width:200px;margin:0 auto;background:#26304f;border-radius:34px;padding:10px;box-shadow:0 24px 50px rgba(38,48,79,.3)}
+.handy .hsch{background:#fbf4e8;border-radius:26px;padding:26px 16px 22px;text-align:center}
+.handy .hsch small{display:block;font:700 10.5px Nunito,sans-serif;color:#a8781f;letter-spacing:.08em;text-transform:uppercase}
+.handy .code{font:700 26px ui-monospace,Menlo,monospace;letter-spacing:.06em;white-space:nowrap;color:#26304f;margin:8px 0 4px}
+.handy .zeit{height:5px;border-radius:5px;background:#eadfcd;margin:10px 6px 14px;overflow:hidden}.handy .zeit i{display:block;height:100%;width:62%;background:#a8781f}
+.handy .knopf{border-radius:12px;padding:8px;background:#fffdf9;border:1px solid #eadfcd;font:700 11.5px Nunito,sans-serif;color:#26304f;margin-top:7px}
+/* ---------- Erste Schritte ---------- */
+#start{max-width:880px;margin:0 auto;padding:42px 32px 60px}
+.skopf{display:flex;align-items:center;gap:22px;margin-bottom:26px}
+.ring{flex:none;width:82px;height:82px;position:relative}
+.ring svg{width:82px;height:82px;transform:rotate(-90deg)}
+.ring b{position:absolute;inset:0;display:grid;place-items:center;font:600 19px Fraunces,Georgia,serif}
+.skopf h1{font:560 30px/1.15 Fraunces,Georgia,serif;margin:0 0 4px}
+.skopf p{margin:0;color:#5d6278;font-size:15px}
+.schritte{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sch{display:flex;align-items:center;gap:14px;background:#fffdf9;border:1.5px solid #eadfcd;border-radius:18px;padding:16px 18px;cursor:pointer;text-align:left;font:inherit;color:#26304f;transition:border-color .2s,box-shadow .2s,transform .12s}
+.sch:hover{border-color:#d9b46a;box-shadow:0 10px 24px rgba(120,90,40,.10)}.sch:active{transform:scale(.99)}
+.sch .si{flex:none;width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:#fbefd6;color:#a8781f}.sch .si svg{width:23px;height:23px}
+.sch .st{flex:1}.sch b{display:block;font-size:15px}.sch small{color:#7d7462;font-size:13px}
+.sch .hak{flex:none;width:26px;height:26px;border-radius:50%;border:1.5px solid #e0cfa9;display:grid;place-items:center;color:transparent}
+.sch .hak svg{width:14px;height:14px}
+.sch.fertig .hak{background:#5f9150;border-color:#5f9150;color:#fff}
+.sch.fertig b{color:#6b6a5e}
+.links{display:flex;gap:18px;margin:22px 0 0;flex-wrap:wrap}
+.links button{border:0;background:none;color:#8a6418;font:700 14px Nunito,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px}
+.links button svg{width:16px;height:16px}
+.faq h2{font:560 21px Fraunces,Georgia,serif;margin:40px 0 12px}
+details{background:#fffdf9;border:1px solid #eadfcd;border-radius:14px;padding:13px 18px;margin-bottom:9px}
+summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}summary::-webkit-details-marker{display:none}
+summary::after{content:'+';color:#a8781f;font-weight:700;font-size:18px;line-height:1}details[open] summary::after{content:'–'}
+details p{margin:8px 0 2px;color:#4a5068}
+/* Ausrichtung und Modus */
+.modus-glaube .nur-kampf{display:none!important}
+html.ar-ohne .nur-glaube{display:none!important}
+@media (max-width:900px){.buehne{grid-template-columns:1fr;height:auto}.bild{min-height:260px}.schritte{grid-template-columns:1fr}}
+</style></head><body>
+
+<section id="tour">
+  <div class="kopf"><div class="kapitel" id="kap"></div><button class="ueber" id="ueber">Überspringen</button></div>
+  <div class="buehne">
+    <div class="bild"><div class="szene" id="szene"></div></div>
+    <div class="text">
+      <div class="nr" id="nr"></div>
+      <h1 id="h"></h1>
+      <p class="lead" id="lead"></p>
+      <ul class="punkte" id="punkte"></ul>
+      <div class="unten"><button class="zur" id="prev">Zurück</button><span class="sp"></span><button class="probe hidden" id="probe"></button><button class="go" id="next">Weiter</button></div>
+    </div>
+  </div>
+</section>
+
+<section id="start" class="hidden">
+  <div class="skopf"><div class="ring"><svg viewBox="0 0 82 82"><circle cx="41" cy="41" r="35" fill="none" stroke="#eadfcd" stroke-width="7"/><circle id="ringI" cx="41" cy="41" r="35" fill="none" stroke="#a8781f" stroke-width="7" stroke-linecap="round" stroke-dasharray="220" stroke-dashoffset="220" style="transition:stroke-dashoffset .6s ease"/></svg><b id="ringT">0/6</b></div>
+    <div><h1>Deine ersten Schritte</h1><p id="startLead">Ein paar Minuten, und Lumen ist ganz deins. Tippe auf einen Schritt, um ihn gleich zu machen.</p></div></div>
+  <div class="schritte" id="schritte"></div>
+  <div class="links"><button id="nochmal"></button><button id="ds"></button><button id="zumBrowser"></button></div>
+  <div class="faq">
+    <h2>Häufige Fragen</h2>
+    <details><summary>Eine gute Seite wurde gesperrt. Was tun?</summary><p>Unten auf der Sperrseite steht «Freigabe durch die Vertrauensperson». Sie gibt ihr Passwort oder ihren Code ein und erlaubt die Seite für eine Stunde oder immer. Jede Freigabe zählt im Wochenbericht mit.</p></details>
+    <details><summary>Wie finde ich schnell eine Funktion?</summary><p>Drück <kbd>⌘</kbd> <kbd>K</kbd> und tipp ein paar Buchstaben, zum Beispiel «Mail» oder «Patron». Mit der Eingabetaste öffnet sich die Seite.</p></details>
+    <details class="nur-kampf"><summary>Wer sieht mein Tagebuch?</summary><p>Nur du. Es liegt auf diesem Mac. Der Wochenbericht enthält nur Zahlen. Sicherungen sind mit deinem eigenen Passwort verschlüsselt.</p></details>
+    <details><summary>Wie kommen Updates?</summary><p>Der Wächter-Dienst sucht stündlich nach einer neuen Version, prüft ihre Signatur und installiert sie selbst. Unter Lumen → Status siehst du, welche Version läuft.</p></details>
+    <details><summary>Warum öffnen Links aus anderen Apps nicht in Lumen?</summary><p>Lumen muss Standardbrowser sein: Systemeinstellungen → Schreibtisch &amp; Dock → Standard-Webbrowser → Lumen. Oder im Menü «Lumen» → «Lumen als Standardbrowser festlegen».</p></details>
+    <details><summary>Ein YouTube-Video wird nicht angezeigt. Warum?</summary><p>Lumen prüft Titel und Bild jedes Videos. Unauffällige Videos laufen sofort. Zeigt sich beim Abspielen etwas Unpassendes, hält Lumen das Video an.</p></details>
+    <details><summary>Kann Lumen auch Apple TV oder Bücher filtern?</summary><p>Nein, in diese Apps kann kein Programm hineinschauen. Lumen kann sie ganz sperren (Einstellungen → Apps).</p></details>
+    <details><summary>Was bedeutet «Wächter antwortet nicht»?</summary><p>Der Dienst, der App-Sperren und Zeitlimits durchsetzt, läuft gerade nicht. Meist hilft ein Neustart des Macs. Bleibt es so, sollte die Vertrauensperson den Schutz in den Einstellungen neu einrichten. Ausfälle stehen im Wochenbericht.</p></details>
+    <details class="nur-kampf"><summary>Ich bin gefallen. Was jetzt?</summary><p>Trag es ehrlich ins Tagebuch ein und steh wieder auf. Der Zähler beginnt neu, aber alles, was du gelernt hast, bleibt. Schau dir die Momente davor an: Uhrzeit, Gefühl, Auslöser. Daraus wird dein nächster Wenn-Dann-Plan.</p></details>
+    <details><summary>Welche Daten sammelt Lumen?</summary><p>Keine. Lumen hat keinen Server, kein Konto und keine Statistik. Tagebuch und Einstellungen bleiben auf diesem Mac, Bilder prüft eine KI direkt auf dem Gerät. Einige Werkzeuge wie Wetter, Karte oder Übersetzen fragen fremde Dienste an. Mehr dazu unter «Datenschutz».</p></details>
+  </div>
+</section>
+<script src="symbole.js"></script><script src="hilfe.js"></script><script src="look.js"></script></body></html>

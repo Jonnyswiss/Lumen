@@ -680,7 +680,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
   const t = active();
   switch (cmd) {
     case 'navigate': closeInner(); if (t && !locked && !overlay) { const ziel = toUrl(arg); if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) suchSperre(t.view.webContents); else t.view.webContents.loadURL(ziel); } break;
-    case 'back': if (inner) { closeInner(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
+    case 'back': if (inner) { innerZurueck(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
     case 'reload': if (t) t.view.webContents.reload(); break;
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
@@ -726,6 +726,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
     case 'seite': seiteOeffnen(arg); break;
     case 'openLook': openPage('darstellung', 'Lumen – Darstellung', 720, 820); break;
+    case 'einfuehrungOeffne': einfuehrungOeffne(arg); break;
     case 'openHelp': openPage('hilfe', 'Lumen – Einführung', 760, 720); break;
     case 'sos': startSos(); break;
     case 'sosWon': if (Date.now() >= sosUntil()) { const e = sosEntry(); if (e) e.widerstanden = true; diaryLog(d => { d.siege = (d.siege || 0) + 1; }); broadcastDiary(); closeOverlay(); } break;
@@ -1727,6 +1728,24 @@ function nachrMenu() {
   Menu.buildFromTemplate(items).popup({ window: win });
 }
 function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = WEBAPPS[name] ? kartePage(name) : innerPage(name); }
+// Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
+let einfuehrungZurueck = false;
+function einfuehrungOeffne(k) {
+  if (locked || overlay) return;
+  if (k === 'suche') return openPalette();
+  einfuehrungZurueck = true;
+  if (k === 'hintergrund') innerPage('darstellung', '#bildCard');
+  else if (k === 'begleiter') openSettings('s-bericht');
+  else if (k === 'status') openPage('status');
+  else if (['patron', 'tagebuch', 'mail', 'werkzeuge'].includes(k)) seiteOeffnen(k);
+  else einfuehrungZurueck = false;
+}
+function innerZurueck() {
+  const name = inner && inner.name;
+  closeInner();
+  if (einfuehrungZurueck && name && name !== 'hilfe') { einfuehrungZurueck = false; innerPage('hilfe', '#schritte'); }
+  else einfuehrungZurueck = false;
+}
 function maybeTour() {
   if (!s.setupDone) return;
   const f = path.join(app.getPath('userData'), 'einfuehrung.json');
