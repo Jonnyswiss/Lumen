@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
 const pwLib = require('./lib/passwoerter');
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
@@ -8,6 +8,7 @@ const settings = require('./lib/settings');
 const werbe = require('./lib/werbeblocker'); // Werbeblocker und Cookie-Banner (lokal)
 const webappIds = new Set(); // Messenger, Karte, Zoom: ohne Werbeblocker, damit sie sicher laufen
 const filter = require('./lib/filter');
+const dienste = require('./lib/dienste'); // Schutzregeln für schwierige Dienste und eigene Web-Apps (18.12.)
 
 // Sicherheit: Fernsteuerung/Fehlersuche von aussen (Startoptionen im Terminal) würde den Filter aushebeln
 if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'remote-allow-origins', 'inspect', 'inspect-brk', 'inspect-port', 'js-flags']
@@ -47,7 +48,7 @@ const stats = { pages: 0, images: 0 };
 
 function publicSettings() {
   const { pinHash, pinSalt, ...rest } = s;
-  return { ...rest, remoteCodes: fs.existsSync(settings.REMOTE_KEY), hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
+  return { ...rest, dienste: dienste.liste(), beliebt: dienste.BELIEBT.map(x => ({ k: x.k, name: x.name, host: new URL(x.url).hostname.replace(/^www\./, ''), gruppe: x.gruppe || '', key: dienste.schluessel(x.url) })), webApps: webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, key: dienste.schluessel(w.url) })), remoteCodes: fs.existsSync(settings.REMOTE_KEY), hasPin: !!pinHash, protected: settings.isProtected(), daemon: settings.daemonInstalled(), platform: process.platform, stats };
 }
 function reloadSettings() {
   const before = JSON.stringify(s);
@@ -60,6 +61,7 @@ function serveUi(ses) {
   ses.protocol.handle('lumen', req => {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/__dl/')) return serveDl(req, u.pathname.slice(6));
+    if (u.pathname === '/webapps.js') return new Response(webAppsSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
     if (!file.startsWith(UI)) return new Response('Nicht gefunden', { status: 404 });
     return net.fetch(pathToFileURL(file).toString());
@@ -144,6 +146,10 @@ function setupFilter() {
       const m = /^https:\/\/(?:www\.|m\.)?youtube\.com\/shorts\/([\w-]{6,})/.exec(d.url);
       if (m) return cb({ redirectURL: 'https://www.youtube.com/watch?v=' + m[1] });
     }
+    if (d.resourceType === 'mainFrame' && s.enabled && /^https?:/.test(cu)) { // Schutzregeln: Instagram, TikTok …
+      const dz = dienstZiel(d.webContents, cu);
+      if (dz) return cb(dz.redirect ? { redirectURL: dz.redirect } : { cancel: true });
+    }
     if (d.resourceType === 'mainFrame' && r !== 'block') {
       const z = fzActive();
       if (z && !fzAllowed(z, cu)) {
@@ -176,7 +182,7 @@ function setupFilter() {
     cb({ requestHeaders: d.requestHeaders });
   });
   ses.setPermissionRequestHandler((wc, perm, cb, d) => cb(['fullscreen', 'clipboard-sanitized-write'].includes(perm) || (perm === 'geolocation' && !!inner && inner.name === 'karte' && inner.view.webContents === wc && MAPS_OK(String((d && d.requestingUrl) || wc.getURL()))) ||
-    (['media', 'display-capture', 'notifications'].includes(perm) && !!inner && MESSENGER.includes(inner.name) && inner.view.webContents === wc && WEBAPPS[inner.name].ok(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps; Kamera/Mikrofon nur für Zoom und Messenger in ihrer Lumen-Seite
+    (['media', 'display-capture'].includes(perm) && !!inner && istWebApp(inner.name) && webappDef(inner.name).kamera && inner.view.webContents === wc && webappDef(inner.name).ok(String((d && d.requestingUrl) || wc.getURL()))) || (['media', 'display-capture', 'notifications'].includes(perm) && !!inner && MESSENGER.includes(inner.name) && inner.view.webContents === wc && WEBAPPS[inner.name].ok(String((d && d.requestingUrl) || wc.getURL()))))); // Standort nur für Google Maps; Kamera/Mikrofon nur für Zoom und Messenger in ihrer Lumen-Seite
 }
 
 // ---------- Bilderkennung (lokal, im verborgenen Fenster) ----------
@@ -283,6 +289,46 @@ function pinFehler(r) {
   if (r === 'keinWaechter') return 'Der Lumen-Wächter antwortet gerade nicht. Bitte den Mac neu starten und nochmals versuchen.';
   return '';
 }
+// ---- Schutzregeln für schwierige Dienste (lib/dienste.js), im Browser wie als Web-App ----
+const dienstFrei = new Map(); // Regel-Schlüssel -> freigegeben bis
+function dienstZiel(wc, url) {
+  const st = dienste.stufe(url, s);
+  if (st === 'offen') return null;
+  const sperre = art => { if (wc) { lastBlocked.set(wc.id, url); setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(BLOCKED + '#' + art); }); } return { cancel: true }; };
+  if (st === 'zu') return sperre('dienstzu');
+  if (st === 'freigabe') return (dienstFrei.get(dienste.schluessel(url)) || 0) > Date.now() ? null : sperre('dienst');
+  if (dienste.teilZu(url, s)) return sperre('dienstteil');
+  const z = dienste.startZiel(url, s);
+  return z ? { redirect: z } : null;
+}
+function dienstHaken(wc) {
+  let umgeleitet = 0;
+  // Instagram & Co. wechseln Seiten ohne neues Laden; auch dann gelten die Regeln
+  wc.on('did-navigate-in-page', (ev, url, isMain) => {
+    if (isMain === false || !s.enabled || !/^https?:/.test(url)) return;
+    const r = dienstZiel(wc, url);
+    if (r && r.redirect && Date.now() - umgeleitet > 15000) { umgeleitet = Date.now(); wc.loadURL(r.redirect); }
+  });
+  wc.on('dom-ready', () => {
+    if (wc.isDestroyed() || !s.enabled) return;
+    const url = wc.getURL(); if (!/^https?:/.test(url) || dienste.stufe(url, s) !== 'schutz') return;
+    let d = null; try { d = dienste.finde(new URL(url).hostname); } catch {}
+    if (d && d.css) wc.insertCSS(d.css).catch(() => {});
+    if (d && d.js) wc.executeJavaScript(d.js).catch(() => {});
+  });
+}
+// Abgelaufene Freigaben schliessen (auch wenn die Seite noch offen ist)
+setInterval(() => {
+  if (!ses || !s.enabled) return;
+  for (const wc of webContents.getAllWebContents()) {
+    try {
+      if (wc.isDestroyed() || wc.session !== ses) continue;
+      const u = wc.getURL(); if (!/^https?:/.test(u)) continue;
+      const st = dienste.stufe(u, s);
+      if (st === 'zu' || (st === 'freigabe' && (dienstFrei.get(dienste.schluessel(u)) || 0) <= Date.now())) { lastBlocked.set(wc.id, u); wc.loadURL(BLOCKED + (st === 'zu' ? '#dienstzu' : '#dienst')); }
+    } catch {}
+  }
+}, 20000);
 async function releaseBlocked(wc, arg) {
   const url = lastBlocked.get(wc.id);
   if (!url) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
@@ -298,6 +344,12 @@ async function releaseBlocked(wc, arg) {
   const pinOk = byCode ? true : await settings.checkPinAsync(s, given);
   if (pinOk !== true) { await new Promise(r => setTimeout(r, 1500)); return { ok: false, error: pinFehler(pinOk) || 'Passwort oder Code stimmt nicht.' }; }
   let host = ''; try { host = new URL(url).hostname.replace(/^www\./, '').toLowerCase(); } catch { return { ok: false }; }
+  if (dienste.stufe(url, s) === 'freigabe') { // TikTok & Co.: Freigabe gilt 30 Minuten, der Filter bleibt dabei an
+    dienstFrei.set(dienste.schluessel(url), Date.now() + dienste.FREIGABE_MIN * 60000);
+    countDay('freigaben'); lastBlocked.delete(wc.id);
+    setImmediate(() => { if (!wc.isDestroyed()) wc.loadURL(url); });
+    return { ok: true, minuten: dienste.FREIGABE_MIN };
+  }
   const kanal = tgKanal(url);
   if (kanal) { // Telegram-Kanal oder -Gruppe einzeln freigeben
     if (arg.mode === 'always') {
@@ -542,15 +594,21 @@ let wzCache = null;
 function wzStart() {
   if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
-  return wzCache.filter(k => WZ_ALLE.includes(k) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
+  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
-ipcMain.handle('werkzeuge', (e, cmd, arg) => {
+ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
   if (cmd === 'messenger') return messengerAn();
+  if (cmd === 'webapps') return webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, stufe: dienste.stufe(w.url, s) }));
+  if (cmd === 'webappPruefen') { const u = waAdresse(arg); return u ? { ...waPruefen(u), url: u } : { ok: false, leer: true }; }
+  if (cmd === 'webappNeu') return webAppNeu(arg);
+  if (cmd === 'webappWeg') return webAppWeg(String(arg || ''));
+  if (cmd === 'beliebt') { const da = new Set(webAppsLaden().map(w => w.id)); return dienste.BELIEBT.map(x => ({ k: x.k, url: x.url, name: x.name, gruppe: x.gruppe || '', da: da.has('w_' + x.k), stufe: dienste.stufe(x.url, s) })).filter(x => x.stufe !== 'zu'); }
+  if (cmd === 'paket') { const r = []; for (const x of dienste.BELIEBT.filter(x => x.gruppe === arg)) r.push(await webAppNeu({ k: x.k }, true)); waGeaendert(); return { ok: r.some(x => x.ok) }; }
   if (cmd === 'setzen' && Array.isArray(arg)) {
-    wzCache = [...new Set(arg.filter(k => WZ_ALLE.includes(k)))].slice(0, 10);
+    wzCache = [...new Set(arg.filter(k => WZ_ALLE.includes(k) || istWebApp(k)))].slice(0, 10);
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ start: wzCache })); } catch {}
     layout(); startNeuLaden(); return wzCache;
   }
@@ -564,7 +622,7 @@ ipcMain.handle('side', (e, cmd) => {
 function seiteOeffnen(arg) {
   const t = active();
   if (locked || overlay) return;
-  if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg)) openPage(arg);
+  if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
 }
 // Webseiten zoomen: ⌘+ / ⌘− / ⌘0, Trackpad und Knopf in der Leiste. Chromium merkt sich die Stufe je Webseite.
 const ZOOM_STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -1050,6 +1108,7 @@ function openOverlay(mode, extra = {}) {
 }
 function closeOverlay() { overlay = null; focusKind = null; layout(); if (win && !win.isDestroyed()) win.webContents.send('overlay', { mode: null }); }
 if (process.env.LUMEN_TEST) global.__lumenTest = { focus: () => focus, openOverlay, setKind: k => { focusKind = k; } };
+if (process.env.LUMEN_TEST) Object.assign(global.__lumenTest, { webAppNeu, webAppsLaden, webAppWeg, openPage: n => openPage(n), seiteOeffnen: a => seiteOeffnen(a), inner: () => inner && { name: inner.name, url: inner.view.webContents.getURL() }, stufe: u => dienste.stufe(u, s), setS: p => { s = { ...s, ...p }; } });
 function focusTick() {
   if (!s.enabled || !s.focusGuard || locked || overlay || !win || win.isDestroyed()) return;
   const t = active();
@@ -1118,7 +1177,7 @@ function noteBlocked(art, host) {
   diaryLog(d => { (d.sperren ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), art }); });
   broadcastDiary();
 }
-const ANFRAGE_ARTEN = { explizit: 'Anstössige Inhalte erkannt', text: 'Text der Seite ist anstössig', kanal: 'Neuer Telegram-Kanal oder neue Gruppe', eigene: 'Steht auf der eigenen Sperrliste' };
+const ANFRAGE_ARTEN = { explizit: 'Anstössige Inhalte erkannt', text: 'Text der Seite ist anstössig', kanal: 'Neuer Telegram-Kanal oder neue Gruppe', eigene: 'Steht auf der eigenen Sperrliste', dienst: 'Braucht eine Freigabe (z. B. TikTok)' };
 function anfrageErstellen(wc, arg) {
   const url = lastBlocked.get(wc.id);
   if (!url || !s.pinHash) return { ok: false, error: 'Keine gesperrte Seite gefunden.' };
@@ -1144,7 +1203,10 @@ ipcMain.handle('blockedPage', (e, cmd) => {
   const c = diaryLoad().config || {};
   let host = ''; try { host = new URL(lastBlocked.get(e.sender.id)).hostname.replace(/^www\./, ''); } catch {}
   const z = fzActive();
-  return { why: c.why || '', plaene: c.plaene || [], contact: c.contact || '', host, canRelease: !!s.pinHash, fokus: z ? { titel: z.titel, bis: z.bis, art: z.art } : null };
+  const bu = lastBlocked.get(e.sender.id) || '';
+  let zurueck = ''; try { zurueck = new URL(bu).origin + '/'; } catch {}
+  return { dienst: bu ? dienste.name(bu) : '', dienstText: bu ? dienste.regelText(bu, s) : '', zurueck, minuten: dienste.FREIGABE_MIN,
+    why: c.why || '', plaene: c.plaene || [], contact: c.contact || '', host, canRelease: !!s.pinHash, fokus: z ? { titel: z.titel, bis: z.bis, art: z.art } : null };
 });
 
 // ---- Verlauf (lokal, 90 Tage) ----
@@ -1369,7 +1431,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (cmd === 'programm') { openPage('programm'); return true; }
   if (cmd === 'karte') { openPage('karte'); return true; }
   if (cmd === 'werkzeug' && WERKZEUGE.includes(arg)) { openPage(arg); return true; }
-  if (cmd === 'seite' && (WZ_ALLE.includes(arg) || arg === 'werkzeuge')) { seiteOeffnen(arg); return true; }
+  if (cmd === 'seite' && (WZ_ALLE.includes(arg) || arg === 'werkzeuge' || istWebApp(arg))) { seiteOeffnen(arg); return true; }
   if (cmd === 'symbole') return wzStart();
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
@@ -1669,6 +1731,105 @@ const WEBAPPS = {
   threema: { url: 'https://web.threema.ch/', ok: u => /^https:\/\/([a-z0-9-]+\.)*threema\.ch\//i.test(u), titel: 'Threema' }
 };
 const MESSENGER = ['whatsapp', 'telegram', 'threema', 'zoom'];
+// ---------- Eigene Web-Apps (Wunsch 18.12.): jede Seite mit Web-Version als eigene Ansicht, wie WhatsApp ----------
+// Liste nur auf diesem Mac (webapps.json). Es gilt der normale Filter plus die Schutzregeln aus lib/dienste.js.
+const WA_TOENE = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
+const WA_ICON = /^data:image\/(png|x-icon|vnd\.microsoft\.icon|svg\+xml|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
+let waCache = null;
+const waFile = () => path.join(app.getPath('userData'), 'webapps.json');
+function webAppsLaden() {
+  if (!waCache) { try { waCache = JSON.parse(fs.readFileSync(waFile(), 'utf8')); } catch {} if (!Array.isArray(waCache)) waCache = []; }
+  return waCache.filter(w => w && /^w_[a-z0-9_]{1,60}$/.test(w.id) && /^https:\/\/[^\s]+$/.test(w.url) && typeof w.host === 'string');
+}
+function webAppsSpeichern(l) { waCache = l; try { fs.writeFileSync(waFile(), JSON.stringify(l)); } catch {} }
+const istWebApp = k => typeof k === 'string' && k.startsWith('w_') && webAppsLaden().some(w => w.id === k);
+const waName = x => String(x || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, 24);
+function eigeneWebApp(name) {
+  const w = webAppsLaden().find(x => x.id === name); if (!w) return null;
+  const b = dienste.basis(w.host), d = dienste.finde(w.host);
+  const ok = u => { let h = ''; try { const x = new URL(u); if (x.protocol !== 'https:') return false; h = x.hostname.toLowerCase(); } catch { return false; } return dienste.passt(h, b) || !!(d && d.hosts.some(z => dienste.passt(h, z))); };
+  return { url: w.url, titel: w.name, eigen: true, kamera: !!w.kamera, ok };
+}
+const webappDef = name => WEBAPPS[name] || eigeneWebApp(name);
+function waAdresse(roh) {
+  let u = String(roh || '').trim(); if (!u || u.length > 500) return null;
+  if (!/^[a-z]+:\/\//i.test(u)) u = 'https://' + u;
+  try {
+    const x = new URL(u.replace(/^http:/i, 'https:'));
+    if (x.protocol !== 'https:' || !/\.[a-z]{2,}$/i.test(x.hostname) || x.username || x.password || x.port) return null;
+    x.hash = ''; return x.toString();
+  } catch { return null; }
+}
+function waPruefen(url) {
+  if (s.enabled && (filter.check(url, s, DATA) === 'block' || suchfilter.badUrl(url))) return { ok: false, fehler: 'Diese Seite ist in Lumen gesperrt und lässt sich nicht hinzufügen.' };
+  const st = dienste.stufe(url, s);
+  if (st === 'zu') return { ok: false, fehler: dienste.regelText(url, s) };
+  return { ok: true, name: dienste.name(url), stufe: st, text: dienste.regelText(url, s) };
+}
+// Das echte Symbol der Seite holen (Apple-Touch-Symbol oder Favicon), direkt von der Seite selbst
+async function waSymbol(url, extra) {
+  const ua = ses.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '');
+  const kand = [], vorne = (extra || []).map(u => ({ u, voll: true }));
+  let origin = ''; try { origin = new URL(url).origin; } catch { return null; }
+  try {
+    const r = await ses.fetch(url, { headers: { 'User-Agent': ua, Accept: 'text/html' }, signal: AbortSignal.timeout(8000) });
+    const html = (await r.text()).slice(0, 400000), base = r.url || url;
+    for (const m of html.matchAll(/<link\b[^>]*>/gi)) {
+      const tag = m[0], rel = (/\brel=["']?([^"'>]+)/i.exec(tag) || [])[1] || '', href = (/\bhref=["']?([^"'\s>]+)/i.exec(tag) || [])[1];
+      if (!href || !/icon/i.test(rel) || /mask-icon/i.test(rel)) continue;
+      let abs; try { abs = new URL(href.replace(/&amp;/g, '&'), base).toString(); } catch { continue; }
+      if (!/^https:/.test(abs)) continue;
+      const sz = +((/\bsizes=["']?(\d+)/i.exec(tag) || [])[1] || 0), apple = /apple-touch/i.test(rel);
+      kand.push({ u: abs, p: (apple ? 1000 : 0) + (sz || (/\.svg(\?|$)/i.test(abs) ? 500 : 16)), voll: apple || sz >= 96 });
+    }
+    kand.sort((a, b) => b.p - a.p);
+    try { origin = new URL(base).origin; } catch {}
+  } catch {}
+  kand.push({ u: origin + '/apple-touch-icon.png', voll: true }, { u: origin + '/favicon.ico', voll: false });
+  for (const k of [...vorne, ...kand.slice(0, 6)]) {
+    try {
+      const r = await ses.fetch(k.u, { headers: { 'User-Agent': ua }, signal: AbortSignal.timeout(8000) });
+      const typ = (r.headers.get('content-type') || '').split(';')[0].trim().toLowerCase();
+      if (!r.ok) continue;
+      const buf = Buffer.from(await r.arrayBuffer()); if (!buf.length || buf.length > 300000) continue;
+      const icon = `data:${typ};base64,${buf.toString('base64')}`;
+      if (WA_ICON.test(icon)) return { icon, voll: k.voll };
+    } catch {}
+  }
+  return null;
+}
+// arg: { k } aus der Liste der gängigen Web-Apps, oder { url, name, ton } für eine eigene
+async function webAppNeu(arg, still) {
+  arg = arg || {};
+  let bel = arg.k ? dienste.BELIEBT.find(x => x.k === arg.k) : null;
+  const url = bel ? bel.url : waAdresse(arg.url); if (!url) return { ok: false, fehler: 'Bitte eine Adresse wie notion.so eingeben.' };
+  const pr = waPruefen(url); if (!pr.ok) return pr;
+  if (Object.values(WEBAPPS).some(W => W.ok(url))) return { ok: false, fehler: 'Das gibt es in Lumen schon, unter Messenger oder Karte.' };
+  const host = new URL(url).hostname.toLowerCase(), b = dienste.basis(host), l = webAppsLaden();
+  if (!bel) { const g = dienste.BELIEBT.filter(x => dienste.basis(new URL(x.url).hostname) === b); if (g.length === 1 && new URL(url).pathname.length <= 1) bel = g[0]; } // instagram.com getippt = Instagram aus der Liste
+  if (l.length >= 30) return { ok: false, fehler: 'Du hast schon 30 Web-Apps. Entferne zuerst eine.' };
+  let id = bel ? 'w_' + bel.k : 'w_' + b.replace(/[^a-z0-9]/g, '_').slice(0, 50);
+  if (l.some(w => w.id === id || (!bel && w.url === url))) return { ok: false, fehler: 'Diese Web-App ist schon da.' };
+  const sym = await waSymbol(bel ? bel.url : url, bel && bel.icons);
+  const w = { id, url: bel ? bel.url : url, host: bel ? new URL(bel.url).hostname : host, name: (!bel || !arg.name ? '' : waName(arg.name)) || (bel ? bel.name : waName(arg.name) || pr.name),
+    ton: WA_TOENE.includes(arg.ton) ? arg.ton : 'navy', icon: sym ? sym.icon : '', voll: !!(sym && sym.voll), gruppe: bel && bel.gruppe || '', kamera: !!(bel && bel.kamera), at: Date.now() };
+  webAppsSpeichern([...webAppsLaden(), w]);
+  if (!still) waGeaendert();
+  return { ok: true, id: w.id, icon: !!w.icon };
+}
+function webAppWeg(id) {
+  if (!istWebApp(id)) return false;
+  if (inner && inner.name === id) closeInner();
+  webAppsSpeichern(webAppsLaden().filter(w => w.id !== id));
+  if (Array.isArray(wzCache) && wzCache.includes(id)) { wzCache = wzCache.filter(k => k !== id); try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ start: wzCache })); } catch {} }
+  waGeaendert(); return true;
+}
+function waGeaendert() { try { if (sideView && !sideView.webContents.isDestroyed()) sideView.webContents.reload(); } catch {} startNeuLaden(); layout(); }
+// Für die Lumen-Seiten (Seitenleiste, Startseite, Alle Werkzeuge, ⌘K): lumen://app/webapps.js
+function webAppsSkript() {
+  const l = webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, ton: WA_TOENE.includes(w.ton) ? w.ton : 'navy', icon: WA_ICON.test(w.icon || '') ? w.icon : '', voll: !!w.voll, gruppe: w.gruppe === 'Microsoft 365' ? w.gruppe : '' }));
+  return 'window.lumenWebApps && window.lumenWebApps(' + JSON.stringify(l).replace(/</g, '\\u003c') + ');';
+}
 const messengerAn = () => (Array.isArray(s.messenger) ? s.messenger : []).filter(m => MESSENGER.includes(m));
 // Telegram: Gruppen und Kanäle haben negative Kennungen in der Adresse (#-100…). Mit «nur Kontakte» sind sie gesperrt.
 const tgFreiZeit = new Map(); // Kanal-Kennung -> erlaubt bis (Freigabe für 1 Stunde)
@@ -1687,7 +1848,7 @@ function telegramPruefen(vwc, url) {
 const TG_BEITRETEN = `(() => { const re = /^(join|join group|join channel|subscribe|beitreten|gruppe beitreten|kanal beitreten|abonnieren|rejoindre|s'abonner|unisciti|iscriviti)$/i;
   return [...document.querySelectorAll('button, .btn-primary, [role=button]')].some(b => b.offsetParent && re.test((b.innerText || '').trim())); })()`;
 function kartePage(name = 'karte') {
-  const W = WEBAPPS[name]; if (!W) return null;
+  const W = webappDef(name); if (!W) return null;
   if (!win || win.isDestroyed() || locked || overlay) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
@@ -1705,11 +1866,11 @@ function kartePage(name = 'karte') {
   return shim;
 }
 function webappView(name) {
-  const W = WEBAPPS[name];
+  const W = webappDef(name);
   const view = new WebContentsView({ webPreferences: { session: ses, preload: path.join(__dirname, 'ui', 'content-preload.js'), sandbox: true, contextIsolation: true, devTools: false, backgroundThrottling: !NACHR_QUELLEN.includes(name) } });
   view.setBackgroundColor('#fbf4e8');
   const vwc = view.webContents;
-  webappIds.add(vwc.id); const wid = vwc.id; vwc.once('destroyed', () => webappIds.delete(wid));
+  if (!W.eigen) { webappIds.add(vwc.id); const wid = vwc.id; vwc.once('destroyed', () => webappIds.delete(wid)); } // eigene Web-Apps behalten den Werbeblocker
   vwc.setUserAgent(vwc.getUserAgent().replace(/ (Electron|Lumen|lumen)\/\S+/g, '')); // Web-Messenger verlangen einen normalen Browser
   vwc.setWindowOpenHandler(({ url }) => { if (/^https?:/.test(url)) { if (W.ok(url)) vwc.loadURL(url); else { closeInner(); newTab(url); } } return { action: 'deny' }; });
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
@@ -1840,7 +2001,7 @@ function nachrMenu() {
     { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
-function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = WEBAPPS[name] ? kartePage(name) : innerPage(name); }
+function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
 // Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
 let einfuehrungZurueck = false;
 function einfuehrungOeffne(k) {
@@ -1850,7 +2011,7 @@ function einfuehrungOeffne(k) {
   if (k === 'hintergrund') innerPage('darstellung', '#bildCard');
   else if (k === 'begleiter') openSettings('s-bericht');
   else if (k === 'status') openPage('status');
-  else if (['patron', 'tagebuch', 'mail', 'werkzeuge'].includes(k)) seiteOeffnen(k);
+  else if (['patron', 'tagebuch', 'mail', 'werkzeuge', 'webapp-neu'].includes(k)) seiteOeffnen(k);
   else einfuehrungZurueck = false;
 }
 function innerZurueck() {
@@ -2673,6 +2834,14 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
     }
     case 'openScreenTime': if (!isUnlocked(wc)) return { ok: false }; shell.openExternal('x-apple.systempreferences:com.apple.Screen-Time-Settings.extension'); return { ok: true };
     case 'sendReport': if (!isUnlocked(wc)) return { ok: false }; return { ok: await sendReport(true) };
+    case 'webapps': { // Vertrauensperson: gängige Web-Apps hinzufügen oder entfernen (Wunsch 18.12.)
+      if (!isUnlocked(wc) || !arg) return { ok: false };
+      const fehler = [];
+      for (const k of (Array.isArray(arg.an) ? arg.an : []).slice(0, 30)) { const r = await webAppNeu({ k: String(k) }, true); if (!r.ok && !/schon da/.test(r.fehler || '')) fehler.push(r.fehler); }
+      for (const id of (Array.isArray(arg.weg) ? arg.weg : [])) webAppWeg(String(id));
+      waGeaendert(); broadcast('settings-changed', publicSettings());
+      return { ok: !fehler.length, fehler: fehler[0] || '' };
+    }
     case 'save': {
       if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
       const next = { ...s };
@@ -2689,6 +2858,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if ('reportDay' in p) next.reportDay = Math.max(0, Math.min(6, Math.round(+p.reportDay || 0)));
       if (Array.isArray(p.messenger)) next.messenger = [...new Set(p.messenger.filter(m => MESSENGER.includes(m)))];
       if ('telegramNurKontakte' in p) next.telegramNurKontakte = !!p.telegramNurKontakte;
+      if (p.dienstRegeln && typeof p.dienstRegeln === 'object') next.dienstRegeln = dienste.regelnSaeubern(p.dienstRegeln);
       if (p.modus === 'glaube' || p.modus === 'kampf') next.modus = p.modus;
       if (p.setupDone) next.setupDone = true;
       let final = next;
@@ -2819,7 +2989,7 @@ function noteSettingsChange(a, b) {
   const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
-    (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
+    (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || dienste.lockerer(a, b) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
   countDay('aenderungen'); if (looser) countDay('gelockert');
 }
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv
@@ -3276,6 +3446,7 @@ app.on('open-url', (e, url) => {
 });
 app.on('window-all-closed', () => { if (process.platform !== 'darwin') app.quit(); });
 app.on('web-contents-created', (e, wc) => {
+  if (ses && wc.session === ses) dienstHaken(wc);
   // Sicherheit: Lumen-eigene Seiten (Tagebuch, Einstellungen, Mail …) haben Zugriff auf Lumen-Funktionen.
   // Sie dürfen deshalb nie zu einer fremden Webseite wechseln (Link, hineingezogene Adresse, Weiterleitung).
   // Webadressen öffnen stattdessen in einem normalen, gefilterten Tab.

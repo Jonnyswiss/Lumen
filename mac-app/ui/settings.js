@@ -38,6 +38,7 @@ async function render() {
   $('blockedApps').value = s.blockedApps.join('\n');
   loadApps();
   remoteRender(s);
+  webappsRender(s);
   $('browserMinutes').value = s.browserMinutes || 0;
   $('quietFrom').value = s.quietFrom || '';
   $('quietTo').value = s.quietTo || '';
@@ -89,6 +90,9 @@ $('save').onclick = async () => {
   patch.quietTo = $('quietTo').value.trim();
   patch.messenger = [['mWhatsapp', 'whatsapp'], ['mTelegram', 'telegram'], ['mThreema', 'threema'], ['mZoom', 'zoom']].filter(([id]) => $(id).checked).map(([, m]) => m);
   patch.telegramNurKontakte = $('telegramNurKontakte').checked;
+  patch.dienstRegeln = {}; for (const sel of document.querySelectorAll('#waRegeln select')) patch.dienstRegeln[sel.dataset.k] = sel.value;
+  const waAn = [...document.querySelectorAll('#waListe input[data-k]')].filter(x => x.checked && !x.dataset.da).map(x => x.dataset.k), waWeg = [...document.querySelectorAll('#waListe input[data-id]')].filter(x => !x.checked && x.dataset.da).map(x => x.dataset.id);
+  if (waAn.length || waWeg.length) { say($('saveMsg'), 'Web-Apps werden eingerichtet …'); const w = await k.settings('webapps', { an: waAn, weg: waWeg }); if (w && w.fehler) say($('saveMsg'), w.fehler, true); }
   patch.modus = $('modusGlaube').checked ? 'glaube' : 'kampf';
   patch.appLimits = lines('appLimits').map(l => { const [app, min] = l.split('='); return { app: (app || '').trim(), minutes: +(min || '').trim() || 0 }; }).filter(l => l.app);
   const arg = { patch };
@@ -305,3 +309,19 @@ function navMit() {
   navLinks.forEach(l => l.classList.toggle('on', l === cur));
 }
 addEventListener('scroll', navMit, { passive: true });
+
+// Web-Apps und Schutzregeln (18.12.): Stufe je Dienst, gängige Web-Apps an- und abhaken
+function webappsRender(s) {
+  const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  const R = s.dienstRegeln || {}, D = s.dienste || [], W = s.webApps || [], B = s.beliebt || [];
+  const zeilen = D.map(d => ({ k: d.id, name: d.name, text: d.text, std: d.stufe, schutz: d.schutz }));
+  for (const x of [...B, ...W]) if (!zeilen.some(z => z.k === x.key)) zeilen.push({ k: x.key, name: x.gruppe || x.name, text: x.host, std: 'offen', schutz: false });
+  const OPT = [['offen', 'Offen, mit Lumen-Filter'], ['schutz', 'Schutzregeln'], ['freigabe', 'Nur mit Freigabe (je 30 Min.)'], ['zu', 'Gesperrt']];
+  $('waRegeln').innerHTML = zeilen.map(z => { const v = R[z.k] || z.std;
+    return `<label class="row" style="align-items:center"><span style="flex:1">${esc(z.name)}<small>${esc(z.text)}</small></span><select data-k="${esc(z.k)}" style="width:270px;flex:none">` +
+      OPT.filter(([o]) => o !== 'schutz' || z.schutz).map(([o, n]) => `<option value="${o}"${o === v ? ' selected' : ''}>${n}${o === z.std ? ' (Standard)' : ''}</option>`).join('') + '</select></label>'; }).join('');
+  const da = new Set(W.map(w => w.id));
+  const eigene = W.filter(w => !B.some(b => 'w_' + b.k === w.id));
+  $('waListe').innerHTML = B.map(b => `<label class="row"><input type="checkbox" data-k="${esc(b.k)}" data-id="w_${esc(b.k)}"${da.has('w_' + b.k) ? ' checked data-da="1"' : ''}><span>${esc(b.name)}<small>${esc(b.gruppe ? b.gruppe + ' · ' : '')}${esc(b.host)}</small></span></label>`).join('') +
+    eigene.map(w => `<label class="row"><input type="checkbox" data-id="${esc(w.id)}" checked data-da="1"><span>${esc(w.name)}<small>Selbst hinzugefügt · ${esc(w.host)}</small></span></label>`).join('');
+}

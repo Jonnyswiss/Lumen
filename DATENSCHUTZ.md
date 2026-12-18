@@ -33,7 +33,7 @@ Lumen speichert seine Daten in deinem Benutzerordner unter `~/Library/Applicatio
 |---|---|
 | Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch dein Mac-Passwort; wir empfehlen, FileVault einzuschalten (Systemeinstellungen → Datenschutz & Sicherheit). |
 | Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS |
-| Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung | lokal |
+| Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Sicherung des Tagebuchs, Umzug auf einen neuen Mac | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
@@ -56,6 +56,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Karte und Navigation | OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan) | der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route |
 | Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Mac, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
+| Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Mac |
 | Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 
 Den Standort deines Macs fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS.
