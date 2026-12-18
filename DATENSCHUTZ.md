@@ -1,0 +1,93 @@
+# Datenschutzerklärung für Lumen
+
+Stand: 18. Dezember 2026
+
+Diese Erklärung gilt für die Mac-App **Lumen**, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+
+## Kurz gesagt
+
+- Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
+- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac**.
+- Die Prüfung von Bildern, Videos und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
+- Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
+- Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
+
+## 1. Verantwortlich
+
+Jonathan Schweizer, Schweiz  
+E-Mail: kontakt.lumen@icloud.com
+
+Für Fragen zum Datenschutz schreibst du an dieselbe Adresse.
+
+## 2. Grundsatz: Lumen läuft auf deinem Gerät
+
+Lumen ist so gebaut, dass der Herausgeber keine Personendaten bearbeitet. Es gibt keine Datenbank, in der Nutzerinnen und Nutzer gespeichert werden, und Lumen meldet nichts über deine Nutzung an den Herausgeber.
+
+Weil Lumen beim Tagebuch, bei Rückfällen oder beim Glauben sehr persönliche Dinge festhalten kann (das sind **besonders schützenswerte Personendaten**), bleiben diese Einträge ausschliesslich bei dir.
+
+## 3. Was auf deinem Mac gespeichert wird
+
+Lumen speichert seine Daten in deinem Benutzerordner unter `~/Library/Application Support/Lumen/`, die Schutz-Einstellungen in `/Library/Application Support/Lumen/`.
+
+| Daten | Speicherung |
+|---|---|
+| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch dein Mac-Passwort; wir empfehlen, FileVault einzuschalten (Systemeinstellungen → Datenschutz & Sicherheit). |
+| Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS |
+| Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung | lokal |
+| Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
+| Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
+| Sicherung des Tagebuchs, Umzug auf einen neuen Mac | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
+
+Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.
+
+## 4. Wann Lumen mit dem Internet spricht
+
+Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedingt deine **IP-Adresse**, die Uhrzeit und die angefragte Adresse. Das ist bei jedem Browser so. Darüber hinaus gilt:
+
+| Funktion | Dienst | Was der Dienst erfährt |
+|---|---|---|
+| Updates (stündlich) | GitHub (GitHub Inc., USA) | dass eine Lumen-Installation nach der neuesten Version fragt |
+| Webseiten, die du öffnest | die jeweilige Webseite | was jede Webseite erfährt; Lumen blockiert dabei Werbung, Tracker und Cookie-Banner |
+| Suche | Google (mit SafeSearch) oder die Suchmaschine, die du nutzt | deine Suchbegriffe |
+| YouTube | Google / YouTube | was YouTube bei jedem Besuch erfährt |
+| Seite übersetzen, Übersetzer | Google Übersetzer | die Adresse der Seite oder der Text, den du übersetzen lässt |
+| Nachschlagen | Wikipedia und Wiktionary (Wikimedia Foundation, USA) | das gesuchte Wort |
+| Wetter | Open-Meteo (Schweiz); Ortsname: OpenStreetMap Nominatim | dein Ort, **auf etwa 1 km gerundet** |
+| Karte und Navigation | OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan) | der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route |
+| Mail | der Mail-Anbieter, den du eingerichtet hast (z. B. iCloud) | was dein Anbieter ohnehin weiss. Bilder aus Mails holt Lumen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
+| WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
+| Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
+
+Den Standort deines Macs fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS.
+
+Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Du entscheidest selbst, ob du diese Werkzeuge nutzt; der Filter funktioniert ohne sie.
+
+## 5. Die Vertrauensperson
+
+Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Texte.
+
+- Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
+- Bei einer **Bitte um Freigabe** schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.
+- **Freigabe-Codes** werden auf beiden Geräten ohne Internet berechnet.
+
+## 6. Lumen Begleiter (Web-App der Vertrauensperson)
+
+Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
+
+## 7. Chrome-Erweiterung
+
+Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
+
+## 8. GitHub
+
+Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
+
+## 9. Deine Rechte
+
+Du hast nach DSG (und, falls anwendbar, DSGVO) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenherausgabe und Widerspruch. Da der Herausgeber keine Daten über dich hat, kann er dir in der Regel nur genau das bestätigen. Daten auf deinem Mac verwaltest du selbst. Für Daten bei den oben genannten Diensten wendest du dich an diese.
+
+Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB, www.edoeb.admin.ch) beschweren, in der EU bei der Aufsichtsbehörde deines Landes.
+
+## 10. Änderungen
+
+Wenn Lumen neue Funktionen bekommt, die mit dem Internet sprechen, wird diese Erklärung angepasst. Die aktuelle Fassung steht in der App unter **Hilfe → Datenschutz und Impressum**.

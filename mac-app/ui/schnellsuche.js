@@ -68,7 +68,7 @@ function seiten() {
   out.push({ k: 'werkzeuge', name: 'Alle Werkzeuge', sub: 'Übersicht, Symbole der Startseite wählen', ic: 'alle' },
     { k: 'verlauf', name: 'Verlauf', sub: 'Besuchte Seiten' }, { k: 'downloads', name: 'Downloads', sub: 'Heruntergeladene Dateien' },
     { k: 'status', name: 'Status', sub: 'Schutz, Wächter und Version' }, { k: 'hilfe', name: 'Einführung und Hilfe', sub: 'Häufige Fragen' },
-    { k: 'warum', name: 'Warum es sich lohnt', sub: 'Gründe und Motivation' });
+    { k: 'warum', name: 'Warum es sich lohnt', sub: 'Gründe und Motivation' }, { k: 'datenschutz', name: 'Datenschutz und Impressum', sub: 'Welche Daten wohin gehen', ic: 'schild' });
   if (!D.glaube) out.push({ k: 'sos', name: 'Notfall-Hilfe', sub: 'In der Versuchung: sofort Hilfe' });
   return out;
 }
