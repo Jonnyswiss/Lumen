@@ -1,0 +1,33 @@
+# Prüft am Mac von GitHub die Erkennung unbekannter Browser und VPN-Apps sowie das Ausschalten von Proxys.
+name: Lumen-Netzschutz am Mac prüfen
+on:
+  push:
+    branches: ['claude/**']
+    paths: ['mac-app/lib/netzschutz.js', 'mac-app/test/**', '.github/workflows/mac-test.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Erkennung an nachgebauten und echten Apps
+        working-directory: mac-app
+        run: node test/netzschutz-test.js --echt
+      - name: Proxy setzen und vom Wächter ausschalten lassen
+        working-directory: mac-app
+        run: |
+          DIENST=$(networksetup -listallnetworkservices | sed 1d | grep -v '^\*' | head -1)
+          echo "Netzwerk: $DIENST"
+          sudo networksetup -setwebproxy "$DIENST" 127.0.0.1 8888
+          scutil --proxy | grep -E 'HTTPEnable|HTTPProxy' || true
+          sudo node -e "require('./lib/netzschutz').netzPruefen({ vpnSperren: true }, console.log).then(r => console.log(JSON.stringify(r)))"
+          scutil --proxy
+          if scutil --proxy | grep -q 'HTTPEnable : 1'; then echo 'Proxy ist noch an'; exit 1; fi
+          echo 'Proxy: bestanden'
+          scutil --nc list || true

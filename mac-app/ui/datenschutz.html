@@ -77,7 +77,7 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 </thead>
 <tbody><tr>
 <td>Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine</td>
-<td>lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz &amp; Sicherheit; Windows: BitLocker oder Geräteverschlüsselung).</td>
+<td>lokal, als Datei im Benutzerordner, <strong>verschlüsselt</strong> mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein anderes Konto auf dem Gerät oder eine Kopie der Festplatte kann es nicht lesen. Zusätzlich empfehlen wir, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz &amp; Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). Ob sie eingeschaltet ist, prüft Lumen nur auf dem Gerät.</td>
 </tr>
 <tr>
 <td>Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto</td>
@@ -98,6 +98,10 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 <tr>
 <td>Laufende Programme (für App-Sperren und Zeitlimits)</td>
 <td>Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät</td>
+</tr>
+<tr>
+<td>Unbekannte Browser, VPN und Proxy</td>
+<td>Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät</td>
 </tr>
 <tr>
 <td>Sicherung des Tagebuchs, Umzug auf ein neues Gerät</td>
