@@ -2,10 +2,8 @@
 
 **Herausgeber von Lumen**
 
-Jonathan Schweizer  
-[Strasse und Hausnummer]  
-[PLZ Ort], Schweiz  
-E-Mail: [E-Mail-Adresse]
+Jonathan Schweizer, Schweiz  
+E-Mail: kontakt.lumen@icloud.com
 
 Lumen ist ein privates, nicht kommerzielles Projekt und kostenlos.
 

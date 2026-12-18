@@ -14,10 +14,8 @@ Diese Erklärung gilt für die Mac-App **Lumen**, die **Lumen-Chrome-Erweiterung
 
 ## 1. Verantwortlich
 
-Jonathan Schweizer  
-[Strasse und Hausnummer]  
-[PLZ Ort], Schweiz  
-E-Mail: [E-Mail-Adresse]
+Jonathan Schweizer, Schweiz  
+E-Mail: kontakt.lumen@icloud.com
 
 Für Fragen zum Datenschutz schreibst du an dieselbe Adresse.
 
