@@ -16,6 +16,7 @@ foto 03-start-25s 13
 # Einrichtung schliessen (Zurück), dann die Leiste unten antippen
 W=$(adb shell wm size | grep -o '[0-9]*x[0-9]*' | tail -1); BW=${W%x*}; BH=${W#*x}
 adb shell input keyevent 4; foto 04-nach-zurueck 4
+adb shell am start -n ch.jonnyswiss.lumen/.MainActivity; foto 04b-wieder-offen 4
 tippe() { adb shell input tap $(( BW * $1 / 10 )) $(( BH - 110 )); }
 tippe 3; foto 05-browser 4
 tippe 5; foto 06-mein-tag 6

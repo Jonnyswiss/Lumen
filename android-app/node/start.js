@@ -9,6 +9,8 @@ process.env.LUMEN_VERSION = version;
 process.env.LUMEN_SAFE_KEY = safeKey || '';
 process.env.LUMEN_MAC = path.join(__dirname, 'mac');
 process.env.LUMEN_ANDROID = '1';
+process.env.TMPDIR = path.join(userData, '..', '..', 'cache', 'tmp'); // Android hat kein /tmp
+try { require('fs').mkdirSync(process.env.TMPDIR, { recursive: true }); } catch {}
 process.argv.length = 2; // Geheimnisse nicht im Prozess herumliegen lassen
 Object.defineProperty(process, 'platform', { value: 'android' });
 
