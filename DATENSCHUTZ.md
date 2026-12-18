@@ -2,12 +2,12 @@
 
 Stand: 18. Dezember 2026
 
-Diese Erklärung gilt für die Mac-App **Lumen**, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
 ## Kurz gesagt
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
-- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac**.
+- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
 - Die Prüfung von Bildern, Videos und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
@@ -25,18 +25,19 @@ Lumen ist so gebaut, dass der Herausgeber keine Personendaten bearbeitet. Es gib
 
 Weil Lumen beim Tagebuch, bei Rückfällen oder beim Glauben sehr persönliche Dinge festhalten kann (das sind **besonders schützenswerte Personendaten**), bleiben diese Einträge ausschliesslich bei dir.
 
-## 3. Was auf deinem Mac gespeichert wird
+## 3. Was auf deinem Gerät gespeichert wird
 
-Lumen speichert seine Daten in deinem Benutzerordner unter `~/Library/Application Support/Lumen/`, die Schutz-Einstellungen in `/Library/Application Support/Lumen/`.
+Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Application Support/Lumen/`, unter Windows unter `%APPDATA%\Lumen\`. Die Schutz-Einstellungen liegen am Mac in `/Library/Application Support/Lumen/`, unter Windows in `C:\ProgramData\Lumen\`.
 
 | Daten | Speicherung |
 |---|---|
-| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch dein Mac-Passwort; wir empfehlen, FileVault einzuschalten (Systemeinstellungen → Datenschutz & Sicherheit). |
-| Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS |
+| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). |
+| Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows |
 | Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
-| Sicherung des Tagebuchs, Umzug auf einen neuen Mac | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
+| Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
+| Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
 
 Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.
 
@@ -54,12 +55,12 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Nachschlagen | Wikipedia und Wiktionary (Wikimedia Foundation, USA) | das gesuchte Wort |
 | Wetter | Open-Meteo (Schweiz); Ortsname: OpenStreetMap Nominatim | dein Ort, **auf etwa 1 km gerundet** |
 | Karte und Navigation | OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan) | der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route |
-| Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Mac, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
+| Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Gerät, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
-| Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Mac |
-| Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
+| Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Gerät |
+| Abgleich mit dem iPhone | Apple iCloud Drive (unter Windows über «iCloud für Windows») | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 
-Den Standort deines Macs fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS.
+Den Standort deines Geräts fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS bzw. Windows.
 
 Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Du entscheidest selbst, ob du diese Werkzeuge nutzt; der Filter funktioniert ohne sie.
 
@@ -85,7 +86,7 @@ Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA). 
 
 ## 9. Deine Rechte
 
-Du hast nach DSG (und, falls anwendbar, DSGVO) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenherausgabe und Widerspruch. Da der Herausgeber keine Daten über dich hat, kann er dir in der Regel nur genau das bestätigen. Daten auf deinem Mac verwaltest du selbst. Für Daten bei den oben genannten Diensten wendest du dich an diese.
+Du hast nach DSG (und, falls anwendbar, DSGVO) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenherausgabe und Widerspruch. Da der Herausgeber keine Daten über dich hat, kann er dir in der Regel nur genau das bestätigen. Daten auf deinem Gerät verwaltest du selbst. Für Daten bei den oben genannten Diensten wendest du dich an diese.
 
 Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB, www.edoeb.admin.ch) beschweren, in der EU bei der Aufsichtsbehörde deines Landes.
 

@@ -20,8 +20,8 @@ Start-Sleep -Seconds 2
 if (Test-Path -LiteralPath ${psq(deinst)}) { Start-Process -FilePath ${psq(deinst)} -ArgumentList '/S','/LUMENFREIGABE','_?=${app.replace(/'/g, "''")}' -Wait }
 if (Test-Path -LiteralPath ${psq(app)}) { Remove-Item -LiteralPath ${psq(app)} -Recurse -Force -ErrorAction SilentlyContinue }
 $h = ${psq(P.HOSTS)}
-try { $t = [IO.File]::ReadAllText($h); $a = $t.IndexOf('# >>> Lumen'); $b = $t.IndexOf('# <<< Lumen')
-  if ($a -ge 0 -and $b -gt $a) { $t = $t.Substring(0, $a) + $t.Substring($b + '# <<< Lumen'.Length).TrimStart([char]13, [char]10); [IO.File]::WriteAllText($h, $t) } } catch {}
+try { $t = $null; for ($i = 0; $i -lt 40 -and $t -eq $null; $i++) { try { $t = [IO.File]::ReadAllText($h) } catch { Start-Sleep -Milliseconds 750 } }; if ($t -eq $null) { $t = '' }; $a = $t.IndexOf('# >>> Lumen'); $b = $t.IndexOf('# <<< Lumen')
+  if ($a -ge 0 -and $b -gt $a) { $t = $t.Substring(0, $a) + $t.Substring($b + '# <<< Lumen'.Length).TrimStart([char]13, [char]10); for ($i = 0; $i -lt 40; $i++) { try { [IO.File]::WriteAllText($h, $t); break } catch { if ($i -eq 39) { throw }; Start-Sleep -Milliseconds 750 } } } } catch {}
 & ipconfig.exe /flushdns | Out-Null
 $a = New-ScheduledTaskAction -Execute "$env:SystemRoot\\System32\\cmd.exe" -Argument ('/d /c "' + ${psq(aufr)} + '"')
 $pr = New-ScheduledTaskPrincipal -UserId 'S-1-5-18' -LogonType ServiceAccount -RunLevel Highest

@@ -25,7 +25,7 @@ function log(...a) {
 }
 
 // ---------- systemweite Sperre über die hosts-Datei ----------
-let lastHosts = '';
+let lastHosts = '', hostsFehlerAm = 0;
 function syncHosts(s) {
   const want = s && s.enabled !== false && s.systemWide !== false ? daemon.buildBlock(s).replace(/\n/g, '\r\n') : '';
   let cur = ''; try { cur = fs.readFileSync(P.HOSTS, 'utf8'); } catch {}
@@ -78,7 +78,8 @@ function kill(p, why) {
 
 async function tick() {
   const s = readJson(SETTINGS);
-  try { syncHosts(s); } catch (e) { log('hosts', e.message); }
+  // Windows liest die hosts-Datei nach jeder Änderung neu ein und hält sie dabei kurz fest (EBUSY): dann beim nächsten Mal
+  try { syncHosts(s); hostsFehlerAm = 0; } catch (e) { if (e.code !== 'EBUSY' && e.code !== 'EPERM' || Date.now() - hostsFehlerAm > 10 * 60000) { log('hosts', e.message); hostsFehlerAm = Date.now(); } }
   if (!s || s.enabled === false) return;
   if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0 };
   verknAktualisieren().catch(() => {});

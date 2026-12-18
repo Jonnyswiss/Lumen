@@ -23,7 +23,7 @@ const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch
   const ich = liste.find(p => p.pid === process.pid);
   console.log('eigene Sitzung', ich && ich.sitzung);
   const d = await prozesse.details([process.pid]);
-  ok(d[0] && /Lumen\.exe$/i.test(d[0].p || ''), 'Details zum eigenen Prozess: ' + JSON.stringify(d[0]));
+  ok(d[0] && /node\.exe$/i.test(d[0].p || '') && d[0].pr, 'Details zum eigenen Prozess: ' + JSON.stringify(d[0]));
   const sm = await prozesse.startmenue();
   ok(sm.length > 0, 'Startmenü: ' + sm.length + ' Verknüpfungen, z. B. ' + sm.slice(0, 5).map(x => x.n).join(', '));
 
@@ -74,6 +74,12 @@ const json = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch
   let antrag = null; for (let i = 0; i < 10 && !antrag; i++) { await warte(1000); antrag = json(path.join(P.SYSTEM_DIR, 'entfernen.json')); }
   ok(antrag && antrag.status === 'wartet', 'Wächter hat Antrag angenommen');
 
+  // Bleibt die Sperrliste bestehen (Virenschutz von Windows könnte sie zurücksetzen)?
+  await warte(45000);
+  const h2 = (() => { for (let i = 0; i < 20; i++) { try { return fs.readFileSync(P.HOSTS, 'utf8'); } catch {} } return ''; })();
+  ok(h2.includes('>>> Lumen'), 'Sperrliste nach 45 s noch da (' + h2.split('\n').length + ' Zeilen)');
+  try { console.log('Virenschutz-Meldungen:\n' + execFileSync('powershell.exe', ['-NoProfile', '-Command', 'Get-MpThreatDetection | Format-List ThreatID,Resources,InitialDetectionTime | Out-String; Get-MpThreat | Format-List ThreatName | Out-String']).toString().trim()); } catch (e) { console.log('Virenschutz nicht abfragbar', e.message); }
+  try { console.log('Namensauflösung google.com:', execFileSync('powershell.exe', ['-NoProfile', '-Command', '(Resolve-DnsName www.google.com -Type A -ErrorAction SilentlyContinue | Select-Object -First 2 | Out-String)']).toString().trim()); } catch {}
   console.log('--- Wächter-Protokoll ---\n' + (fs.existsSync(path.join(P.SYSTEM_DIR, 'waechter.log')) ? fs.readFileSync(path.join(P.SYSTEM_DIR, 'waechter.log'), 'utf8').slice(-3000) : '(leer)'));
 
   if (process.argv.includes('--behalten')) { console.log('Schutz bleibt für weitere Tests eingerichtet'); process.exit(fehler ? 1 : 0); }

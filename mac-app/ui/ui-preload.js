@@ -111,7 +111,7 @@ lumenWischen(ipcRenderer);
 // ---------- Windows (Lumen für Windows) ----------
 // Texte der Lumen-Seiten sprechen vom Mac; unter Windows heisst es «PC», Tastenkürzel mit Strg statt ⌘.
 // Die Kopfzeile reserviert rechts Platz für Minimieren/Maximieren/Schliessen, links fällt der Platz für die Mac-Ampel weg.
-if (process.platform === 'win32' && location.protocol === 'lumen:') {
+if (process.platform === 'win32' && location.protocol === 'lumen:' && !location.pathname.endsWith('/datenschutz.html')) {
   const ERSATZ = [[/\bmacOS\b/g, 'Windows'], [/\bMacs\b/g, 'PCs'], [/\bMac\b/g, 'PC'], [/⌘\s?/g, 'Strg+'], [/⌥/g, 'Alt+'], [/⇧/g, 'Umschalt+'], [/\bim Finder\b/g, 'im Explorer'], [/\bDock\b/g, 'Taskleiste']];
   const ersetze = t => { let n = t; for (const [re, z] of ERSATZ) n = n.replace(re, z); return n; };
   const AUS = /^(TEXTAREA|INPUT|SCRIPT|STYLE|CODE|PRE)$/;

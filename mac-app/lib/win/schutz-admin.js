@@ -98,9 +98,9 @@ Unregister-ScheduledTask -TaskPath '\\Lumen\\' -TaskName 'Oeffnen' -Confirm:$fal
 Start-Sleep -Milliseconds 800
 Remove-Item -LiteralPath ${psq(DIR)} -Recurse -Force -ErrorAction SilentlyContinue
 $h = ${psq(P.HOSTS)}
-$t = [IO.File]::ReadAllText($h)
+$t = $null; for ($i = 0; $i -lt 40 -and $t -eq $null; $i++) { try { $t = [IO.File]::ReadAllText($h) } catch { Start-Sleep -Milliseconds 750 } }; if ($t -eq $null) { $t = '' }
 $a = $t.IndexOf('# >>> Lumen'); $b = $t.IndexOf('# <<< Lumen')
-if ($a -ge 0 -and $b -gt $a) { $t = $t.Substring(0, $a) + $t.Substring($b + '# <<< Lumen'.Length).TrimStart([char]13, [char]10); [IO.File]::WriteAllText($h, $t) }
+if ($a -ge 0 -and $b -gt $a) { $t = $t.Substring(0, $a) + $t.Substring($b + '# <<< Lumen'.Length).TrimStart([char]13, [char]10); for ($i = 0; $i -lt 40; $i++) { try { [IO.File]::WriteAllText($h, $t); break } catch { if ($i -eq 39) { throw }; Start-Sleep -Milliseconds 750 } } }
 & ipconfig.exe /flushdns | Out-Null
 `);
 }
