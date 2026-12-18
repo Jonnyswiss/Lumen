@@ -2,7 +2,8 @@
 """Bereitet den Android-Bau vor: übernimmt die Seiten und die Logik der Mac-App (mac-app/)
 und legt nodejs-mobile (libnode.so) an die richtige Stelle.
 
-Aufruf: python3 werkzeuge/vorbereiten.py <ordner-mit-nodejs-mobile-paket> [icudt74l.dat]
+Aufruf: python3 werkzeuge/vorbereiten.py <ordner-mit-nodejs-mobile-paket> [node_modules-ordner]
+        python3 werkzeuge/vorbereiten.py --liste   (nur die Dateiliste neu schreiben)
 Das Paket kommt aus «npm pack nodejs-mobile-react-native» (Ordner package/android/libnode).
 """
 import json, os, re, shutil, sys
@@ -64,8 +65,11 @@ def node_projekt():
         shutil.copyfile(q, z)
         liste.append(rel)
     for d in os.listdir(os.path.join(ANDROID, 'node')):
-        if d.endswith('.js'): kopiere(os.path.join(ANDROID, 'node', d), d)
+        if d.endswith('.js') and d != 'main-android.js': kopiere(os.path.join(ANDROID, 'node', d), d)
     kopiere(os.path.join(MAC, 'main.js'), 'mac/main.js')
+    # Android-Ergänzungen im selben Bereich wie main.js (ersetzt einzelne Funktionen)
+    with open(os.path.join(ziel, 'mac', 'main.js'), 'a', encoding='utf-8') as f, open(os.path.join(ANDROID, 'node', 'main-android.js'), encoding='utf-8') as g:
+        f.write(g.read())
     kopiere(os.path.join(MAC, 'package.json'), 'mac/package.json')
     for teil in ('lib', 'data'):
         for wurzel, _, dateien in os.walk(os.path.join(MAC, teil)):
@@ -79,9 +83,17 @@ def node_projekt():
             rel = os.path.relpath(q, MAC)
             if (d.endswith('.json') and os.path.dirname(rel) == 'ui') or rel in ('ui/bibel/index.json', 'ui/bilder/liste.json'):
                 kopiere(q, os.path.join('mac', rel))
-    # ICU-Daten (Sprachen, Unicode-Klassen in regulären Ausdrücken): nodejs-mobile bringt sie nicht mit
-    if len(sys.argv) > 2: kopiere(sys.argv[2], 'icu/' + os.path.basename(sys.argv[2]))
-    with open(os.path.join(ziel, 'dateien.txt'), 'w') as f: f.write('\n'.join(liste) + '\n')
+    return liste_schreiben()
+
+def liste_schreiben():
+    """Liste aller Node-Dateien (Android packt sie beim ersten Start aus)."""
+    ziel = os.path.join(ASSETS, 'node')
+    liste = []
+    for wurzel, _, dateien in os.walk(ziel):
+        for d in dateien:
+            rel = os.path.relpath(os.path.join(wurzel, d), ziel)
+            if rel != 'dateien.txt': liste.append(rel)
+    with open(os.path.join(ziel, 'dateien.txt'), 'w') as f: f.write('\n'.join(sorted(liste)) + '\n')
     return len(liste)
 
 def libnode(paket):
@@ -96,12 +108,15 @@ def libnode(paket):
     shutil.copytree(os.path.join(q, 'include'), inc)
 
 if __name__ == '__main__':
+    if sys.argv[1:] == ['--liste']:
+        print(liste_schreiben(), 'Node-Dateien'); sys.exit(0)
     shutil.rmtree(ASSETS, ignore_errors=True)
     os.makedirs(os.path.join(ASSETS, 'android'))
     ui_kopieren()
     for d in os.listdir(os.path.join(ANDROID, 'web')):
         shutil.copyfile(os.path.join(ANDROID, 'web', d), os.path.join(ASSETS, 'android', d))
     web, sync = kanaele()
+    if len(sys.argv) > 2: shutil.copytree(sys.argv[2], os.path.join(ASSETS, 'node', 'node_modules'))
     n = node_projekt()
     if len(sys.argv) > 1: libnode(sys.argv[1])
     print('Seiten übernommen, %d Node-Dateien, %d Web-Kanäle (%d synchron)' % (n, len(web), len(sync)))

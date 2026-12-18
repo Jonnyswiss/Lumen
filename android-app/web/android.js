@@ -23,6 +23,7 @@
 
   if (seite === 'browser.html') browserLeiste();
   if (seite === 'werkzeuge.html') werkzeuge();
+  if (seite === 'einstellungen.html') handySchutz();
 
   function browserLeiste() {
     let tabs = [], inner = null;
@@ -81,6 +82,37 @@
     new ResizeObserver(melden).observe(document.body);
     new MutationObserver(melden).observe($('ov'), { attributes: true, attributeFilter: ['class'] });
     window.addEventListener('load', melden); setTimeout(melden, 300);
+  }
+
+  // Einstellungen: «Schutz auf diesem Handy» (Wächter, Löschschutz, Systemfilter, Akku)
+  function handySchutz() {
+    const A = window.lumenAndroid; if (!A) return;
+    const box = document.createElement('section'); box.id = 'handySchutz';
+    const ziel = document.querySelector('.sub') || document.querySelector('h1');
+    if (!ziel) return;
+    ziel.after(box);
+    const zeilen = [
+      ['waechter', 'Lumen-Wächter', 'Sperrt gesperrte Apps und andere Browser, setzt Zeitlimits durch und schützt Lumen vor dem Abschalten.', 'Einschalten', 'Unter «Bedienungshilfen» → «Lumen-Wächter» einschalten.'],
+      ['admin', 'Löschschutz', 'Lumen lässt sich nicht einfach löschen. Entfernen geht nur mit dem Antrag.', 'Einschalten', ''],
+      ['filter', 'Filter für das ganze Handy', 'Gesperrte Seiten sind auch in anderen Apps gesperrt. Läuft nur auf dem Handy, nichts geht an einen Server.', 'Einschalten', ''],
+      ['akku', 'Im Hintergrund weiterlaufen', 'Damit das Handy Lumen nicht zum Stromsparen beendet.', 'Erlauben', '']
+    ];
+    const zeichnen = async () => {
+      const st = (await A('status')) || {};
+      box.innerHTML = '<h2>Schutz auf diesem Handy</h2><p class="h2s">Diese Teile braucht Lumen auf Android. Einschalten geht jederzeit, ausschalten nur mit dem Antrag.</p>' +
+        zeilen.map(([k, t, d, b, h]) => `<div class="hs"><span class="hsP ${st[k] ? 'an' : ''}">${st[k] ? '✓' : '!'}</span><div><b>${t}</b><small>${d}${h && !st[k] ? '<br>' + h : ''}</small></div>${st[k] ? '<em>aktiv</em>' : `<button data-a="${k}">${b}</button>`}</div>`).join('') +
+        (st.filter ? '<p class="h2s" style="margin-top:8px">Tipp für die Vertrauensperson: In den Android-Einstellungen unter «VPN» bei Lumen «Durchgehend aktives VPN» und «Verbindungen ohne VPN blockieren» einschalten. <button class="link" data-a="vpnEinstellungen">VPN-Einstellungen öffnen</button></p>' : '') +
+        (st.privatesDns ? '<p class="warnung">«Privates DNS» ist fest eingestellt. Dann geht die Namensauflösung am Filter vorbei. Bitte unter Netzwerk → Privates DNS auf «Automatisch» stellen. <button class="link" data-a="dnsEinstellungen">Öffnen</button></p>' : '');
+      for (const b of box.querySelectorAll('button[data-a]')) b.onclick = async () => { await A(b.dataset.a); setTimeout(zeichnen, 800); };
+    };
+    const css = document.createElement('style');
+    css.textContent = '#handySchutz{margin:0 0 18px}#handySchutz .hs{display:flex;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 14px;margin-bottom:8px}' +
+      '#handySchutz .hs b{display:block;font-size:14px}#handySchutz .hs small{color:var(--mut);font-size:12px}#handySchutz .hs>div{flex:1}' +
+      '#handySchutz .hsP{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:#fbefd6;color:#8a6416;font-weight:700}#handySchutz .hsP.an{background:#e3eedf;color:#4f7a4a}' +
+      '#handySchutz em{font-style:normal;color:#4f7a4a;font-size:12.5px}#handySchutz .warnung{background:#fdf0dc;border-radius:12px;padding:10px 12px;font-size:13px}#handySchutz .link{background:none;border:0;color:var(--acc);padding:0;font:inherit;text-decoration:underline}';
+    document.head.append(css);
+    zeichnen();
+    setInterval(zeichnen, 3000); // nach der Rückkehr aus den Android-Einstellungen gleich aktuell
   }
 
   // «Mehr» (Alle Werkzeuge): Einstellungen gleich oben

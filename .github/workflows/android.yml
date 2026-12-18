@@ -26,12 +26,16 @@ jobs:
           mkdir -p /tmp/nm && cd /tmp/nm
           npm pack nodejs-mobile-react-native@18.20.4 --silent
           tar xzf nodejs-mobile-react-native-18.20.4.tgz package/android/libnode
-      - name: ICU-Daten holen
+      - name: Hilfsmittel für Unicode-Ausdrücke (nodejs-mobile hat kein ICU)
         run: |
-          curl -sSL -o /tmp/icu.zip https://github.com/unicode-org/icu/releases/download/release-74-2/icu4c-74_2-data-bin-l.zip
-          unzip -o /tmp/icu.zip icudt74l.dat -d /tmp
+          mkdir -p /tmp/rx /tmp/bab
+          cd /tmp/rx && npm init -y >/dev/null && npm i --silent regexpu-core@6
+          cd /tmp/bab && npm init -y >/dev/null && npm i --silent @babel/core@7 @babel/plugin-transform-unicode-property-regex@7 @babel/plugin-transform-unicode-sets-regex@7
       - name: Mac-Seiten übernehmen
-        run: python3 android-app/werkzeuge/vorbereiten.py /tmp/nm/package /tmp/icudt74l.dat
+        run: |
+          python3 android-app/werkzeuge/vorbereiten.py /tmp/nm/package /tmp/rx/node_modules
+          NODE_PATH=/tmp/bab/node_modules node android-app/werkzeuge/regex.js android-app/app/src/main/assets/node/mac
+          python3 android-app/werkzeuge/vorbereiten.py --liste
       - name: NDK
         run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "ndk;27.2.12479018" "platforms;android-35" "build-tools;35.0.0" > /dev/null
       - name: Signierschlüssel

@@ -39,7 +39,7 @@ object NodeRunner {
         val daten = File(ctx.filesDir, "lumen").apply { mkdirs() }
         File(ctx.cacheDir, "tmp").mkdirs()
         val t = Thread(null, {
-            val code = startNode(arrayOf("node", "--icu-data-dir=" + File(dir, "icu").absolutePath, File(dir, "start.js").absolutePath, port.toString(), token, daten.absolutePath, BuildConfig.VERSION_NAME, safeKey))
+            val code = startNode(arrayOf("node", File(dir, "start.js").absolutePath, port.toString(), token, daten.absolutePath, BuildConfig.VERSION_NAME, safeKey))
             Log.w("Lumen", "Node beendet: $code")
         }, "lumen-node", 16L * 1024 * 1024)
         t.isDaemon = true

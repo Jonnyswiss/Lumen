@@ -160,5 +160,17 @@ class MainActivity : AppCompatActivity() {
     // ---------- Android-eigene Teile (App-Sperren, Systemfilter, Löschschutz) ----------
     fun androidVonNode(m: JSONObject) = Schutz.vonNode(this, m)
     fun androidAnfrage(m: JSONObject, antwort: (Any?) -> Unit) = Schutz.anfrage(this, m, antwort)
-    fun androidVonSeite(wc: Wc, m: JSONObject) = Schutz.vonSeite(this, wc, m)
+    fun androidVonSeite(wc: Wc, m: JSONObject, antwort: (Any?) -> Unit) = Schutz.vonSeite(this, wc, m, antwort)
+
+    private var vpnCb: ((Boolean) -> Unit)? = null
+    private val vpnFrage = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        val ok = r.resultCode == RESULT_OK
+        if (ok) { Schutz.prefs(this).edit().putBoolean("filterGewollt", true).apply(); Systemfilter.starten(this) }
+        vpnCb?.invoke(ok); vpnCb = null
+    }
+    fun systemfilterStarten(cb: (Boolean) -> Unit) {
+        val i = android.net.VpnService.prepare(this)
+        if (i == null) { Schutz.prefs(this).edit().putBoolean("filterGewollt", true).apply(); Systemfilter.starten(this); cb(true); return }
+        vpnCb = cb; vpnFrage.launch(i)
+    }
 }

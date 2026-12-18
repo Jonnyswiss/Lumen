@@ -131,7 +131,9 @@ class Wc(val id: Int, val kind: String, val preload: String, val partition: Stri
             }
             "exec" -> execWarten.remove(m.optInt("id"))?.invoke(m)
             "insets" -> if (vonLumen && kind == "window") f.insets(m.optDouble("top", 0.0), m.optDouble("bottom", 0.0))
-            "android" -> if (vonLumen) f.androidBefehl(this, m)
+            "android" -> if (vonLumen) f.androidBefehl(this, m) { v ->
+                if (m.has("id")) try { reply.postMessage(JSONObject().put("k", "ar").put("id", m.optInt("id")).put("value", v ?: JSONObject.NULL).toString()) } catch (e: Exception) { }
+            }
         }
     }
 

@@ -23,6 +23,7 @@
   function post(o) { if (port) port.postMessage(JSON.stringify(o)); }
   if (port) port.addEventListener('message', function (e) {
     var m; try { m = JSON.parse(e.data); } catch (x) { return; }
+    if (m.k === 'ar') { var a = wait.get('a' + m.id); if (a) { wait.delete('a' + m.id); a[0](m.value); } return; }
     if (m.k === 'r') { var w = wait.get(m.id); if (w) { wait.delete(m.id); if (m.error) w[1](new Error(m.error)); else w[0](dec(m.value)); } }
   });
   var ipcRenderer = {
@@ -53,4 +54,6 @@
   };
   window.__lumenRequire = function (name) { return name === 'electron' ? { ipcRenderer: ipcRenderer, contextBridge: contextBridge, webFrame: webFrame } : {}; };
   window.__lumenAndroid = function (o) { post(Object.assign({ k: 'android' }, o)); };
+  // Android-Befehl mit Antwort (nur für Lumen-Seiten; Android prüft die Herkunft)
+  window.lumenAndroid = function (a, arg) { return new Promise(function (res, rej) { var id = n++; wait.set('a' + id, [res, rej]); post({ k: 'android', id: id, a: a, arg: arg }); setTimeout(function () { if (wait.has('a' + id)) { wait.delete('a' + id); res(null); } }, 120000); }); };
 })();

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="waechter_name">Lumen-Wächter</string>
+    <string name="waechter_beschreibung">Der Lumen-Wächter sperrt Apps, die du in Lumen gesperrt hast, setzt Zeitlimits und Sperrzeiten durch und verhindert, dass Lumen ohne Antrag abgeschaltet oder gelöscht wird. Er schaut nur, welche App vorne ist, und auf Einstellungs-Seiten, ob es um Lumen geht. Er liest keine Nachrichten und schickt nichts weg.</string>
+</resources>

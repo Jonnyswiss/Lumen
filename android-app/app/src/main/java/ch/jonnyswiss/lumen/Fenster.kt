@@ -328,10 +328,10 @@ class Fenster(val activity: MainActivity, val root: FrameLayout) {
     fun vollbildSchliessen() { vollbildCb?.onCustomViewHidden(); vollbildEnde() }
 
     /** Befehle der Android-Ergänzungen in Lumen-Seiten (android.js). */
-    fun androidBefehl(wc: Wc, m: JSONObject) {
+    fun androidBefehl(wc: Wc, m: JSONObject, antwort: (Any?) -> Unit) {
         when (m.optString("a")) {
-            "zurueck" -> if (!zurueck()) activity.moveTaskToBack(true)
-            else -> activity.androidVonSeite(wc, m)
+            "zurueck" -> { if (!zurueck()) activity.moveTaskToBack(true); antwort(true) }
+            else -> activity.androidVonSeite(wc, m, antwort)
         }
     }
 
