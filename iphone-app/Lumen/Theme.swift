@@ -9,15 +9,29 @@ extension Color {
     }
 }
 
+extension UIColor {
+    convenience init(hex: UInt32) {
+        self.init(red: CGFloat((hex >> 16) & 0xff) / 255, green: CGFloat((hex >> 8) & 0xff) / 255, blue: CGFloat(hex & 0xff) / 255, alpha: 1)
+    }
+}
+
 enum Theme {
-    static let bg = Color(hex: 0xfbf4e8)
-    static let bgLight = Color(hex: 0xfffaf0)
-    static let bgDeep = Color(hex: 0xf4ead9)
-    static let card = Color(hex: 0xfffdf9)
-    static let border = Color(hex: 0xeadfcd)
-    static let accent = Color(hex: 0xa8781f)
-    static let text = Color(hex: 0x26304f)
-    static let muted = Color(hex: 0x857a6a)
+    /// Grundfarbe wie am Mac (1.75): creme, weiss, dunkel oder system; «dunkel» kommt über den Dunkelmodus
+    static var thema = "creme"
+    private static func dyn(_ creme: UInt32, weiss: UInt32, dunkel: UInt32) -> Color {
+        Color(UIColor { tc in
+            if tc.userInterfaceStyle == .dark { return UIColor(hex: dunkel) }
+            return UIColor(hex: Theme.thema == "weiss" ? weiss : creme)
+        })
+    }
+    static let bg = dyn(0xfbf4e8, weiss: 0xffffff, dunkel: 0x1d1c1a)
+    static let bgLight = dyn(0xfffaf0, weiss: 0xffffff, dunkel: 0x22211e)
+    static let bgDeep = dyn(0xf4ead9, weiss: 0xf7f7f7, dunkel: 0x191816)
+    static let card = dyn(0xfffdf9, weiss: 0xffffff, dunkel: 0x272522)
+    static let border = dyn(0xeadfcd, weiss: 0xe3e3e3, dunkel: 0x3b3731)
+    static let accent = dyn(0xa8781f, weiss: 0xa8781f, dunkel: 0xd9b46a)
+    static let text = dyn(0x26304f, weiss: 0x111111, dunkel: 0xece6da)
+    static let muted = dyn(0x857a6a, weiss: 0x666666, dunkel: 0xa59b8b)
     static let bad = Color(hex: 0xa33b2b)
     static let shadow = Color(red: 0.47, green: 0.35, blue: 0.16)
 

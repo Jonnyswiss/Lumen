@@ -1,4 +1,18 @@
 const $ = id => document.getElementById(id), L = window.lumen;
+// Ausrichtung: Kirchenjahr voll (katholisch), ohne Heilige (christlich) oder nur grosse Feste (ohne Konfession); Fest des eigenen Patrons
+const ar = () => window.lumenAusrichtung || 'katholisch';
+const jahr = d => window.lumenJahr ? lumenJahr(d, ar()) : lumenKirchenjahr(d);
+let lookK = {};
+function patronFest(d) {
+  if (ar() !== 'katholisch') return '';
+  const md = (d.getMonth() + 1) + '-' + d.getDate(), P = window.LUMEN_PATRONE || [], out = [];
+  const p = P.find(x => x.id === lookK.patron); if (p && p.fest === md) out.push('Fest deines Patrons: ' + p.name);
+  const j = lookK.jahresheiliger && lookK.jahresheiliger.jahr === d.getFullYear() && P.find(x => x.id === lookK.jahresheiliger.id); if (j && j.fest === md && (!p || j.id !== p.id)) out.push('Fest deines Jahresheiligen: ' + j.name);
+  if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^Hl\. /, '') + ', Tag ' + (10 - n)); }
+  return out.join(' · ');
+}
+L.look('get').then(l => { lookK = l || {}; render(); });
+document.addEventListener('lumen-ausrichtung', () => render());
 const now = new Date(); let y = now.getFullYear(), m = now.getMonth() + 1, showWeg = false, data = null, apple = [], sel = null;
 const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) e.className = cls; if (txt != null) e.textContent = txt; return e; };
@@ -26,11 +40,12 @@ function render() {
   for (let i = 0; i < 42; i++) {
     const d = new Date(start); d.setDate(start.getDate() + i);
     if (i >= 35 && d.getMonth() !== m - 1) break;
-    const k = key(d), kj = lumenKirchenjahr(d), x = (data && data.days[k]) || {};
+    const k = key(d), kj = jahr(d), x = (data && data.days[k]) || {};
     const c = el('div', 'day' + (d.getMonth() !== m - 1 ? ' out' : '') + (k === todayK ? ' today' : ''));
-    const n = el('div', 'n'); n.append(el('i', 'lc c-' + kj.farbCode), String(d.getDate())); c.append(n);
+    const n = el('div', 'n'); n.append(el('i', 'lc' + (kj.farbCode ? ' c-' + kj.farbCode : '')), String(d.getDate())); c.append(n);
     if (kj.fest && kj.fest !== 'Sonntag') c.append(el('div', 'f ' + (kj.rang || ''), kj.fest));
     else if (kj.heilige) c.append(el('div', 'f h', kj.heilige));
+    const pf = patronFest(d); if (pf) c.append(el('div', 'f H', pf));
     for (const a of ((data && data.aufgaben) || {})[k] || []) c.append(el('div', 'ev', (a.erledigt ? '✓ ' : '○ ') + a.t));
     for (const e of evOn(d).slice(0, 3)) c.append(el('div', 'ev', (e.a ? '' : new Date(e.s).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' ') + e.t));
     const mk = el('div', 'marks');
@@ -44,9 +59,10 @@ function render() {
   detail();
 }
 function detail() {
-  const d = sel || new Date(), k = key(d), kj = lumenKirchenjahr(d), x = (data && data.days[k]) || {}, a = $('detail'); a.textContent = '';
+  const d = sel || new Date(), k = key(d), kj = jahr(d), x = (data && data.days[k]) || {}, a = $('detail'); a.textContent = '';
   a.append(el('h2', '', d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
-  a.append(el('p', 'm', kj.zeit + ' · liturgische Farbe ' + kj.farbe));
+  a.append(el('p', 'm', kj.zeit + (kj.farbCode && ar() === 'katholisch' ? ' · liturgische Farbe ' + kj.farbe : '') + (kj.extra ? ' · ' + kj.extra : '')));
+  const pf = patronFest(d); if (pf) a.append(el('p', '', pf));
   if (kj.fest && kj.fest !== 'Sonntag') a.append(el('p', '', kj.fest));
   if (kj.heilige) a.append(el('p', '', 'Gedenken: ' + kj.heilige));
   if (kj.fasten) a.append(el('p', '', kj.fasten));

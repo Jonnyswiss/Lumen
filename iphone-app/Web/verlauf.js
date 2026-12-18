@@ -28,7 +28,7 @@ function render() {
 async function load() {
   all = await k.history('list') || []; canDel = await k.history('canDelete');
   $('clear').style.display = canDel ? '' : 'none';
-  $('msg').textContent = canDel ? '' : 'Löschen ist nur mit dem Passwort der Vertrauensperson möglich (Einstellungen entsperren).';
+  $('msg').textContent = 'Du kannst den Verlauf frei löschen. Der Wochenbericht nennt nur, wie oft, nie welche Seiten.';
   render();
 }
 $('q').oninput = render;

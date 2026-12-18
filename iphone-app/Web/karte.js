@@ -1,6 +1,7 @@
 const $ = id => document.getElementById(id);
 const K = (c, a) => window.lumen.karte(c, a);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+let letzteRoute = null, nav = null;
 let map, ebeneLayer, ich = null, ichMarker = null, ziel = null, zielMarker = null, start = null, startMarker = null, linie = null, art = 'fuss', zuletzt = [], suchT = null, suchFeld = 'q';
 const EBENEN = {
   karte: () => L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19, attribution: '© OpenStreetMap' }),
@@ -101,6 +102,7 @@ async function route() {
   linie = L.polyline(r.linie, { color: art === 'auto' ? '#26304f' : '#a8781f', weight: 6, opacity: .85 }).addTo(map);
   map.fitBounds(linie.getBounds(), { padding: [40, 40] });
   const s = el('div', 'sum'); s.append(el('b', '', dauer(r.s)), el('span', '', km(r.m))); L1.append(s);
+  letzteRoute = r; const nb = el('button', 'navstart', '▶  Navigation starten'); nb.onclick = () => naviStart(r); L1.append(nb);
   L1.append(el('div', 'lab', 'Wegbeschreibung'));
   const ul = el('ul', 'schr');
   for (const st of r.schritte) { const li = el('li'); li.append(el('i', '', st.typ === 'arrive' ? '◉' : st.typ === 'depart' ? '●' : (PFEIL[st.richtung] || '↑')), el('span', '', schrittText(st))); if (st.m && st.typ !== 'arrive') li.append(el('em', '', km(st.m))); ul.append(li); }
@@ -165,3 +167,63 @@ for (const b of document.querySelectorAll('.arten button')) b.onclick = () => { 
 for (const b of document.querySelectorAll('.ebene button')) b.onclick = () => setEbene(b.dataset.e);
 $('hier').onclick = () => { if (ich) map.setView([ich.lat, ich.lon], 15); standort(true); };
 init();
+
+// ---------- Navigation wie beim Navi: grosse Anweisung oben, Ansage, Karte folgt dem Standort ----------
+const dist = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
+const pfeil = st => st.typ === 'arrive' ? '◉' : (st.typ === 'roundabout' || st.typ === 'rotary') ? '⟳' : (PFEIL[st.richtung] || '↑');
+function sagen(t) { if (!nav || !nav.ton || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-CH'; const v = speechSynthesis.getVoices().find(v => /^de/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }
+function abstandZurLinie(p) { let best = Infinity; const L2 = nav.r.linie; for (let i = 0; i < L2.length; i += Math.max(1, Math.floor(L2.length / 400))) best = Math.min(best, dist(p, L2[i])); return best; }
+function naviZeigen(bis) {
+  const sch = nav.r.schritte, i = nav.i, st = sch[i];
+  $('nPf').textContent = pfeil(st);
+  const vorher = sch[i - 1] && sch[i - 1].m;
+  $('nDist').textContent = bis != null ? (bis < 15 ? 'Jetzt' : 'In ' + km(bis)) : (vorher ? 'In ' + km(vorher) : 'Jetzt');
+  $('nText').textContent = schrittText(st);
+  const n = sch[i + 1]; $('nNext').textContent = n ? 'Danach: ' + schrittText(n) : '';
+  let rest = 0, zeit = 0; for (let k = Math.max(0, i - 1); k < sch.length; k++) { rest += sch[k].m || 0; zeit += sch[k].s || 0; }
+  if (bis != null) { rest += bis; }
+  if (!zeit && nav.r.m) zeit = nav.r.s * rest / nav.r.m;
+  const an = new Date(Date.now() + zeit * 1000).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+  $('navu').innerHTML = ''; $('navu').append(el('b', '', dauer(zeit)), document.createTextNode(`${km(rest)} · Ankunft ${an}`));
+  if (!nav.posOk && st.ort) map.setView(st.ort, 17);
+}
+function naviSchritt(i, ansage = true) {
+  nav.i = Math.max(1, Math.min(nav.r.schritte.length - 1, i)); nav.angesagt = {};
+  const st = nav.r.schritte[nav.i]; naviZeigen(null);
+  if (ansage) sagen((nav.i === 1 ? 'Route gestartet. ' : '') + schrittText(st));
+}
+function naviPos(p) {
+  if (!nav) return;
+  const here = [p.coords.latitude, p.coords.longitude]; nav.posOk = true;
+  ich = { name: 'Mein Standort', lat: here[0], lon: here[1] };
+  if (ichMarker) ichMarker.setLatLng(here); else ichMarker = L.marker(here, { icon: L.divIcon({ className: '', iconSize: [22, 22], html: '<div class="ich"></div>' }) }).addTo(map);
+  map.setView(here, Math.max(map.getZoom(), 17));
+  const sch = nav.r.schritte; let st = sch[nav.i], bis = st.ort ? dist(here, st.ort) : null;
+  // Schritt erreicht: zum nächsten wechseln
+  if (bis != null && bis < (art === 'auto' ? 30 : 15) && nav.i < sch.length - 1) { naviSchritt(nav.i + 1); st = sch[nav.i]; bis = st.ort ? dist(here, st.ort) : null; }
+  if (st.typ === 'arrive' && bis != null && bis < 25) { sagen('Du hast dein Ziel erreicht.'); $('nDist').textContent = 'Angekommen'; naviZeigen.done = true; }
+  // Vorankündigung
+  const vor = art === 'auto' ? [800, 200] : [100, 30];
+  for (const d of vor) if (bis != null && bis < d && !nav.angesagt[d]) { nav.angesagt[d] = true; sagen(`In ${km(bis)} ${schrittText(st)}`); }
+  naviZeigen(bis);
+  // Vom Weg abgekommen: neu berechnen
+  if (abstandZurLinie(here) > (art === 'auto' ? 80 : 50)) nav.weg = (nav.weg || 0) + 1; else nav.weg = 0;
+  if (nav.weg >= 3 && Date.now() - (nav.neu || 0) > 20000) { nav.neu = Date.now(); nav.weg = 0; sagen('Route wird neu berechnet.'); K('route', { art, von: ich, nach: ziel }).then(r => { if (!nav || !r || r.fehler) return; nav.r = r; if (linie) map.removeLayer(linie); linie = L.polyline(r.linie, { color: art === 'auto' ? '#26304f' : '#a8781f', weight: 7, opacity: .85 }).addTo(map); naviSchritt(1); }); }
+}
+function naviStart(r) {
+  nav = { r, i: 1, ton: true, angesagt: {} };
+  $('navi').classList.remove('hidden'); $('navu').classList.remove('hidden'); $('nTon').textContent = '🔊';
+  if (linie) linie.setStyle({ weight: 8 });
+  naviSchritt(1);
+  if (navigator.geolocation) nav.watch = navigator.geolocation.watchPosition(naviPos, () => {}, { enableHighAccuracy: true, maximumAge: 2000, timeout: 20000 });
+}
+function naviEnde() {
+  if (!nav) return; if (nav.watch != null) navigator.geolocation.clearWatch(nav.watch);
+  if (window.speechSynthesis) speechSynthesis.cancel(); nav = null;
+  $('navi').classList.add('hidden'); $('navu').classList.add('hidden'); if (linie) { linie.setStyle({ weight: 6 }); map.fitBounds(linie.getBounds(), { padding: [40, 40] }); }
+}
+$('nEnde').onclick = naviEnde;
+$('nVor').onclick = () => nav && naviSchritt(nav.i + 1);
+$('nZur').onclick = () => nav && naviSchritt(nav.i - 1);
+$('nTon').onclick = () => { if (!nav) return; nav.ton = !nav.ton; $('nTon').textContent = nav.ton ? '🔊' : '🔇'; if (!nav.ton && window.speechSynthesis) speechSynthesis.cancel(); };
+window.addEventListener('keydown', e => { if (nav && e.key === 'Escape') naviEnde(); });

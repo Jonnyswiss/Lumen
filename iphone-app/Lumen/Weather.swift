@@ -98,7 +98,7 @@ enum Weather {
                   lat.isFinite, lon.isFinite else { return nil }
             var name = String((a["name"] as? String ?? "").prefix(80))
             if name.isEmpty {
-                let r = try? await json(String(format: "https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=de&lat=%.3f&lon=%.3f", lat, lon)) as? [String: Any]
+                let r = try? await json(String(format: "https://nominatim.openstreetmap.org/reverse?format=json&zoom=10&accept-language=de&lat=%.2f&lon=%.2f", lat, lon)) as? [String: Any]
                 let ad = r?["address"] as? [String: Any] ?? [:]
                 name = ["city", "town", "village", "municipality", "county"].compactMap { ad[$0] as? String }.first ?? "Mein Standort"
             }

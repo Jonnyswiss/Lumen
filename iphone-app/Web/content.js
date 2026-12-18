@@ -17,6 +17,15 @@
     if (cfg.strictness === 'strict') return (explicit >= 0.3 || s.sexy >= 0.45 || explicit + s.sexy >= 0.6) ? 'bad' : 'ok';
     return (explicit >= 0.55 || s.sexy >= 0.85) ? 'bad' : 'ok';
   }
+  // Videobilder: Menschen im Bild (Gesichter, Arme) erreichen schnell einen mittleren «sexy»-Wert. Darum hier etwas höhere Schwellen als bei Bildern; Eindeutiges bleibt gesperrt.
+  function videoVerdict(s) {
+    if (!s) return 'ok';
+    const explicit = s.porn + s.hentai;
+    // Musik- und Tanzvideos (von der YouTube-Prüfung markiert): freizügige Kleidung schon ab mittlerer Wertung
+    if (globalThis.__lumenYtStreng) return (explicit >= 0.25 || s.sexy >= 0.35 || explicit + s.sexy >= 0.5) ? 'bad' : 'ok';
+    if (cfg.strictness === 'strict') return (explicit >= 0.35 || s.sexy >= 0.6 || explicit + s.sexy >= 0.75) ? 'bad' : 'ok';
+    return (explicit >= 0.55 || s.sexy >= 0.85) ? 'bad' : 'ok';
+  }
   // ---------- Online-Shop erkennen (Produktdaten, Warenkorb, Preise) ----------
   let shopPage = false;
   function detectShop() {
@@ -103,7 +112,14 @@
       } else if (v.poster) {
         r = await send({ type: 'classify', src: v.poster });
       } else return;
-      const vd = r && r.ok ? verdict(r.scores) : unknownVerdict();
+      // Technischer Fehler bei der Prüfung: nochmals versuchen statt das Video zu verwischen
+      if (!r || !r.ok) { v.__kfFail = (v.__kfFail || 0) + 1; if (v.__kfFail >= 4 && !v.hasAttribute('data-kf')) setState(v, unknownVerdict()); return; }
+      v.__kfFail = 0;
+      const vd = videoVerdict(r.scores);
+      if (vd === 'bad' && globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) { setState(v, 'bad'); globalThis.__lumenVideoBad(); return; }
+      // Ein laufendes, freigegebenes Video wird erst nach zwei auffälligen Bildern hintereinander verwischt
+      if (vd === 'bad' && v.getAttribute('data-kf') === 'ok' && !v.__kfBad) { v.__kfBad = 1; return; }
+      v.__kfBad = vd === 'bad' ? (v.__kfBad || 0) + 1 : 0;
       if (vd === 'bad') { v.__kfOk = 0; setState(v, 'bad'); }
       else {
         v.__kfOk = (v.__kfOk || 0) + 1;
@@ -123,7 +139,8 @@
       const wasMuted = v.muted;
       v.pause();
       for (let i = 0; i < 40 && v.readyState < 2; i++) await new Promise(r => setTimeout(r, 150));
-      await sampleVideo(v, true);
+      for (let k = 0; k < 4 && !v.hasAttribute('data-kf'); k++) { await sampleVideo(v, true); if (!v.hasAttribute('data-kf')) await new Promise(r => setTimeout(r, 600)); }
+      if (v.getAttribute('data-kf') !== 'ok' && v.getAttribute('data-kf') !== 'bad') await sampleVideo(v, true);
       v.__kfHold = false;
       if (v.getAttribute('data-kf') === 'ok') { v.muted = wasMuted; v.play().catch(() => {}); }
     });

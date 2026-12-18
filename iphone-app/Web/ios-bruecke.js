@@ -2,39 +2,34 @@
 (() => {
   const post = (kind, cmd, arg) => window.webkit.messageHandlers.lumenui.postMessage({ kind, cmd, arg: arg === undefined ? null : arg });
   const listeners = {};
+  // Alle Bereiche wie im Mac-Vorladeskript (ui-preload.js); unbekannte Befehle beantwortet die App mit null
+  const NS = ['ui', 'calendar', 'history', 'diary', 'look', 'fokus', 'wetter', 'mail', 'karte', 'timer', 'aufgaben', 'side', 'uebersetzer',
+    'werkzeuge', 'nachschlagen', 'dokumente', 'programm', 'schnellsuche', 'profil', 'umzug'];
   window.lumen = {
-    diary: (cmd, arg) => post('diary', cmd, arg),
-    ui: (cmd, arg) => post('ui', cmd, arg),
-    settings: () => Promise.resolve(null),
-    history: (cmd, arg) => post('history', cmd, arg),
+    settings: (cmd, arg) => post('settings', cmd, arg),
     status: () => post('status', 'get'),
-    calendar: (cmd, arg) => post('calendar', cmd, arg),
-    look: (cmd, arg) => post('look', cmd, arg),
-    fokus: (cmd, arg) => post('fokus', cmd, arg),
-    wetter: (cmd, arg) => post('wetter', cmd, arg),
-    programm: (cmd, arg) => post('programm', cmd, arg),
-    karte: (cmd, arg) => post('karte', cmd, arg),
-    aufgaben: (cmd, arg) => post('aufgaben', cmd, arg),
-    timer: (cmd, arg) => post('timer', cmd, arg),
+    pw: () => Promise.resolve(null),
     on: (ch, fn) => { (listeners[ch] = listeners[ch] || []).push(fn); },
     blockedInfo: () => Promise.resolve(null)
   };
+  for (const n of NS) window.lumen[n] = (cmd, arg) => post(n, cmd, arg);
+  // Dokumente: PDF-Daten holt die Seite selbst über lumen://app/__dok/…
+  window.lumen.dokumente = async (cmd, arg) => {
+    const r = await post('dokumente', cmd, arg);
+    if (r && r.datenUrl) r.daten = new Uint8Array(await (await fetch(r.datenUrl)).arrayBuffer());
+    return r;
+  };
+  window.lumenLook = { look: () => post('look', 'get'), onChange: fn => window.lumen.on('look-changed', fn) };
   // Startseite (wie window.lumenStart am Mac)
   window.lumenStart = {
     today: () => post('start', 'today'),
-    openDiary: () => post('start', 'openDiary'),
-    sos: () => post('start', 'sos'),
-    calendar: () => post('start', 'calendar'),
-    look: () => post('start', 'look'),
-    heute: () => post('start', 'heute'),
-    fokus: () => post('start', 'fokus'),
     wetter: () => post('wetter', 'kurz'),
     wetterOpen: () => post('wetter', 'open'),
-    statistik: () => post('start', 'statistik'),
-    programm: () => post('start', 'programm'),
-    karte: () => post('start', 'karte'),
-    werkzeug: n => post('start', 'werkzeug', n)
+    werkzeug: n => post('start', 'werkzeug', n),
+    seite: n => post('start', 'seite', n)
   };
+  for (const n of ['openDiary', 'sos', 'calendar', 'look', 'heute', 'fokus', 'mail', 'statistik', 'programm', 'karte', 'symbole', 'ermutigung', 'ermutigungWeg', 'meinWort', 'nachrichten'])
+    window.lumenStart[n] = () => post('start', n);
   // Seite „gesperrt“ (wie window.lumenBlocked am Mac)
   window.lumenBlocked = {
     info: () => post('blocked', 'info'),
@@ -42,7 +37,8 @@
     diary: () => post('blocked', 'diary'),
     fokusEnde: () => post('blocked', 'fokusEnde'),
     schlafPlus: () => post('blocked', 'schlafPlus'),
-    release: (pin, mode) => post('blocked', 'release', { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' })
+    release: (pin, mode) => post('blocked', 'release', { pin: String(pin), mode: mode === 'always' ? 'always' : 'hour' }),
+    anfrage: (art, grund, weg) => post('blocked', 'anfrage', { art: String(art || ''), grund: String(grund || '').slice(0, 200), weg: weg === 'mail' ? 'mail' : 'kopie' })
   };
   // Fenster schliessen (z. B. Ende der Einführung) = Blatt schliessen
   window.close = () => post('ui', 'closePage');
@@ -57,5 +53,9 @@
     watchPosition() { return 0; }, clearWatch() {}
   };
   try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch (e) {}
+  // Text markieren in Dokumenten: am iPhone gibt es kein «mouseup», darum nach der Auswahl nachreichen
+  if (location.pathname.endsWith('dokumente.html')) {
+    let t = 0; document.addEventListener('selectionchange', () => { clearTimeout(t); t = setTimeout(() => document.dispatchEvent(new MouseEvent('mouseup')), 450); });
+  }
   window.__lumenEmit = (ch, data) => (listeners[ch] || []).forEach(fn => { try { fn(data); } catch (e) {} });
 })();

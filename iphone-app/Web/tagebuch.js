@@ -17,7 +17,7 @@ function keyToDate(k) { const [y, m, d] = k.split('-').map(Number); return new D
 function addDays(k, n) { const d = keyToDate(k); d.setDate(d.getDate() + n); return todayKey(d); }
 const cfg = () => data.config || {};
 const DEFAULT_ALTERNATIVES = ['Laufen oder spazieren gehen', '20 Liegestützen', 'Jemanden anrufen', 'Kalt duschen', 'Rosenkranz beten', 'Aufräumen', 'Ein Buch lesen', 'Zu den anderen gehen'];
-const alternatives = () => (cfg().alternativen && cfg().alternativen.length ? cfg().alternativen : DEFAULT_ALTERNATIVES);
+const alternatives = () => (cfg().alternativen && cfg().alternativen.length ? cfg().alternativen : DEFAULT_ALTERNATIVES.map(x => x === 'Rosenkranz beten' ? ar().alt : x));
 const routineList = () => (Array.isArray(cfg().routine) ? cfg().routine : DEFAULT_ROUTINE);
 const areas = () => (cfg().areas && cfg().areas.length === 3 ? cfg().areas : DEFAULT_AREAS);
 function day(k = cur) {
@@ -137,7 +137,7 @@ function showMilestone(m, title, [text, ref]) {
     ave += Object.values(x.ave || {}).reduce((a, b) => a + b, 0);
     tasks += (x.tasks || []).flat().filter(t => t && t.t && t.d).length;
   }
-  $('msStats').innerHTML = `<div><b>${won}</b><span>Mal widerstanden</span></div><div><b>${ave}</b><span>Ave Maria gebetet</span></div><div><b>${tasks}</b><span>Aufgaben erledigt</span></div>`;
+  $('msStats').innerHTML = `<div><b>${won}</b><span>Mal widerstanden</span></div><div><b>${ave}</b><span>${ar().stat}</span></div><div><b>${tasks}</b><span>Aufgaben erledigt</span></div>`;
   const mm = lumenMotivation(['weg', 'warum'], m);
   $('msText').textContent = 'Gott sei Dank für jeden dieser Tage. Bleib demütig und wachsam, und geh weiter, Tag für Tag. ' + mm.t + ' (' + mm.q + ')';
   $('msModal').classList.remove('hidden');
@@ -188,7 +188,10 @@ function renderRoutine() {
     let extra = null;
     if (/bibel/i.test(txt)) { extra = document.createElement('a'); extra.href = '#'; extra.textContent = 'Bibel öffnen';
       extra.onclick = e => { e.preventDefault(); L.diary('openBible', ''); }; }
-    box.append(checkRow(txt, d.routine[txt], () => { d.routine[txt] = !d.routine[txt]; renderRoutine(); save(); }, extra));
+    const row = checkRow(txt, d.routine[txt], () => { d.routine[txt] = !d.routine[txt]; renderRoutine(); save(); }, extra);
+    const del = document.createElement('a'); del.href = '#'; del.className = 'rdel'; del.textContent = '×'; del.title = 'Aus der Morgenroutine entfernen (gilt ab heute)';
+    del.onclick = e => { e.preventDefault(); e.stopPropagation(); routineSetzen(routineList().filter(x => x !== txt)); };
+    row.append(del); box.append(row);
   });
   if (!list.length) {
     const p = document.createElement('p'); p.className = 'emptyHint';
@@ -199,6 +202,30 @@ function renderRoutine() {
   const ex = (d.routineExtra || []).filter(x => x.t);
   const done = list.filter(t => d.routine[t]).length + ex.filter(x => x.d).length;
   $('routinePct').textContent = Math.round(100 * done / Math.max(1, list.length + ex.length)) + ' %';
+}
+// Morgenroutine gilt jeden Tag, bis man sie ändert (Wunsch 17.12.): neue Punkte kommen dauerhaft dazu
+async function routineSetzen(list) { data.config = { ...cfg(), routine: list }; renderRoutine(); applyReadonly(); await L.diary('saveConfig', data.config); }
+function routineNeu() {
+  const box = $('routineExtra'); box.innerHTML = '';
+  const r = document.createElement('div'); r.className = 'row-item';
+  const inp = document.createElement('input'); inp.type = 'text'; inp.placeholder = 'z. B. Morgengebet, Bibel lesen, Bett machen'; inp.maxLength = 80;
+  const ok = document.createElement('button'); ok.className = 'del'; ok.textContent = '✓'; ok.title = 'Hinzufügen';
+  let fertig = false;
+  const fin = async () => { if (fertig) return; fertig = true; const v = inp.value.trim(); box.innerHTML = ''; if (v && !routineList().includes(v)) await routineSetzen([...routineList(), v]); };
+  inp.onkeydown = e => { if (e.key === 'Enter') fin(); if (e.key === 'Escape') { fertig = true; box.innerHTML = ''; } };
+  inp.onblur = () => setTimeout(fin, 150); ok.onmousedown = e => e.preventDefault(); ok.onclick = fin;
+  r.append(inp, ok); box.append(r); inp.focus();
+}
+// Früher pro Tag eingetippte Routine-Punkte («Heute zusätzlich») einmalig in die feste Routine übernehmen
+function routineMigrieren() {
+  if (cfg().routineV2) return;
+  const tage = Object.keys(data.days).filter(k => k <= todayKey()).sort().reverse().slice(0, 14);
+  const quelle = tage.find(k => (data.days[k].routineExtra || []).some(x => x.t && x.t.trim()));
+  const neu = quelle ? data.days[quelle].routineExtra.map(x => x.t.trim()).filter(t => t && !routineList().includes(t)) : [];
+  const t = data.days[todayKey()];
+  if (t && t.routineExtra) { for (const x of t.routineExtra) if (x.t && x.t.trim()) { (t.routine ||= {})[x.t.trim()] = !!x.d || !!(t.routine || {})[x.t.trim()]; } delete t.routineExtra; }
+  data.config = { ...cfg(), routine: [...routineList(), ...[...new Set(neu)]], routineV2: true };
+  L.diary('saveConfig', data.config); if (t) { const c = cur; cur = todayKey(); save(); cur = c; }
 }
 function renderMood(id, key) {
   const box = $(id); box.innerHTML = '';
@@ -212,13 +239,27 @@ function renderMood(id, key) {
 
 // ---------- Ave Maria ----------
 const SLOTS = [['m', 'Morgen', 'nach dem Aufstehen'], ['t', 'Mittag', 'zum Angelus'], ['a', 'Abend', 'vor dem Schlafen']];
+// Ausrichtung: Ave Maria (katholisch), Gebet (christlich) oder Stille (ohne Konfession); gespeichert wird gleich (d.ave)
+const AR = {
+  katholisch: { h: 'Ave Maria durch den Tag', ok: '3 Ave Maria gebetet ✓', mittag: 'zum Angelus', gew: 'Gewissenserforschung', wz: 'Alle drei Ave Maria', btn: 'Gebetstext', txt: 'Gegrüsset seist du, Maria, voll der Gnade, der Herr ist mit dir. Du bist gebenedeit unter den Frauen, und gebenedeit ist die Frucht deines Leibes, Jesus. Heilige Maria, Mutter Gottes, bitte für uns Sünder jetzt und in der Stunde unseres Todes. Amen.', stat: 'Ave Maria', alt: 'Rosenkranz beten',
+    nein: 'Fallen ist menschlich, liegen bleiben nicht. Gott wartet auf dich wie der Vater auf den verlorenen Sohn. Geh bald zur Beichte und fang morgen neu an. Du bist nicht allein.' },
+  christlich: { h: 'Gebet durch den Tag', ok: 'Gebetet ✓', mittag: 'eine kurze Pause mit Gott', gew: 'Rückblick vor Gott', wz: 'Alle drei Gebetszeiten', btn: 'Vaterunser', txt: 'Vater unser im Himmel, geheiligt werde dein Name. Dein Reich komme. Dein Wille geschehe, wie im Himmel, so auf Erden. Unser tägliches Brot gib uns heute. Und vergib uns unsere Schuld, wie auch wir vergeben unsern Schuldigern. Und führe uns nicht in Versuchung, sondern erlöse uns von dem Bösen. Denn dein ist das Reich und die Kraft und die Herrlichkeit in Ewigkeit. Amen.', stat: 'Gebete', alt: 'Beten oder in der Bibel lesen',
+    nein: 'Fallen ist menschlich, liegen bleiben nicht. Gott wartet auf dich wie der Vater auf den verlorenen Sohn. Bring es vor ihn, sprich mit einem Seelsorger oder einem Freund und fang morgen neu an. Du bist nicht allein.' },
+  ohne: { h: 'Stille durch den Tag', ok: 'Stille gehalten ✓', mittag: 'eine Minute Pause', gew: 'Tagesrückblick', wz: 'Alle drei Momente der Stille', btn: 'Anleitung', txt: 'Setz dich bequem hin und leg das Handy weg. Schliesse die Augen und atme langsam ein und aus. Nimm wahr, wie es dir gerade geht, ohne zu urteilen. Nach etwa einer Minute öffnest du die Augen und fragst dich: Was ist jetzt wichtig?', stat: 'Momente der Stille', alt: 'Eine Minute still sein',
+    nein: 'Fallen ist menschlich, liegen bleiben nicht. Sei nicht zu hart mit dir. Sprich mit jemandem, dem du vertraust, und fang morgen neu an. Du bist nicht allein.' }
+};
+const ar = () => AR[window.lumenAusrichtung] || AR.katholisch;
+function arTexte() {
+  const a = ar(); $('aveH').textContent = a.h; $('aveText').textContent = a.txt; $('gewH').textContent = a.gew; $('wzAve').textContent = a.wz;
+  SLOTS[1][2] = a.mittag; $('aveTxt').textContent = $('aveText').classList.contains('hidden') ? a.btn + ' zeigen' : a.btn + ' ausblenden';
+}
 function renderAve() {
   const d = day(); d.ave ||= {};
   const box = $('ave'); box.innerHTML = ''; 
   for (const [k, name, sub] of SLOTS) {
     const c = d.ave[k] || 0;
     const el = document.createElement('div'); el.className = 'slot' + (c >= 3 ? ' done' : '');
-    el.innerHTML = `<h4>${name}</h4><small>${c >= 3 ? '3 Ave Maria gebetet ✓' : sub}</small>`;
+    el.innerHTML = `<h4>${name}</h4><small>${c >= 3 ? ar().ok : sub}</small>`;
     // Ein Kreis pro Tageszeit: gebetet oder nicht (gespeichert als 3 Ave Maria)
     const beads = document.createElement('div'); beads.className = 'beads';
     const b = document.createElement('button'); b.className = 'bead' + (c >= 3 ? ' on' : ''); b.title = c >= 3 ? 'Erledigt – nochmals tippen zum Zurücksetzen' : 'Als gebetet abhaken';
@@ -228,7 +269,8 @@ function renderAve() {
   }
   $('avePct').textContent = `${SLOTS.filter(([k]) => (d.ave[k] || 0) >= 3).length} von 3`;
 }
-$('aveTxt').onclick = () => { const h = $('aveText').classList.toggle('hidden'); $('aveTxt').textContent = h ? 'Gebetstext zeigen' : 'Gebetstext ausblenden'; };
+$('aveTxt').onclick = () => { const h = $('aveText').classList.toggle('hidden'); $('aveTxt').textContent = ar().btn + (h ? ' zeigen' : ' ausblenden'); };
+document.addEventListener('lumen-ausrichtung', () => { try { arTexte(); render(); } catch {} });
 
 // ---------- Eigene Punkte ----------
 function itemRow(item, list, rerender) {
@@ -241,19 +283,28 @@ function itemRow(item, list, rerender) {
   del.onclick = () => { list.splice(list.indexOf(item), 1); rerender(); save(); };
   r.append(b, inp, del); return r;
 }
+let ownAuf = false;
 function renderOwn() {
   const d = day(); d.own ||= [];
   const box = $('own'); box.innerHTML = '';
   for (const it of d.own) box.append(itemRow(it, d.own, renderOwn));
+  // Leer und nicht geöffnet: eingeklappt, damit kein leerer Platz bleibt (Wunsch 17.12.)
+  const leer = !d.own.some(x => x.t) && !d.notizen && !d.own.length;
+  $('ownBlock').classList.toggle('zu', leer && !ownAuf);
 }
+$('ownKopf').onclick = () => {
+  const d = day(), leer = !(d.own || []).some(x => x.t) && !d.notizen;
+  if ($('ownBlock').classList.contains('zu')) ownAuf = true; else if (leer) { ownAuf = false; d.own = []; } else return;
+  renderOwn(); if (ownAuf) $('notizen').focus();
+};
 function renderRoutineExtra() {
   const d = day(); d.routineExtra ||= [];
   const box = $('routineExtra'); box.innerHTML = '';
-  for (const it of d.routineExtra) box.append(itemRow(it, d.routineExtra, renderRoutineExtra));
+  for (const it of d.routineExtra) if (it.t) box.append(itemRow(it, d.routineExtra, renderRoutineExtra));
 }
 function addAndFocus(list, rerender, boxId) { list.push({ t: '', d: false }); rerender(); const ins = $(boxId).querySelectorAll('input'); ins[ins.length - 1].focus(); }
 $('addOwn').onclick = () => addAndFocus(day().own, renderOwn, 'own');
-$('addRoutine').onclick = () => addAndFocus(day().routineExtra, renderRoutineExtra, 'routineExtra');
+$('addRoutine').onclick = routineNeu;
 
 // ---------- Aufgaben ----------
 function renderTasks() {
@@ -318,6 +369,7 @@ $('carry').onclick = () => {
 
 // ---------- Abend ----------
 const PURE_YES = ['Danke, Herr, für diesen Tag. Morgen wieder, mit deiner Hilfe.', 'Ein weiterer Tag in Freiheit. Gott sei Dank!', 'Treu im Kleinen. Darauf lässt sich bauen.'];
+const PURE_YES_OHNE = ['Ein weiterer Tag in Freiheit. Gut gemacht!', 'Treu im Kleinen. Darauf lässt sich bauen.', 'Heute bestanden. Morgen wieder.'];
 const PURE_NO = 'Fallen ist menschlich, liegen bleiben nicht. Gott wartet auf dich wie der Vater auf den verlorenen Sohn. Geh bald zur Beichte und fang morgen neu an. Du bist nicht allein.';
 // ---------- Tag abschliessen erst am Abend, vergangene Tage nur ansehen ----------
 const hmMin = hm => { const [h, m] = String(hm).split(':').map(Number); return h * 60 + (m || 0); };
@@ -354,7 +406,7 @@ function renderPure() {
   const open = finishOpen(cur);
   $('pureYes').disabled = $('pureNo').disabled = !open;
   $('pureYes').classList.toggle('on', r === true); $('pureNo').classList.toggle('on', r === false);
-  $('pureMsg').textContent = r === true ? PURE_YES[keyToDate(cur).getDate() % PURE_YES.length] : r === false ? PURE_NO
+  $('pureMsg').textContent = r === true ? (window.lumenAusrichtung === 'ohne' ? PURE_YES_OHNE : PURE_YES)[keyToDate(cur).getDate() % 3] : r === false ? ar().nein
     : (!open && dayState(cur) === 'heute' ? `Den Tag schliesst du am Abend ab, heute ab ${endeHeute()} Uhr. Bis dahin: Schritt für Schritt.` : '');
   if (!open && dayState(cur) === 'heute' && r == null) { const a = document.createElement('button'); a.className = 'link'; a.textContent = ' Zeit ändern'; a.onclick = () => { const d = day(); delete d.ende; $('endeAsk').classList.remove('hidden'); $('endeTime').value = endeHeute(); $('endeTime').focus(); window.scrollTo({ top: 0, behavior: 'smooth' }); }; $('pureMsg').append(a); }
   // Nach einem Fall: ehrlicher, aufrichtender Hinweis aus der Forschung (gegen Scham-Spirale)
@@ -396,7 +448,7 @@ function renderMoments() {
   for (const e of sp) {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
-    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">Gesperrte Seite</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : 'explizite Seite'}</span>`;
+    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">${e.art === 'suche' ? 'Gesperrt' : 'Gesperrte Seite'}</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : e.art === 'suche' ? 'gesperrte Suche' : e.art === 'video' ? 'gesperrtes Video' : e.art === 'kanal' ? 'Telegram-Kanal' : 'explizite Seite'}</span>`;
     const p = document.createElement('p'); p.className = 'fk'; p.textContent = 'Lumen hat eine Seite gesperrt. Was war in diesem Moment los? Schreib es oben unter „Welt der Gefühle“ oder drück beim nächsten Mal früher den Notfall-Knopf.';
     el.append(h, p); box.append(el);
   }
@@ -445,6 +497,8 @@ L.on('diary-changed', async () => {
 
 function render() {
   const d = day();
+  if (cur === todayKey()) routineMigrieren();
+  ownAuf = false;
   renderDate(); renderPhase(); renderMoments(); renderRoutine(); renderRoutineExtra(); renderAve(); renderOwn(); renderTasks(); renderPure(); renderStreak();
   renderMood('moodM', 'moodM'); renderMood('moodA', 'moodA');
   for (const id of ['leitsatz', 'minus', 'plus', 'gefuehle', 'notizen']) $(id).value = d[id] || '';
@@ -495,7 +549,7 @@ function showMonth(y, m) {
     if (x.gefuehle) { const s1 = x.gefuehle.split(/(?<=[.!?])\s/)[0]; if (s1.length > 15) words.push([d, s1]); }
     mood.push([x.moodM, x.moodA]);
   }
-  $('mStats').innerHTML = `<div><b>${st.rein}</b><span>Tage in Reinheit</span></div><div><b>${best}</b><span>längster Lauf</span></div><div><b>${st.won}/${st.notfall}</b><span>Notfälle widerstanden</span></div><div><b>${st.ave}</b><span>Ave Maria</span></div>`;
+  $('mStats').innerHTML = document.documentElement.classList.contains('modus-glaube') ? `<div><b>${st.ave}</b><span>${ar().stat}</span></div><div><b>${st.tasks}</b><span>Aufgaben erledigt</span></div>` : `<div><b>${st.rein}</b><span>Tage in Reinheit</span></div><div><b>${best}</b><span>längster Lauf</span></div><div><b>${st.won}/${st.notfall}</b><span>Notfälle widerstanden</span></div><div><b>${st.ave}</b><span>${ar().stat}</span></div>`;
   bars('mFeel', feel, 'feel'); bars('mTrig', trig);
   const mc = $('mMood'); mc.innerHTML = '';
   for (const [a, b] of mood) { const c = document.createElement('div'); for (const [v, cls] of [[a, ''], [b, 'a']]) { const i = document.createElement('i'); i.className = cls; i.style.height = v == null ? '0' : ((v + 1) * 9) + 'px'; c.append(i); } mc.append(c); }
@@ -674,7 +728,10 @@ function wegDay(k = cur) {
   return Math.round((keyToDate(k) - keyToDate(w.start)) / 86400000) + 1;
 }
 function renderWeg(d) {
-  const n = wegDay(), W = window.LUMEN_WEG;
+  const ar0 = window.lumenAusrichtung || 'katholisch', W = window.LUMEN_WEG.map(t => t[0] !== 'Die Sakramente' || ar0 === 'katholisch' ? t : ar0 === 'christlich'
+    ? ['Gottesdienst und Gemeinschaft', 'Gnade ist keine Theorie. Gottesdienst, Abendmahl und Gemeinschaft stärken.', 'Plane deinen nächsten Gottesdienst oder ein Gespräch mit einem Seelsorger.', 'Was hält mich davon ab?']
+    : ['Gemeinschaft', 'Niemand wird allein frei. Menschen, die mit dir gehen, stärken dich.', 'Verabrede dich diese Woche mit einem Menschen, der dir guttut.', 'Was hält mich davon ab?']);
+  const n = wegDay();
   const started = n >= 1 && n <= W.length;
   $('wegBody').classList.toggle('hidden', !started); $('wegStart').classList.toggle('hidden', started);
   if (!started) {
@@ -703,7 +760,7 @@ function renderWoche(d) {
   $('wzArt').value = (w.ziel && w.ziel.art) || ''; $('wzN').value = (w.ziel && w.ziel.n) || ''; $('wzEinheit').textContent = w.ziel && w.ziel.art === 'bewegung' ? 'Mal' : 'Tage';
   let rein = 0, notfall = 0, dank = 0, eintraege = 0;
   for (let i = 0; i < 7; i++) { const x = data.days[addDays(cur, -i)] || {}; if (x.rein === true) rein++; notfall += (x.notfall || []).length; if ((x.dank || []).some(Boolean)) dank++; if (!isEmpty(x)) eintraege++; }
-  $('wStats').textContent = `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
+  $('wStats').textContent = document.documentElement.classList.contains('modus-glaube') ? `Diese Woche: ${eintraege} Tage im Tagebuch, an ${dank} Tagen Dankbarkeit notiert.` : `Diese Woche: ${eintraege} Tage im Tagebuch, ${rein} Tage in Reinheit, ${notfall}× Notfall-Hilfe, an ${dank} Tagen Dankbarkeit notiert.`;
 }
 function wzSave() { const d = day(), art = $('wzArt').value; d.woche = { ...(d.woche || {}), ziel: art ? { art, n: Math.max(1, Math.min(21, +$('wzN').value || 5)) } : null }; $('wzEinheit').textContent = art === 'bewegung' ? 'Mal' : 'Tage'; save(); }
 $('wzArt').addEventListener('change', () => { if ($('wzArt').value && !$('wzN').value) $('wzN').value = 5; wzSave(); }); $('wzN').addEventListener('input', wzSave);
@@ -744,3 +801,5 @@ function renderMove(d) {
   const done = m => L.diary('move', m).then(() => setTimeout(() => lumenMoveBox(box, done, 'tagebuch'), 1500));
   if (!box.childElementCount) lumenMoveBox(box, done, 'tagebuch');
 }
+
+window.lumenModus = () => { try { renderPhase(); render(); } catch {} };

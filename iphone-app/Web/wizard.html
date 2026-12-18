@@ -1,0 +1,225 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{height:100%}
+body{background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 58%,#f4e8d3 100%);color:#26304f;overflow:hidden;-webkit-user-select:none;user-select:none}
+input{-webkit-user-select:text;user-select:text}
+.wrap{display:flex;flex-direction:column;height:100vh;padding:26px 46px 26px}
+/* Fortschritt */
+.prog{display:flex;align-items:center;gap:14px;margin-bottom:22px;min-height:18px}
+.bar{flex:1;height:5px;border-radius:5px;background:#eadfcd;overflow:hidden}
+.bar i{display:block;height:100%;width:0;border-radius:5px;background:linear-gradient(90deg,#d9b46a,#a8781f);transition:width .45s ease}
+.prog small{font-size:12.5px;color:#9a8b70;font-weight:600;letter-spacing:.02em;white-space:nowrap}
+/* Schritte */
+.steps{flex:1;position:relative;min-height:0}
+.step{position:absolute;inset:0;display:flex;flex-direction:column;opacity:0;pointer-events:none;transform:translateX(18px);transition:opacity .35s ease,transform .35s ease}
+.step.on{opacity:1;pointer-events:auto;transform:none}
+.step.gone{transform:translateX(-18px)}
+.ico{width:66px;height:66px;border-radius:50%;display:grid;place-items:center;margin-bottom:14px;color:#a8781f;background:radial-gradient(circle,#fff6dc 0%,#fbe7b6 52%,rgba(251,231,182,0) 72%)}
+.ico svg{width:32px;height:32px}
+h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005em}
+.lead{font-size:15px;line-height:1.55;color:#5d6278;margin:0 0 18px;max-width:540px}
+.lead b{color:#26304f}
+.sub{font:600 13px Nunito,sans-serif;color:#9a8b70;letter-spacing:.06em;text-transform:uppercase;margin:4px 0 9px}
+/* Willkommen */
+.welcome{align-items:center;text-align:center;justify-content:center;padding-bottom:10px}
+.logo{position:relative;width:132px;height:132px;margin:0 auto 22px}
+.logo::before{content:'';position:absolute;left:50%;top:50%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:repeating-conic-gradient(from 0deg,rgba(255,220,140,0) 0deg,rgba(255,212,115,.38) 2.5deg,rgba(255,220,140,0) 6deg,rgba(255,220,140,0) 11deg,rgba(255,228,160,.2) 13deg,rgba(255,220,140,0) 16deg,rgba(255,220,140,0) 22.5deg);-webkit-mask:radial-gradient(circle,#000 0%,rgba(0,0,0,.7) 24%,transparent 66%);animation:dreh 60s linear infinite}
+.logo::after{content:'';position:absolute;left:50%;top:50%;width:300px;height:300px;margin:-150px 0 0 -150px;border-radius:50%;background:radial-gradient(circle,rgba(255,240,190,.9) 0%,rgba(255,225,150,.35) 30%,rgba(255,225,150,0) 62%)}
+.logo img{position:relative;z-index:1;width:132px;height:132px;border-radius:30px;box-shadow:0 18px 40px rgba(184,134,43,.32)}
+@keyframes dreh{to{transform:rotate(360deg)}}
+.satz{font:440 22px/1.3 Fraunces,Georgia,serif;color:#26304f;margin:0 0 16px}.satz .g{color:#a8781f}
+.welcome h1{font-size:32px;margin-bottom:6px}
+.welcome .lead{margin:0 auto 20px;max-width:470px}
+.name{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13.5px;color:#7d7462}
+.feld{font:inherit;font-size:15px;border:1.5px solid #e6d8bd;border-radius:12px;padding:11px 14px;background:#fffdf9;color:#26304f;width:100%;transition:border-color .2s,box-shadow .2s}
+.feld:focus{outline:none;border-color:#c9a254;box-shadow:0 0 0 4px rgba(217,180,106,.18)}
+.name .feld{max-width:280px;text-align:center}
+/* Auswahl-Karten */
+.choices{display:grid;gap:10px}
+.choice{display:flex;align-items:center;gap:14px;border:1.5px solid #eadfcd;border-radius:16px;padding:14px 16px;cursor:pointer;text-align:left;background:#fffdf9;color:#26304f;width:100%;font:inherit;transition:border-color .2s,background .2s,box-shadow .2s}
+.choice:hover{border-color:#dcc79f}
+.choice .r{flex:none;width:20px;height:20px;border-radius:50%;border:1.5px solid #d6c4a0;display:grid;place-items:center;transition:all .2s}
+.choice.sel .r{border-color:#a8781f;background:#a8781f;box-shadow:inset 0 0 0 4px #fffdf9}
+.choice .t{flex:1}.choice b{display:block;font-size:15px;margin-bottom:1px}.choice span{color:#7d7462;font-size:13.5px}
+.choice em{font-style:normal;font-size:11.5px;font-weight:700;color:#a8781f;background:#fbefd6;border-radius:20px;padding:2px 9px;margin-left:6px;vertical-align:1px}
+.choice.sel{border-color:#c9a254;background:linear-gradient(155deg,#fffdf9 0%,#fdf3de 100%);box-shadow:0 6px 18px rgba(168,120,31,.10)}
+.two{grid-template-columns:1fr 1fr}
+/* Messenger */
+.msgs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.m{display:flex;flex-direction:column;align-items:center;gap:8px;border:1.5px solid #eadfcd;border-radius:16px;padding:18px 10px 14px;background:#fffdf9;cursor:pointer;font:inherit;color:#26304f;position:relative;transition:all .2s}
+.m svg{width:30px;height:30px;color:#8a7a5c}.m b{font-size:14.5px}
+.m .c{position:absolute;top:10px;right:10px;width:20px;height:20px;border-radius:6px;border:1.5px solid #d6c4a0;display:grid;place-items:center;color:#fff}
+.m .c svg{width:13px;height:13px;color:#fff;opacity:0}
+.m.sel{border-color:#c9a254;background:linear-gradient(155deg,#fffdf9 0%,#fdf3de 100%)}.m.sel svg{color:#a8781f}.m.sel .c{background:#a8781f;border-color:#a8781f}.m.sel .c svg{opacity:1;color:#fff}
+.hint{display:flex;gap:10px;align-items:flex-start;background:#fbf1de;border-radius:12px;padding:11px 14px;font-size:13.5px;color:#6b5f48;margin-top:12px}
+.hint svg{flex:none;width:18px;height:18px;color:#a8781f;margin-top:1px}
+.schalter{display:flex;gap:12px;align-items:center;margin-top:12px;font-size:14px;cursor:pointer;padding:12px 14px;border:1.5px solid #eadfcd;border-radius:14px;background:#fffdf9}
+.schalter input{display:none}
+.schalter .s{flex:none;width:38px;height:22px;border-radius:22px;background:#e2d5bb;position:relative;transition:background .2s}
+.schalter .s::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:transform .2s}
+.schalter input:checked+.s{background:#a8781f}.schalter input:checked+.s::after{transform:translateX(16px)}
+/* Zeiten */
+.seg{display:flex;background:#f1e7d4;border-radius:13px;padding:4px;gap:4px;margin-bottom:18px}
+.seg button{flex:1;border:0;background:none;color:#5d6278;font:600 13.5px Nunito,sans-serif;padding:9px 6px;border-radius:10px;cursor:pointer;transition:all .2s}
+.seg button.sel{background:#fffdf9;color:#26304f;box-shadow:0 2px 8px rgba(120,90,40,.14)}
+/* Passwort */
+.pw{position:relative;margin-bottom:10px}.pw .feld{padding-right:46px}
+.auge{position:absolute;right:8px;top:50%;transform:translateY(-50%);border:0;background:none;color:#9a8b70;padding:6px;cursor:pointer}
+.auge svg{width:20px;height:20px;display:block}
+.staerke{display:flex;gap:5px;margin:2px 0 6px}.staerke i{flex:1;height:5px;border-radius:5px;background:#eadfcd;transition:background .25s}
+.staerke.s1 i:nth-child(-n+1){background:#c9694f}.staerke.s2 i:nth-child(-n+2){background:#d9a441}.staerke.s3 i:nth-child(-n+3){background:#8fae6a}.staerke.s4 i{background:#5f9150}
+.stxt{font-size:13px;color:#7d7462;min-height:19px}
+.fehl{font-size:13.5px;color:#a33b2b;min-height:20px;margin-top:6px}
+.liste{list-style:none;margin:0 0 6px;padding:0}.liste li{display:flex;gap:10px;align-items:center;font-size:14.5px;padding:7px 0;color:#26304f}.liste li span{flex:none;width:24px;height:24px;border-radius:50%;background:#fbefd6;color:#a8781f;display:grid;place-items:center}.liste li span svg{width:13px;height:13px}
+/* QR */
+.qrbox{display:flex;gap:22px;align-items:center;background:#fffdf9;border:1.5px solid #eadfcd;border-radius:18px;padding:16px 18px}
+.qrbox canvas{flex:none;border-radius:10px;border:1px solid #eadfcd;width:150px;height:150px}
+.qrbox ol{margin:0;padding-left:18px;font-size:14px;color:#5d6278;line-height:1.55}.qrbox li{margin:3px 0}
+.key{font:600 13px ui-monospace,Menlo,monospace;color:#26304f;letter-spacing:.04em;margin-top:6px;-webkit-user-select:text;user-select:text}
+/* Fertig */
+.sum{list-style:none;margin:0;padding:6px 18px;background:#fffdf9;border:1.5px solid #eadfcd;border-radius:18px}
+.sum li{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #f1e8d8;font-size:14.5px}
+.sum li:last-child{border-bottom:0}.sum li span{color:#7d7462}.sum li b{font-weight:700;text-align:right}
+.sum li b.offen{color:#b0753a;font-weight:600}
+/* Knöpfe unten */
+.nav{display:flex;justify-content:space-between;align-items:center;padding-top:14px}
+.zur{display:flex;align-items:center;gap:4px;background:none;border:0;color:#857a6a;font:600 14px Nunito,sans-serif;padding:8px 4px;cursor:pointer}
+.zur svg{width:16px;height:16px}
+.rechts{display:flex;gap:16px;align-items:center}
+.spaeter{background:none;border:0;color:#857a6a;font:600 14px Nunito,sans-serif;padding:8px 4px;cursor:pointer}
+.go{border:0;border-radius:14px;padding:12px 26px;font:700 15px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#d9b46a,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.28);transition:transform .12s,box-shadow .2s,filter .2s}
+.go:hover{filter:brightness(1.04);box-shadow:0 10px 24px rgba(168,120,31,.34)}.go:active{transform:scale(.97)}.go:disabled{opacity:.55;cursor:default;box-shadow:none}
+.welcome-nav .zur{visibility:hidden}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<div class="prog" id="prog"><div class="bar"><i id="barI"></i></div><small id="stepTxt"></small></div>
+
+<div class="steps">
+<section class="step welcome" data-step="welcome">
+  <div class="logo"><img src="icon-gross.png" alt=""></div>
+  <p class="satz">Der Browser, <span class="g">der auf deiner Seite steht.</span></p>
+  <h1>Willkommen bei Lumen</h1>
+  <p class="lead">Lumen ist ein geschützter Browser und ein Begleiter für jeden Tag. Alles wird nur auf diesem iPhone geprüft, nichts verlässt ihn.</p>
+  <label class="name">Wie heisst du? <small>(freiwillig, für den Gruss auf der Startseite)</small><input class="feld" type="text" id="vorname" maxlength="30" placeholder="Vorname" autocomplete="off"></label>
+</section>
+
+<section class="step" data-step="ausrichtung">
+  <div class="ico" data-i="schild"></div>
+  <h1>Welche Rolle spielt der Glaube für dich?</h1>
+  <p class="lead">Danach richtet Lumen Tagesinhalte, Gebete und Kalender aus. Du kannst es später unter Darstellung ändern.</p>
+  <div class="choices" data-group="ausrichtung">
+    <button class="choice sel" data-value="katholisch"><i class="r"></i><div class="t"><b>Katholisch</b><span>Tagesheiliger, Mein Patron, Lesungen der Messe, Kirchenjahr mit Farben, Ave Maria und Rosenkranz, Lehre der Kirche.</span></div></button>
+    <button class="choice" data-value="christlich"><i class="r"></i><div class="t"><b>Christlich</b><span>Bibellese für jeden Tag, Bibelwort, Gebet durch den Tag und die grossen christlichen Feste. Ohne Heilige.</span></div></button>
+    <button class="choice" data-value="ohne"><i class="r"></i><div class="t"><b>Ohne Konfession</b><span>Ein Gedanke für jeden Tag, Weisheiten aus der Bibel, Momente der Stille. Weihnachten und Ostern bleiben im Kalender.</span></div></button>
+  </div>
+  <p class="lead" style="font-size:13px;margin-top:14px">Alle Schutz-Funktionen sind bei jeder Wahl gleich.</p>
+</section>
+
+<section class="step" data-step="modus">
+  <div class="ico" data-i="schild"></div>
+  <h1>Wofür möchtest du Lumen nutzen?</h1>
+  <p class="lead">So zeigt Lumen nur, was du brauchst. Deine Vertrauensperson kann es später unter Einstellungen ändern.</p>
+  <div class="choices" data-group="modus">
+    <button class="choice sel" data-value="glaube"><i class="r"></i><div class="t"><b id="mGlaubeT">Sicher surfen und im Glauben wachsen</b><span id="mGlaubeS">Gefilterter Browser, Apps und Zeiten, Tagesheiliger, Bibel, Kalender, Werkzeuge und ein Tagebuch für jeden Tag.</span></div></button>
+    <button class="choice" data-value="kampf"><i class="r"></i><div class="t"><b>Ich kämpfe mit Pornografie oder Unreinheit</b><span>Alles oben, dazu Tageszähler, Notfall-Knopf, Meilensteine, der 90-Tage-Plan «Freiheit» und Warnungen in schwierigen Zeiten.</span></div></button>
+  </div>
+  <p class="lead" style="font-size:13px;margin-top:14px">Du bist damit nicht allein. Diese Antwort bleibt nur auf diesem iPhone.</p>
+</section>
+
+<section class="step" data-step="pin">
+  <div class="ico" data-i="schloss"></div>
+  <h1>Passwort der Vertrauensperson</h1>
+  <p class="lead">Ab hier macht am besten deine <b>Vertrauensperson</b> weiter. Mit diesem Passwort lassen sich die Einstellungen später ändern. Nur sie sollte es kennen.</p>
+  <div class="pw"><input class="feld" type="password" id="pin1" autocomplete="new-password" placeholder="Passwort (mindestens 10 Zeichen)"><button class="auge" id="auge" type="button" title="Passwort zeigen"></button></div>
+  <div class="staerke" id="staerke"><i></i><i></i><i></i><i></i></div>
+  <div class="stxt" id="stxt">Tipp: Drei Wörter, die nur sie kennt, sind stark und leicht zu merken.</div>
+  <div class="pw" style="margin-top:10px"><input class="feld" type="password" id="pin2" autocomplete="new-password" placeholder="Noch einmal eingeben"></div>
+  <div class="fehl" id="pinMsg"></div>
+</section>
+
+<section class="step" data-step="strict">
+  <div class="ico" data-i="auge"></div>
+  <h1>Wie streng soll Lumen sein?</h1>
+  <p class="lead">Das lässt sich später jederzeit ändern.</p>
+  <div class="choices" data-group="strictness">
+    <button class="choice sel" data-value="strict"><i class="r"></i><div class="t"><b>Streng <em>empfohlen</em></b><span>Verwischt auch leicht bekleidete Personen und sperrt Seiten mit anzüglichen Texten.</span></div></button>
+    <button class="choice" data-value="normal"><i class="r"></i><div class="t"><b>Normal</b><span>Verwischt nur eindeutige Bilder und Videos.</span></div></button>
+  </div>
+</section>
+
+<section class="step" data-step="apps">
+  <div class="ico" data-i="fenster"></div>
+  <h1>Andere Browser und Film-Apps</h1>
+  <p class="lead">Wenn Safari, Chrome und andere Browser gesperrt sind, bleibt nur Lumen zum Surfen.</p>
+  <div class="choices" data-group="blockBrowsers">
+    <button class="choice sel" data-value="yes"><i class="r"></i><div class="t"><b>Nur noch Lumen <em>empfohlen</em></b><span>Andere Browser schliessen sich sofort wieder.</span></div></button>
+    <button class="choice" data-value="no"><i class="r"></i><div class="t"><b>Andere Browser erlauben</b><span>Der Filter wirkt dann nur in Lumen.</span></div></button>
+  </div>
+  <p class="sub" style="margin-top:20px">Film- und Video-Apps</p>
+  <div class="choices two" data-group="streaming">
+    <button class="choice sel" data-value="block"><i class="r"></i><div class="t"><b>Sperren <em>empfohlen</em></b><span>Apple TV, Netflix, VLC …</span></div></button>
+    <button class="choice" data-value="allow"><i class="r"></i><div class="t"><b>Erlauben</b><span>Werden nicht gefiltert</span></div></button>
+  </div>
+</section>
+
+<section class="step" data-step="messenger">
+  <div class="ico" data-i="sprechblase"></div>
+  <h1>Messenger und Zoom</h1>
+  <p class="lead">Was du hier wählst, läuft in Lumen mit Bildfilter. Ihre normalen Apps werden dafür gesperrt. Du kannst mehrere oder keinen wählen.</p>
+  <div class="msgs" id="msgWahl">
+    <button class="m" data-m="whatsapp"><i class="c" data-i="haken"></i><span data-s="whatsapp"></span><b>WhatsApp</b></button>
+    <button class="m" data-m="telegram"><i class="c" data-i="haken"></i><span data-s="telegram"></span><b>Telegram</b></button>
+    <button class="m" data-m="threema"><i class="c" data-i="haken"></i><span data-s="threema"></span><b>Threema</b></button>
+    <button class="m" data-m="zoom"><i class="c" data-i="haken"></i><span data-s="zoom"></span><b>Zoom</b></button>
+  </div>
+  <label class="schalter hidden" id="tgZeile"><input type="checkbox" id="tgKontakte" checked><i class="s"></i><span>Neue Telegram-Kanäle und -Gruppen nur mit Freigabe der Vertrauensperson</span></label>
+  <div class="hint"><span data-i="info"></span><span>Signal lässt sich nicht in Lumen öffnen. Es kann in den Einstellungen unter «Apps» erlaubt oder gesperrt werden.</span></div>
+</section>
+
+<section class="step" data-step="time">
+  <div class="ico" data-i="mond"></div>
+  <h1>Zeiten festlegen</h1>
+  <p class="lead">Freiwillig. In der Nachtruhe und nach der Surfzeit ist der Browser gesperrt, Lumen selbst bleibt offen.</p>
+  <p class="sub">Nachtruhe</p>
+  <div class="seg" data-group="quiet">
+    <button class="sel" data-value="">Keine</button>
+    <button data-value="22:00-06:00">22 bis 6 Uhr</button>
+    <button data-value="23:00-06:00">23 bis 6 Uhr</button>
+    <button data-value="00:00-06:00">0 bis 6 Uhr</button>
+  </div>
+  <p class="sub">Surfzeit pro Tag</p>
+  <div class="seg" data-group="minutes">
+    <button class="sel" data-value="0">Unbegrenzt</button>
+    <button data-value="60">1 Stunde</button>
+    <button data-value="120">2 Stunden</button>
+    <button data-value="180">3 Stunden</button>
+  </div>
+</section>
+
+<section class="step" data-step="protect">
+  <div class="ico" data-i="schild"></div>
+  <h1>Gegen Entfernen schützen</h1>
+  <p class="lead">Jetzt wird Lumen fest im System verankert. Erst danach wirken App-Sperren und Zeiten auch dann, wenn Lumen geschlossen ist.</p>
+  <ul class="liste"><li><span data-i="haken"></span>Lumen lässt sich nicht einfach löschen oder beenden</li><li><span data-i="haken"></span>Gesperrte Apps und Zeiten gelten immer</li><li><span data-i="haken"></span>Entfernen nur mit Zustimmung der Vertrauensperson</li></ul>
+  <div class="hint"><span data-i="info"></span><span>macOS fragt gleich nach dem <b>Administrator-Passwort</b> dieses Macs. Die Vertrauensperson gibt es ein. Lumen muss dafür im Ordner «Programme» liegen.</span></div>
+  <div class="fehl" id="protMsg"></div>
+</section>
+
+<section class="step" data-step="remote">
+  <div class="ico" data-i="handy"></div>
+  <h1>Freigabe-Code fürs Handy</h1>
+  <p class="lead">Damit kann die Vertrauensperson eine Seite freigeben oder dem Entfernen zustimmen, ohne vorbeizukommen. Sie nennt dir einfach einen 6-stelligen Code.</p>
+  <div class="qrbox hidden" id="qrBox"><canvas id="qr" width="300" height="300"></canvas><div><ol id="qrSchritte"><li>Die Vertrauensperson öffnet die Kamera ihres Handys und richtet sie auf diesen QR-Code.</li><li>Sie tippt auf den Link. Es öffnet sich der <b>Lumen Begleiter</b>, eine kleine App für ihr Handy.</li><li>Fertig. Dort sieht sie den Code, deine Anfragen und den Wochenbericht.</li></ol><p><a href="#" id="qrWechsel">Lieber eine Code-App wie Google Authenticator?</a></p><div class="key" id="qrKey"></div></div></div>
+  <div class="fehl" id="remoteMsg"></div>
+</section>
+
+<section class="step" data-step="done">
+  <div class="ico" data-i="haken"></div>
+  <h1>Alles bereit</h1>
+  <p class="lead" id="doneText">Lumen schützt dich ab jetzt. Ändern lässt sich alles beim Zahnrad oben in der Leiste.</p>
+  <ul class="sum" id="sum"></ul>
+</section>
+</div>
+
+<div class="nav" id="nav"><button class="zur" id="back"><span data-i="links"></span>Zurück</button><div class="rechts"><button class="spaeter hidden" id="skip">Später</button><button class="go" id="next">Einrichtung beginnen</button></div></div>
+</div>
+<script src="symbole.js"></script><script src="qr.js"></script><script src="wizard.js"></script><script src="look.js"></script></body></html>

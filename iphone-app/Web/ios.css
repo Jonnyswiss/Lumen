@@ -44,3 +44,31 @@ body:has(#list) main{padding:6px 12px 40px}
 /* Mail in Lumen gibt es vorerst nur am Mac */
 #mailTile { display: none !important; }
 #wkGrid button[data-w="mail"], #wkGrid button[data-w="passwoerter"] { display: none !important; }
+/* ---- Startseite am iPhone: ruhig und übersichtlich (Wunsch 18.12.) ----
+   Symbolreihe, Balken und Zusatzzeilen weg (alles ist unter «Mehr»); bleiben: Notfall, Suche, Heiliger, Mein Plan, Tagebuch, Wort für heute */
+body:has(#symbole){overflow:auto!important}
+body:has(#symbole) .icons,body:has(#symbole) #anpassen,body:has(#symbole) .heute .mehr span,body:has(#symbole) .fz,body:has(#symbole) .frage,
+body:has(#symbole) .prog,body:has(#symbole) .today h3,body:has(#symbole) .uhr,body:has(#symbole) .top .sp,body:has(#symbole) .wkpop{display:none!important}
+body:has(#symbole) .wrap{padding:18px 20px 16px}
+body:has(#symbole) .top{flex-wrap:wrap;gap:10px;margin-bottom:16px}
+body:has(#symbole) .logo{width:40px;height:40px}
+body:has(#symbole) .top h1{font-size:25px;white-space:normal}
+body:has(#symbole) .wx{margin:0 0 0 auto;padding:6px 11px}
+body:has(#symbole) .sos{order:9;width:100%;padding:12px;font-size:15px;position:static;left:auto;right:auto;bottom:auto}
+body:has(#symbole) #q{height:46px}
+body:has(#symbole) form{margin-bottom:18px}
+body:has(#symbole) .main{grid-template-columns:1fr!important;gap:18px}
+body:has(#symbole) .c{padding:22px 20px;border-radius:24px}
+body:has(#symbole) .heute h2{font-size:30px;margin:10px 0 8px}
+body:has(#symbole) .heute p{font-size:16px;line-height:1.55;-webkit-line-clamp:2}
+body:has(#symbole) .heute .mehr{padding-top:14px}
+body:has(#symbole) .heute .mehr b{font-size:15px}
+body:has(#symbole) .prg{margin-top:4px;padding:14px 16px}
+body:has(#symbole) .prg .pn{font-size:17px}
+body:has(#symbole) .big{margin-top:16px;padding:15px;font-size:16px}
+body:has(#symbole) .band{padding:18px 24px 20px}
+body:has(#symbole) .band blockquote{font-size:18px}
+/* «Alle Werkzeuge» am iPhone: nur zum Hinzufügen von Web-Apps, ohne Startseiten-Häuschen */
+body:has(#g) .star,body:has(#g) p.h,body:has(#g) #zahl{display:none!important}
+/* Darstellung am iPhone: Uhr (Startseite ohne Uhr), Startklang und Trackpad gibt es hier nicht */
+.card:has(#uhr),.card:has(#wischen),label.row:has(#startklang){display:none!important}

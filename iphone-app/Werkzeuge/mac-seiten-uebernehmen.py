@@ -9,25 +9,19 @@ from pathlib import Path
 
 src = Path(sys.argv[1])
 dst = Path(__file__).resolve().parent.parent / 'Web'
-OPTIONAL = ['sos.js']
-FILES = ['style.css', 'browser.css', '128.png', 'verses.js', 'sos.js', 'start.html', 'start.js', 'blocked.html', 'blocked.js', 'verlauf.html', 'verlauf.js', 'tagebuch.html', 'tagebuch.css', 'tagebuch.js', 'bibel.html', 'bibel.js', 'hilfe.html', 'hilfe.js', 'status.html', 'status.js', 'impulse.js', 'kirchenjahr.js', 'weg.js', 'kalender.html', 'kalender.js', 'bewegung.js', 'look.js', 'darstellung.html', 'darstellung.js', 'motivation.js', 'warum.html', 'heilige.js', 'lesungen.js', 'heute.html', 'heute.js', 'fokuszeiten.html', 'fokuszeiten.js', 'bilder.js', 'wetter.html', 'wetter.js', 'statistik.html', 'statistik.js', 'programm.html', 'programm.js', 'programme.json', 'karte.html', 'karte.js', 'aufgaben.html', 'aufgaben.js', 'timer.html', 'timer.js']
-for f in FILES:
-    if f in OPTIONAL and not (src / f).exists():
+# Alle Lumen-Seiten und ihre Dateien übernehmen (nur die Electron-Vorladeskripte nicht)
+SKIP = {'ui-preload.js', 'content-preload.js', 'classifier-preload.js', 'classifier.html', 'classifier.js'}  # Bilderkennung hat eine eigene iPhone-Fassung
+for f in src.iterdir():
+    if f.name in SKIP or f.name.startswith('.'):
         continue
-    shutil.copy2(src / f, dst / f)
-if (dst / 'bibel').exists():
-    shutil.rmtree(dst / 'bibel')
-shutil.copytree(src / 'bibel', dst / 'bibel')
-# Hintergrundbilder der Startseite
-if (src / 'bilder').exists():
-    if (dst / 'bilder').exists():
-        shutil.rmtree(dst / 'bilder')
-    shutil.copytree(src / 'bilder', dst / 'bilder')
-# Karte (Leaflet)
-if (src / 'karte').exists():
-    if (dst / 'karte').exists():
-        shutil.rmtree(dst / 'karte')
-    shutil.copytree(src / 'karte', dst / 'karte')
+    if f.is_dir():
+        if (dst / f.name).exists():
+            shutil.rmtree(dst / f.name)
+        shutil.copytree(f, dst / f.name)
+    else:
+        shutil.copy2(f, dst / f.name)
+# Textfilter (für Dokumente, Nachschlagen, Übersetzer)
+shutil.copy2(src.parent / 'lib' / 'textfilter.js', dst / 'textfilter.js')
 # Wettertexte und Symbole aus main.js (WX_CODES) als JSON
 import json as _json, re as _re, subprocess as _sp
 _m = _re.search(r'const WX_CODES = (\{[\s\S]*?\});', (src.parent / 'main.js').read_text(encoding='utf-8'))
@@ -40,7 +34,7 @@ yt = src.parent / 'build' / 'yt-src.js'
 if yt.exists():
     t = yt.read_text(encoding='utf-8')
     t = t.replace("const { ipcRenderer, webFrame } = require('electron');",
-        "const ipcRenderer = { invoke: (ch, m) => window.webkit.messageHandlers.lumen.postMessage(m) };\n"
+        "const ipcRenderer = { invoke: (ch, m) => ch === 'kf' ? window.webkit.messageHandlers.lumen.postMessage(m) : Promise.resolve(false), send: () => {} };\n"
         "const webFrame = { insertCSS: css => { const st = document.createElement('style'); st.textContent = css + IOS_CSS; (document.head || document.documentElement).appendChild(st); } };\n"
         "// zusätzlich für die Handy-Seite m.youtube.com\n"
         "const IOS_CSS = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,'"
@@ -70,7 +64,7 @@ for f in ['content.js', 'content.css']:
 
 HEAD = ('<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
         '<script src="ios-bruecke.js"></script>')
-for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verlauf.html', 'hilfe.html', 'status.html', 'kalender.html', 'darstellung.html', 'warum.html', 'heute.html', 'fokuszeiten.html', 'wetter.html', 'statistik.html', 'programm.html', 'karte.html', 'aufgaben.html', 'timer.html']:
+for page in sorted(x.name for x in src.glob('*.html') if x.name not in ('browser.html', 'splash.html', 'classifier.html', 'seitenleiste.html')):
     p = dst / page
     s = p.read_text(encoding='utf-8')
     s = re.sub(r'(<meta charset="utf-8">)', r'\1' + HEAD, s, count=1)
@@ -82,19 +76,29 @@ for page in ['tagebuch.html', 'bibel.html', 'start.html', 'blocked.html', 'verla
 # Einführung und Hilfe: Texte, die nur am Mac stimmen, fürs iPhone anpassen
 IPHONE_TEXTE = {
     'hilfe.js': [
-        ('Deine Tage erscheinen erst nach einem Klick.', 'Deine Tage erscheinen erst nach einem Tippen.'),
-        ('Favoriten in der Leiste kannst du per Ziehen ordnen.', 'Lesezeichen (Buch-Symbol unten) ordnest du mit «Bearbeiten».'),
-        ('Den Verlauf öffnest du mit <kbd>⌘</kbd> <kbd>Y</kbd>.', 'Den Verlauf öffnest du mit dem Uhr-Symbol unten.'),
-        ('Sicherung und Abgleich mit dem iPhone', 'Sicherung und Abgleich mit dem Mac'),
-        (', auch ob Schutz gelockert wurde oder der Wächter aus war.', ', auch ob Schutz gelockert wurde.'),
-        ('Unter Lumen → Status', 'Unter Einstellungen → Status'),
-        ('Entfernen geht nur mit ihrem Einverständnis: Antrag in den Einstellungen, 24 Stunden Bedenkzeit, nochmals bestätigen, dann nennt sie dir ihren Code.',
-         'Damit Lumen nicht einfach gelöscht wird, kann sie in der Bildschirmzeit das Löschen von Apps sperren (Einstellungen → Mehr Schutz).'),
+        ('Alles wird nur auf diesem Mac geprüft. Nichts verlässt ihn.', 'Alles wird nur auf diesem iPhone geprüft. Nichts verlässt es.'),
+        ('Lumen ist schnell zu bedienen, mit Tastatur, Maus oder Trackpad.', 'Lumen ist mit wenigen Fingertipps bedient.'),
+        ("['suche', 'Mit <kbd>⌘</kbd> <kbd>K</kbd> findest du jede Funktion, jede Seite und jede Einstellung.']", "['suche', 'Unter «Mehr» findest du jede Funktion. Oben kannst du suchen.']"),
+        ("['leiste', 'Die Seitenleiste links bringt dich zu Tagebuch, Mail, Kalender und mehr.']", "['leiste', 'Die Leiste unten bringt dich zu Start, Browser, Mein Tag, Mein Plan und Mehr.']"),
+        ("['maus', 'Rechtsklick für Kopieren, Einsetzen, Nachschlagen und Übersetzen.']", "['maus', 'Text markieren: Lumen bietet Nachschlagen und Übersetzen an.']"),
+        ("['hand', 'Mit zwei Fingern wischen: zurück und vor, auf den Tabs zum nächsten Tab.']", "['hand', 'Vom linken Rand wischen: eine Seite zurück.']"),
+        ("  { k: 'mail', i: 'mail', b: 'Mail einrichten', s: 'Deine Adressen in Lumen lesen' },\n", ''),
+        ("b: 'Startseite und Seitenleiste ordnen'", "b: 'Alle Werkzeuge ansehen'"),
+        ("s: 'Drück ⌘ K und tipp «Wetter»'", "s: 'Unter «Mehr» oben «Wetter» tippen'"),
+        ('Diese Seite findest du jederzeit unter Hilfe oder mit ⌘ K.', 'Diese Seite findest du jederzeit unter Mehr → Einführung.'),
+    ],
+    'hilfe.html': [
+        ('Drück <kbd>⌘</kbd> <kbd>K</kbd> und tipp ein paar Buchstaben, zum Beispiel «Mail» oder «Patron». Mit der Eingabetaste öffnet sich die Seite.',
+         'Tippe unten auf «Mehr» und oben ins Suchfeld, zum Beispiel «Patron». Ein Tipp auf den Eintrag öffnet die Seite.'),
+    ],
+    'darstellung.html': [
+        ('<button data-v="system">Wie der Mac</button>', '<button data-v="system">Wie das iPhone</button>'),
+        ('«Wie der Mac» wechselt von selbst zwischen Creme und Dunkel, so wie dein Mac eingestellt ist.', '«Wie das iPhone» wechselt von selbst zwischen Creme und Dunkel, so wie dein iPhone eingestellt ist.'),
     ],
     'wetter.js': [
         ('in den Systemeinstellungen unter Datenschutz → Ortungsdienste', 'in den iPhone-Einstellungen unter Datenschutz → Ortungsdienste'),
     ],
-    'hilfe.html': [
+    'hilfe.html#2': [
         (r'<details><summary>Wie kommen Updates\?</summary>.*?</details>',
          '<details><summary>Wie kommen Updates?</summary><p>Neue Versionen spielst du am Mac mit Xcode auf, später kommen sie über den App Store. Unter Einstellungen → Status siehst du, welche Version läuft.</p></details>'),
         (r'<details><summary>Warum öffnen Links aus anderen Apps nicht in Lumen\?</summary>.*?</details>',
@@ -104,7 +108,7 @@ IPHONE_TEXTE = {
     ],
 }
 for name, pairs in IPHONE_TEXTE.items():
-    p = dst / name
+    p = dst / name.split('#')[0]
     s = p.read_text(encoding='utf-8')
     for a, b in pairs:
         n = re.subn(a, lambda m: b, s, flags=re.S)[1] if a.startswith('<details>') else s.count(a)

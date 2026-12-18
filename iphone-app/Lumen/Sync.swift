@@ -224,7 +224,26 @@ enum Sync {
             days[k] = m
         }
         out["days"] = days
-        if let bp = b["programm"] as? [String: Any], num(bp["_t"]) > num((a["programm"] as? [String: Any])?["_t"]) { out["programm"] = bp }
+        // Mehrere Pläne (Mac 1.40): je Plan gewinnt der neuere Stand
+        let pa = Program.plaeneVon(a), pb = Program.plaeneVon(b)
+        var pl = pa
+        for (i, p) in pb { if pa[i] == nil || num((p as? [String: Any])?["_t"]) > num((pa[i] as? [String: Any])?["_t"]) { pl[i] = p } }
+        out["plaene"] = pl
+        out.removeValue(forKey: "programm")
+        for f in ["zeitweg", "zeitwegAufgabe"] where a[f] != nil || b[f] != nil {
+            var o = a[f] as? [String: Any] ?? [:]
+            for (i, m) in b[f] as? [String: Any] ?? [:] {
+                var x = o[i] as? [String: Any] ?? [:]
+                for (k, v) in m as? [String: Any] ?? [:] { x[k] = v }
+                o[i] = x
+            }
+            out[f] = o
+        }
+        if a["zeitwegAus"] != nil || b["zeitwegAus"] != nil {
+            var o = a["zeitwegAus"] as? [String: Any] ?? [:]
+            for (k, v) in b["zeitwegAus"] as? [String: Any] ?? [:] { o[k] = v }
+            out["zeitwegAus"] = o
+        }
         if let bc = b["config"] as? [String: Any], num(bc["_t"]) > num((a["config"] as? [String: Any])?["_t"]) { out["config"] = bc }
         var seen = Set<String>()
         out["milestones"] = ((a["milestones"] as? [Any] ?? []) + (b["milestones"] as? [Any] ?? [])).filter { seen.insert("\($0)").inserted }

@@ -107,6 +107,13 @@ final class FilePicker: NSObject, UIDocumentPickerDelegate {
         return await present(UIDocumentPickerViewController(forOpeningContentTypes: [type, .json, .data], asCopy: true))?.first
     }
 
+    /// PDF oder Text zum Lesen wählen (Dokumente-Werkzeug)
+    static func openDocument() async -> URL? {
+        var types: [UTType] = [.pdf, .plainText]
+        if let md = UTType(filenameExtension: "md") { types.append(md) }
+        return await present(UIDocumentPickerViewController(forOpeningContentTypes: types, asCopy: true))?.first
+    }
+
     /// Ordner wählen (z. B. iCloud Drive) und als Lesezeichen merken.
     static func folder() async -> URL? {
         await present(UIDocumentPickerViewController(forOpeningContentTypes: [.folder]))?.first

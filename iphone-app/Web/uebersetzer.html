@@ -1,0 +1,20 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Übersetzer</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:980px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;color:var(--mut)}
+.leiste{display:flex;gap:10px;align-items:center;margin:16px 0 10px}.leiste select{padding:7px 10px;border-radius:10px}
+.felder{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+textarea{width:100%;box-sizing:border-box;min-height:260px;border-radius:16px;padding:14px;font:16px/1.6 Nunito,sans-serif;resize:vertical}
+#aus{background:#fffaf0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 20px;margin-top:18px;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.card h3{font:600 17px Fraunces,Georgia,serif;margin:0;flex:1 1 100%}
+.fehler{color:#a2412f;font-size:13.5px}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Übersetzer</h1>
+<p class="small">Der Text geht erst beim Übersetzen an den Übersetzungsdienst von Google, ohne Konto und ohne deinen Namen. Tagebuch und andere Daten bleiben auf deinem Mac.</p>
+<div class="leiste"><select id="von"><option value="auto">Sprache erkennen</option></select><button class="sec" id="tausch" title="Sprachen tauschen">⇄</button><select id="ziel"></select><button id="go">Übersetzen</button><span class="small" id="erk"></span></div>
+<div class="felder"><textarea id="ein" placeholder="Text eingeben oder einfügen"></textarea><textarea id="aus" readonly placeholder="Übersetzung"></textarea></div>
+<div class="fehler" id="f"></div>
+<div class="card"><h3>Ganze Webseite übersetzen</h3><span class="small">Übersetzt die Seite im aktiven Tab. Neu laden zeigt wieder das Original. Auch per Rechtsklick auf der Seite möglich.</span><select id="sz"></select><button class="sec" id="seite">Aktive Seite übersetzen</button></div>
+</div>
+<script src="uebersetzer.js"></script><script src="look.js"></script></body></html>

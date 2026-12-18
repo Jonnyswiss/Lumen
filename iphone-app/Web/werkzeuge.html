@@ -1,0 +1,49 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Alle Werkzeuge</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:900px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.h{margin:0 0 8px;color:var(--mut);font-size:14px}
+.grp{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;font-weight:800;margin:22px 0 10px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:12px}
+.card{display:flex;align-items:center;gap:12px;padding:12px 38px 12px 12px;border:1px solid #efe3c8;border-radius:14px;background:#fffdf9;position:relative;cursor:pointer;text-align:left;font-family:inherit;color:var(--fg);transition:transform .12s, box-shadow .12s}
+.card:hover{transform:translateY(-1px);box-shadow:0 6px 18px rgba(120,90,30,.10)}
+.tile{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none}
+.card b{font-size:14.5px;display:block}.card small{display:block;color:var(--mut);font-size:12px;font-weight:600;margin-top:1px}
+.star{position:absolute;right:7px;top:7px;border:1px solid #eadfc6;background:#fffdf9;color:#c9b68c;border-radius:9px;width:28px;height:26px;display:grid;place-items:center;cursor:pointer;padding:0}.star.on{background:#a8781f;border-color:#a8781f;color:#fff}.star:hover{filter:brightness(1.05)}
+.zahl{font-size:13px;color:var(--mut);margin-top:2px}
+.fix{position:absolute;right:10px;top:10px;font-size:11px;color:var(--mut)}
+.weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}.gold{background:#f7ead0;color:#a8781f}.sonne{background:#fbecc4;color:#b7811a}.rot{background:#f6e1db;color:#a9503f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}
+#msg{min-height:18px;font-size:13px;color:#a9503f;margin-top:6px}
+.card.add{border:2px dashed #dcc79d;background:transparent;color:#a8781f;padding-right:12px}.card.add b{color:#a8781f}
+.weg{border:0;background:none;color:var(--mut);font:600 11.5px Nunito,sans-serif;padding:0;cursor:pointer;text-decoration:underline;text-underline-offset:2px}.weg:hover{color:#a9503f}
+.tag{display:inline-block;font:800 10.5px Nunito,sans-serif;border-radius:8px;padding:1px 7px;margin-left:4px;vertical-align:1px}.tag.s{background:#f6e3d4;color:#b0602e}.tag.f{background:#f6e1db;color:#a9503f}
+#dim{position:fixed;inset:0;background:rgba(38,48,79,.28);display:flex;overflow:auto;z-index:20;padding:20px}
+.dlg{margin:auto;width:100%;max-width:560px;font:14px/1.45 Nunito,-apple-system,sans-serif;color:var(--fg);background:#fffdf9;border-radius:20px;box-shadow:0 20px 60px rgba(40,30,10,.25);padding:24px 26px}
+.dlg h2{font:600 22px Fraunces,Georgia,serif;margin:0 0 4px}.dlg p{font-size:13.5px}
+.fl{font:800 11px Nunito,sans-serif;color:#857a6a;margin:14px 0 5px;text-transform:uppercase;letter-spacing:.07em}
+.dlg input[type=text]{font:600 15px Nunito,sans-serif;padding:10px 12px;border-radius:10px;background:#fff}
+.zeile{display:flex;gap:14px;align-items:flex-end}.zeile>div:first-child{flex:1}
+.sw{display:flex;gap:7px;align-items:center}.sw i{width:26px;height:26px;border-radius:8px;display:block;cursor:pointer}.sw i.sel{box-shadow:0 0 0 2px #a8781f}
+#vorschau{width:42px;height:42px;font:800 18px Nunito,sans-serif}
+.note{margin-top:14px;border-radius:12px;padding:10px 12px;font:600 13px/1.45 Nunito,sans-serif;background:#f3f7f1;border:1px solid #d7e6d2;color:#3d5f39}
+.note.schutz,.note.freigabe{background:#fbf1e6;border-color:#efd7bd;color:#8a4b22}.note.err{background:#fbeceb;border-color:#efcfcb;color:#a33b2b}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{border:1px solid #eadfcd;background:#fff;color:var(--fg);border-radius:20px;padding:5px 11px;font:700 13px Nunito,sans-serif;cursor:pointer}
+.chip:hover{border-color:#d9c49b}
+.btns{display:flex;justify-content:flex-end;gap:10px;margin-top:18px}
+.klein{font-size:12px;color:var(--mut);margin-top:8px}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Alle Werkzeuge</h1>
+<p class="h">Wähle mit dem Häuschen bis zu 10 Symbole für deine Startseite. Alles andere findest du in der Seitenleiste, nach Thema sortiert.</p>
+<div class="zahl" id="zahl"></div><div id="msg"></div>
+<div id="g"></div>
+</div><div id="dim" class="hidden"><div class="dlg" role="dialog" aria-labelledby="dT">
+  <h2 id="dT">Web-App hinzufügen</h2>
+  <p>Jede Seite, die es als Web-App gibt, bekommt ihr eigenes Fenster in Lumen, wie WhatsApp. Alles läuft durch den Lumen-Filter.</p>
+  <div class="fl">Adresse</div><input type="text" id="wUrl" placeholder="z. B. notion.so" autocomplete="off" spellcheck="false">
+  <div class="zeile"><div><div class="fl">Name</div><input type="text" id="wName" maxlength="24" autocomplete="off"></div>
+    <div><div class="fl">Symbol</div><div class="sw"><span class="tile navy" id="vorschau">?</span><span id="farben" class="sw"></span></div></div></div>
+  <p class="klein">Lumen holt das echte Symbol der Seite. Die Farbe gilt nur, wenn die Seite keines hat.</p>
+  <div class="note hidden" id="wNote"></div>
+  <div class="fl">Beliebt</div><div class="chips" id="chips"></div>
+  <div class="btns"><button class="sec" id="wAb">Abbrechen</button><button id="wOk" disabled>Hinzufügen</button></div>
+</div></div>
+<script src="symbole.js"></script><script src="webapps.js"></script><script src="werkzeuge.js"></script><script src="look.js"></script></body></html>

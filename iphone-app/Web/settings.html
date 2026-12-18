@@ -1,0 +1,269 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css">
+<style>
+body{background:var(--bg)}
+.lay{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+nav{position:sticky;top:0;height:100vh;padding:26px 14px;border-right:1px solid var(--bd);background:#fbf3e4;display:flex;flex-direction:column}
+nav .kopf{display:flex;gap:10px;align-items:center;margin:0 8px 18px}
+nav .kopf b{font:600 18px Fraunces,serif;display:block}nav .kopf small{color:var(--mut);font-size:12px}
+nav .schloss{width:36px;height:36px;border-radius:11px;background:#e3e6ef;color:#26304f;display:grid;place-items:center;flex:none}
+nav a{display:flex;align-items:center;gap:11px;padding:9px 10px;border-radius:11px;color:var(--fg);text-decoration:none;font-weight:600;font-size:14px;margin-bottom:2px}
+nav a:hover{background:#fff8ec}
+nav a .t{width:28px;height:28px;border-radius:9px;display:grid;place-items:center;flex:none}
+nav a.on{background:#fff;box-shadow:0 2px 8px rgba(120,90,40,.08)}
+nav a .z{margin-left:auto;font-size:11px;color:var(--mut);font-weight:700}
+nav .unten{margin-top:auto;padding:0 8px}nav .unten button{width:100%}
+.gold{background:#f7ead0;color:#a8781f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}.rot{background:#f6e1db;color:#a9503f}
+main{padding:30px 40px 0;max-width:940px;min-width:0}
+h1{font:600 28px Fraunces,serif;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 22px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:22px}
+.st{background:#fff;border:1px solid var(--bd);border-radius:16px;padding:14px 16px;display:flex;gap:12px;align-items:center;cursor:pointer;text-decoration:none;color:var(--fg)}
+.st .t{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;flex:none}
+.st b{display:block;font-size:14px}.st small{color:var(--mut);font-size:12px}
+.st .ok{color:#4f7a4a}.st .warn{color:#b0602e}
+.ab{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px 22px;margin-bottom:16px;box-shadow:0 4px 16px rgba(120,90,40,.05);scroll-margin-top:20px}
+.sh{display:flex;align-items:center;gap:12px;margin-bottom:4px}.sh .t{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
+.sh h2{font:600 19px Fraunces,serif;margin:0}.sh .rechts{margin-left:auto}
+.ab>p,.ab .txt{margin:4px 0 14px 46px;font-size:13.5px}
+.ab .inner{margin-left:46px}
+.teil{margin-top:18px;padding-top:16px;border-top:1px solid #f1e9da}
+.teil h3{font:600 16px Fraunces,serif;margin:0 0 6px;display:flex;align-items:center;gap:10px}.teil h3 .t{width:28px;height:28px;border-radius:9px;display:grid;place-items:center}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+label{font-size:13px}
+.status{display:flex;gap:10px;align-items:center;padding:10px 12px;border-radius:10px;background:#e3eedf;color:#4f7a4a;margin-bottom:10px;font-weight:600}
+.status.off{background:#fdf0dc;color:#8a4b00}
+code{font-size:12px}
+/* Schalter-Zeilen */
+label.row{display:flex;flex-direction:row-reverse;align-items:center;gap:12px;padding:11px 0;border-top:1px solid #f1e9da;cursor:pointer}
+label.row:first-child{border-top:0}
+label.row>span{flex:1;font-weight:700}label.row small{display:block;color:var(--mut);font-size:12.5px;font-weight:400;margin-top:1px}
+label.row input[type=checkbox]{appearance:none;-webkit-appearance:none;margin:0;width:40px;height:23px;border-radius:12px;background:#d8cdb8;position:relative;flex:none;cursor:pointer;transition:background .2s}
+label.row input[type=checkbox]::after{content:'';position:absolute;top:3px;left:3px;width:17px;height:17px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:left .2s}
+label.row input[type=checkbox]:checked{background:#4f9a5a}label.row input[type=checkbox]:checked::after{left:20px}
+.rows{border:1px solid var(--bd);border-radius:14px;background:#fff;padding:2px 16px}
+details.mehr{margin-top:12px}details.mehr summary{cursor:pointer;font-weight:700;color:var(--acc);font-size:13px;padding:4px 0}
+details.mehr textarea{margin-top:4px}
+/* Apps */
+.such{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.such input{flex:1;min-width:180px;border-radius:12px;padding:9px 14px;background:#fff}
+.chips{display:flex;gap:8px;flex-wrap:wrap}.chips button{border:1px solid var(--bd);border-radius:999px;padding:6px 12px;font-size:13px;background:#fff;color:var(--fg);font-weight:600}.chips button.on{background:#26304f;color:#fff;border-color:#26304f}
+.liste{border:1px solid var(--bd);border-radius:14px;overflow:hidden;background:#fff}
+.app{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid #f1e9da}.liste>.app:first-child{border-top:0}
+.app .ic{width:32px;height:32px;border-radius:8px;flex:none;object-fit:contain}.app span.ic{background:#efe6d6}
+.app.gesperrt img.ic{filter:grayscale(1);opacity:.55}
+.app .nm{flex:1;min-width:0}.app .nm b{display:block;font-weight:700;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.app .nm small{color:var(--mut);font-size:12px}
+.app.gesperrt .nm small{color:#a9503f}.app.limit .nm small{color:#b0602e}
+.seg3{display:flex;background:#f4ede0;border-radius:10px;padding:3px;gap:2px;flex:none}
+.seg3 button{padding:5px 12px;border-radius:8px;font-size:12.5px;font-weight:700;color:#8a7c64;background:transparent;border:0}
+.seg3 button:hover:not(:disabled){color:var(--fg)}
+.seg3 .a.on{background:#fff;color:#4f7a4a;box-shadow:0 1px 3px rgba(0,0,0,.08)}.seg3 .l.on{background:#fff;color:#b0602e;box-shadow:0 1px 3px rgba(0,0,0,.08)}.seg3 .g.on{background:#a9503f;color:#fff}
+.seg3 button:disabled{opacity:1;cursor:default}.seg3.fest{opacity:.5}
+.step{display:flex;align-items:center;gap:6px;font-size:12.5px;color:#b0602e;font-weight:700;flex:none;white-space:nowrap}
+.step button{width:24px;height:24px;border-radius:7px;border:1px solid #ecd5a2;display:grid;place-items:center;background:#fff;color:#b0602e;padding:0;font-weight:700}
+.zu{display:flex;align-items:center;gap:8px;padding:10px 14px;background:#faf6ee;color:var(--mut);font-size:13px;border-top:1px solid #f1e9da;cursor:pointer;user-select:none}
+.zu:hover{color:var(--fg)}
+.leer{padding:14px;color:var(--mut);margin:0}
+.inapp{margin-top:14px;padding:12px 14px;border-radius:12px;background:#f3f1fa;border:1px solid #dfe3f0}.inapp p{margin:6px 0 10px;color:var(--fg);font-size:13px}
+.save{position:sticky;bottom:0;margin:20px -40px 0;padding:12px 40px;background:rgba(251,244,232,.92);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);border-top:1px solid var(--bd);display:flex;align-items:center;gap:14px;z-index:5}
+.save button{padding:10px 22px;font-weight:700;border-radius:12px}.save .msg{color:var(--mut);font-size:13px;margin:0}.save .msg.err{color:var(--bad)}
+.save.dirty .msg{color:#b0602e;font-weight:600}
+.choices2{display:grid;gap:8px}.wahl{display:flex;gap:12px;align-items:flex-start;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:#fff;cursor:pointer}.wahl:has(input:checked){border-color:var(--acc);background:#fffaf0}.wahl input{margin-top:3px;accent-color:var(--acc)}.wahl b{display:block}.wahl small{display:block;color:var(--mut);font-size:12.5px}
+.lockwrap{max-width:680px;margin:0 auto;padding:40px 18px}
+@media (max-width:860px){.lay{grid-template-columns:64px 1fr}nav{padding:20px 8px}nav .kopf>div:last-child,nav .nt,nav a .z,nav .unten{display:none}nav .kopf{margin:0 0 14px;justify-content:center}nav a{justify-content:center;padding:8px}.save{margin:20px -20px 0;padding:12px 20px}main{padding:24px 20px 0}.tiles{grid-template-columns:1fr}.ab>p,.ab .txt,.ab .inner{margin-left:0}}
+</style><link rel="stylesheet" href="ios.css"></head>
+<body>
+<div id="lockOuter" class="lockwrap">
+<h1>Einstellungen</h1>
+<p>Alles wird lokal auf diesem iPhone geprüft. Es werden keine Bilder, Texte oder Adressen an einen Server geschickt.</p>
+<div id="lock" class="card hidden">
+  <h2>Passwort der Vertrauensperson</h2>
+  <p>Die Einstellungen sind geschützt. Nur die Vertrauensperson kann sie ändern.</p>
+  <form id="unlockForm" style="display:flex;gap:8px"><input type="password" id="unlockPin" placeholder="Passwort" autocomplete="off"><button>Entsperren</button></form>
+  <div id="unlockMsg" class="msg"></div>
+  <div id="summary" style="margin-top:14px"></div>
+</div>
+<div id="rmHome"></div>
+</div>
+
+<div id="main" class="hidden"><div class="lay">
+<nav>
+  <div class="kopf"><div class="schloss"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/></svg></div><div><b>Vertrauensperson</b><small>Entsperrt</small></div></div>
+  <a href="#s-uebersicht" data-s="s-uebersicht" class="on"><span class="t navy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 8v4l3 2"/></svg></span><span class="nt">Übersicht</span></a><a href="#s-filter" data-s="s-filter"><span class="t gold"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></span><span class="nt">Filter</span></a><a href="#s-apps" data-s="s-apps"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span><span class="nt">Apps</span><span class="z" id="navApps"></span></a><a href="#s-messenger" data-s="s-messenger"><span class="t salbei"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-3.9A8 8 0 1 1 8 18.9z"/></svg></span><span class="nt">Messenger</span></a><a href="#s-webapps" data-s="s-webapps"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg></span><span class="nt">Web-Apps</span></a><a href="#s-zeiten" data-s="s-zeiten"><span class="t blau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 13V9.5M10 2.5h4"/></svg></span><span class="nt">Zeiten</span></a><a href="#s-bericht" data-s="s-bericht"><span class="t lila"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span><span class="nt">Bericht und Freigaben</span></a><a href="#s-schutz" data-s="s-schutz"><span class="t rot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/></svg></span><span class="nt">Schutz und Passwort</span></a>
+  <div class="unten"><button id="lockNow" class="sec">Wieder sperren</button></div>
+</nav>
+<main>
+  <h1>Einstellungen</h1><p class="sub">Alles wird lokal auf diesem iPhone geprüft. Nichts geht an einen Server.</p>
+
+  <div class="tiles" id="s-uebersicht">
+    <a class="st" href="#s-schutz"><span class="t salbei" id="stProtIc"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/></svg></span><div><b id="stProt">…</b><small id="stProtS"></small></div></a>
+    <a class="st" href="#s-filter"><span class="t gold"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></span><div><b id="stStr">…</b><small id="stStrS"></small></div></a>
+    <a class="st" href="#s-apps"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span><div><b id="stApps">…</b><small>Apps auf diesem iPhone</small></div></a>
+  </div>
+
+  <section class="ab" id="s-modus">
+    <div class="sh"><span class="t navy"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M7 8h10"/></svg></span><h2>Wofür Lumen genutzt wird</h2></div>
+    <p>Bestimmt, welche Teile von Lumen sichtbar sind. Filter, Apps, Zeiten und Glaube gelten immer.</p>
+    <div class="inner"><div class="choices2">
+      <label class="wahl"><input type="radio" name="modus" value="glaube" id="modusGlaube"><span><b>Sicher surfen und im Glauben wachsen</b><small>Ohne Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit» und Frühwarnungen.</small></span></label>
+      <label class="wahl"><input type="radio" name="modus" value="kampf" id="modusKampf"><span><b>Kampf gegen Pornografie und Unreinheit</b><small>Alles von oben, dazu Tageszähler, Notfall-Knopf, Meilensteine, Plan «Freiheit», Frühwarnungen und Rückfall-Zahlen im Wochenbericht.</small></span></label>
+    </div></div>
+  </section>
+
+  <section class="ab" id="s-filter">
+    <div class="sh"><span class="t gold"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5h16l-6 7.5V19l-4 1.5v-8z"/></svg></span><h2>Filter</h2></div>
+    <p>Was Lumen im Browser und auf dem ganzen Mac sperrt oder verwischt.</p>
+    <div class="inner">
+      <label>Strenge
+        <select id="strictness"><option value="strict">Streng: verwischt auch leicht bekleidete Personen (empfohlen)</option><option value="normal">Normal: nur eindeutige Bilder und Videos</option></select></label>
+      <div class="rows" style="margin-top:12px">
+<label class="row"><input type="checkbox" id="enabled"><span>Filter eingeschaltet</span></label>
+    <label class="row"><input type="checkbox" id="blockDomains"><span>Bekannte Erwachsenen-Seiten sperren<small>Rund 45 000 Adressen aus öffentlichen Listen</small></span></label>
+    <label class="row"><input type="checkbox" id="blockExtended"><span>Erweiterte Sperrliste<small>Rund 900 000 weitere Adressen, gründlicher, sperrt aber gelegentlich harmlose Seiten</small></span></label>
+    <label class="row"><input type="checkbox" id="systemWide"><span>Auch in allen anderen Apps sperren<small>Bekannte Erwachsenen-Seiten, eigene Sperrliste und SafeSearch gelten dann für jede App auf dem Mac, nicht nur für Lumen. Wirkt nach „Schutz einrichten".</small></span></label>
+    <label class="row"><input type="checkbox" id="blockKeywords"><span>Adressen mit eindeutigen Stichwörtern sperren</span></label>
+    <label class="row"><input type="checkbox" id="safeSearch"><span>SafeSearch erzwingen<small>Google, Bing, DuckDuckGo, Yahoo, Ecosia und eingeschränkter Modus bei YouTube</small></span></label>
+    <label class="row"><input type="checkbox" id="imageFilter"><span>Bilder mit KI prüfen und anstössige verwischen</span></label>
+    <label class="row"><input type="checkbox" id="videoFilter"><span>Videos erst nach der Prüfung abspielen<small>Prüft laufend Einzelbilder, z. B. bei YouTube</small></span></label>
+    <label class="row"><input type="checkbox" id="youtubeRuhig"><span>YouTube in Ruhe<small>Keine Empfehlungen auf der Startseite und neben dem Video, keine Shorts, kein automatisches nächstes Video, keine Kommentare. Suche, Abos und das Video selbst bleiben.</small></span></label>
+    <label class="row"><input type="checkbox" id="shopMode"><span>Einkaufen in Kleidergeschäften<small>Erkennt Online-Shops und lässt dort Produktfotos und Begriffe wie «Unterwäsche» zu, damit du normal einkaufen kannst. Fotos mit Models in Unterwäsche bleiben verwischt, Eindeutiges bleibt gesperrt. In schwierigen Zeiten und in der Abendruhe gilt wieder die volle Strenge.</small></span></label>
+    <label class="row"><label class="row"><input type="checkbox" id="textFilter"><span>Texte prüfen<small>Sperrt Seiten mit vielen anzüglichen Begriffen, z. B. Liedtexte. Sachliche Seiten zu Aufklärung, Gesundheit oder Hilfe bleiben offen.</small></span></label>
+      </div>
+      <details class="mehr"><summary>Eigene Sperrliste und Ausnahmen</summary>
+        <div class="grid" style="margin-top:8px">
+          <label>Eigene Sperrliste (eine Adresse pro Zeile, z. B. <code>beispiel.com</code>)<textarea id="blocklist"></textarea></label>
+          <label>Ausnahmen, die nie gefiltert werden (bitte sparsam)<textarea id="allowlist"></textarea></label>
+        </div>
+      </details>
+    </div>
+  </section>
+
+  <section class="ab" id="s-apps">
+    <div class="sh"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="2"/></svg></span><h2>Apps auf diesem iPhone</h2></div>
+    <p>Für jede App: erlaubt, mit Zeitlimit pro Tag oder ganz gesperrt. Gilt auch, wenn Lumen geschlossen ist. In der Sperrzeit sind auch Apps mit Zeitlimit zu.</p>
+    <div class="such"><input type="text" id="appSearch" placeholder="App suchen …"><div class="chips" id="appFilter"><button data-f="all" class="on">Alle</button><button data-f="blocked">Gesperrt</button><button data-f="limit">Zeitlimit</button><button data-f="allowed">Erlaubt</button></div></div>
+    <div class="liste" id="apps"><p class="leer">Apps werden geladen …</p></div>
+    <div class="inapp">
+      <b>Apple TV, Bücher und Musik erlauben, aber nur passende Inhalte?</b>
+      <p>In diese Apps kann Lumen nicht hineinschauen, ihre Inhalte sind von Apple verschlüsselt. Dafür hat macOS einen eigenen Altersfilter. So geht es: Bildschirmzeit öffnen → „Inhalt &amp; Datenschutz“ einschalten → „Store-Einschränkungen“: Filme und TV-Sendungen auf „ab 12“ oder strenger, „Explizite Bücher“ und „Explizite Musik, Podcasts &amp; News“ ausschalten, „Musikvideos“ ausschalten. Dann einen Bildschirmzeit-Code festlegen, den nur die Vertrauensperson kennt.</p>
+      <button class="sec" id="openST">Bildschirmzeit öffnen</button>
+    </div>
+    <details class="mehr"><summary>Als Text bearbeiten (für Apps, die nicht in der Liste stehen)</summary>
+      <div class="grid" style="margin-top:8px">
+        <label>Gesperrte Apps, ein Name pro Zeile wie im Ordner Programme<textarea id="blockedApps" style="min-height:130px"></textarea></label>
+        <label>Zeitlimits im Format <code>App = Minuten</code><textarea id="appLimits" style="min-height:130px"></textarea></label>
+      </div>
+    </details>
+  </section>
+
+  <section class="ab" id="s-messenger">
+    <div class="sh"><span class="t salbei"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20l1.2-3.9A8 8 0 1 1 8 18.9z"/></svg></span><h2>Messenger und Zoom in Lumen</h2></div>
+    <p>Gewählte Messenger öffnen sich direkt in Lumen, mit Anmeldung per QR-Code vom Handy. So prüft der Bildfilter auch Fotos und Videos in Chats. Signal hat keine Web-Version und läuft nur über die normale App.</p>
+    <div class="inner"><div class="rows">
+<label class="row"><input type="checkbox" id="mWhatsapp"><span>WhatsApp<small>web.whatsapp.com</small></span></label>
+    <label class="row"><input type="checkbox" id="mTelegram"><span>Telegram<small>web.telegram.org</small></span></label>
+    <label class="row"><input type="checkbox" id="mThreema"><span>Threema<small>web.threema.ch</small></span></label>
+    <label class="row"><input type="checkbox" id="mZoom"><span>Zoom<small>Videotreffen direkt in Lumen (app.zoom.us), Kamera und Mikrofon nur dort</small></span></label>
+    <label class="row"><input type="checkbox" id="telegramNurKontakte"><span>Telegram: neue Kanäle und Gruppen nur mit Freigabe<small>Wo du schon Mitglied bist, bleibt alles offen. Neue Kanäle und Gruppen braucht die Freigabe der Vertrauensperson (Passwort oder Code).</small></span></label>
+    
+    </div>
+    <button class="sec" id="mAppsSperren" style="margin-top:12px">Normale Apps dieser Messenger sperren</button></div>
+  </section>
+
+  <section class="ab" id="s-webapps">
+    <div class="sh"><span class="t terra"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="7" height="7" rx="2"/><rect x="13.5" y="3.5" width="7" height="7" rx="2"/><rect x="3.5" y="13.5" width="7" height="7" rx="2"/><path d="M17 13.5v7M13.5 17h7"/></svg></span><h2>Web-Apps und Schutzregeln</h2></div>
+    <p>Web-Apps öffnen sich in Lumen wie WhatsApp, in einer eigenen Ansicht mit Symbol in der Seitenleiste. Alles läuft durch den Lumen-Filter. Die Schutzregeln gelten überall in Lumen, auch im normalen Browser-Tab.</p>
+    <div class="inner"><h3 style="margin:0 0 6px;font-size:14px">Schutzregeln</h3><div class="rows" id="waRegeln"></div>
+    <h3 style="margin:16px 0 6px;font-size:14px">In der Seitenleiste</h3><p style="margin:0 0 6px">Was hier angehakt ist, steht in der Seitenleiste. Die Person kann unter «Alle Werkzeuge» auch selbst Web-Apps hinzufügen. Signal hat keine Webversion.</p><div class="rows" id="waListe"></div></div>
+  </section>
+
+  <section class="ab" id="s-zeiten">
+    <div class="sh"><span class="t blau"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="13" r="7.5"/><path d="M12 13V9.5M10 2.5h4"/></svg></span><h2>Zeiten</h2></div>
+    <p>Wie lange und wann im Browser gesurft werden kann.</p>
+    <div class="inner">
+      <div class="grid">
+        <label>Surfzeit pro Tag in Minuten (0 = unbegrenzt)<input type="text" id="browserMinutes" inputmode="numeric"></label>
+        <div></div>
+        <label>Sperrzeit von (z. B. 22:00)<input type="text" id="quietFrom" placeholder="hh:mm"></label>
+        <label>bis (z. B. 06:00)<input type="text" id="quietTo" placeholder="hh:mm"></label>
+      </div>
+      <div class="teil">
+        <h3><span class="t lila"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M19 14.5A7.5 7.5 0 0 1 9.5 5a7.5 7.5 0 1 0 9.5 9.5z"/></svg></span>Abendruhe und schwierige Zeiten</h3>
+        <p>In der Abendruhe sind im Browser nur noch Tagebuch, Bibel, kirchliche Seiten und die Ausnahmen offen.</p>
+        <div class="grid">
+          <label>Abendruhe ab (z. B. 21:30, leer = aus)<input type="text" id="eveningFrom" placeholder="hh:mm"></label>
+          <label>bis (z. B. 06:00)<input type="text" id="eveningTo" placeholder="hh:mm"></label>
+        </div>
+        <div class="rows" style="margin-top:10px"><label class="row nur-kampf" style="margin-top:8px"><input type="checkbox" id="riskLearning"><span>Schwierige Zeiten lernen<small>Lumen merkt sich, an welchen Tagen und zu welchen Zeiten der Notfall-Knopf gedrückt wird. Dann ist der Filter strenger, der Fokus-Wächter greift früher und es kommt vorher eine Erinnerung.</small></span></label>
+    </div>
+        <p id="riskInfo" style="margin-top:8px;font-size:13px"></p>
+      </div>
+      <div class="teil">
+        <h3><span class="t gold"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="3.5"/></svg></span>Fokus-Wächter</h3>
+        <p>Merkt, wenn lange auf ablenkenden Seiten gesurft wird (Nachrichten, Videos, soziale Netzwerke, Shopping). Dann sperrt Lumen den Browser, bis ein paar Fragen beantwortet sind. Kirchliche Seiten zählen nie als Ablenkung.</p>
+        <div class="rows" style="margin-bottom:10px"><label class="row"><input type="checkbox" id="focusGuard"><span>Fokus-Wächter eingeschaltet</span></label></div>
+    <div class="grid">
+      <label>Unterbrechen nach so vielen Minuten Ablenkung<input type="text" id="focusMinutes" inputmode="numeric"></label>
+      <label>Pause nach so vielen Minuten Surfen am Stück (0 = aus)<input type="text" id="focusLongMinutes" inputmode="numeric"></label>
+    </div>
+    <label style="display:block;margin-top:10px">Weitere ablenkende Seiten (eine pro Zeile)<textarea id="focusSites" style="min-height:60px" placeholder="z. B. beispiel-news.ch"></textarea></label>
+      </div>
+    </div>
+  </section>
+
+  <section class="ab" id="s-bericht">
+    <div class="sh"><span class="t lila"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5.5" width="18" height="13" rx="3"/><path d="m4 7.5 8 5.5 8-5.5"/></svg></span><h2>Bericht und Freigaben</h2></div>
+    <p>Einmal pro Woche bereitet Lumen eine E-Mail an die Vertrauensperson vor. Sie enthält nur Zahlen, nie Tagebuchtexte.</p>
+    <div class="inner">
+    <div class="grid">
+      <label>E-Mail der Vertrauensperson<input type="text" id="reportEmail" placeholder="name@beispiel.ch"></label>
+      <label>Wochentag<select id="reportDay"><option value="1">Montag</option><option value="2">Dienstag</option><option value="3">Mittwoch</option><option value="4">Donnerstag</option><option value="5">Freitag</option><option value="6">Samstag</option><option value="0">Sonntag</option></select></label>
+    </div>
+    <pre id="reportPreview" style="white-space:pre-wrap;font:13px/1.5 Nunito,-apple-system,sans-serif;background:#fffaf0;border:1px solid var(--bd);border-radius:10px;padding:12px;margin:12px 0 8px"></pre>
+    <button class="sec" id="sendReport">Bericht jetzt als E-Mail vorbereiten</button>
+    <div class="teil" id="remoteCard">
+      <h3><span class="t blau"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="3" width="12" height="18" rx="2.5"/><path d="M10 17.5h4"/></svg></span>Freigabe aus der Ferne</h3>
+      <p>Die Vertrauensperson scannt den QR-Code einmal mit der Kamera ihres Handys. Das öffnet den <b>Lumen Begleiter</b>, eine kleine App für ihr Handy (iPhone und Android, ohne Konto und ohne Server). Darin sieht sie den Freigabe-Code, beantwortet deine Anfragen, liest den Wochenbericht übersichtlich und kann dir Ermutigungen schicken. Wer lieber eine Code-App nutzt (z. B. Apple Passwörter oder Google Authenticator), kann auch das. Der Schlüssel liegt danach geschützt im Systembereich.</p>
+    <p><b>Wichtig:</b> Nur die Vertrauensperson sollte diesen Schritt machen und den Code scannen.</p>
+    <p id="remoteState" style="font-weight:600"></p>
+    <div id="remoteShow" class="hidden" style="text-align:center;margin:10px 0">
+      <canvas id="remoteQR" style="border-radius:12px;border:1px solid var(--bd)"></canvas>
+      <p style="margin:8px 0 2px">Oder Schlüssel von Hand eingeben:</p>
+      <code id="remoteKey" style="font:600 15px ui-monospace,Menlo,monospace;letter-spacing:.05em"></code>
+      <p style="margin-top:10px" id="remoteHow">Mit der Kamera des Handys scannen und den Link öffnen. Der Begleiter ist dann eingerichtet. Tipp: danach «Zum Home-Bildschirm» wählen.</p>
+      <p><a href="#" id="remoteSwitch">Lieber eine Code-App? QR-Code für Code-App zeigen</a></p>
+      <button id="remoteDone">Fertig, Code ausblenden</button>
+    </div>
+    <button class="sec" id="remoteSetup">Freigabe-Codes einrichten</button>
+    <button class="sec hidden" id="begleiterBtn">Lumen Begleiter verbinden</button>
+    <button class="sec hidden" id="remoteRemove">Freigabe-Codes entfernen</button>
+    <p id="remoteMsg"></p>
+    </div>
+    </div>
+  </section>
+
+  <section class="ab" id="s-schutz">
+    <div class="sh"><span class="t rot"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/></svg></span><h2>Schutz und Passwort</h2></div>
+    <p>Hält Lumen und die Einstellungen fest auf diesem iPhone.</p>
+    <div class="inner">
+      <div id="protStatus" class="status"></div>
+      <p id="protText"></p>
+      <div style="display:flex;gap:8px"><button id="protect">Schutz einrichten</button><button id="unprotect" class="sec hidden">Schutz aufheben</button></div>
+      <div id="protMsg" class="msg"></div>
+      <div class="teil">
+        <h3><span class="t navy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2"/></svg></span>Passwort der Vertrauensperson</h3>
+        <p id="pinInfo"></p>
+        <div class="grid"><input type="password" id="newPin" placeholder="Neues Passwort (empfohlen: mind. 10 Zeichen)" autocomplete="new-password"><input type="password" id="newPin2" placeholder="Wiederholen" autocomplete="new-password"></div>
+        <p style="margin-top:8px;font-size:13px">Wird beim Speichern übernommen.</p>
+      </div>
+      <div class="teil" id="rmSlot"></div>
+    </div>
+  </section>
+  <div class="save" id="saveBar"><button id="save">Speichern</button><span id="saveMsg" class="msg">Alles gespeichert.</span></div>
+</main></div>
+</div>
+<div class="card" id="rmCard">
+  <h2>Lumen entfernen</h2>
+  <p>Lumen lässt sich nur mit dem Einverständnis deiner Vertrauensperson entfernen. So gehts: Du stellst einen Antrag, wartest 24 Stunden Bedenkzeit, bestätigst nochmals und schickst ihn ab. Erst wenn deine Vertrauensperson dir ihren Code nennt, entfernt Lumen sich selbst. Dein Tagebuch bleibt dabei auf dem Mac.</p>
+  <div id="rmStatus" class="status"></div>
+  <div id="rmActions" style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"></div>
+  <div id="rmMsg" class="msg"></div>
+</div>
+<script src="qr.js"></script><script src="settings.js"></script><script src="look.js"></script></body></html>

@@ -11,7 +11,6 @@ struct LumenApp: App {
                 .environmentObject(store)
                 .environmentObject(nav)
                 .tint(Theme.accent)
-                .preferredColorScheme(.light)
         }
     }
 }
@@ -24,6 +23,9 @@ final class Navigation: ObservableObject {
     enum DayPage: Hashable { case journal, bible }
 
     @Published var tab: Tab = .start
+    /// Hell oder dunkel (Darstellung): creme, weiss, dunkel oder system
+    @Published var thema: String = Look.thema { didSet { Theme.thema = thema } }
+    var farbschema: ColorScheme? { thema == "dunkel" ? .dark : thema == "system" ? nil : .light }
     @Published var dayPage: DayPage = .journal
     lazy var journal = PageModel(start: "tagebuch.html")
     lazy var startPage = PageModel(start: "start.html")
@@ -46,6 +48,17 @@ final class Navigation: ObservableObject {
     @Published var showProgramm = false {
         didSet { if showProgramm { showProgramm = false; tab = .plan; programmPage.load("programm.html") } }
     }
+    /// Weitere Lumen-Seiten als Blatt (Patron, Dokumente, Übersetzer, Nachschlagen, Werkzeuge …)
+    struct Blatt: Identifiable { let id: String }
+    @Published var blatt: Blatt?
+    private var blattSeiten: [String: PageModel] = [:]
+    func seite(_ name: String) -> PageModel {
+        if let p = blattSeiten[name] { return p }
+        let p = PageModel(start: name + ".html")
+        blattSeiten[name] = p
+        return p
+    }
+    lazy var mehrPage = PageModel(start: "mehr.html")
     lazy var aufgabenPage = PageModel(start: "aufgaben.html")
     lazy var timerPage = PageModel(start: "timer.html")
     lazy var kartePage = PageModel(start: "karte.html")
@@ -72,6 +85,7 @@ final class Navigation: ObservableObject {
         showAufgaben = false
         showTimer = false
         showSettings = false
+        blatt = nil
         showHelp = false
         showStatus = false
     }
@@ -123,7 +137,19 @@ final class Navigation: ObservableObject {
         case "aufgaben": showAufgaben = true
         case "timer": showTimer = true
         case "darstellung": showLook = true
-        default: break
+        case "hilfe": showHelp = true
+        case "status": showStatus = true
+        case "home": tab = .start
+        default:
+            if name.hasPrefix("w_"), let u = WebApps.url(name) { openInBrowser(u); break }
+            if let u = Messenger.urls[name], Messenger.an.contains(name) { openInBrowser(u); break }
+            let erlaubt = ["patron", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
+            guard erlaubt.contains(name) else { break }
+            Task { @MainActor in
+                try? await Task.sleep(nanoseconds: 350_000_000)   // erst das alte Blatt schliessen lassen
+                self.seite(name).load(name + ".html")
+                self.blatt = Blatt(id: name)
+            }
         }
     }
     /// Notfall: Browser 12 Minuten sperren und die Hilfe zeigen (wie am Mac).
@@ -181,7 +207,9 @@ struct RootView: View {
                 SetupWizard()
             }
         }
+        .preferredColorScheme(nav.farbschema)
         .onAppear {
+            Theme.thema = nav.thema
             Guard.shared.start()
             if store.setupDone { nav.introOnce() }
         }
@@ -204,6 +232,9 @@ struct RootView: View {
         .sheet(isPresented: $nav.showTimer) {
             SheetPage(model: nav.timerPage)
                 .onAppear { nav.timerPage.run("typeof load === 'function' && load()") }
+        }
+        .sheet(item: $nav.blatt) { b in
+            SheetPage(model: nav.seite(b.id))
         }
         .sheet(isPresented: $nav.showSettings) {
             SettingsView()
@@ -251,33 +282,13 @@ struct PlanView: View {
     }
 }
 
-/// Tab «Mehr»: die übrigen Einträge der Mac-Seitenleiste
+/// Tab «Mehr»: alle Werkzeuge wie in der Mac-Seitenleiste, mit Suche (Seite mehr.html)
 struct MoreView: View {
     @EnvironmentObject var nav: Navigation
-    private let eintraege: [(String, String, String)] = [
-        ("heute", "Heute", "sun.horizon"), ("kalender", "Kalender", "calendar"), ("aufgaben", "Aufgaben", "checklist"),
-        ("timer", "Timer und Wecker", "timer"), ("karte", "Karte", "map"), ("wetter", "Wetter", "cloud.sun"),
-        ("fokuszeiten", "Fokuszeiten", "scope"), ("statistik", "Meine Statistik", "chart.bar"),
-        ("nachrichten", "Nachrichten", "newspaper"), ("darstellung", "Darstellung", "paintpalette"),
-    ]
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    ForEach(eintraege, id: \.0) { e in
-                        Button { nav.openSeite(e.0) } label: { Label(e.1, systemImage: e.2) }
-                    }
-                }
-                Section {
-                    Button { nav.openSeite("settings") } label: { Label("Einstellungen", systemImage: "gearshape") }
-                }
-            }
-            .tint(Theme.text)
-            .scrollContentBackground(.hidden)
+        PageContainer(model: nav.mehrPage)
             .background(Theme.bg)
-            .navigationTitle("Mehr")
-            .navigationBarTitleDisplayMode(.inline)
-        }
+            .onChange(of: nav.tab) { _, t in if t == .more { nav.mehrPage.run("typeof neu === 'function' && neu()") } }
     }
 }

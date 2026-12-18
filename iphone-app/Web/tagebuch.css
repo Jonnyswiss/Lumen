@@ -287,3 +287,16 @@ main.readonly .block{pointer-events:none;opacity:.92}
 .choice:disabled{opacity:.45;cursor:not-allowed}
 .endeask{margin:0 0 14px;padding:10px 14px;border-radius:12px;background:#fffaf0;border:1px solid #f1e3c6;font-size:13.5px;display:flex;gap:10px;align-items:center;flex-wrap:wrap}.endeask input{width:auto}
 .pureMsg .link{margin-left:6px;font-style:normal}
+
+/* Eigene Punkte: eingeklappt, solange leer */
+#ownBlock.zu>.card{display:none}
+#ownBlock .ownZu{display:none;margin-left:auto;font-size:13px;color:var(--acc);font-weight:600}
+#ownBlock.zu .ownZu{display:inline}
+#ownBlock.zu .bhead{opacity:.75}
+#ownBlock.zu .bhead:hover{opacity:1}
+/* Morgenroutine: Punkt entfernen erscheint beim Drüberfahren */
+#routine .check{position:relative}
+#routine .check .rdel{margin-left:auto;opacity:0;color:var(--mut);text-decoration:none;font-size:16px;padding:0 4px}
+#routine .check:hover .rdel{opacity:.7}
+#routine .check .rdel:hover{opacity:1;color:#a9503f}
+main.readonly #routine .rdel,main.readonly #addRoutine{display:none}

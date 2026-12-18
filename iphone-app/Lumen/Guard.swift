@@ -123,6 +123,25 @@ final class Guard: ObservableObject {
             Navigation.shared.tab = .start
         case "seite":
             Navigation.shared.openSeite(arg as? String ?? "")
+        case "openLink":
+            if let u = arg as? String, u.hasPrefix("https://") || u.hasPrefix("http://") { Navigation.shared.closePages(); Navigation.shared.openInBrowser(u) }
+        case "openDatenschutz":
+            Navigation.shared.openSeite("datenschutz")
+        case "openHelp":
+            Navigation.shared.openSeite("hilfe")
+        case "openLook":
+            Navigation.shared.openSeite("darstellung")
+        case "einfuehrungOeffne":
+            // Schritte der Einführung (Mac 1.72)
+            switch arg as? String ?? "" {
+            case "suche": Navigation.shared.closePages(); Navigation.shared.tab = .more
+            case "hintergrund": Navigation.shared.openSeite("darstellung")
+            case "begleiter": Navigation.shared.openSeite("settings")
+            case "status": Navigation.shared.openSeite("status")
+            case "webapp-neu", "werkzeuge": Navigation.shared.openSeite("werkzeuge")
+            case let k where ["patron", "tagebuch"].contains(k): Navigation.shared.openSeite(k)
+            default: break
+            }
         case "closePage", "closeToBrowser":
             Navigation.shared.closePages()
         case "focusDone":

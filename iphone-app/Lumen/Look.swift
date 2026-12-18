@@ -3,7 +3,9 @@ import Foundation
 /// Darstellung (persönlich, ohne Passwort): Abendlicht, Schriftgrösse, Animationen, Startbild, Sprache – wie am Mac.
 @MainActor
 enum Look {
-    private static let defaults: [String: Any] = ["abend": "auto", "abendAb": "20:00", "schrift": "normal", "anim": true, "bild": "", "sprache": "de"]
+    private static let defaults: [String: Any] = ["ausrichtung": "katholisch", "thema": "creme", "stil": "warm", "startklang": true, "farbe": "gold", "dichte": "normal",
+                                                   "glas": false, "illu": true, "uhr": "digital", "abend": "auto", "abendAb": "20:00", "schrift": "normal",
+                                                   "anim": true, "bild": "", "sprache": "de", "wischen": true]
     private static let file: URL = {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
             .appendingPathComponent("Lumen", isDirectory: true)
@@ -28,18 +30,44 @@ enum Look {
         return l
     }
 
-    static func handle(_ cmd: String, _ arg: Any?, fromLookPage: Bool) -> Any? {
+    /// Grundfarbe für die App-Teile ausserhalb der Seiten (Leiste unten, Blätter)
+    static var thema: String { load()["thema"] as? String ?? "creme" }
+
+    /// Gewählte Glaubensausrichtung (katholisch, christlich, ohne)
+    static var ausrichtung: String { load()["ausrichtung"] as? String ?? "katholisch" }
+
+    static func handle(_ cmd: String, _ arg: Any?, page: String) -> Any? {
         if cmd == "get" { return out(load()) }
-        guard cmd == "set", fromLookPage, let a = arg as? [String: Any] else { return nil }
+        guard cmd == "set", var a = arg as? [String: Any] else { return nil }
+        // wie am Mac: Einrichtung darf nur Name und Ausrichtung setzen, Patron-Seite nur Patron, Jahresheiliger und Novene
+        if page == "wizard.html" { a = a.filter { ["name", "ausrichtung"].contains($0.key) } }
+        if page == "patron.html" { a = a.filter { ["patron", "jahresheiliger", "novene"].contains($0.key) } }
+        guard ["darstellung.html", "wizard.html", "patron.html"].contains(page) else { return nil }
         var l = load()
-        if let v = a["abend"] as? String, ["auto", "immer", "aus"].contains(v) { l["abend"] = v }
+        let pick = { (k: String, ok: [String]) in if let v = a[k] as? String, ok.contains(v) { l[k] = v } }
+        pick("abend", ["auto", "immer", "aus"])
         if let v = a["abendAb"] as? String, v.range(of: "^\\d{1,2}:\\d{2}$", options: .regularExpression) != nil { l["abendAb"] = v }
-        if let v = a["schrift"] as? String, ["normal", "gross", "sehrgross"].contains(v) { l["schrift"] = v }
-        if let v = a["anim"] as? Bool { l["anim"] = v }
+        pick("schrift", ["normal", "gross", "sehrgross"])
+        pick("uhr", ["digital", "analog", "aus"])
+        if let v = a["name"] as? String { l["name"] = String(v.replacingOccurrences(of: "[<>\\n\\r]", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces).prefix(30)) }
+        for k in ["anim", "wischen", "glas", "illu", "bildKlar", "startklang", "sekunden"] where a[k] != nil { l[k] = (a[k] as? Bool) ?? ((a[k] as? NSNumber)?.boolValue ?? false) }
         if let v = a["bild"] as? String, v.isEmpty || bilder.contains(v) { l["bild"] = v }
-        if let v = a["sprache"] as? String, ["de", "fr", "it", "en"].contains(v) { l["sprache"] = v }
+        pick("sprache", ["de", "fr", "it", "en"])
+        pick("farbe", ["gold", "salbei", "himmelblau", "weinrot", "kirchenjahr"])
+        pick("dichte", ["normal", "kompakt", "luftig"])
+        if let v = a["glasStaerke"] as? NSNumber { l["glasStaerke"] = max(0, min(100, Int(v.doubleValue.rounded()))) }
+        pick("stil", ["warm", "ruhig"])
+        pick("thema", ["creme", "weiss", "dunkel", "system"])
+        pick("ausrichtung", ["katholisch", "christlich", "ohne"])
+        let idOK = { (v: Any?) -> String? in (v as? String).flatMap { $0.range(of: "^[a-z0-9]{2,20}$", options: .regularExpression) != nil ? $0 : nil } }
+        if let j = a["jahresheiliger"] as? [String: Any], let jahr = (j["jahr"] as? NSNumber)?.intValue, (1000...9999).contains(jahr), let id = idOK(j["id"]) { l["jahresheiliger"] = ["jahr": jahr, "id": id] }
+        if let n = a["novene"] as? [String: Any], let id = idOK(n["id"]), let jahr = (n["jahr"] as? NSNumber)?.intValue, (1000...9999).contains(jahr), let tage = n["tage"] as? [Any] {
+            l["novene"] = ["id": id, "jahr": jahr, "tage": Array(tage.compactMap { ($0 as? NSNumber)?.intValue }.filter { (1...9).contains($0) }.prefix(9))]
+        }
+        if let v = a["patron"] as? String, v.isEmpty || idOK(v) != nil { l["patron"] = v }
         cache = l
         if let d = try? JSONSerialization.data(withJSONObject: l) { try? d.write(to: file, options: .atomic) }
+        Navigation.shared.thema = l["thema"] as? String ?? "creme"
         let o = out(l)
         for p in PageModel.all.allObjects { p.emit("look-changed", o) }
         return o
@@ -48,6 +76,8 @@ enum Look {
     private static func out(_ l: [String: Any]) -> [String: Any] {
         var o = l
         o["bilder"] = bilder
+        o["modus"] = AppStore.shared.settings.modus
+        o["anzeigeName"] = l["name"] ?? NSNull()
         return o
     }
 }

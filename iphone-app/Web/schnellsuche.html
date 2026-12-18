@@ -1,0 +1,44 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Schnellsuche</title><link rel="stylesheet" href="style.css">
+<style>
+html,body,html.ruhig body,html.ruhig{background:transparent!important}
+body{height:100vh;overflow:hidden;margin:0}
+#hinten{position:fixed;inset:0;background:rgba(38,48,79,.22);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);animation:ein .14s ease-out}
+#box{position:fixed;left:50%;top:12vh;transform:translateX(-50%);width:min(640px,calc(100vw - 48px));background:var(--card);border:1px solid var(--bd);border-radius:18px;box-shadow:0 24px 60px rgba(38,48,79,.28),0 2px 6px rgba(38,48,79,.08);overflow:hidden;animation:auf .16s ease-out}
+@keyframes ein{from{opacity:0}}@keyframes auf{from{opacity:0;transform:translate(-50%,-6px) scale(.985)}}
+.feld{display:flex;align-items:center;gap:12px;padding:16px 18px;border-bottom:1px solid var(--bd)}
+.feld svg{color:var(--acc);flex:none}
+#q{flex:1;border:0;outline:0;background:transparent;font:500 19px/1.3 Nunito,-apple-system,sans-serif;color:var(--fg);padding:2px 0}
+#q::placeholder{color:#b3a891}
+.taste{font:700 11px -apple-system,sans-serif;color:var(--mut);border:1px solid var(--bd);border-radius:6px;padding:2px 6px;background:var(--bg)}
+#liste{max-height:min(58vh,460px);overflow-y:auto;padding:6px 8px 8px}
+.gr{font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:800;margin:10px 10px 4px}
+.it{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;cursor:pointer;user-select:none}
+.it.on{background:#f6ecd8}
+.it .tile{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;flex:none}
+.it .tx{flex:1;min-width:0}
+.it b{display:block;font-size:14.5px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it small{display:block;color:var(--mut);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.it .vers{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-family:Fraunces,Georgia,serif;font-size:13.5px;color:var(--fg);opacity:.85}
+.it .ret{color:var(--mut);opacity:0;font-size:12px;flex:none}.it.on .ret{opacity:1}
+.leer{padding:22px 18px;color:var(--mut);text-align:center;font-size:14px}
+.fuss{display:flex;gap:16px;align-items:center;padding:9px 18px;border-top:1px solid var(--bd);color:var(--mut);font-size:12px;background:var(--bg)}
+.fuss span{display:flex;align-items:center;gap:6px}
+.weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}.gold{background:#f7ead0;color:#a8781f}.sonne{background:#fbecc4;color:#b7811a}.rot{background:#f6e1db;color:#a9503f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}
+mark{background:none;color:var(--acc);font-weight:800}
+/* Stil «Ruhig»: flach, Papier, feine Linien */
+html.ruhig #hinten{background:rgba(34,37,43,.18);backdrop-filter:none;-webkit-backdrop-filter:none}
+html.ruhig #box{border-radius:6px;border-color:#22252b;box-shadow:0 1px 0 #22252b, 0 18px 40px rgba(34,37,43,.18)!important}
+html.ruhig .it{border-radius:4px}html.ruhig .it.on{background:#ece4d4}
+html.ruhig .it .tile{background:transparent!important;color:#22252b!important;border:1px solid #d8cfbf;border-radius:4px}
+html.ruhig .gr,html.ruhig mark{color:#8a2b22}html.ruhig .feld svg{color:#8a2b22}
+html.ruhig #q{font-family:-apple-system,"SF Pro Text","Helvetica Neue",sans-serif}
+html.ruhig .taste{border-radius:3px}
+</style><link rel="stylesheet" href="ios.css"></head><body>
+<div id="hinten"></div>
+<div id="box" role="dialog" aria-label="Schnellsuche">
+  <div class="feld"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10.5" cy="10.5" r="6"/><path d="m15 15 5 5"/></svg>
+    <input id="q" placeholder="Wohin möchtest du? Werkzeug, Bibelstelle, Einstellung …" spellcheck="false" autocomplete="off"><span class="taste">esc</span></div>
+  <div id="liste"></div>
+  <div class="fuss"><span><span class="taste">↑</span><span class="taste">↓</span> wählen</span><span><span class="taste">↵</span> öffnen</span><span style="flex:1"></span><span>Zum Beispiel «Joh 3,16», «Timer» oder «Zeitlimit»</span></div>
+</div>
+<script src="symbole.js"></script><script src="webapps.js"></script><script src="schnellsuche.js"></script><script src="look.js"></script></body></html>

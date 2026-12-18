@@ -96,7 +96,8 @@ enum MapTool {
             let steps = ((rt["legs"] as? [[String: Any]])?.first?["steps"] as? [[String: Any]] ?? []).map { st -> [String: Any] in
                 let m = st["maneuver"] as? [String: Any] ?? [:]
                 return ["typ": m["type"] ?? "", "richtung": m["modifier"] ?? "", "name": st["name"] ?? "", "ref": st["ref"] ?? "",
-                        "m": Int(num(st["distance"]).rounded()), "exit": m["exit"] ?? 0]
+                        "m": Int(num(st["distance"]).rounded()), "s": Int(num(st["duration"]).rounded()), "exit": m["exit"] ?? 0,
+                        "ort": ((m["location"] as? [NSNumber]).map { $0.count == 2 ? [$0[1], $0[0]] : [] } ?? [])]
             }
             let coords = ((rt["geometry"] as? [String: Any])?["coordinates"] as? [[Double]] ?? []).map { [$0[1], $0[0]] }
             return ["m": Int(num(rt["distance"]).rounded()), "s": Int(num(rt["duration"]).rounded()), "linie": coords, "schritte": steps]

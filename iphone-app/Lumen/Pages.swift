@@ -15,7 +15,7 @@ enum Web {
 final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
     static let types: [String: String] = [
         "html": "text/html", "js": "text/javascript", "css": "text/css", "json": "application/json",
-        "png": "image/png", "svg": "image/svg+xml", "txt": "text/plain", "woff2": "font/woff2", "jpg": "image/jpeg", "jpeg": "image/jpeg"
+        "png": "image/png", "svg": "image/svg+xml", "txt": "text/plain", "woff2": "font/woff2", "jpg": "image/jpeg", "jpeg": "image/jpeg", "mjs": "text/javascript"
     ]
 
     func webView(_ webView: WKWebView, start task: WKURLSchemeTask) {
@@ -23,6 +23,22 @@ final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
         }
         let rel = url.path.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
+        if rel == "webapps.js" {
+            let data = Data(MainActor.assumeIsolated { WebApps.skript() }.utf8)
+            task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                            headerFields: ["Content-Type": "text/javascript; charset=utf-8", "Content-Length": String(data.count), "Cache-Control": "no-store"])!)
+            task.didReceive(data)
+            task.didFinish()
+            return
+        }
+        if rel.hasPrefix("__dok/"), let doc = MainActor.assumeIsolated({ Reading.served[String(rel.dropFirst(6))] }),
+           let data = try? Data(contentsOf: doc) {
+            task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                            headerFields: ["Content-Type": "application/octet-stream", "Content-Length": String(data.count)])!)
+            task.didReceive(data)
+            task.didFinish()
+            return
+        }
         let file = Web.folder.appendingPathComponent(rel.isEmpty ? "tagebuch.html" : rel).standardizedFileURL
         guard file.path.hasPrefix(Web.folder.standardizedFileURL.path),
               let data = try? Data(contentsOf: file) else {
@@ -239,7 +255,8 @@ final class Diary {
         let p = Risk.pattern()
         let goal = (c["goal"] as? NSNumber)?.intValue ?? Int(c["goal"] as? String ?? "") ?? 30
         let abend = ["gefuehle", "minus", "plus"].contains { !((x[$0] as? String) ?? "").isEmpty }
-        return ["programm": Program.info(), "wochenziel": wochenziel(), "fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
+        let progs = Program.alleInfos()
+        return ["programme": progs, "programm": progs.first ?? NSNull(), "wochenziel": wochenziel(), "fokus": FocusTimes.today(), "streak": p["streak"] ?? 0, "day": p["day"] ?? 1, "critical": p["critical"] ?? false, "median": p["median"] ?? NSNull(),
                 "goal": goal > 0 ? goal : 30, "routine": [rDone, rTotal], "ave": x["ave"] ?? [String: Any](),
                 "tasks": [tasks.filter { $0["d"] as? Bool == true }.count, tasks.count],
                 "open": Array(tasks.filter { $0["d"] as? Bool != true }.compactMap { $0["t"] as? String }.prefix(5)),
@@ -492,7 +509,8 @@ final class Diary {
         data["days"] = merged["days"]
         data["config"] = merged["config"]
         data["milestones"] = merged["milestones"]
-        if let p = merged["programm"] { data["programm"] = p }
+        if let p = merged["plaene"] { data["plaene"] = p; data.removeValue(forKey: "programm") }
+        for f in ["zeitweg", "zeitwegAufgabe", "zeitwegAus"] { if let v = merged[f] { data[f] = v } }
         if data["days"] as? [String: Any] == nil { data["days"] = [String: Any]() }
         save(sync: false)
     }
@@ -550,12 +568,15 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
         if kind == "aufgaben" { return (Tasks.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "dokumente" { return (await Reading.dokumente(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "nachschlagen" { return (await Reading.nachschlagen(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "uebersetzer" { return (await Reading.uebersetzer(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "timer" { return (TimerTool.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "karte" { return (await MapTool.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "programm" { return (Program.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "wetter" { return (await Weather.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "fokus" { return (FocusTimes.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
-        if kind == "look" { return (Look.handle(cmd, arg, fromLookPage: message.webView?.url?.lastPathComponent == "darstellung.html"), nil) }
+        if kind == "look" { return (Look.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "calendar" { return (await LumenCalendar.handle(cmd, arg), nil) }
         if kind == "status" { return (await StatusInfo.get(), nil) }
         if kind == "history" { return (History.handle(cmd, arg), nil) }
@@ -577,6 +598,8 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
                          "fokus": FocusTimes.active().map { ["titel": $0["titel"] ?? "", "bis": $0["bis"] ?? "", "art": $0["art"] ?? ""] as Any } ?? NSNull()] as [String: Any], nil)
             }
         }
+        if kind == "werkzeuge" { return (await Werkzeuge.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "start", let r = Werkzeuge.startCmd(cmd, arg) { return (r, nil) }
         if kind == "start" {
             switch cmd {
             case "openDiary": Navigation.shared.openJournal(); return (true, nil)

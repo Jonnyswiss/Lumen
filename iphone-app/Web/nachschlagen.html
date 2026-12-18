@@ -1,0 +1,17 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Nachschlagen</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:860px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;color:var(--mut)}
+.such{display:flex;gap:8px;margin:16px 0}.such input{flex:1;border-radius:14px;padding:11px 14px;font-size:16px}
+.e{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:18px 20px;margin-bottom:12px}
+.e .q{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a8781f;font-weight:700}
+.e h2{font:600 22px Fraunces,Georgia,serif;margin:4px 0 2px}.e .b{color:var(--mut);font-size:13.5px;margin-bottom:8px}
+.e p{line-height:1.65;font-size:15.5px;margin:0;white-space:pre-line}.e a{color:#a8781f;font-size:13px;cursor:pointer;display:inline-block;margin-top:8px}
+.hinweis{color:var(--mut);padding:10px 4px;line-height:1.5}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Nachschlagen</h1>
+<p class="small">Tipp: Markiere auf einer Webseite ein Wort, klicke mit der rechten Maustaste und wähle «nachschlagen».</p>
+<div class="such"><input id="q" placeholder="Wort oder Begriff" autocomplete="off"><button id="go">Suchen</button><button class="sec" id="lex" title="Öffnet das Lexikon von macOS (offline)">macOS-Lexikon</button></div>
+<div id="out"></div>
+</div>
+<script src="nachschlagen.js"></script><script src="look.js"></script></body></html>

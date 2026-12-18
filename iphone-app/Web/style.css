@@ -12,6 +12,10 @@ input[type=password],input[type=text],textarea,select{font:inherit;border:1px so
 textarea{min-height:90px;font-family:ui-monospace,Menlo,monospace;font-size:12px}
 .msg{min-height:20px;margin-top:8px;color:var(--acc)}.msg.err{color:var(--bad)}
 .hidden{display:none!important}
+/* Modus «Sicher surfen und im Glauben wachsen»: Reinheits-Teile ausblenden */
+/* Ausrichtung: .nur-kath nur katholisch, .nur-glaube katholisch+christlich, .nur-ohne nur ohne Konfession, .nicht-ohne ausser ohne */
+html.ar-christlich .nur-kath,html.ar-ohne .nur-kath,html.ar-ohne .nur-glaube,html:not(.ar-ohne) .nur-ohne{display:none!important}
+.modus-glaube .nur-kampf,.modus-glaube #sosBtn,.modus-glaube #sos,.modus-glaube #wegBtn,.modus-glaube #weg,.modus-glaube .hero,.modus-glaube #phase,.modus-glaube .finish,.modus-glaube #sosModal,.modus-glaube #endeAsk{display:none!important}
 /* ---------- Abendmodus: wärmer und gedämpfter, wie Kerzenlicht ---------- */
 html::after{content:'';position:fixed;inset:0;pointer-events:none;z-index:2147483646;background:#ff9a45;mix-blend-mode:multiply;opacity:0;transition:opacity 1.2s ease}
 html.abend::after{opacity:.26}

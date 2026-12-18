@@ -1,0 +1,29 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css"><style>
+body{padding:30px 18px 60px}.wrap{max-width:860px;margin:0 auto}
+h1{font:600 28px Fraunces,serif;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 24px}
+h2{font:600 18px Fraunces,serif;margin:26px 0 4px}.h2s{color:var(--mut);font-size:13px;margin:0 0 12px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.k{display:flex;text-align:left;font:inherit;color:var(--fg);width:100%;gap:12px;align-items:center;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;cursor:pointer}
+.k .t{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;flex:none}
+.k:hover{border-color:#d9c39a}.k b{display:block;font-size:14px}.k small{color:var(--mut);font-size:12px}
+.vp{cursor:pointer;display:flex;gap:16px;align-items:center;background:#26304f;color:#fff;border-radius:16px;padding:18px 20px}
+.vp .t{width:44px;height:44px;border-radius:12px;background:rgba(255,255,255,.12);display:grid;place-items:center}
+.vp b{font-size:16px;display:block}.vp small{color:#c9cee0}.vp button{margin-left:auto;background:#fff;color:#26304f;border-color:#fff;font-weight:700}
+.gold{background:#f7ead0;color:#a8781f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}.rot{background:#f6e1db;color:#a9503f}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Einstellungen</h1><p class="sub">Alles an einem Ort. Was nur dich betrifft, änderst du frei. Den Schutz ändert deine Vertrauensperson.</p>
+<div class="vp" id="vp"><span class="t">I_schild</span><div><b>Schutz und Filter</b><small>Filter, Apps und Zeitlimits, Messenger, Zeiten, Wochenbericht, Freigaben. Braucht das Passwort der Vertrauensperson.</small></div><button id="vpOpen">Öffnen</button></div>
+<h2>Für mich</h2><p class="h2s">Ohne Passwort.</p>
+<div class="grid">
+<button class="k" data-ziel="darstellung"><span class="t gold">I_pinsel</span><div><b>Darstellung</b><small>Stil, Farbe, Uhr, Schrift, Bild</small></div></button>
+<button class="k" data-ziel="werkzeuge"><span class="t salbei">I_kacheln</span><div><b>Startseite</b><small>Symbole auswählen</small></div></button>
+<button class="k" data-ziel="profil"><span class="t blau">I_person</span><div><b>Mein Profil</b><small>Adresse und Zahlung</small></div></button>
+<button class="k" data-ziel="passwoerter"><span class="t navy">I_schluessel</span><div><b>Passwörter</b><small>Gespeicherte Anmeldungen</small></div></button>
+<button class="k" data-ziel="tagebuch"><span class="t lila">I_buch</span><div><b>Tagebuch</b><small>Überschriften, Routine, Abschluss</small></div></button>
+<button class="k" data-ziel="sicherung"><span class="t terra">I_box</span><div><b>Umzug und Sicherung</b><small>Alles sichern oder übernehmen</small></div></button>
+<button class="k" data-ziel="fokuszeiten"><span class="t gold">I_mond</span><div><b>Fokus- und Schlafenszeiten</b><small>Feste Zeiten zum Konzentrieren</small></div></button>
+<button class="k" data-ziel="patron"><span class="t salbei">I_herz</span><div><b>Mein Patron</b><small>Persönlicher Begleiter</small></div></button>
+<button class="k" data-ziel="status"><span class="t navy">I_info</span><div><b>Status und Hilfe</b><small>Version, Wächter, Einführung</small></div></button>
+</div></div>
+<script src="einstellungen.js"></script><script src="look.js"></script>
+</body></html>

@@ -1,0 +1,18 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Seitenleiste</title><link rel="stylesheet" href="style.css">
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#fffdf9}
+body{border-right:1px solid #ecdcbc;box-sizing:border-box;display:flex;flex-direction:column;padding:10px 8px;user-select:none;overflow-y:auto}
+body.auf{box-shadow:6px 0 24px rgba(120,90,30,.14)}
+.it{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 0 0 7px;border:0;border-radius:12px;background:none;color:#26304f;font:600 14px Nunito,sans-serif;cursor:pointer;margin:1px 0;white-space:nowrap;overflow:hidden;text-align:left;flex:none}
+.it .lb{opacity:0;transition:opacity .12s}body.auf .it .lb{opacity:1}
+.it:hover{background:#f6ead2}.it.on{background:#f3e3c2}
+.tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}.gold{background:#f7ead0;color:#a8781f}.sonne{background:#fbecc4;color:#b7811a}.rot{background:#f6e1db;color:#a9503f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}
+.lab{font:800 10.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:10px 0 3px 10px;white-space:nowrap;height:14px;position:relative;flex:none}
+.lab span{opacity:0;transition:opacity .12s}body.auf .lab span{opacity:1}
+.lab::before{content:'';position:absolute;left:2px;right:10px;top:7px;border-top:1px solid #ecdcbc;transition:opacity .12s}body.auf .lab::before{opacity:0}
+.sp{flex:1;min-height:8px}
+.tile{position:relative}.nz{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10px/16px Nunito,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fffdf9}
+</style></head><body>
+<div id="oben"></div><div class="sp"></div><div id="unten"></div>
+<script src="symbole.js"></script><script src="webapps.js"></script><script src="seitenleiste.js"></script><script src="look.js"></script></body></html>

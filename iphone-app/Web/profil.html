@@ -1,0 +1,58 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Mein Profil</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:860px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
+h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 4px}
+.lead{font-size:14.5px;color:var(--fg)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
+.grid .w{grid-column:1/-1}
+label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
+input,select{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
+.small{font-size:12.5px;color:var(--mut)}
+.msg{font-size:13px;color:var(--acc);min-height:18px}
+.zeile{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1e7d3;font-size:14px}.zeile:last-child{border:0}
+.zeile span{color:var(--mut)}
+.warn{background:#fff1e6;border:1px solid #efc6a8;border-radius:12px;padding:10px 14px;font-size:13.5px}
+.hidden{display:none}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<h1>Mein Profil</h1>
+<p class="lead">Lumen füllt mit diesen Angaben Bestell- und Anmeldeformulare mit einem Tipp aus. Alles ist mit dem Schlüsselbund deines Macs verschlüsselt und bleibt auf diesem Gerät. Zahlungsangaben füllt Lumen erst nach Touch ID oder deiner Bestätigung ein.</p>
+<div class="warn hidden" id="noenc">Verschlüsselung ist auf diesem Gerät gerade nicht verfügbar. Lumen speichert deshalb kein Profil.</div>
+
+<div class="card">
+  <h2>Name und Adresse</h2>
+  <div class="grid">
+    <div><label for="given-name">Vorname</label><input id="given-name" autocomplete="off"></div>
+    <div><label for="family-name">Nachname</label><input id="family-name" autocomplete="off"></div>
+    <div class="w"><label for="street-address">Strasse und Hausnummer</label><input id="street-address" autocomplete="off"></div>
+    <div class="w"><label for="address-line2">Adresszusatz</label><input id="address-line2" autocomplete="off" placeholder="optional"></div>
+    <div><label for="postal-code">PLZ</label><input id="postal-code" autocomplete="off"></div>
+    <div><label for="address-level2">Ort</label><input id="address-level2" autocomplete="off"></div>
+    <div class="w"><label for="country">Land</label><input id="country" autocomplete="off" placeholder="Schweiz"></div>
+    <div><label for="email">E-Mail</label><input id="email" type="email" autocomplete="off"></div>
+    <div><label for="tel">Telefon</label><input id="tel" type="tel" autocomplete="off"></div>
+  </div>
+  <div class="bar"><button id="aSave">Speichern</button><span class="msg" id="aMsg"></span></div>
+  <p class="small">Dein Vorname erscheint auch in der Begrüssung auf der Startseite, ausser du hast unter Darstellung einen anderen Namen eingetragen.</p>
+</div>
+
+<div class="card">
+  <h2>Zahlung</h2>
+  <div id="zUeber"></div>
+  <div class="bar" id="zBar"><button class="sec" id="zEdit">Anzeigen und bearbeiten</button><span class="msg" id="zMsg"></span></div>
+  <div id="zForm" class="hidden">
+    <div class="grid">
+      <div><label for="kontoinhaber">Kontoinhaber</label><input id="kontoinhaber" autocomplete="off"></div>
+      <div><label for="iban">IBAN</label><input id="iban" autocomplete="off" placeholder="CH.. .... .... .... .... ."></div>
+      <div class="w"><label for="cc-name">Name auf der Karte</label><input id="cc-name" autocomplete="off"></div>
+      <div class="w"><label for="cc-number">Kartennummer</label><input id="cc-number" autocomplete="off" inputmode="numeric"></div>
+      <div><label for="cc-exp-month">Gültig bis Monat</label><input id="cc-exp-month" autocomplete="off" placeholder="MM" maxlength="2"></div>
+      <div><label for="cc-exp-year">Gültig bis Jahr</label><input id="cc-exp-year" autocomplete="off" placeholder="JJJJ" maxlength="4"></div>
+    </div>
+    <p class="small">Die dreistellige Prüfnummer auf der Rückseite speichert Lumen absichtlich nie. Du tippst sie bei jeder Zahlung selbst ein.</p>
+    <div class="bar"><button id="zSave">Speichern</button><button class="sec" id="zCancel">Schliessen</button><button class="sec" id="zDel">Zahlungsangaben löschen</button></div>
+  </div>
+</div>
+</div>
+<script src="profil.js"></script><script src="look.js"></script></body></html>

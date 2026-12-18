@@ -354,7 +354,7 @@ enum History {
     }
 
     static func handle(_ cmd: String, _ arg: Any?) -> Any? {
-        let canDelete = AppStore.shared.isUnlocked
+        let canDelete = true   // Löschen frei (Wunsch der Person, Mac 1.4x); der Wochenbericht nennt nur, wie oft gelöscht wurde
         switch cmd {
         case "list":
             return Array(items.reversed())
@@ -370,9 +370,9 @@ enum History {
             guard canDelete else {
                 return ["ok": false, "error": "Zum Löschen bitte zuerst die Einstellungen mit dem Passwort der Vertrauensperson entsperren."] as [String: Any]
             }
-            if cmd == "clear" { items.removeAll() }
+            if cmd == "clear" { if !items.isEmpty { Report.count("verlaufGeloescht") }; items.removeAll() }
             else if let t = (arg as? NSNumber)?.doubleValue,
-                    let i = items.firstIndex(where: { ($0["t"] as? NSNumber)?.doubleValue == t }) { items.remove(at: i) }
+                    let i = items.firstIndex(where: { ($0["t"] as? NSNumber)?.doubleValue == t }) { items.remove(at: i); Report.count("verlaufEintraege") }
             save()
             return ["ok": true]
         default:

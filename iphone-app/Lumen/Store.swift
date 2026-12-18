@@ -28,6 +28,9 @@ struct FilterSettings: Codable, Equatable {
     var riskLearning = true        // schwierige Zeiten lernen und dann strenger sein
     var reportEmail = ""           // Wochenbericht an die Vertrauensperson
     var reportDay = 1              // 0 = Sonntag, 1 = Montag …
+    var dienstRegeln: [String: String] = [:]   // Schutzregeln je Dienst (offen, schutz, freigabe, zu), nur Abweichungen
+    var messenger: [String] = []               // gewählte Messenger (am iPhone: nur Telegram im Browser)
+    var modus = "kampf"            // «kampf» oder «glaube» (Sicher surfen und im Glauben wachsen, wie Mac 1.51)
 
     init() {}
 
@@ -58,6 +61,9 @@ struct FilterSettings: Codable, Equatable {
         youtubeRuhig = try c.decodeIfPresent(Bool.self, forKey: .youtubeRuhig) ?? d.youtubeRuhig
         reportEmail = try c.decodeIfPresent(String.self, forKey: .reportEmail) ?? d.reportEmail
         reportDay = try c.decodeIfPresent(Int.self, forKey: .reportDay) ?? d.reportDay
+        modus = try c.decodeIfPresent(String.self, forKey: .modus) ?? d.modus
+        dienstRegeln = try c.decodeIfPresent([String: String].self, forKey: .dienstRegeln) ?? d.dienstRegeln
+        messenger = try c.decodeIfPresent([String].self, forKey: .messenger) ?? d.messenger
     }
 }
 

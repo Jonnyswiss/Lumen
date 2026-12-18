@@ -1,0 +1,62 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script>
+<title>Mehr</title><link rel="stylesheet" href="style.css"><style>
+/* «Mehr» am iPhone: alle Werkzeuge wie in der Mac-Seitenleiste (gleiche Gruppen, Namen und Symbole aus symbole.js) */
+body{margin:0;background:var(--bg,#fbf4e8);font-family:Nunito,-apple-system,sans-serif;color:var(--fg,#26304f);padding-bottom:30px}
+h1{font:600 30px Fraunces,Georgia,serif;margin:14px 20px 10px}
+#q{display:block;box-sizing:border-box;width:calc(100% - 32px);margin:0 16px 4px;height:42px;border-radius:12px;border:1px solid #eadfcd;background:#fffdf9;padding:0 14px;font-size:16px;font-family:inherit;color:inherit;outline:none}
+#q:focus{border-color:var(--acc,#a8781f)}
+.grp{font-size:12.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut,#857a6a);margin:20px 36px 6px;font-weight:700}
+.box{margin:0 16px;background:#fffdf9;border:1px solid #eadfcd;border-radius:14px;overflow:hidden}
+.row{display:flex;align-items:center;gap:13px;padding:9px 14px;border-top:1px solid #f0e6d4;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.row:first-child{border-top:0}.row:active{background:#f6ead2}
+.t{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:none;overflow:hidden}
+.t img{width:100%;height:100%;object-fit:cover}
+.row b{font-weight:600;font-size:16px;display:block}.row small{color:var(--mut,#857a6a);font-size:12.5px}
+.row .x{flex:1;min-width:0}.row .ch{color:#c9b998;font-size:20px}
+.leer{margin:30px 20px;text-align:center;color:var(--mut,#857a6a)}
+.t.navy{background:#e3e6ef;color:#26304f}
+.t.weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}
+.t.gold{background:#f7ead0;color:#a8781f}
+.t.sonne{background:#fbecc4;color:#b7811a}
+.t.rot{background:#f6e1db;color:#a9503f}
+.t.salbei{background:#e3eedf;color:#4f7a4a}
+.t.blau{background:#e0eaf3;color:#3f6690}
+.t.lila{background:#ebe3f2;color:#6c4f8e}
+.t.navy{background:#e3e6ef;color:#26304f}
+.t.terra{background:#f6e3d4;color:#b0602e}
+
+</style><link rel="stylesheet" href="ios.css"></head><body>
+<h1>Mehr</h1><input id="q" type="search" placeholder="Suchen" autocomplete="off" autocorrect="off">
+<div id="l"></div>
+<script src="symbole.js"></script><script src="webapps.js"></script>
+<script>
+const L = window.lumen, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+let messenger = [], fehlt = [], gruppen = [];
+const sym = k => { const w = (window.LUMEN_WEBAPPS || []).find(x => x.id === k); return w && w.icon ? `<img src="${w.icon}" alt="">` : window.lumenSvg(k, 20); };
+const row = (k, titel, sub) => `<div class="row" data-k="${esc(k)}"><div class="t ${window.LUMEN_TON[k] || 'gold'}">${sym(k)}</div><div class="x"><b>${esc(titel)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><span class="ch">›</span></div>`;
+function bauen() {
+  // Tagebuch und Mein Plan sind unten in der Leiste
+  gruppen = window.lumenGruppen(messenger).map(([g, l]) => [g, l.filter(([k]) => !fehlt.includes(k) && !['tagebuch', 'programm'].includes(k)).map(([k, s]) => [k, window.LUMEN_NAMEN[k], s])]);
+  const wa = (window.LUMEN_WEBAPPS || []).map(w => [w.id, w.name, w.host]);
+  gruppen.splice(3, 0, ['Web-Apps', [...wa, ['werkzeuge', 'Web-App hinzufügen', 'Zum Beispiel Notion oder Outlook']]]);
+  gruppen.push(['Lumen', [['hilfe', 'Einführung', 'Lumen kennenlernen'], ['status', 'Status', 'Läuft alles?'], ['datenschutz', 'Datenschutz', 'Was Lumen speichert'], ['settings', 'Einstellungen', 'Schutz, Vertrauensperson, Freigaben']]]);
+  zeigen();
+}
+function zeigen() {
+  const q = document.getElementById('q').value.trim().toLowerCase();
+  let h = '';
+  for (const [g, l] of gruppen) {
+    const li = l.filter(([k, t, s]) => !q || (t + ' ' + (s || '')).toLowerCase().includes(q));
+    if (li.length) h += `<div class="grp">${esc(g)}</div><div class="box">${li.map(([k, t, s]) => row(k, t, s)).join('')}</div>`;
+  }
+  document.getElementById('l').innerHTML = h || '<div class="leer">Nichts gefunden.</div>';
+}
+document.getElementById('q').addEventListener('input', zeigen);
+document.getElementById('l').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) L.ui('seite', r.dataset.k); });
+async function neu() { messenger = (await L.werkzeuge('messenger')) || []; fehlt = (await L.werkzeuge('amIPhone')) || []; bauen(); }
+// Symbole für die Lumen-eigenen Einträge
+window.LUMEN_TON.hilfe = 'sonne'; window.LUMEN_TON.status = 'salbei'; window.LUMEN_TON.datenschutz = 'navy';
+const _svg = window.lumenSvg;
+window.lumenSvg = (k, n) => ({ hilfe: 'heute', status: 'fokuszeiten', datenschutz: 'passwoerter', werkzeuge: 'alle' }[k] ? _svg({ hilfe: 'heute', status: 'fokuszeiten', datenschutz: 'passwoerter', werkzeuge: 'alle' }[k], n) : _svg(k, n));
+neu();
+</script><script src="look.js"></script></body></html>
