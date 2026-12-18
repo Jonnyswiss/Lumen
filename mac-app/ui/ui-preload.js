@@ -17,6 +17,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   karte: (cmd, arg) => ipcRenderer.invoke('karte', cmd, arg),
   timer: (cmd, arg) => ipcRenderer.invoke('timer', cmd, arg),
   aufgaben: (cmd, arg) => ipcRenderer.invoke('aufgaben', cmd, arg),
+  notizen: (cmd, arg) => ipcRenderer.invoke('notizen', cmd, arg),
   side: cmd => ipcRenderer.invoke('side', cmd),
   uebersetzer: (cmd, arg) => ipcRenderer.invoke('uebersetzer', cmd, arg),
   werkzeuge: (cmd, arg) => ipcRenderer.invoke('werkzeuge', cmd, arg),
@@ -29,11 +30,11 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;
-  window.addEventListener('keydown', ev => { if (ev.metaKey && (ev.key === '[' || ev.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '')) { ev.preventDefault(); ipcRenderer.invoke('ui', 'closeToBrowser'); } });
+  window.addEventListener('keydown', ev => { if (ev.metaKey && (ev.key === '[' || ev.key === 'ArrowLeft') && !/INPUT|TEXTAREA/.test((document.activeElement || {}).tagName || '') && !(document.activeElement || {}).isContentEditable) { ev.preventDefault(); ipcRenderer.invoke('ui', 'closeToBrowser'); } });
 });
 
 // WISCHEN-START (aus lib/wischen.js, build/build.mjs führt es nach)
