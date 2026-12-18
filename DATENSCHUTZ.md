@@ -2,7 +2,7 @@
 
 Stand: 18. Dezember 2026
 
-Diese Erklärung gilt für die Mac-App **Lumen**, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** (https://jonnyswiss.github.io/Lumen/) und die Download-Seite auf GitHub. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+Diese Erklärung gilt für die Mac-App **Lumen**, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
 ## Kurz gesagt
 
@@ -72,15 +72,15 @@ Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Text
 
 ## 6. Lumen Begleiter (Web-App der Vertrauensperson)
 
-Die Seite https://jonnyswiss.github.io/Lumen/ liegt bei GitHub Pages (GitHub Inc., USA). GitHub erfährt beim Aufruf die IP-Adresse und speichert sie nach eigenen Angaben zu Sicherheitszwecken. Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
+Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
 
 ## 7. Chrome-Erweiterung
 
 Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
 
-## 8. Download auf GitHub
+## 8. GitHub
 
-Lumen wird über GitHub verteilt. Wenn du die Seite https://github.com/Jonnyswiss/Lumen besuchst oder Lumen herunterlädst, gelten die Datenschutzbestimmungen von GitHub: https://docs.github.com/de/site-policy/privacy-policies/github-general-privacy-statement
+Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
 
 ## 9. Deine Rechte
 
@@ -90,4 +90,4 @@ Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragt
 
 ## 10. Änderungen
 
-Wenn Lumen neue Funktionen bekommt, die mit dem Internet sprechen, wird diese Erklärung angepasst. Die aktuelle Fassung steht in der App unter **Hilfe → Datenschutz und Impressum** und unter https://github.com/Jonnyswiss/Lumen/blob/main/DATENSCHUTZ.md
+Wenn Lumen neue Funktionen bekommt, die mit dem Internet sprechen, wird diese Erklärung angepasst. Die aktuelle Fassung steht in der App unter **Hilfe → Datenschutz und Impressum**.
