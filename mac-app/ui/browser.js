@@ -60,7 +60,26 @@ k.on('nachrichten', n => { const z = $('nachrZahl'); z.textContent = n.total > 9
 $('sucheBtn').onclick = () => k.ui('schnellsuche');
 k.on('werbeblocker', w => { $('wbBtn').classList.toggle('aus', !w.an); $('wbBtn').classList.toggle('hidden', !w.web); $('wbBtn').title = w.an ? 'Werbeblocker: an' : 'Werbeblocker: aus für diese Seite'; });
 $('zoomBtn').onclick = () => k.ui('zoomMenu');
-if (k.on) k.on('zoom', p => { $('zoomBtn').textContent = '🔍 ' + p + ' %'; $('zoomBtn').classList.toggle('hidden', p === 100); });
+let zoomJetzt = 100, zoomT = 0;
+if (k.on) k.on('zoom', p => { zoomJetzt = p; if (zoomT) return; $('zoomBtn').textContent = '🔍 ' + p + ' %'; $('zoomBtn').classList.toggle('hidden', p === 100); });
+// Beim Zoomen (zwei Finger, ⌘+/⌘−) erscheint die Grösse kurz hervorgehoben, auch bei 100 %
+if (k.on) k.on('zoomHinweis', p => {
+  const b = $('zoomBtn'); b.textContent = '🔍 ' + p + ' %'; b.classList.remove('hidden'); b.classList.add('hinweis');
+  clearTimeout(zoomT); zoomT = setTimeout(() => { zoomT = 0; b.classList.remove('hinweis'); b.textContent = '🔍 ' + zoomJetzt + ' %'; b.classList.toggle('hidden', zoomJetzt === 100); }, 1600);
+});
+// Mit zwei Fingern seitwärts über den Tabs wischen: nächster oder vorheriger Tab
+{ let sum = 0, fertig = false, wt = 0;
+  $('tabs').addEventListener('wheel', ev => {
+    if (ev.ctrlKey) return;
+    clearTimeout(wt); wt = setTimeout(() => { sum = 0; fertig = false; }, 220);
+    if (fertig || Math.abs(ev.deltaX) < Math.abs(ev.deltaY)) return;
+    sum += ev.deltaX;
+    if (Math.abs(sum) < 60 || tabs.length < 2) return;
+    fertig = true;
+    const i = Math.max(0, tabs.findIndex(t => t.active)), n = tabs[(i + (sum > 0 ? 1 : -1) + tabs.length) % tabs.length];
+    if (n) k.ui('activate', n.id);
+  }, { passive: true });
+}
 k.on('update-ready', () => $('update').classList.remove('hidden'));
 let updCount = null;
 $('update').onclick = () => k.ui(updCount ? 'updateNow' : 'restart');

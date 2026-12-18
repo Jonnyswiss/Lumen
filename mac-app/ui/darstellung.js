@@ -8,7 +8,7 @@ function render() {
   $('arInfo').textContent = { katholisch: 'Mit Tagesheiligem, Mein Patron, Lesungen der Messe, Kirchenjahr mit Farben, Ave Maria und Rosenkranz.', christlich: 'Mit Bibellese, Bibelwort, Gebet am Morgen, Mittag und Abend und den christlichen Festen. Ohne Heilige.', ohne: 'Mit einem Gedanken für jeden Tag, Weisheiten aus der Bibel und Momenten der Stille. Weihnachten und Ostern bleiben im Kalender.' }[look.ausrichtung || 'katholisch']; $('farbe').closest('.card').classList.toggle('hidden', look.stil === 'ruhig');
   $('glas').checked = !!look.glas; $('glasStaerke').value = look.glasStaerke == null ? 50 : look.glasStaerke; $('glasWrap').style.opacity = look.glas ? 1 : .4; $('illu').checked = look.illu !== false; glasVorschau();
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
-  $('anim').checked = look.anim !== false; $('sekunden').checked = !!look.sekunden; $('startklang').checked = look.startklang !== false;
+  $('anim').checked = look.anim !== false; $('sekunden').checked = !!look.sekunden; $('startklang').checked = look.startklang !== false; $('wischen').checked = look.wischen !== false;
   if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
   $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
   bilderZeigen();
@@ -17,6 +17,7 @@ $('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
 $('anim').onchange = () => set({ anim: $('anim').checked });
 $('sekunden').onchange = () => set({ sekunden: $('sekunden').checked });
 $('startklang').onchange = () => set({ startklang: $('startklang').checked });
+$('wischen').onchange = () => set({ wischen: $('wischen').checked });
 L.look('get').then(l => { look = l || {}; render(); });
 
 $('name').onchange = () => set({ name: $('name').value });

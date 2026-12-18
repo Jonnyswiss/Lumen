@@ -2,6 +2,10 @@ import * as esbuild from 'esbuild';
 import path from 'node:path'; import { fileURLToPath } from 'node:url';
 const APP=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const N=[APP+'/node_modules'];
+// Wischgesten: Kopie in ui/ui-preload.js aus lib/wischen.js nachführen (Sandbox-Preload kann keine eigenen Dateien laden)
+{ const fs=await import('node:fs'); const up=APP+'/ui/ui-preload.js'; const t=fs.readFileSync(up,'utf8'); const w=fs.readFileSync(APP+'/lib/wischen.js','utf8');
+  const a=t.indexOf('// WISCHEN-START'), b=t.indexOf('// WISCHEN-ENDE'); if(a<0||b<0) throw new Error('Wischen-Block fehlt in ui-preload.js');
+  const kopf=t.slice(a,t.indexOf('\n',a)+1); fs.writeFileSync(up,t.slice(0,a)+kopf+w+t.slice(b)); }
 await esbuild.build({entryPoints:[APP+'/build/classifier-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/classifier.js',minify:true,nodePaths:N,define:{'process.env.NODE_ENV':'"production"'},logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/content-preload-src.js'],bundle:true,format:'cjs',platform:'browser',external:['electron'],loader:{'.css':'text'},outfile:APP+'/ui/content-preload.js',logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/qr-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/qr.js',minify:true,nodePaths:N,logLevel:'warning'});
