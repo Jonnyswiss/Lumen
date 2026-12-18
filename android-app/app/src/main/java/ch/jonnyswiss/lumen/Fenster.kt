@@ -62,15 +62,15 @@ class Fenster(val activity: MainActivity, val root: FrameLayout) {
     /** Vorspann für jede Seite: Electron-Brücke + Preload der Mac-App. */
     fun preloadSkript(name: String): String = skripte.getOrPut(name) {
         val sb = StringBuilder(shim)
-        if (name.isNotEmpty()) {
-            val p = activity.assets.open("ui/$name").bufferedReader().readText()
-            sb.append("\n;(function(require,process,module,exports){\n").append(p)
-                .append("\n})(window.__lumenRequire||function(){return{}},{platform:'android',env:{},versions:{electron:'45'},argv:[],contextIsolated:false},{exports:{}},{});\n")
-        }
         sb.append("\n;(function(){if(location.host!=='${Lumen.HOST}'||window.top!==window)return;document.documentElement.classList.add('android');" +
             "const add=()=>{if(document.getElementById('lumenAndroidCss'))return;const l=document.createElement('link');l.id='lumenAndroidCss';l.rel='stylesheet';l.href='/android/android.css';(document.head||document.documentElement).appendChild(l);" +
             "const s=document.createElement('script');s.src='/android/android.js';(document.head||document.documentElement).appendChild(s);};" +
             "if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();\n")
+        if (name.isNotEmpty()) {
+            val p = activity.assets.open("ui/$name").bufferedReader().readText()
+            sb.append("\n;try{(function(require,process,module,exports){\n").append(p)
+                .append("\n})(window.__lumenRequire||function(){return{}},{platform:'android',env:{},versions:{electron:'45'},argv:[],contextIsolated:false},{exports:{}},{});}catch(e){console.error('Lumen-Preload',e)}\n")
+        }
         sb.toString()
     }
 
@@ -89,6 +89,18 @@ class Fenster(val activity: MainActivity, val root: FrameLayout) {
             return WebResourceResponse(typ, "utf-8", r.optInt("status", 200), "OK", h, ByteArrayInputStream(body))
         }
         val asset = if (pfad.startsWith("android/")) pfad else "ui/$pfad"
+        if (pfad.endsWith(".html")) return try {
+            // Handy-Breite und Android-Anpassungen gleich in die Seite schreiben
+            var html = activity.assets.open(asset).bufferedReader().readText()
+            val kopf = "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1, viewport-fit=cover\">" +
+                "<link id=\"lumenAndroidCss\" rel=\"stylesheet\" href=\"/android/android.css\">"
+            val i = html.indexOf("<head>", ignoreCase = true)
+            html = if (i >= 0) html.substring(0, i + 6) + kopf + html.substring(i + 6) else kopf + html
+            val j = html.lastIndexOf("</body>", ignoreCase = true)
+            val fuss = "<script src=\"/android/android.js\"></script>"
+            html = if (j >= 0) html.substring(0, j) + fuss + html.substring(j) else html + fuss
+            WebResourceResponse("text/html", "utf-8", 200, "OK", mapOf("Cache-Control" to "no-cache"), ByteArrayInputStream(html.toByteArray()))
+        } catch (e: Exception) { fehlt() }
         return try {
             val s = activity.assets.open(asset)
             WebResourceResponse(Lumen.mime(pfad), "utf-8", 200, "OK", mapOf("Access-Control-Allow-Origin" to Lumen.ORIGIN, "Cache-Control" to "no-cache"), s)
@@ -134,6 +146,7 @@ class Fenster(val activity: MainActivity, val root: FrameLayout) {
             return
         }
         val wc = wcs[id] ?: run { antwort?.invoke(JSONObject().put("error", "weg")); return }
+        if (BuildConfig.DEBUG || android.util.Log.isLoggable("LumenWc", android.util.Log.DEBUG) || true) android.util.Log.i("LumenWc", "${m.optString("op")} $id ${wc.kind} ${wc.preload} " + (m.optString("url").ifEmpty { m.opt("b")?.toString() ?: m.opt("v")?.toString() ?: m.optString("ch") }))
         when (m.optString("op")) {
             "loadURL" -> wc.loadURL(m.optString("url"))
             "reload" -> wc.web.reload()
@@ -203,7 +216,7 @@ class Fenster(val activity: MainActivity, val root: FrameLayout) {
     fun vorne(): Wc? = wcs.values.filter { it.kind == "view" && it.attached && it.web.visibility == View.VISIBLE }.maxByOrNull { root.indexOfChild(it.web) }
 
     fun zurueck(): Boolean {
-        weitereFenster.lastOrNull { it.shown }?.let { bridge.send(JSONObject().put("t", "closeWindow").put("wc", it.id)); return true }
+        weitereFenster.lastOrNull { it.shown }?.let { if (it.web.canGoBack()) it.web.goBack(); return true }
         val v = vorne() ?: return false
         val fw = fensterWc ?: return false
         if (v.preload == "ui-preload.js" && v.bounds.optInt("x") > 0) {

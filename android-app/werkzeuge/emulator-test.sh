@@ -24,4 +24,4 @@ tippe 7; foto 07-mein-plan 6
 tippe 9; foto 08-mehr 6
 tippe 1; foto 09-start-wieder 5
 adb logcat -d > test-ergebnis/logcat.txt
-grep -E "LumenNode|Lumen |LumenWeb|AndroidRuntime|FATAL" test-ergebnis/logcat.txt > test-ergebnis/lumen-log.txt || true
+grep -E "LumenNode: \[|Lumen  |LumenWeb|LumenWc|AndroidRuntime|FATAL" test-ergebnis/logcat.txt > test-ergebnis/lumen-log.txt || true
