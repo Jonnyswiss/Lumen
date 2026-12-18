@@ -33,6 +33,13 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
         super.onCreate(savedInstanceState)
         if (BuildConfig.DEBUG) WebView.setWebContentsDebuggingEnabled(true)
+        if (NodeRunner.laeuft) {
+            // Android hat die Ansicht neu erstellt, Node hängt aber noch an der alten Verbindung: Lumen sauber neu starten
+            startActivity(Intent(this, MainActivity::class.java).setData(intent?.data).setAction(intent?.action)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
+            Process.killProcess(Process.myPid())
+            return
+        }
         root = FrameLayout(this)
         root.setBackgroundColor(Color.parseColor("#fbf4e8"))
         setContentView(root)
@@ -76,6 +83,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         super.onDestroy()
+        if (!::fenster.isInitialized) return
         if (!isChangingConfigurations) {
             // Node läuft im selben Prozess und lässt sich nicht neu starten: Lumen beim nächsten Öffnen frisch starten
             fenster.bridge.send(JSONObject().put("t", "appEvent").put("name", "before-quit"))

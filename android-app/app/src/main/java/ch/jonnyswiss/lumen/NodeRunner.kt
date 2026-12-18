@@ -14,6 +14,7 @@ object NodeRunner {
     @JvmStatic external fun startNode(args: Array<String>): Int
 
     @Volatile private var gestartet = false
+    val laeuft: Boolean get() = gestartet
 
     fun auspacken(ctx: Context): File {
         val ziel = File(ctx.filesDir, "node")
