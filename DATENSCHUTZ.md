@@ -7,7 +7,7 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 ## Kurz gesagt
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
-- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
+- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
 - Die Prüfung von Bildern, Videos und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
@@ -33,7 +33,7 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 |---|---|
 | Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). |
 | Gespeicherte Passwörter, «Mein Profil», Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows |
-| Verlauf, Favoriten, Aufgaben, Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
+| Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
