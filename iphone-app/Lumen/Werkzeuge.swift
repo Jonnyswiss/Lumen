@@ -4,7 +4,7 @@ import Foundation
 @MainActor
 enum Werkzeuge {
     static let alle = ["tagebuch", "programm", "heute", "patron", "bibel", "statistik", "kalender", "mail", "whatsapp", "telegram", "threema", "zoom",
-                       "aufgaben", "karte", "wetter", "nachrichten", "dokumente", "uebersetzer", "nachschlagen", "timer", "fokuszeiten",
+                       "aufgaben", "notizen", "karte", "wetter", "nachrichten", "dokumente", "uebersetzer", "nachschlagen", "timer", "fokuszeiten",
                        "passwoerter", "profil", "sicherung", "darstellung"]
     static let standard = ["tagebuch", "heute", "bibel", "programm", "kalender", "karte"]
     /// Seiten, die am iPhone (noch) fehlen: Mail (Person: vorerst nur am Mac), Passwörter (iOS-Schlüsselbund), Profil, Umzug

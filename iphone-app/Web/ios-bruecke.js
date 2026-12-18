@@ -3,7 +3,7 @@
   const post = (kind, cmd, arg) => window.webkit.messageHandlers.lumenui.postMessage({ kind, cmd, arg: arg === undefined ? null : arg });
   const listeners = {};
   // Alle Bereiche wie im Mac-Vorladeskript (ui-preload.js); unbekannte Befehle beantwortet die App mit null
-  const NS = ['ui', 'calendar', 'history', 'diary', 'look', 'fokus', 'wetter', 'mail', 'karte', 'timer', 'aufgaben', 'side', 'uebersetzer',
+  const NS = ['ui', 'calendar', 'history', 'diary', 'look', 'fokus', 'wetter', 'mail', 'karte', 'timer', 'aufgaben', 'notizen', 'side', 'uebersetzer',
     'werkzeuge', 'nachschlagen', 'dokumente', 'programm', 'schnellsuche', 'profil', 'umzug'];
   window.lumen = {
     settings: (cmd, arg) => post('settings', cmd, arg),
@@ -54,6 +54,26 @@
   };
   try { Object.defineProperty(navigator, 'geolocation', { value: geo, configurable: true }); } catch (e) {}
   // Text markieren in Dokumenten: am iPhone gibt es kein «mouseup», darum nach der Auswahl nachreichen
+  // Notizen am iPhone: eine Spalte nach der anderen (Ordner, Liste, Notiz) mit Zurück-Knöpfen
+  if (location.pathname.endsWith('notizen.html')) {
+    document.addEventListener('DOMContentLoaded', () => {
+      const app = document.querySelector('.app'); if (!app) return;
+      const zeige = v => { app.classList.remove('v-side', 'v-list', 'v-ed'); app.classList.add('v-' + v); };
+      zeige('list');
+      const knopf = (txt, v) => { const b = document.createElement('button'); b.className = 'ios-zurueck'; b.textContent = txt; b.onclick = ev => { ev.stopPropagation(); zeige(v); }; return b; };
+      const einbauen = () => {
+        const such = document.querySelector('#list .search'); if (such && !such.querySelector('.ios-zurueck')) such.prepend(knopf('‹ Ordner', 'side'));
+        const tool = document.getElementById('tool'); if (tool && !tool.querySelector('.ios-zurueck')) tool.prepend(knopf('‹', 'list'));
+      };
+      einbauen(); new MutationObserver(einbauen).observe(app, { childList: true, subtree: true });
+      app.addEventListener('click', ev => {
+        const t = ev.target;
+        if (t.closest('.ios-zurueck') || t.closest('.mehr') || t.closest('input')) return;
+        if (t.closest('#side .it')) setTimeout(() => zeige('list'), 0);
+        else if (t.closest('#list .n') || t.closest('#list .neu') || t.closest('.nichts button')) setTimeout(() => zeige('ed'), 0);
+      }, true);
+    });
+  }
   if (location.pathname.endsWith('dokumente.html')) {
     let t = 0; document.addEventListener('selectionchange', () => { clearTimeout(t); t = setTimeout(() => document.dispatchEvent(new MouseEvent('mouseup')), 450); });
   }

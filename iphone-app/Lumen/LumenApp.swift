@@ -147,7 +147,7 @@ final class Navigation: ObservableObject {
         default:
             if name.hasPrefix("w_"), let u = WebApps.url(name) { openInBrowser(u); break }
             if let u = Messenger.urls[name], Messenger.an.contains(name) { openInBrowser(u); break }
-            let erlaubt = ["patron", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
+            let erlaubt = ["patron", "notizen", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
             guard erlaubt.contains(name) else { break }
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 350_000_000)   // erst das alte Blatt schliessen lassen

@@ -100,6 +100,9 @@ IPHONE_TEXTE = {
     'wetter.js': [
         ('in den Systemeinstellungen unter Datenschutz → Ortungsdienste', 'in den iPhone-Einstellungen unter Datenschutz → Ortungsdienste'),
     ],
+    'notizen.js': [
+        ('sicher auf deinem Mac.', 'sicher auf deinem iPhone.'),
+    ],
     'hilfe.html#2': [
         (r'<details><summary>Wie kommen Updates\?</summary>.*?</details>',
          '<details><summary>Wie kommen Updates?</summary><p>Neue Versionen spielst du am Mac mit Xcode auf, später kommen sie über den App Store. Unter Einstellungen → Status siehst du, welche Version läuft.</p></details>'),

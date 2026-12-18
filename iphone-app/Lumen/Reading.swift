@@ -252,7 +252,7 @@ enum Reading {
         Navigation.shared.openSeite(seite)
     }
 
-    private static func present(_ vc: UIViewController) {
+    static func present(_ vc: UIViewController) {
         guard var top = UIApplication.shared.connectedScenes.compactMap({ ($0 as? UIWindowScene)?.keyWindow }).first?.rootViewController else { return }
         while let next = top.presentedViewController { top = next }
         if let pop = vc.popoverPresentationController { pop.sourceView = top.view; pop.sourceRect = CGRect(x: top.view.bounds.midX, y: top.view.bounds.midY, width: 1, height: 1) }

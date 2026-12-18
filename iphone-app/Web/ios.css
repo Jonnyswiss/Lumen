@@ -72,3 +72,20 @@ body:has(#symbole) .band blockquote{font-size:18px}
 body:has(#g) .star,body:has(#g) p.h,body:has(#g) #zahl{display:none!important}
 /* Darstellung am iPhone: Uhr (Startseite ohne Uhr), Startklang und Trackpad gibt es hier nicht */
 .card:has(#uhr),.card:has(#wischen),label.row:has(#startklang){display:none!important}
+
+/* Notizen am iPhone: eine Spalte nach der anderen */
+body:has(#tool) .app{grid-template-columns:1fr!important;height:100%}
+body:has(#tool) .app > .side, body:has(#tool) .app > .list, body:has(#tool) .app > .ed{display:none!important;border:0}
+body:has(#tool) .app.v-side > .side, body:has(#tool) .app.v-list > .list{display:block!important}
+body:has(#tool) .app.v-ed > .ed{display:flex!important}
+body:has(#tool) .it .mehr{display:block!important;font-size:18px;padding:0 8px}
+body:has(#tool) .it b.zahl{display:none}
+body:has(#tool) .doc{padding:18px 18px 120px}
+body:has(#tool) .papier{margin:12px 18px 0}
+body:has(#tool) .tool{padding:8px 10px;gap:2px}
+body:has(#tool) .tb{min-width:38px;height:38px}
+body:has(#tool) #titel{font-size:27px}
+body:has(#tool) #text{font-size:17px}
+body:has(#tool) .search input{font-size:16px}
+.ios-zurueck{background:none;border:0;color:var(--acc);font-weight:700;font-size:16px;padding:0 8px 0 2px;cursor:pointer;flex:none}
+#tool .ios-zurueck{font-size:30px;line-height:1;padding:0 10px 4px 4px}
