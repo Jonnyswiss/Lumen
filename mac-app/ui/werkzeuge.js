@@ -35,6 +35,7 @@ function zeichnen() {
 }
 
 // ---------- Fenster «Web-App hinzufügen» ----------
+document.documentElement.append($('dim')); // ausserhalb von body: body hat eine Einblend-Animation, die position:fixed verschiebt
 const FARBEN = ['gold', 'sonne', 'rot', 'salbei', 'blau', 'lila', 'terra', 'navy'];
 let ton = 'navy', gewaehltK = '', nameSelbst = false, pruefT = null, pruefNr = 0, ok = false;
 $('farben').innerHTML = FARBEN.map(f => `<i class="${f}${f === ton ? ' sel' : ''}" data-t="${f}" title="Farbe"></i>`).join('');
