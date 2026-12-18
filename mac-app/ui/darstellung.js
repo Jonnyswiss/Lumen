@@ -11,6 +11,7 @@ function render() {
   $('anim').checked = look.anim !== false; $('sekunden').checked = !!look.sekunden; $('startklang').checked = look.startklang !== false; $('wischen').checked = look.wischen !== false;
   if (document.activeElement !== $('name')) $('name').value = look.anzeigeName || '';
   $('bildCard').classList.toggle('hidden', !Object.keys(BILDER).length);
+  $('bildKlar').checked = !!look.bildKlar; $('bildKlar').closest('label').style.opacity = look.bild ? 1 : .4;
   bilderZeigen();
 }
 $('abendAb').onchange = () => set({ abendAb: $('abendAb').value });
@@ -62,3 +63,5 @@ function bilderZeigen() {
   const cur = BILDER[look.bild];
   $('credit').textContent = cur ? `Gewählt: ${cur.titel}. ${cur.quelle}` : '';
 }
+
+$('bildKlar').onchange = () => set({ bildKlar: $('bildKlar').checked });
