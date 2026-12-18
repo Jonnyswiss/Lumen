@@ -2924,6 +2924,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if ('glas' in arg) l.glas = !!arg.glas;
     if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
     if ('illu' in arg) l.illu = !!arg.illu;
+    if ('bildKlar' in arg) l.bildKlar = !!arg.bildKlar;
     if ('startklang' in arg) l.startklang = !!arg.startklang;
     if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
     if (['warm', 'ruhig'].includes(arg.stil)) l.stil = arg.stil;
