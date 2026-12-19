@@ -431,3 +431,6 @@ async function laden() { const r = await H('ansicht', { ym }); if (r) { V = r; z
 laden();
 // Um Mitternacht und beim Zurückkehren neu laden (fällige wiederkehrende Buchungen)
 document.addEventListener('visibilitychange', () => { if (!document.hidden) laden(); });
+
+// Abgleich zwischen Geräten: Buchungen vom anderen Gerät sofort zeigen
+window.lumen.on('abgleich', d => { if (d && (d.geaendert || []).includes('haushalt')) laden(); });

@@ -1,5 +1,11 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 1.96
+
+- **Kalender und Haushaltsbuch im Abgleich:** Deine eigenen Termine gleichen sich jetzt zwischen deinen Geräten ab, verschlüsselt wie Tagebuch und Notizen. Das Haushaltsbuch kannst du unter Einstellungen → Abgleich zwischen Geräten mit Touch ID dazunehmen. Daueraufträge werden dabei nie doppelt gebucht.
+- **«Hey Lumen» in vier Sprachen:** Der Sprachassistent versteht jetzt auch Französisch, Italienisch und Englisch, je nach Sprache von Lumen. Antworten und Stimme kommen in derselben Sprache.
+- Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 1.95
 
 - **Aufgeräumt:** Die Seitenleiste zeigt Start, deine selbst gewählten Werkzeuge und die drei zuletzt benutzten. Alles andere findest du unter «Alle Werkzeuge» (vier Themen, mit Suche). Rechtsklick auf ein Werkzeug legt es in die Seitenleiste oder auf die Startseite. Beim ersten Öffnen nach dem Update fragt Lumen einmal, was in deine Seitenleiste soll.
