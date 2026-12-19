@@ -5006,5 +5006,17 @@
 "Ins Tagebuch schreiben": "Scrivi nel diario",
 "Was ist gerade los?": "Che cosa sta succedendo?",
 "Atme ein. Atme aus. Du darfst neu wählen.": "Inspira. Espira. Puoi scegliere di nuovo.",
-"Ruhiges Bild": "Immagine tranquilla"
+"Ruhiges Bild": "Immagine tranquilla",
+"Ohne gewählte Tage klingelt ein Wecker einmal. Jeder Wecker kann seinen eigenen Ton haben. Lumen muss dafür offen sein.": "Senza giorni scelti una sveglia suona una volta sola. Ogni sveglia può avere il suo suono. Lumen deve essere aperto.",
+"Ton": "Suono",
+"Ton am Ende": "Suono alla fine",
+"Anhören": "Ascolta",
+"Sanfter Dreiklang": "Triade dolce",
+"Kirchenglocke": "Campana",
+"Klangschale": "Campana tibetana",
+"Harfe": "Arpa",
+"Spieluhr": "Carillon",
+"Morgenvögel": "Uccelli del mattino",
+"Morgenlicht": "Luce del mattino",
+"Klassisch piepen": "Bip classico"
 }

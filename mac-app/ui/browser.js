@@ -285,30 +285,22 @@ function tmSetzen(st) { tmL = st && st.laeuft; tmDiff = st && st.jetzt ? st.jetz
 $('tmBtn').onclick = () => { if (tmKlingelt) return tmKlingelnAus(); k.ui('openTimer'); };
 k.ui('timerStand').then(tmSetzen).catch(() => {});
 if (k.on) k.on('timer', tmSetzen);
-// Sanfter Klang (kein Glockenschlag): drei weiche Töne aufwärts. Pause/Runde einmal.
+// Klang aus ui/klaenge.js (Wecktöne wählbar, Wunsch 19.12.). Pause/Runde einmal kurz.
 // Ende und Wecker klingen weiter, bis man oben auf «Ausschalten» klickt (Wunsch 19.12.), höchstens 10 Minuten.
 let tmKlingelt = null;
-function tmDreiklang(ac, t0) {
-  [523.25, 659.25, 783.99].forEach((f, i) => {
-    const s = t0 + i * 0.22, o = ac.createOscillator(), g = ac.createGain();
-    o.type = 'sine'; o.frequency.value = f;
-    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.35, s + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, s + 1.1);
-    o.connect(g).connect(ac.destination); o.start(s); o.stop(s + 1.2);
-  });
-}
 function tmKlingelnAus() {
   if (!tmKlingelt) return;
-  clearInterval(tmKlingelt.iv); clearTimeout(tmKlingelt.max); tmKlingelt.ac.close().catch(() => {}); tmKlingelt = null;
+  clearTimeout(tmKlingelt.max); tmKlingelt.klang.stopp(); tmKlingelt = null;
   $('tmBtn').classList.remove('klingelt'); tmZeigen();
 }
-function timerKlang(art) {
+function timerKlang(d) {
   try {
+    const art = typeof d === 'string' ? d : (d && d.art), ton = d && d.ton;
     if (art === 'stopp') return tmKlingelnAus();
-    const ac = new (window.AudioContext || window.webkitAudioContext)();
-    if (art !== 'ende' && art !== 'wecker') { tmDreiklang(ac, ac.currentTime); setTimeout(() => ac.close().catch(() => {}), 3000); return; }
+    if (!window.LumenKlaenge) return;
+    if (art !== 'ende' && art !== 'wecker') { LumenKlaenge.spiele(ton, 1); return; }
     tmKlingelnAus();
-    tmDreiklang(ac, ac.currentTime);
-    tmKlingelt = { ac, iv: setInterval(() => tmDreiklang(ac, ac.currentTime), 2400), max: setTimeout(tmKlingelnAus, 10 * 60000) };
+    tmKlingelt = { klang: LumenKlaenge.spiele(ton, 0), max: setTimeout(tmKlingelnAus, 10 * 60000) };
     const b = $('tmBtn');
     b.textContent = (art === 'wecker' ? '⏰ ' + (window.t ? t('Wecker') : 'Wecker') : '⏱ ' + (window.t ? t('Zeit ist um') : 'Zeit ist um')) + ' · ' + (window.t ? t('Ausschalten') : 'Ausschalten');
     b.title = window.t ? t('Ton ausschalten') : 'Ton ausschalten';
