@@ -12,6 +12,8 @@ const BEREICHE = [
   ['profil', 'Mein Profil'], ['kalender', 'Kalender'], ['mail', 'Mail'], ['statistik', 'Meine Statistik'], ['verlauf', 'Verlauf'], ['sicherung', 'Umzug und Sicherung']
 ];
 const NAMEN = new Map(BEREICHE);
+// Immer geschützt, nicht abwählbar (Wunsch 19.12.): gespeicherte Passwörter
+const FEST = ['passwoerter'];
 const KDF = { N: 16384, r: 8, p: 1 };
 const LEERLAUF = 5 * 60; // Sekunden ohne Benutzung, dann wieder zu
 const MAX_FEHLER = 5, SPERRE_MS = 5 * 60000;
@@ -35,19 +37,25 @@ function create(dir, opt = {}) {
     BEREICHE,
     titel: name => name === 'touchid' ? 'Touch ID und Code' : NAMEN.get(name) || 'Privat',
     // Gilt dieser Bereich als privat (Sperre eingeschaltet)?
-    geschuetzt(name) { const d = load(); if (opt.nurMitCode && !d.code) return false; if (name === 'touchid') return d.an; return d.an && NAMEN.has(name) && d.bereiche[name] !== false; },
+    geschuetzt(name) { const d = load(); if (opt.nurMitCode && !d.code) return false; if (name === 'touchid') return d.an; if (FEST.includes(name)) return true; return d.an && NAMEN.has(name) && d.bereiche[name] !== false; },
     istOffen: () => offen,
     gesperrt(name) { return this.geschuetzt(name) && !offen; },
     oeffnen() { offen = true; fehler = []; },
     schliessen() { offen = false; },
     leerlaufGrenze: LEERLAUF,
     // Einstellungen (nur für die Seite «Touch ID und Code»)
-    einst() { const d = load(); return { an: d.an, bereiche: BEREICHE.map(([k, t]) => ({ k, t, an: d.bereiche[k] !== false })), hatCode: !!d.code }; },
+    einst() { const d = load(); return { an: d.an, bereiche: BEREICHE.map(([k, t]) => ({ k, t, an: FEST.includes(k) || d.bereiche[k] !== false, fest: FEST.includes(k) })), hatCode: !!d.code, gewaehlt: !!d.gewaehlt }; },
     setzen(arg) {
       const d = load();
       if (arg && typeof arg.an === 'boolean') d.an = arg.an;
-      if (arg && NAMEN.has(arg.k) && typeof arg.wert === 'boolean') d.bereiche[arg.k] = arg.wert;
+      if (arg && NAMEN.has(arg.k) && !FEST.includes(arg.k) && typeof arg.wert === 'boolean') d.bereiche[arg.k] = arg.wert;
       save(); return this.einst();
+    },
+    // Auswahl bei der Einrichtung: genau diese Bereiche schützen (Passwörter immer)
+    wahl(liste) {
+      const d = load(), l = Array.isArray(liste) ? liste : [];
+      for (const [k] of BEREICHE) d.bereiche[k] = FEST.includes(k) || l.includes(k);
+      d.an = true; d.gewaehlt = true; save(); return this.einst();
     },
     hatCode: () => !!load().code,
     codeSetzen(code) {
@@ -74,4 +82,4 @@ function create(dir, opt = {}) {
 // Name der Lumen-Seite aus einer Adresse (lumen://app/notizen.html#x -> notizen)
 function seiteVon(url) { const m = /^lumen:\/\/app\/([a-z0-9-]+)\.html/.exec(String(url || '')); return m ? m[1] : ''; }
 
-module.exports = { create, seiteVon, BEREICHE };
+module.exports = { create, seiteVon, BEREICHE, FEST };

@@ -15,4 +15,11 @@ P.setzen({ an: false }); assert.equal(P.gesperrt('tagebuch'), false); assert.equ
 const P2 = L.create(dir); assert.equal(P2.einst().an, false); assert.equal(P2.hatCode(), true);
 const W = L.create(fs.mkdtempSync(path.join(os.tmpdir(), 'pw-')), { nurMitCode: true }); assert.equal(W.gesperrt('tagebuch'), false); W.codeSetzen('482915'); assert.equal(W.gesperrt('tagebuch'), true);
 assert.equal(L.seiteVon('lumen://app/notizen.html#x'), 'notizen'); assert.equal(L.seiteVon('https://x.ch/notizen.html'), '');
+// Passwörter immer geschützt, auch wenn abgewählt oder die Sperre aus ist
+const F = L.create(fs.mkdtempSync(path.join(os.tmpdir(), 'pf-')));
+F.setzen({ k: 'passwoerter', wert: false }); assert.equal(F.gesperrt('passwoerter'), true);
+F.setzen({ an: false }); assert.equal(F.gesperrt('passwoerter'), true); assert.equal(F.gesperrt('tagebuch'), false);
+const e = F.wahl(['tagebuch']); assert.equal(e.an, true); assert.equal(e.gewaehlt, true);
+assert.equal(F.gesperrt('tagebuch'), true); assert.equal(F.gesperrt('notizen'), false); assert.equal(F.gesperrt('passwoerter'), true);
+assert.ok(e.bereiche.find(b => b.k === 'passwoerter').fest);
 console.log('alle Tests ok');

@@ -9,6 +9,10 @@ function zeigen(e) {
   for (const b of e.bereiche) {
     const l = document.createElement('label'); l.className = 'sw';
     const t = document.createElement('span'); t.className = 't'; t.textContent = b.t;
+    if (b.fest) { // Passwörter: immer geschützt
+      const f = document.createElement('span'); f.className = 'fest'; f.textContent = '🔒 ' + (window.t ? t('immer') : 'immer');
+      l.classList.add('festZeile'); l.append(t, f); box.append(l); continue;
+    }
     const c = document.createElement('input'); c.type = 'checkbox'; c.className = 'tog'; c.checked = b.an;
     c.onchange = async () => zeigen(await P('setzen', { k: b.k, wert: c.checked }));
     l.append(t, c); box.append(l);

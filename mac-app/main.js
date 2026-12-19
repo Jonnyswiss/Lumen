@@ -3028,6 +3028,13 @@ ipcMain.handle('privat', async (e, cmd, arg) => {
   return null;
 });
 
+// Einrichtung: selbst wählen, was Touch ID / der Code schützt (19.12.). Nur solange die Einrichtung läuft.
+ipcMain.handle('privatWahl', (e, cmd, arg) => {
+  if (!/^lumen:\/\/app\/wizard\.html/.test(e.sender.getURL() || '') || s.setupDone) return null;
+  if (cmd === 'get') return { bereiche: privatLib.BEREICHE.map(([k, t]) => ({ k, t, fest: privatLib.FEST.includes(k) })), touchId: touchIdDa() };
+  if (cmd === 'setzen' && Array.isArray(arg)) return pv().wahl(arg.filter(x => typeof x === 'string')).bereiche.filter(b => b.an).map(b => b.k);
+  return null;
+});
 // ---------- Eigener Passwortspeicher (verschlüsselt auf dem Gerät) ----------
 let pwStore = null;
 const pwS = () => pwStore || (pwStore = pwLib.create(app.getPath('userData'), safeStorage));
