@@ -1,4 +1,4 @@
-// Tagebuch-Datei verschlüsselt speichern: mit dem Schlüsselbund des Macs bzw. dem Windows-Konto (Electron safeStorage),
+// Tagebuch-Datei verschlüsselt speichern: am Mac mit dem Lumen-Tresor (lib/tresor.js), unter Windows mit dem Windows-Konto (Electron safeStorage),
 // wie Passwörter und Profil. So kann weder ein anderes Konto auf dem Gerät noch eine Kopie der Festplatte oder eines
 // Backups das Tagebuch lesen. Ältere, unverschlüsselte Dateien werden beim nächsten Speichern verschlüsselt.
 const fs = require('fs');
