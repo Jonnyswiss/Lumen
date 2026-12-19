@@ -22,7 +22,7 @@ const icon = k => String(k || '').startsWith('w_') ? window.lumenSvg(k, 18) : sv
 // Suchwörter, damit man auch mit eigenen Worten hinfindet
 const WORTE = {
   home: 'startseite anfang zuhause', tagebuch: 'journal notizen abend morgen dankbarkeit routine eintrag', programm: '90 tage plan weg advent fastenzeit',
-  heute: 'heiliger lesung evangelium tagesevangelium', patron: 'schutzpatron namenspatron', bibel: 'schrift vers evangelium allioli psalm',
+  heute: 'heiliger lesung evangelium tagesevangelium', patron: 'schutzpatron namenspatron', gebete: 'gebet beten rosenkranz vaterunser ave maria vorlesen anhören', bibel: 'schrift vers evangelium allioli psalm',
   statistik: 'zahlen fortschritt auswertung', kalender: 'termine kirchenjahr datum feiertag', mail: 'email e-mail post posteingang nachricht schreiben',
   aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', kontakte: 'adressbuch adresse telefon nummer geburtstag geburtstage namenstag freunde familie vcard', haushalt: 'geld budget ausgaben einnahmen finanzen konto haushalt sparen lohn rechnung kosten abo', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
   nachrichten: 'news srf zeitung', whatsapp: 'chat messenger', telegram: 'chat messenger', threema: 'chat messenger', zoom: 'video treffen meeting anruf',
