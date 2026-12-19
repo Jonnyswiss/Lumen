@@ -84,6 +84,16 @@ enum Tasks {
     }
 
     /// Aufgaben eines Monats für den Kalender
+    /// Aufgaben mit Datum im Zeitraum [von, bis) für den Kalender (wie Mac 1.92)
+    static func bereich(_ von: String, _ bis: String) -> [String: Any] {
+        var out: [String: [[String: Any]]] = [:]
+        for x in liste {
+            guard let d = x["datum"] as? String, d >= von, d < bis else { continue }
+            out[d, default: []].append(["t": x["t"] ?? "", "zeit": x["zeit"] ?? "", "erledigt": x["erledigt"] ?? false])
+        }
+        return out
+    }
+
     static func monat(_ pre: String) -> [String: Any] {
         var out: [String: [[String: Any]]] = [:]
         for x in liste {

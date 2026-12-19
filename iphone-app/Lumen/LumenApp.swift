@@ -241,6 +241,7 @@ struct RootView: View {
         .onAppear {
             Theme.thema = nav.thema
             Guard.shared.start()
+            LumenCalendar.erinnerungenPlanen()
             #if DEBUG
             Vorschau.anwenden(store: store, nav: nav)
             #endif

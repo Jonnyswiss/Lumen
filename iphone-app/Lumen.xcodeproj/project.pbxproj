@@ -295,15 +295,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Lumen;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lumen zeigt das Wetter an deinem Ort an. Der Standort wird nur dafür verwendet.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumen braucht die Kamera, um QR-Codes zu lesen und Fotos für dein Profil oder deine Notizen aufzunehmen. Bilder bleiben auf dem iPhone.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumen braucht das Mikrofon zum Diktieren. Die Sprache wird nur auf dem iPhone erkannt.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumen wandelt deine Sprache beim Diktieren direkt auf dem iPhone in Text um.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Mit Face ID öffnest du deine privaten Bereiche wie Tagebuch und Notizen. Dein Gesicht bleibt im iPhone.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumen zeigt deine Termine im Lumen-Kalender neben dem Kirchenjahr an. Nichts davon verlässt das iPhone.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -318,7 +316,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.79;
+				MARKETING_VERSION = 1.95;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jonnyswiss.lumen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -333,15 +331,13 @@
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				ENABLE_PREVIEWS = YES;
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Lumen;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lumen zeigt das Wetter an deinem Ort an. Der Standort wird nur dafür verwendet.";
 				INFOPLIST_KEY_NSCameraUsageDescription = "Lumen braucht die Kamera, um QR-Codes zu lesen und Fotos für dein Profil oder deine Notizen aufzunehmen. Bilder bleiben auf dem iPhone.";
-				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumen braucht das Mikrofon zum Diktieren. Die Sprache wird nur auf dem iPhone erkannt.";
-				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumen wandelt deine Sprache beim Diktieren direkt auf dem iPhone in Text um.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Mit Face ID öffnest du deine privaten Bereiche wie Tagebuch und Notizen. Dein Gesicht bleibt im iPhone.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumen zeigt deine Termine im Lumen-Kalender neben dem Kirchenjahr an. Nichts davon verlässt das iPhone.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -356,7 +352,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				MARKETING_VERSION = 1.79;
+				MARKETING_VERSION = 1.95;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jonnyswiss.lumen;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -370,7 +366,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "LumenSperrliste/Info.plist";
@@ -381,7 +377,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.79;
+				MARKETING_VERSION = 1.95;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jonnyswiss.lumen.Sperrliste;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;
@@ -396,7 +392,7 @@
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 1;
+				CURRENT_PROJECT_VERSION = 2;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = "LumenSperrliste/Info.plist";
@@ -407,7 +403,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				MARKETING_VERSION = 1.79;
+				MARKETING_VERSION = 1.95;
 				PRODUCT_BUNDLE_IDENTIFIER = ch.jonnyswiss.lumen.Sperrliste;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SKIP_INSTALL = YES;

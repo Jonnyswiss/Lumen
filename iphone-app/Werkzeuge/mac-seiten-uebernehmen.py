@@ -26,6 +26,8 @@ if (dst / 'i18n').exists():
 shutil.copytree(src.parent / 'i18n', dst / 'i18n')
 # Textfilter (für Dokumente, Nachschlagen, Übersetzer)
 shutil.copy2(src.parent / 'lib' / 'textfilter.js', dst / 'textfilter.js')
+# Lumen-Termine des Kalenders (lib/termine.js, läuft in JavaScriptCore)
+shutil.copy2(src.parent / 'lib' / 'termine.js', dst / 'termine.js')
 # Schutzregeln für Dienste (Instagram, TikTok …)
 shutil.copy2(src.parent / 'lib' / 'dienste.js', dst / 'dienste.js')
 # Wettertexte und Symbole aus main.js (WX_CODES) als JSON
@@ -194,4 +196,6 @@ const hbSave = () => { if (!hbFehler) __schreiben(JSON.stringify(hb)); };
         '// Erzeugt von Werkzeuge/mac-seiten-uebernehmen.py, nicht von Hand ändern.\n'
         'var module = { exports: {} };\n' + lib + '\n' + t, encoding='utf-8')
 haushalt_werk()
+# Diktieren: am iPhone übernimmt das Mikrofon der Tastatur (Apple-Diktat, läuft auf dem iPhone); Lumens eigener Knopf entfällt
+(dst / 'diktat.js').write_text('// Am iPhone diktierst du mit dem Mikrofon der Tastatur (Apple-Diktat). Lumens eigener Diktier-Knopf ist nur am Mac.\n', encoding='utf-8')
 print('Übernommen nach', dst)
