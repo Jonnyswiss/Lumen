@@ -1,0 +1,36 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Rückmeldung geben</title><link rel="stylesheet" href="style.css"><style>
+body{padding:28px 18px 70px}.wrap{max-width:680px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.sub{margin:0 0 18px}
+.card{border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.art{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:14px}@media (max-width:520px){.art{grid-template-columns:1fr}}
+.art button{display:block;text-align:left;background:var(--card);color:var(--fg);border:1.5px solid var(--bd);border-radius:14px;padding:11px 13px;cursor:pointer;font:inherit}
+.art button b{display:block;font-size:14px;margin-top:4px}.art button small{display:block;color:var(--mut);font-size:12px}
+.art button .e{font-size:18px}
+.art button[aria-checked="true"]{border-color:var(--acc);box-shadow:0 0 0 3px color-mix(in srgb,var(--acc) 18%,transparent)}
+.art button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+textarea{width:100%;min-height:150px;resize:vertical;font:inherit;font-size:14px;border-radius:12px;padding:10px 12px;box-sizing:border-box}
+.sw{display:flex;gap:10px;align-items:flex-start;margin:12px 0 2px;font-size:13.5px;cursor:pointer}.sw input{margin-top:3px}
+.sw small{display:block;color:var(--mut);font-size:12.5px}
+.tech{font:12px ui-monospace,Menlo,monospace;color:var(--mut);background:#f6efe2;border-radius:8px;padding:6px 9px;margin:6px 0 0 26px;display:inline-block}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:14px}.row small{color:var(--mut);font-size:12.5px}
+.hint{background:#f3f7ef;border:1px solid #d8e6cf;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#4d5f45}
+.ok{color:#4f7a4a;font-size:13px}
+</style></head><body><div class="wrap">
+<h1>Rückmeldung geben</h1>
+<p class="sub">Hat etwas nicht geklappt, oder hast du eine Idee? Schreib es uns. Jede Rückmeldung wird gelesen.</p>
+<div class="card">
+  <div class="art" role="radiogroup" aria-label="Worum geht es?">
+    <button type="button" role="radio" data-art="fehler" aria-checked="true"><span class="e">🛠</span><b>Etwas geht nicht</b><small>Ein Fehler oder etwas Seltsames</small></button>
+    <button type="button" role="radio" data-art="idee" aria-checked="false"><span class="e">💡</span><b>Eine Idee</b><small>Was Lumen besser machen würde</small></button>
+    <button type="button" role="radio" data-art="lob" aria-checked="false"><span class="e">🙏</span><b>Danke sagen</b><small>Was dir gefällt</small></button>
+  </div>
+  <label for="text" class="vh">Deine Nachricht</label>
+  <textarea id="text" placeholder="Was ist passiert? Was hast du erwartet?"></textarea>
+  <label class="sw"><input type="checkbox" id="technik" checked><span>Technische Angaben mitsenden<small>Hilft, Fehler schneller zu finden. Sonst nichts, keine Daten aus Tagebuch, Verlauf oder Einstellungen.</small></span></label>
+  <span class="tech" id="techText">…</span>
+  <div class="row"><button id="senden">Mail vorbereiten</button><small id="info">Öffnet eine fertige Mail an kontakt.lumen@icloud.com. Du siehst sie, bevor du sie abschickst.</small></div>
+  <div class="ok" id="ok" role="status"></div>
+</div>
+<p class="hint">Tipp für ein Bildschirmfoto: Drück ⇧⌘4 und zieh einen Rahmen. Das Bild liegt danach auf dem Schreibtisch, und du kannst es in die Mail ziehen. Lumen schickt nichts von selbst, die Mail geht über dein eigenes Mail-Programm.</p>
+</div>
+<script src="rueckmeldung.js"></script><script src="look.js"></script></body></html>

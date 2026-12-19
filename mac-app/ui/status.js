@@ -42,5 +42,6 @@ async function load() {
   sum.append(i, bad ? bad + (bad === 1 ? ' Punkt braucht' : ' Punkte brauchen') + ' Aufmerksamkeit. Die Vertrauensperson kann das in den Einstellungen beheben.' : 'Alles in Ordnung. Lumen schützt dich.');
 }
 $('reload').onclick = load;
+$('rueckmeldung').onclick = () => window.lumen.ui('seite', 'rueckmeldung');
 window.addEventListener('focus', load);
 load();

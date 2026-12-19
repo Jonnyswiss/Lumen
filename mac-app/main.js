@@ -1046,7 +1046,9 @@ function mehrMenu(t) {
     { label: 'Passwörter', accelerator: 'Alt+CmdOrCtrl+P', registerAccelerator: false, click: () => openPage('passwoerter') },
     { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', registerAccelerator: false, click: () => openHistory() },
     { label: 'Downloads', click: () => openDownloads() },
-    { label: 'Werbeblocker …', enabled: web, click: spaeter(() => werbeMenu(t)) }
+    { label: 'Werbeblocker …', enabled: web, click: spaeter(() => werbeMenu(t)) },
+    { type: 'separator' },
+    { label: 'Rückmeldung geben …', click: () => openPage('rueckmeldung') }
   ]).popup({ window: win });
 }
 function profilBild() {
@@ -1838,7 +1840,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause', 'sprachassistent'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause', 'sprachassistent', 'rueckmeldung'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr', 'sprachassistent'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -3029,6 +3031,20 @@ ipcMain.handle('privat', async (e, cmd, arg) => {
 });
 
 // Einrichtung: selbst wählen, was Touch ID / der Code schützt (19.12.). Nur solange die Einrichtung läuft.
+// «Rückmeldung geben» (19.12.): nur eine vorbereitete Mail an Lumen, über das eigene Mail-Programm. Lumen sendet nichts selbst.
+const KONTAKT = 'kontakt.lumen@icloud.com';
+const technikText = () => `Lumen ${app.getVersion()} · ${process.platform === 'darwin' ? 'macOS ' + process.getSystemVersion() : process.platform === 'win32' ? 'Windows ' + os.release() : process.platform} · ${process.arch} · ${i18n.sprache ? i18n.sprache() : ''}`.replace(/ · $/, '');
+ipcMain.handle('rueckmeldung', async (e, cmd, arg) => {
+  if (!/^lumen:\/\/app\/rueckmeldung\.html/.test(e.sender.getURL() || '')) return null;
+  if (cmd === 'info') return { technik: technikText() };
+  if (cmd === 'senden' && arg && typeof arg === 'object') {
+    const art = { fehler: 'Fehler', idee: 'Idee', lob: 'Danke' }[arg.art] || 'Rückmeldung';
+    const text = String(arg.text || '').slice(0, 6000);
+    const body = text + (arg.technik ? '\n\n---\n' + technikText() : '');
+    try { await shell.openExternal(`mailto:${KONTAKT}?subject=${encodeURIComponent('Lumen: ' + art)}&body=${encodeURIComponent(body)}`); return true; } catch { return false; }
+  }
+  return null;
+});
 ipcMain.handle('privatWahl', (e, cmd, arg) => {
   if (!/^lumen:\/\/app\/wizard\.html/.test(e.sender.getURL() || '') || s.setupDone) return null;
   if (cmd === 'get') return { bereiche: privatLib.BEREICHE.map(([k, t]) => ({ k, t, fest: privatLib.FEST.includes(k) })), touchId: touchIdDa() };
@@ -4654,7 +4670,7 @@ function buildMenu() {
       { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
-    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Tastenkürzel und Bedienung ohne Maus', accelerator: 'CmdOrCtrl+/', click: () => { if (!locked && !overlay) pageWins.hilfe = innerPage('hilfe', '#tasten'); } }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
+    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Rückmeldung geben …', click: () => openPage('rueckmeldung') }, { label: 'Tastenkürzel und Bedienung ohne Maus', accelerator: 'CmdOrCtrl+/', click: () => { if (!locked && !overlay) pageWins.hilfe = innerPage('hilfe', '#tasten'); } }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
     { role: 'window', label: 'Fenster', submenu: [{ role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }] }
   ]));
 }
