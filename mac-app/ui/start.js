@@ -184,7 +184,7 @@ window.lumenPatronFest = id => {
   const n = Math.round((f - h0) / 864e5); if (n > 9) return;
   const nv = window.lumenNovene, fertig = n >= 1 && nv && nv.id === p.id && nv.jahr === f.getFullYear() && (nv.tage || []).includes(10 - n);
   const sp = document.createElement('span'); sp.id = 'patronFest'; sp.style.cssText = 'margin-left:6px;color:var(--acc);font-weight:700;cursor:pointer';
-  sp.textContent = n === 0 ? '· Fest deines Patrons' : `· Novene zu ${p.name.replace(/^Hl\. (Erzengel )?/, '')}, Tag ${10 - n}${fertig ? ' ✓' : ''}`;
+  sp.textContent = n === 0 ? '· Fest deines Patrons' : `· Novene zu ${p.name.replace(/^(Hl\.|Hll\.|St|Ste|Sts|S\.|Ss\.|Bx|Bse|B\.|Bl\.) (Erzengel )?/, '')}, Tag ${10 - n}${fertig ? ' ✓' : ''}`;
   sp.onclick = e => { e.stopPropagation(); L && L.seite && L.seite('patron'); };
   $('kj').append(sp);
 };

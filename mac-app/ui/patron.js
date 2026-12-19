@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), L = window.lumen, P = window.LUMEN_PATRONE || [];
 const heute = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const tagImJahr = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-const kurzName = p => p.name.replace(/^Hl\. (Erzengel )?/, '');
+const kurzName = p => p.name.replace(/^(Hl\.|Hll\.|St|Ste|Sts|S\.|Ss\.|Bx|Bse|B\.|Bl\.) (Erzengel )?/, '');
 let look = {}, thema = '', vorschauId = '';
 
 function naechstesFest(p) {

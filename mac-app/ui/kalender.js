@@ -8,7 +8,7 @@ function patronFest(d) {
   const md = (d.getMonth() + 1) + '-' + d.getDate(), P = window.LUMEN_PATRONE || [], out = [];
   const p = P.find(x => x.id === lookK.patron); if (p && p.fest === md) out.push('Fest deines Patrons: ' + p.name);
   const j = lookK.jahresheiliger && lookK.jahresheiliger.jahr === d.getFullYear() && P.find(x => x.id === lookK.jahresheiliger.id); if (j && j.fest === md && (!p || j.id !== p.id)) out.push('Fest deines Jahresheiligen: ' + j.name);
-  if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^Hl\. /, '') + ', Tag ' + (10 - n)); }
+  if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - new Date(d.getFullYear(), d.getMonth(), d.getDate())) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^(Hl\.|Hll\.|St|Ste|Sts|S\.|Ss\.|Bx|Bse|B\.|Bl\.) (Erzengel )?/, '') + ', Tag ' + (10 - n)); }
   return out.join(' · ');
 }
 L.look('get').then(l => { lookK = l || {}; render(); });
