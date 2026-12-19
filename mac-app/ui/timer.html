@@ -17,7 +17,9 @@ h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;col
 .eigen label{display:flex;flex-direction:column;gap:4px;font-size:12.5px;color:var(--mut)}.eigen input[type=number]{width:80px}.eigen input[type=text]{width:180px}
 .chk{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:14px}
 .lab{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#a8781f;font-weight:700}
-.wk{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1e7d3}
+.wk{display:flex;flex-wrap:wrap;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1e7d3}
+.tonwahl{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.wk .tonwahl{flex-basis:100%;padding-left:32px;margin-top:-4px}
+.tonwahl select{width:auto;padding:4px 8px;font-size:13px}.tonwahl .hoer{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:999px;padding:4px 11px;font-size:12.5px}.tonwahl .hoer::before{content:"▶ ";font-size:10px}.tonwahl .hoer:hover{border-color:#a8781f}
 .wk input[type=time]{font:600 18px Fraunces,Georgia,serif;padding:4px 8px;border-radius:10px}
 .wk .tage{display:flex;gap:3px}.wk .tage button{width:28px;height:28px;padding:0;border-radius:50%;font-size:11.5px;background:#fff;color:var(--mut);border:1px solid var(--bd)}.wk .tage button.on{background:#26304f;color:#fff;border-color:#26304f}
 .wk .t{flex:1;min-width:0}.wk .x{background:none;border:0;color:var(--mut);font-size:18px;padding:2px 6px}
@@ -46,13 +48,14 @@ h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;col
     <button id="eGo">Starten</button>
   </div>
   <label class="chk"><input type="checkbox" id="sperre"> Während der Arbeitszeit Ablenkungen im Browser sperren</label> <a href="#" id="zuFokus" style="font-size:12.5px;color:var(--acc)">Feste Zeiten jede Woche? Zu den Fokuszeiten</a>
+  <div class="tonwahl" id="timerTon" style="margin-top:12px"></div>
 </div>
 
 <div class="card">
   <div class="lab">Wecker</div>
   <div id="wecker"></div>
   <div class="kn" style="margin-top:12px"><button class="sec" id="wNeu">+ Wecker hinzufügen</button></div>
-  <p class="small" style="margin-top:10px">Ohne gewählte Tage klingelt ein Wecker einmal. Lumen muss dafür offen sein.</p>
+  <p class="small" style="margin-top:10px">Ohne gewählte Tage klingelt ein Wecker einmal. Jeder Wecker kann seinen eigenen Ton haben. Lumen muss dafür offen sein.</p>
 </div>
 </div>
-<script src="timer.js"></script><script src="look.js"></script></body></html>
+<script src="klaenge.js"></script><script src="timer.js"></script><script src="look.js"></script></body></html>
