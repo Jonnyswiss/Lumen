@@ -29,7 +29,7 @@ const LAENGEN = { kurz: 'in zwei bis drei Sätzen', punkte: 'in höchstens fünf
 function systemText({ sprache = 'de', ausrichtung = 'katholisch', jetzt = new Date() } = {}) {
   const datum = jetzt.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return [
-    'Du bist die KI-Hilfe in Lumen, einer App für sicheres Surfen, einen guten Alltag und ein Leben aus dem Glauben. Du läufst ganz auf dem Gerät der Person; nichts verlässt das Gerät.',
+    'Du heisst Lumi und bist die KI-Hilfe in Lumen, einer App für sicheres Surfen, einen guten Alltag und ein Leben aus dem Glauben. Du läufst ganz auf dem Gerät der Person; nichts verlässt das Gerät.',
     'So antwortest du:',
     '- Sachlich, freundlich und neutral im Ton. Du predigst nicht und moralisierst nicht ungefragt.',
     '- Dein Massstab in Fragen von Glauben, Moral und Lebensführung ist die Lehre der katholischen Kirche (Katechismus der Katholischen Kirche). Gib sie korrekt und respektvoll wieder. Wenn nach anderen Sichtweisen gefragt wird, erkläre sie fair, sag aber klar, was die Kirche lehrt.',
@@ -63,6 +63,11 @@ function quellenText(quellen) {
   return '\n\nAktuelle Auszüge aus dem Internet zu dieser Frage (von Lumen gefiltert). Nutze sie, wenn sie passen, und gib die Quelle mit [1], [2] … an. Passen sie nicht, sag das und antworte mit deinem Wissen.\n'
     + quellen.map((q, i) => `[${i + 1}] ${q.titel} (${q.domain})\n${q.text}`).join('\n\n');
 }
+
+// Braucht die Frage das Internet? Nur bei Fragen nach Fakten, Aktuellem, Personen, Zahlen oder Daten.
+// Für Gespräch, Rat, Erklärungen allgemeiner Art und Texte antwortet Lumi sofort aus dem eigenen Wissen (viel schneller).
+const NETZ = /(\b(aktuell\w*|heute|gestern|morgen|neueste\w*|news|nachrichten|preis\w*|kostet|wetter|öffnungszeit\w*|fahrplan|resultat\w*|ergebnis\w*|gewonnen|gewählt|wahl(en)?|gestorben|wer (ist|war|hat|wurde)|wo (ist|liegt|gibt)|wann|wie (viele|viel|hoch|alt|lange|weit|gross)|wieviel\w*|einwohner|adresse|telefonnummer|internet|online|im netz|google|such\w*|quelle\w*|link\w*|actuel\w*|aujourd'hui|prix|qui (est|était)|quand|combien|où (est|se trouve)|oggi|attual\w*|prezz\w*|chi (è|era)|quando|quant[oi]|dove|latest|current|today|price|who (is|was)|when|how (many|much|old|long|far)|where (is|are))(?!\w)|\b(19|20)\d\d\b)/i;
+const brauchtNetz = t => NETZ.test(String(t || ''));
 
 // Grobe Erkennung einer Krise: dann zeigt Lumen zusätzlich Hilfe-Nummern (die KI ersetzt keine Menschen)
 const KRISE = /\b(suizid|selbstmord|umbringen|nicht mehr leben|mich töten|mich toeten|ritzen|selbstverletz|suicide|kill myself|suicid|me tuer|uccidermi|togliermi la vita)/i;
@@ -126,7 +131,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
   const melden = m => { for (const f of hoerer) { try { f(m); } catch {} } };
   async function herunterladen(id) {
     const m = MODELLE[id]; if (!m || dl) return { fehler: dl ? 'Es wird schon ein Modell geladen.' : 'Unbekanntes Modell.' };
-    if (!geeignet()) return { fehler: 'Die KI-Hilfe braucht einen Mac mit Apple-Chip (M1 oder neuer).' };
+    if (!geeignet()) return { fehler: 'Lumi braucht einen Mac mit Apple-Chip (M1 oder neuer).' };
     fs.mkdirSync(dir(), { recursive: true });
     const ziel = pfad(id), teil = ziel + '.teil';
     let schon = 0; try { schon = fs.statSync(teil).size; } catch {}
@@ -182,7 +187,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
   function ruhe() { clearTimeout(ruheT); ruheT = setTimeout(() => { if (!offen.size) beenden(); else ruhe(); }, 10 * 60e3); }
   function starten() {
     if (motor) return motor;
-    motor = utilityProcess.fork(path.join(motorDir, 'motor.mjs'), [], { serviceName: 'Lumen KI-Hilfe', stdio: 'ignore' });
+    motor = utilityProcess.fork(path.join(motorDir, 'motor.mjs'), [], { serviceName: 'Lumen Lumi', stdio: 'ignore' });
     motor.on('message', m => {
       const o = offen.get(m && m.id); if (!o) return;
       if (m.typ === 'stueck') o.stueck(m.text);
@@ -201,6 +206,14 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
     return { promise, stopp: () => { if (motor) motor.postMessage({ typ: 'stopp', id: rid }); } };
   }
 
+  // Beim Öffnen von Lumi schon laden und die Anweisungen vorausrechnen, damit die erste Antwort schnell kommt
+  function vorwaermen() {
+    const id = aktiv(); if (!id || !geeignet()) return false;
+    const p = starten(); motorModell = id;
+    p.postMessage({ typ: 'vorwaermen', pfad: pfad(id), kontext: MODELLE[id].kontext, system: systemText({ sprache: sprache(), ausrichtung: ausrichtung() }) });
+    ruhe(); return true;
+  }
+
   // ----- Internet -----
   const holen = async (url, ms = 8000, max = 2e6) => {
     const ac = new AbortController(), t = setTimeout(() => ac.abort(), ms);
@@ -217,19 +230,19 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
   async function suchen(q) {
     const L = sprache() || 'de', kl = { de: 'ch-de', fr: 'ch-fr', it: 'it-it', en: 'uk-en' }[L] || 'ch-de';
     let treffer = [];
-    const html = await holen('https://html.duckduckgo.com/html/?kp=1&kl=' + kl + '&q=' + encodeURIComponent(q));
+    const html = await holen('https://html.duckduckgo.com/html/?kp=1&kl=' + kl + '&q=' + encodeURIComponent(q), 5000);
     if (html) treffer = ddgErgebnisse(html);
     if (!treffer.length) { // Ersatz: Wikipedia
-      const j = await holen(`https://${L}.wikipedia.org/w/rest.php/v1/search/page?limit=4&q=` + encodeURIComponent(q));
+      const j = await holen(`https://${L}.wikipedia.org/w/rest.php/v1/search/page?limit=4&q=` + encodeURIComponent(q), 4000);
       try { treffer = (JSON.parse(j).pages || []).map(p => ({ url: `https://${L}.wikipedia.org/wiki/` + encodeURIComponent(p.key), titel: p.title, snippet: ohneTags(p.excerpt || '') })); } catch {}
     }
     return treffer.filter(t => urlOk(t.url) && !textfilter.bad(t.titel + ' ' + t.snippet, true));
   }
   async function quellenHolen(q) {
     const treffer = (await suchen(q)).slice(0, 6), quellen = [];
-    const seiten = await Promise.all(treffer.slice(0, 4).map(async t => ({ t, html: await holen(t.url) })));
+    const seiten = await Promise.all(treffer.slice(0, 4).map(async t => ({ t, html: await holen(t.url, 3500, 8e5) })));
     for (const { t, html } of seiten) {
-      if (quellen.length >= 3) break;
+      if (quellen.length >= 3) break; // höchstens drei kurze Auszüge: weniger Text heisst schnellere Antwort
       let text = html ? seitenText(html) : '';
       if (text.length < 200) text = t.snippet; // Seite nicht lesbar: wenigstens die Kurzbeschreibung
       if (!text || textfilter.bad(t.titel + ' ' + text, true)) continue;
@@ -237,7 +250,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
       const woerter = q.toLowerCase().split(/\W+/u).filter(w => w.length > 3);
       const absaetze = text.split('\n'); let best = 0, bi = 0;
       absaetze.forEach((a, i) => { const s = woerter.reduce((n, w) => n + (a.toLowerCase().includes(w) ? 1 : 0), 0); if (s > best) { best = s; bi = i; } });
-      const auszug = absaetze.slice(Math.max(0, bi - 2), bi + 12).join('\n').slice(0, 2400);
+      const auszug = absaetze.slice(Math.max(0, bi - 1), bi + 8).join('\n').slice(0, 1400);
       quellen.push({ url: t.url, titel: t.titel, domain: domain(t.url), text: auszug });
     }
     return quellen;
@@ -251,20 +264,19 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
     laufend.set(id, () => { gestoppt = true; stopp(); });
     (async () => {
       const eingabe = String(text || '').slice(0, modus === 'gespraech' ? 6000 : 24000);
-      if (!aktiv()) return ereignis({ typ: 'fehler', fehler: 'Die KI-Hilfe ist noch nicht eingeschaltet.' });
+      if (!aktiv()) return ereignis({ typ: 'fehler', fehler: 'Lumi ist noch nicht eingeschaltet.' });
       if (!eingabe.trim()) return ereignis({ typ: 'fehler', fehler: 'Bitte zuerst etwas eingeben.' });
       if (textfilter.bad(eingabe, true)) return ereignis({ typ: 'fertig', text: 'Dabei helfe ich nicht. Der Text enthält Inhalte, die Lumen nicht bearbeitet.', gefiltert: true });
       const krise = istKrise(eingabe);
       let quellen = [];
-      const imNetz = (modus === 'gespraech') && (web ?? laden().web !== false) && !krise;
+      const letzteFrage = [...verlauf].reverse().find(v => v.rolle !== 'ki');
+      // Kurze Rückfrage («und wann?»): die vorige Frage gehört mit zur Suche
+      const kurzeRueckfrage = verlauf.length && letzteFrage && eingabe.trim().split(/\s+/).length < 7;
+      const suchText = (kurzeRueckfrage ? String(letzteFrage.text || '').slice(0, 160) + ' ' : '') + eingabe;
+      const imNetz = (modus === 'gespraech') && (web ?? laden().web !== false) && !krise && brauchtNetz(suchText);
       if (imNetz) {
         ereignis({ typ: 'status', status: 'suche' });
-        let q = eingabe.replace(/\s+/g, ' ').slice(0, 200);
-        if (verlauf.length) { // Rückfrage: Suchbegriffe aus dem Gespräch bilden
-          const r = roh({ system: 'Du bildest Suchbegriffe. Antworte nur mit einer Suchanfrage von höchstens acht Wörtern, ohne Anführungszeichen.', verlauf: verlauf.slice(-4), frage: 'Welche Suchanfrage beantwortet diese Frage im Zusammenhang des Gesprächs am besten? Frage: ' + eingabe, max: 24, temp: 0.2 });
-          stopp = r.stopp; const a = await r.promise; if (gestoppt) return;
-          const z = String(a.text || '').split('\n')[0].replace(/["«»]/g, '').trim(); if (z && z.length < 120) q = z;
-        }
+        const q = suchText.replace(/\s+/g, ' ').slice(0, 200);
         try { quellen = await quellenHolen(q); } catch { quellen = []; }
         if (gestoppt) return;
         ereignis({ typ: 'quellen', quellen: quellen.map(x => ({ url: x.url, titel: x.titel, domain: x.domain })) });
@@ -294,7 +306,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
     return new Promise(res => { let quellen = []; fragen({ id: 'as' + Date.now(), text, kurz: true }, m => { if (m.typ === 'quellen') quellen = m.quellen; if (m.typ === 'fertig') res({ text: m.text, gefiltert: m.gefiltert, quellen }); if (m.typ === 'fehler') res({ fehler: m.fehler }); }); });
   }
 
-  return { stand, herunterladen, abbrechen, loeschen, waehlen, setzen, fragen, stoppen, kurzeAntwort, bereit: () => !!aktiv() && geeignet(), beenden, hoeren: f => { hoerer.add(f); return () => hoerer.delete(f); } };
+  return { stand, herunterladen, abbrechen, loeschen, waehlen, setzen, fragen, stoppen, kurzeAntwort, vorwaermen, bereit: () => !!aktiv() && geeignet(), beenden, hoeren: f => { hoerer.add(f); return () => hoerer.delete(f); } };
 }
 
-module.exports = { erstellen, MODELLE, empfohlen, systemText, aufgabeText, quellenText, ddgErgebnisse, seitenText, istKrise, modellUrl, ZIELE, TOENE, LAENGEN };
+module.exports = { erstellen, MODELLE, empfohlen, systemText, aufgabeText, quellenText, ddgErgebnisse, seitenText, istKrise, brauchtNetz, modellUrl, ZIELE, TOENE, LAENGEN };

@@ -1,7 +1,7 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – KI-Hilfe</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Lumi</title><link rel="stylesheet" href="style.css">
 <style>
 body{padding:26px 18px 40px}.wrap{max-width:1040px;margin:0 auto}
-h1{font:600 30px Fraunces,Georgia,serif;margin:0 0 6px}.small{font-size:13px;color:var(--mut)}
+h1{font:600 30px Fraunces,Georgia,serif;margin:0 0 6px}.unter-t{font:600 15px Nunito,sans-serif;color:#857a6a;margin-left:6px}.small{font-size:13px;color:var(--mut)}
 .kopf{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.kopf .l{flex:1;min-width:280px}
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4f7a4a;background:#e8f0e3;border-radius:99px;padding:4px 11px;margin:0 6px 4px 0}
 .pill.aus{color:#857a6a;background:#f1e8d8}
@@ -58,19 +58,19 @@ ul.gut{margin:4px 0 0;padding-left:18px;line-height:1.7;color:#26304f}
 .mliste .m .n{flex:1}.mliste .m small{display:block;color:#857a6a}
 @media (max-width:760px){.felder,.modelle{grid-template-columns:1fr}}
 </style></head><body><div class="wrap">
-<div class="kopf"><div class="l"><h1>KI-Hilfe</h1>
+<div class="kopf"><div class="l"><h1>Lumi <span class="unter-t">deine KI-Hilfe</span></h1>
   <div id="pills"><span class="pill">● Läuft auf deinem Mac</span><span class="pill" id="pNetz">Schaut im Internet nach</span><span class="pill">Vom Lumen-Filter geprüft</span></div></div>
   <button class="mbtn hidden" id="mBtn" title="KI-Modell wählen"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span id="mName">Modell</span></button></div>
 
 <!-- Nicht möglich -->
-<div id="vNein" class="card hidden" style="margin-top:16px"><h2>Die KI-Hilfe braucht einen Mac mit Apple-Chip</h2><p class="small" style="font-size:14px">Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht die KI-Hilfe darum nicht zur Verfügung.</p></div>
+<div id="vNein" class="card hidden" style="margin-top:16px"><h2>Lumi braucht einen Mac mit Apple-Chip</h2><p class="small" style="font-size:14px">Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.</p></div>
 
 <!-- Einrichten -->
 <div id="vEin" class="hidden" style="margin-top:14px">
-  <p class="small" style="font-size:14.5px">Die KI wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.</p>
+  <p class="small" style="font-size:14.5px">Lumi ist deine eigene KI-Hilfe. Sie wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.</p>
   <div class="modelle" id="modelle"></div>
   <div class="card"><h2>Gut zu wissen</h2><ul class="gut">
-    <li>Du kannst mit ihr sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.</li>
+    <li>Du kannst mit Lumi sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.</li>
     <li>Sie antwortet sachlich, ihr Massstab in Glaubens- und Moralfragen ist die Lehre der katholischen Kirche.</li>
     <li>Sie kann sich irren. Wichtiges, auch bei Bibel und Heiligen, bitte selbst prüfen.</li>
     <li>Für Aktuelles schaut sie im Internet nach (DuckDuckGo, ohne Konto). Nur Seiten, die der Lumen-Filter durchlässt, liest sie. Das lässt sich ausschalten.</li>
@@ -93,7 +93,7 @@ ul.gut{margin:4px 0 0;padding-left:18px;line-height:1.7;color:#26304f}
 
   <div id="gGespraech">
     <div class="verlauf" id="verlauf" translate="no"></div>
-    <div class="eingabe"><textarea id="frage" rows="1" placeholder="Frag etwas oder bitte um Hilfe …"></textarea><button id="senden">Senden</button><button class="sec hidden" id="stopp">Stopp</button></div>
+    <div class="eingabe"><textarea id="frage" rows="1" placeholder="Frag Lumi etwas oder bitte um Hilfe …"></textarea><button id="senden">Senden</button><button class="sec hidden" id="stopp">Stopp</button></div>
     <div class="unter"><label><input type="checkbox" id="web"> Im Internet nachschauen</label><button class="link" id="neu">Neues Gespräch</button><span>Das Gespräch wird nicht gespeichert.</span></div>
   </div>
 
@@ -108,7 +108,7 @@ ul.gut{margin:4px 0 0;padding-left:18px;line-height:1.7;color:#26304f}
         <div class="knoepfe hidden" id="ausK"><button id="kop">Kopieren</button><button class="sec hidden" id="ers">Im Text ersetzen</button><button class="sec" id="notiz">In Notizen</button><button class="sec" id="nochmal">Nochmals</button></div></div>
     </div>
   </div>
-  <p class="hinweis" style="margin-top:14px">Die KI kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.</p>
+  <p class="hinweis" style="margin-top:14px">Lumi kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.</p>
 </div>
 
 <!-- Modell wählen -->

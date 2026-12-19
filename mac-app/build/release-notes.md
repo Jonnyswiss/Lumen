@@ -1,10 +1,23 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in der nächsten Version (Nummer wird beim Herausgeben gesetzt)
+## Neu in Lumen 2.1
 
 - **Dateitresor:** ein verschlüsselter Ordner für Ausweis, Versicherungen, Verträge und Zeugnisse, geschützt mit Touch ID oder deinem Code. Mit Kategorien, Suche (auch im Text gescannter Briefe) und Ablaufdatum: Lumen erinnert dich 30, 60 oder 90 Tage vorher, auf Wunsch auch im Kalender. Abgleich mit deinen anderen Geräten nur, wenn du ihn einzeln einschaltest.
 - **Dokumente scannen:** mit der Kamera des Mac oder dem iPhone als Kamera. Lumen findet die Blattränder, richtet die Seite gerade und erkennt den Text ganz auf dem Gerät. Daraus wird ein durchsuchbares PDF, im Dateitresor oder in «Dokumente».
+- Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
+- Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
+- «Hey Lumen, frag Lumi …» geht direkt an Lumi.
+- Lumi antwortet viel schneller: Sie wird schon beim Öffnen vorbereitet, merkt sich den Anfang des Gesprächs und schaut nur noch im Internet nach, wenn die Frage es braucht (Fakten, Aktuelles, Zahlen).
 - Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 2.0
+
+- **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
+- **Geburtstage im Kalender:** Geburtstage und Namenstage deiner Kontakte erscheinen im Lumen-Kalender, und Lumen erinnert dich rechtzeitig, auf Wunsch mit einem Segenswunsch für deine Nachricht.
+- **Mit Apple und Android verknüpfen:** Apple-Kontakte gleichen sich in beide Richtungen ab (oder werden nur geholt). Kontakte von Android oder Google importierst und exportierst du als .vcf-Datei.
+- Mail schlägt die Adressen deiner Kontakte vor, «Karte» zeigt ihre Adresse, und die Kontakte gleichen sich zwischen deinen Geräten ab.
+- Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 1.99
 
 - **Eigene KI auf dem Mac:** Unter «Alle Werkzeuge › KI-Hilfe» lädst du einmal ein KI-Modell herunter (2,5 bis 18,6 GB, je nach Mac). Danach rechnet es ganz auf deinem Mac, auch ohne Internet. Deine Fragen und Texte gehen an niemanden.
