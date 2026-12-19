@@ -3460,9 +3460,10 @@ let tmFile = null, tm = null, timerFokus = null, tmT = null;
 const tmLoad = () => { if (tm) return tm; tmFile = path.join(app.getPath('userData'), 'timer.json'); try { tm = JSON.parse(fs.readFileSync(tmFile, 'utf8')); } catch { tm = {}; } tm.wecker ||= []; return tm; };
 const tmSave = () => { try { fs.writeFileSync(tmFile, JSON.stringify(tm)); } catch {} };
 const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send('timer', tmStand()); } catch {} for (const w of Object.values(pageWins)) { try { if (w && w.webContents && !w.webContents.isDestroyed()) w.webContents.send('timer', tmStand()); } catch {} } };
-function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
+function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, timerTon: t.timerTon || 'dreiklang', jetzt: Date.now() }; }
 // Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
-function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
+// ton: gewählter Klang (ui/klaenge.js); ohne Wahl der des Timers bzw. der sanfte Dreiklang
+function tmKlang(art, ton) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', { art, ton: ton || tmLoad().timerTon || 'dreiklang' }); } catch {} }
 function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => { tmKlang('stopp'); openPage('timer'); }); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
@@ -3483,7 +3484,7 @@ let weckerZuletzt = '';
 function weckerTick() {
   const t = tmLoad(), now = new Date(), hm = now.toTimeString().slice(0, 5), key = now.toDateString() + hm;
   if (weckerZuletzt === key) return;
-  for (const w of t.wecker) if (w.an && w.zeit === hm && (!w.tage.length || w.tage.includes(now.getDay()))) { weckerZuletzt = key; tmKlang('wecker'); tmNote('⏰ ' + (w.titel || 'Wecker'), `Es ist ${hm} Uhr.`); if (!w.tage.length) { w.an = false; tmSave(); tmSend(); } }
+  for (const w of t.wecker) if (w.an && w.zeit === hm && (!w.tage.length || w.tage.includes(now.getDay()))) { weckerZuletzt = key; tmKlang('wecker', w.ton); tmNote('⏰ ' + (w.titel || 'Wecker'), `Es ist ${hm} Uhr.`); if (!w.tage.length) { w.an = false; tmSave(); tmSend(); } }
 }
 ipcMain.handle('timer', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/timer')) return null;
@@ -3500,9 +3501,10 @@ ipcMain.handle('timer', (e, cmd, arg) => {
   }
   if (cmd === 'plus' && t.laeuft) { t.laeuft.ende += 5 * 60000; tmPhase2(); tmSave(); tmSend(); return tmStand(); }
   if (cmd === 'wecker' && Array.isArray(arg)) {
-    t.wecker = arg.slice(0, 20).map(w => ({ id: String(w.id || Date.now() + Math.random()), zeit: /^\d\d:\d\d$/.test(w.zeit) ? w.zeit : '07:00', titel: String(w.titel || '').slice(0, 60), tage: (Array.isArray(w.tage) ? w.tage : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6), an: !!w.an }));
+    t.wecker = arg.slice(0, 20).map(w => ({ id: String(w.id || Date.now() + Math.random()), zeit: /^\d\d:\d\d$/.test(w.zeit) ? w.zeit : '07:00', titel: String(w.titel || '').slice(0, 60), tage: (Array.isArray(w.tage) ? w.tage : []).filter(d => Number.isInteger(d) && d >= 0 && d <= 6), an: !!w.an, ton: /^[a-z]{2,20}$/.test(w.ton || '') ? w.ton : 'dreiklang' }));
     tmSave(); return tmStand();
   }
+  if (cmd === 'timerTon' && /^[a-z]{2,20}$/.test(arg || '')) { t.timerTon = arg; tmSave(); return tmStand(); }
   return null;
 });
 function tmPhase2() { const l = tmLoad().laeuft; if (!l) return; if (timerFokus) timerFokus.bis = new Date(l.ende).toTimeString().slice(0, 5); clearTimeout(tmT); tmT = setTimeout(tmCheck, l.ende - Date.now() + 200); }

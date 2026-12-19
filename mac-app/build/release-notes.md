@@ -7,6 +7,8 @@
 - Alle Anlaufstellen sind im Lumen-Browser immer erreichbar, auch wenn der Filter sonst bei Wörtern wie «Porno» sperren würde.
 - In der Notfall-Hilfe führt «Mit jemandem reden» direkt zu den Anlaufstellen.
 - **Lumen Begleiter:** Unter Hilfe gibt es den Leitfaden zum Kurs mit den Fragen für jede Lektion.
+- **Wecker und Timer:** Du wählst jetzt den Ton selbst, mit Vorhören.
+
 ## Neu in Lumen 2.1
 
 - **Dateitresor:** ein verschlüsselter Ordner für Ausweis, Versicherungen, Verträge und Zeugnisse, geschützt mit Touch ID oder deinem Code. Mit Kategorien, Suche (auch im Text gescannter Briefe) und Ablaufdatum: Lumen erinnert dich 30, 60 oder 90 Tage vorher, auf Wunsch auch im Kalender. Abgleich mit deinen anderen Geräten nur, wenn du ihn einzeln einschaltest.

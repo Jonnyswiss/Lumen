@@ -10,7 +10,7 @@ const VORL = [
   { titel: 'Bewegung', arbeit: 30, text: '30 Minuten draussen' }
 ];
 const TAGE = ['So', 'Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa'], ORD = [1, 2, 3, 4, 5, 6, 0];
-let stand = null, delta = 0, wecker = [];
+let stand = null, delta = 0, wecker = [], timerTon = 'dreiklang';
 const mmss = ms => { const s = Math.max(0, Math.round(ms / 1000)), h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return (h ? h + ':' + String(m).padStart(2, '0') : m) + ':' + String(s % 60).padStart(2, '0'); };
 
 function zeige(s) {
@@ -22,7 +22,7 @@ function zeige(s) {
     $('phase').textContent = l.phase === 'pause' ? 'Pause' : (l.sperre ? 'Ablenkungen gesperrt' : 'läuft');
     $('lInfo').textContent = l.phase === 'pause' ? 'Steh auf, trink etwas, schau in die Ferne.' : `Endet um ${new Date(l.ende).toTimeString().slice(0, 5)} Uhr.`;
   }
-  wecker = s.wecker.map(w => ({ ...w })); zeichneWecker(); tick();
+  wecker = s.wecker.map(w => ({ ...w })); zeichneWecker(); timerTon = s.timerTon || 'dreiklang'; zeichneTimerTon(); tick();
 }
 function tick() {
   const l = stand && stand.laeuft; if (!l) return;
@@ -57,6 +57,23 @@ $('stopp').onclick = () => {
 };
 
 function speichern() { T('wecker', wecker); }
+// Tonwahl mit Probehören (Wunsch 19.12.: verschiedene Töne für den Wecker). Die Töne stehen in klaenge.js.
+let probe = null;
+function anhoeren(id) { if (probe) probe.stopp(); probe = window.LumenKlaenge.spiele(id, 1); }
+function tonwahl(box, wert, aendern) {
+  box.textContent = ''; box.append(document.createTextNode('Ton'));
+  const s = el('select'); s.setAttribute('aria-label', 'Ton');
+  for (const k of window.LumenKlaenge.liste) { const o = el('option', '', k.name); o.value = k.id; s.append(o); }
+  s.value = window.LumenKlaenge.gibt(wert) ? wert : 'dreiklang';
+  s.onchange = () => { aendern(s.value); anhoeren(s.value); };
+  const h = el('button', 'hoer', 'Anhören'); h.onclick = () => anhoeren(s.value);
+  box.append(s, h);
+}
+function zeichneTimerTon() {
+  const box = $('timerTon'); if (box.childNodes.length) { box.querySelector('select').value = timerTon; return; }
+  tonwahl(box, timerTon, id => { timerTon = id; T('timerTon', id); });
+  box.firstChild.textContent = 'Ton am Ende';
+}
 function zeichneWecker() {
   const box = $('wecker'); box.innerHTML = '';
   if (!wecker.length) box.append(el('p', 'small', 'Noch kein Wecker.'));
@@ -68,10 +85,11 @@ function zeichneWecker() {
     const tg = el('div', 'tage');
     for (const d of ORD) { const b = el('button', w.tage.includes(d) ? 'on' : '', TAGE[d]); b.onclick = () => { w.tage = w.tage.includes(d) ? w.tage.filter(x => x !== d) : [...w.tage, d]; b.classList.toggle('on'); speichern(); }; tg.append(b); }
     const x = el('button', 'x', '×'); x.title = 'Löschen'; x.onclick = () => { wecker.splice(i, 1); speichern(); zeichneWecker(); };
-    r.append(sw, z, t, tg, x); box.append(r);
+    const tw = el('div', 'tonwahl'); tonwahl(tw, w.ton, id => { w.ton = id; speichern(); });
+    r.append(sw, z, t, tg, x, tw); box.append(r);
   });
 }
-$('wNeu').onclick = () => { wecker.push({ id: String(Date.now()), zeit: '07:00', titel: '', tage: [1, 2, 3, 4, 5], an: true }); speichern(); zeichneWecker(); };
+$('wNeu').onclick = () => { wecker.push({ id: String(Date.now()), zeit: '07:00', titel: '', tage: [1, 2, 3, 4, 5], an: true, ton: 'dreiklang' }); speichern(); zeichneWecker(); };
 T('stand').then(zeige);
 
 document.getElementById('zuFokus').onclick = e => { e.preventDefault(); window.lumen.ui('seite', 'fokuszeiten'); };
