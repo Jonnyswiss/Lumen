@@ -2310,7 +2310,15 @@ ipcMain.handle('pf', async (e, cmd) => { // aus Webseiten-Tabs, nur https (Haupt
 ipcMain.handle('profil', async (e, cmd, arg) => { // nur die Seite «Mein Profil»
   if (!(e.sender.getURL() || '').startsWith('lumen://app/profil')) return null;
   const st = pfS();
-  if (cmd === 'get') return { ok: st.available(), adresse: st.adresse(), zahlung: st.maskiert(), hat: st.hat() };
+  if (cmd === 'get') return { ok: st.available(), adresse: st.adresse(), zahlung: st.maskiert(), hat: st.hat(), foto: st.foto() };
+  if (cmd === 'foto') { // eigenes Profilbild: bleibt auf dem Mac und geht immer durch den Bildfilter
+    if (arg === '') return st.setFoto('');
+    const m = typeof arg === 'string' && /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(arg);
+    if (!m || arg.length > 1.5e6) return false;
+    try { const r = await classifyBytes(Buffer.from(m[1], 'base64'), 'image/jpeg'); if (!r.ok || verdictOf(r.scores) === 'bad') return 'gesperrt'; }
+    catch { return 'gesperrt'; }
+    return st.setFoto(arg);
+  }
   if (cmd === 'adresse' && arg) { return st.setAdresse(arg); }
   if (cmd === 'zahlungZeigen') {
     if (Date.now() > pfOffenBis) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
