@@ -83,7 +83,7 @@ enum Profil {
         // Kopf für «Mehr» (Profilbild oben rechts) – ohne die geschützten Angaben
         if cmd == "kopf" && ["mehr.html", "start.html"].contains(page) {
             if Privat.shared.gesperrt("profil") { return ["bild": NSNull(), "name": ""] }
-            return ["bild": foto.isEmpty ? NSNull() : foto, "name": vorname]
+            return ["bild": foto.isEmpty ? NSNull() as Any : foto as Any, "name": vorname]
         }
         guard page == "profil.html", !Privat.shared.gesperrt("profil") else { return nil }
         switch cmd {

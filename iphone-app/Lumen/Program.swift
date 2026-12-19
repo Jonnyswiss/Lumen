@@ -11,7 +11,7 @@ enum Program {
     private static let katholisch: [String: Any] = json("programme.json")
     private static let wegeKatholisch: [String: Any] = json("kirchenweg.json")
     private static let wegeAr: [String: Any] = json("wege-ausrichtung.json")
-    private static var cache: [String: [String: Any]] = [:]
+    private static var cache: [String: [String: [String: Any]]] = [:]
 
     /// Ausrichtung (christlich/ohne) ersetzt katholische Tage, wie arUeberlagern am Mac
     private static func ueberlagern(_ name: String, _ def0: Any?, _ ar: String) -> [String: Any]? {
@@ -37,8 +37,9 @@ enum Program {
         if let c = cache[ar] { return c }
         var d: [String: Any] = [:]
         for (id, def) in katholisch { d[id] = ueberlagern(id, def, ar) }
-        cache[ar] = d.compactMapValues { $0 as? [String: Any] }
-        return cache[ar] as! [String: [String: Any]]
+        let fertig = d.compactMapValues { $0 as? [String: Any] }
+        cache[ar] = fertig
+        return fertig
     }
     private static var glaube: Bool { AppStore.shared.settings.modus == "glaube" }
 
@@ -211,7 +212,7 @@ enum Program {
             if st.n > st.len && st.pr["gesehen"] as? Bool != true { var pr = st.pr; pr["gesehen"] = true; setPlan(id, pr) }
             let done = st.pr["done"] as? [String: Any] ?? [:], ab = (st.pr["ab"] as? NSNumber)?.intValue ?? 1
             let tg: [[String: Any]] = tage(st.def).enumerated().map { i, x in
-                ["n": i + 1, "titel": i + 1 <= min(st.n, st.len) ? x["t"] ?? NSNull() : NSNull(), "done": done[String(i + 1)] != nil, "vorbei": i + 1 < st.n, "ausgelassen": i + 1 < ab]
+                ["n": i + 1, "titel": i + 1 <= min(st.n, st.len) ? (x["t"] ?? NSNull()) as Any : NSNull() as Any, "done": done[String(i + 1)] != nil, "vorbei": i + 1 < st.n, "ausgelassen": i + 1 < ab]
             }
             var abschnitt = ""
             for e in st.def["abschnitte"] as? [[Any]] ?? [] {
