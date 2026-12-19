@@ -1,5 +1,11 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen (nächste Version)
+
+- Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
+- Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
+- «Hey Lumen, frag Lumi …» geht direkt an Lumi.
+- Lumi antwortet viel schneller: Sie wird schon beim Öffnen vorbereitet, merkt sich den Anfang des Gesprächs und schaut nur noch im Internet nach, wenn die Frage es braucht (Fakten, Aktuelles, Zahlen).
 ## Neu in Lumen 2.0
 
 - **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
