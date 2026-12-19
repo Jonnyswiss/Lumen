@@ -2,7 +2,7 @@
 
 Stand: 19. Dezember 2026
 
-Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die **Website von Lumen**. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
 ## Kurz gesagt
 
@@ -86,7 +86,7 @@ Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertige
 Den Abgleich schaltest du selbst ein (Einstellungen → Abgleich zwischen Geräten). Er ist ausgeschaltet, solange du ihn nicht einrichtest.
 
 - **Wie er funktioniert:** Lumen legt in deinem iCloud Drive einen Ordner «Lumen/Abgleich» an. Darin liegt pro Bereich eine Datei, die auf deinem Gerät mit **AES-256-GCM** verschlüsselt wird, bevor sie iCloud erreicht. Der Schlüssel ist zufällig und liegt in der Cloud nur mit deinem **Abgleich-Satz** verpackt (scrypt). Den Satz kennt nur du; er wird nie gespeichert oder verschickt.
-- **Was abgeglichen werden kann:** Tagebuch und Mein Plan, Notizen (mit Bildern), Passwörter, Aufgaben, Lesezeichen, eigene Web-Apps sowie, nur wenn du es einzeln einschaltest, Mein Profil und die Darstellung. Jeden Bereich kannst du einzeln ausschalten.
+- **Was abgeglichen werden kann:** Tagebuch und Mein Plan, Notizen (mit Bildern), Passwörter, Aufgaben, deine eigenen Termine im Kalender, Lesezeichen, eigene Web-Apps sowie, nur wenn du es einzeln einschaltest, das Haushaltsbuch (Buchungen, Budgets, Sparziele, Daueraufträge), Mein Profil und die Darstellung. Termine aus dem Apple-Kalender gleicht Lumen nicht ab; das macht Apple selbst. Jeden Bereich kannst du einzeln ausschalten.
 - **Was nie abgeglichen wird:** die Schutz-Einstellungen der Vertrauensperson (Filter, Passwort, App-Sperren, Zeitlimits, Freigabe-Codes), Mail-Konten, der Verlauf, der Wochenbericht und Notfall-Zeiten.
 - **Wer mitlesen kann:** niemand ausser deinen eigenen Geräten. Der Herausgeber von Lumen und deine Vertrauensperson haben keinen Zugang. Apple speichert die verschlüsselten Dateien in deinem iCloud-Konto nach den Bedingungen von Apple, kann sie aber nicht öffnen.
 - **Löschen:** Beim Ausschalten kannst du die Dateien in iCloud löschen lassen. Die Daten auf deinen Geräten bleiben erhalten. Wenn du den Satz vergisst, kann niemand die Dateien in iCloud wiederherstellen.
@@ -107,9 +107,11 @@ Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser 
 
 Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
 
-## 9. GitHub
+## 9. Website und GitHub
 
-Download, Updates und der Lumen Begleiter (lumenapp-ch.github.io/Lumen) liegen bei GitHub (GitHub Inc., USA), im Konto der Organisation «Lumen App» (lumenapp-ch). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
+Die Website von Lumen (lumenapp-ch.github.io/Lumen), Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA; Website über GitHub Pages), im Konto der Organisation «Lumen App» (lumenapp-ch). GitHub sieht beim Aufruf die IP-Adresse, speichert sie in seinen Server-Protokollen und wendet seine eigenen Datenschutzbestimmungen an.
+
+Die Website selbst setzt **keine Cookies**, misst **keine Besuche** und bindet **keine fremden Dienste** ein (auch keine Schriften oder Videos von anderen Servern). Die Knöpfe zum Herunterladen führen direkt zu den Dateien bei GitHub.
 
 ## 10. Deine Rechte
 

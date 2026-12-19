@@ -127,7 +127,8 @@ function faelligeBuchen(d, heute = tagKey(new Date())) {
     const ab = w.letzte ? tagKey(new Date(datumVon(w.letzte).getTime() + 864e5)) : w.start;
     for (const t of termine(w, ab > grenze ? ab : grenze, heute)) {
       if (!d.buchungen.some(b => b.wdh === w.id && b.datum === t)) {
-        d.buchungen.push({ id: id(), datum: t, betrag: w.betrag, art: w.art, text: w.text, kat: w.kat, wdh: w.id, ...(w.zahlart ? { zahlart: w.zahlart } : {}) });
+        // Feste ID aus Dauerauftrag und Tag: bucht ein zweites Gerät (Abgleich) denselben Termin, entsteht dieselbe Buchung statt einer doppelten
+        d.buchungen.push({ id: 'w' + w.id.slice(0, 24) + t.replace(/-/g, ''), datum: t, betrag: w.betrag, art: w.art, text: w.text, kat: w.kat, wdh: w.id, ...(w.zahlart ? { zahlart: w.zahlart } : {}) });
         neuGebucht++;
       }
       w.letzte = t;

@@ -20,13 +20,14 @@
     }).catch(e => { whisperP = null; throw e; }));
   }
   // Hinweis-Satz vorweg: Whisper kennt «Lumen» sonst nicht und schreibt «Heilungen» oder «Hallo»
-  const HINWEIS = 'Hey Lumen, öffne den Kalender. Hey Lumen, Timer fünf Minuten.';
-  async function erkennen(pcm, max, hinweis) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, 'german', hinweis || HINWEIS, max || 60) || '').trim(); }
+  // Sprache von Lumen (Deutsch, Französisch, Italienisch, Englisch): Whisper hört in dieser Sprache
+  const [SPRACHE, HINWEIS] = K.HINWEISE[window.LUMEN_LANG] || K.HINWEISE.de;
+  async function erkennen(pcm, max, hinweis) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, SPRACHE, hinweis || HINWEIS, max || 60) || '').trim(); }
   // Gegenprobe (19.12.): Whisper schreibt bei undeutlichem Ton manchmal den Hinweis-Satz ab («Hey Lumen, öffne den Kalender»).
   // Darum muss das Weckwort auch mit einem kurzen Hinweis ohne Befehl erkannt werden, sonst gilt es nicht.
   const HINWEIS_KURZ = 'Hey Lumen.';
-  const norm = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
-  const ABGESCHRIEBEN = ['öffne den kalender', 'timer fünf minuten'];
+  const norm = x => String(x || '').toLowerCase().replace(/[^\p{L}0-9 ]+/gu, ' ').replace(/\s+/g, ' ').trim();
+  const ABGESCHRIEBEN = HINWEIS.split(/hey lumen/i).map(norm).filter(Boolean); // die Befehle aus dem Hinweis-Satz
   const istAbgeschrieben = (rest, gegen) => ABGESCHRIEBEN.some(a => norm(rest).includes(a) && !norm(gegen).includes(a));
 
   async function micAn() {

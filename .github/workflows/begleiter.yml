@@ -1,9 +1,9 @@
-# Veröffentlicht den Lumen Begleiter (Ordner begleiter/) auf GitHub Pages: https://lumenapp-ch.github.io/Lumen/
-name: Lumen Begleiter veröffentlichen
+# Veröffentlicht die Lumen-Website (website/, Datenschutz, Impressum) samt Lumen Begleiter (begleiter/ → /begleiter/) auf GitHub Pages.
+name: Lumen Website und Begleiter veröffentlichen
 on:
   push:
     branches: [main]
-    paths: ['begleiter/**', '.github/workflows/begleiter.yml']
+    paths: ['begleiter/**', 'website/**', 'DATENSCHUTZ.md', 'IMPRESSUM.md', '.github/workflows/begleiter.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -20,9 +20,13 @@ jobs:
       url: ${{ steps.d.outputs.page_url }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install --no-save --prefix /tmp/mk marked@15 && node website/bauen.js _site /tmp/mk/node_modules/marked
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: begleiter
+          path: _site
       - id: d
         uses: actions/deploy-pages@v4

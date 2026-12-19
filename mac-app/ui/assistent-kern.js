@@ -26,9 +26,10 @@
 
   // ---------- Weckwort ----------
   // Whisper schreibt «Hey Lumen» je nach Aussprache etwas anders. Empfindlichkeit: tief = genau, hoch = grosszügig.
-  const GRUSS = '(?:hey|hei|hej|he|hi|hay|hallo|ok|okay|o\\.k\\.)';
-  const NAME_GENAU = '(?:lumen|lümen)';
-  const NAME_LOCKER = '(?:l[uüo]{1,2}h?m{1,2}[eéäaio]n{1,2}s?|lumina|loumen|lumien|lumon)';
+  // Grüsse auch auf Französisch, Italienisch und Englisch («Hé Lumen», «Ehi Lumen», «Hello Lumen»)
+  const GRUSS = '(?:hey|hei|hej|he|hé|hi|hay|hallo|hello|ehi|eh|ey|salut|ok|okay|o\\.k\\.)';
+  const NAME_GENAU = '(?:lumen|lümen|lumène)';
+  const NAME_LOCKER = '(?:l[uüo]{1,2}h?m{1,2}[eéèäaio]n{1,2}[se]?|lumina|loumen|loumène|lumien|lumon|lumin)';
   function weckwort(text, empf) {
     const tc = String(text || '').replace(/[„“"«»‚‘’`´]/g, '').replace(/[!?;,.:]+/g, ' ').replace(/\s+/g, ' ').trim(), t = tc.toLowerCase();
     const e = empf === 'tief' ? 0 : empf === 'hoch' ? 2 : 1;
@@ -134,8 +135,11 @@
   const FUELL = /^(?:(?:bitte|kannst du|könntest du|würdest du|magst du|ich möchte|ich will|ich würde gern|ich hätte gern|ich brauche|sag mal|also|äh|ähm|okay|ok|und|dann|jetzt|mal|doch|mir|mich|uns)\b[ ,]*)+/;
   const KLEIN = t => t.replace(/\s*\b(bitte|mal|doch|kurz|schnell)\b\s*/g, ' ').replace(/\s+/g, ' ').trim();
   const satzAnfang = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-  function verstehen(text, jetzt) {
+  // Befehle auf Französisch, Italienisch und Englisch (assistent-sprachen.js); ohne die Datei gilt Deutsch
+  const SPR = typeof module === 'object' && module.exports ? require('./assistent-sprachen.js') : root.lumenAssistentSprachen;
+  function verstehen(text, jetzt, sprache) {
     jetzt = jetzt || new Date();
+    if (sprache && sprache !== 'de' && SPR) { const r = SPR.verstehen(sprache, text, jetzt); if (r) return r; }
     const roh = norm(text);
     // Gross- und Kleinschreibung aus dem Erkannten übernehmen (Whisper schreibt Nomen gross)
     const gesagt = ohneSatzzeichen(String(text || '').replace(/[„“"«»‚‘’`´]/g, '').replace(/\s+/g, ' ').trim()), klein = gesagt.toLowerCase();
@@ -220,15 +224,33 @@
   }
 
   // ---------- Hilfs-Texte für die Antwort ----------
-  function datumText(datum, zeit, jetzt) {
+  const WORTE = {
+    fr: { heute: "aujourd'hui", morgen: 'demain', ueber: 'après-demain', um: ' à ', loc: 'fr-CH', sek: 'secondes', min: ['minute', 'minutes'], std: ['heure', 'heures'], und: ' et ' },
+    it: { heute: 'oggi', morgen: 'domani', ueber: 'dopodomani', um: ' alle ', loc: 'it-CH', sek: 'secondi', min: ['minuto', 'minuti'], std: ['ora', 'ore'], und: ' e ' },
+    en: { heute: 'today', morgen: 'tomorrow', ueber: 'the day after tomorrow', um: ' at ', loc: 'en-GB', sek: 'seconds', min: ['minute', 'minutes'], std: ['hour', 'hours'], und: ' and ' }
+  };
+  function datumText(datum, zeit, jetzt, sprache) {
     if (!datum) return '';
     jetzt = jetzt || new Date();
     const h = iso(jetzt), m = new Date(jetzt); m.setDate(m.getDate() + 1); const u = new Date(jetzt); u.setDate(u.getDate() + 2);
     const [y, mo, d] = datum.split('-').map(Number), dt = new Date(y, mo - 1, d);
+    const w = WORTE[sprache];
+    if (w) {
+      const wt = dt.toLocaleDateString(w.loc, { weekday: 'long' }), lang = dt.toLocaleDateString(w.loc, { weekday: 'long', day: 'numeric', month: 'long' });
+      const tag = datum === h ? w.heute : datum === iso(m) ? w.morgen + ', ' + wt : datum === iso(u) ? w.ueber : lang;
+      return tag + (zeit ? w.um + zeit : '');
+    }
     const tag = datum === h ? 'heute' : datum === iso(m) ? 'morgen, ' + TAGE[dt.getDay()].replace(/^./, c => c.toUpperCase()) : datum === iso(u) ? 'übermorgen' : TAGE[dt.getDay()].replace(/^./, c => c.toUpperCase()) + ', ' + d + '. ' + MONATE[mo - 1].replace(/^./, c => c.toUpperCase());
     return tag + (zeit ? ' um ' + zeit + ' Uhr' : '');
   }
-  function dauerText(min) {
+  function dauerText(min, sprache) {
+    const w = WORTE[sprache];
+    if (w) {
+      const s = Math.round(min * 60); if (s < 60) return s + ' ' + w.sek;
+      const h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60, teile = [];
+      if (h) teile.push(h + ' ' + w.std[h === 1 ? 0 : 1]); if (mi) teile.push(mi + ' ' + w.min[mi === 1 ? 0 : 1]); if (se) teile.push(se + ' ' + w.sek);
+      return teile.join(w.und);
+    }
     const s = Math.round(min * 60); if (s < 60) return s + ' Sekunden';
     const h = Math.floor(s / 3600), mi = Math.floor((s % 3600) / 60), se = s % 60;
     const teile = []; if (h) teile.push(h === 1 ? '1 Stunde' : h + ' Stunden'); if (mi) teile.push(mi === 1 ? '1 Minute' : mi + ' Minuten'); if (se) teile.push(se + ' Sekunden');
@@ -241,6 +263,32 @@
     ['Suchen', '«Suche nach Rezept Zopf»'], ['Nachschlagen', '«Was ist ein Kolibri?»'], ['Übersetzen', '«Übersetze guten Morgen auf Englisch»'], ['Tagebuch', '«Öffne das Tagebuch»'],
     ['Hilfe', '«Notfall»'], ['Beenden', '«Danke» oder «Stopp»']
   ];
-  const api = { weckwort, verstehen, wann, dauer, rechnung, seite, ziffern, datumText, dauerText, NAMEN, BEISPIELE, iso };
+  // Beispiele je Sprache (Liste im Sprachassistenten und bei «Was kannst du?»)
+  const BEISPIELE_SPRACHEN = {
+    fr: [['Ouvrir', '«Ouvre le calendrier»'], ['Minuteur', '«Minuteur 10 minutes»'], ['Tâche', '«Nouvelle tâche : acheter du lait»'], ['Rappel', '«Rappelle-moi demain à 9 h d’appeler le médecin»'],
+      ['Note', '«Note : appeler la paroisse»'], ['Rendez-vous', '«Rendez-vous vendredi à 10 h dentiste»'], ['Réveil', '«Réveil à 6 h 30»'], ['Calculer', '«Combien font 15 pour cent de 80 ?»'],
+      ['Lire', '«Lis-moi le verset du jour»'], ['Aujourd’hui', '«Quel saint fête-t-on aujourd’hui ?»'], ['Heure', '«Quelle heure est-il ?»'], ['Météo', '«Quel temps fera-t-il demain ?»'],
+      ['Chercher', '«Cherche recette de tresse»'], ['Définir', '«Qu’est-ce qu’un colibri ?»'], ['Traduire', '«Traduis bonjour en anglais»'], ['Journal', '«Ouvre le journal»'],
+      ['Aide', '«Urgence»'], ['Terminer', '«Merci» ou «Stop»']],
+    it: [['Aprire', '«Apri il calendario»'], ['Timer', '«Timer 10 minuti»'], ['Attività', '«Nuova attività: comprare il latte»'], ['Promemoria', '«Ricordami domani alle 9 di chiamare il medico»'],
+      ['Nota', '«Prendi nota: chiamare la parrocchia»'], ['Appuntamento', '«Appuntamento venerdì alle 10 dentista»'], ['Sveglia', '«Sveglia alle 6 e 30»'], ['Calcolare', '«Quanto fa il 15 per cento di 80?»'],
+      ['Leggere', '«Leggimi il versetto del giorno»'], ['Oggi', '«Qual è il santo di oggi?»'], ['Ora', '«Che ore sono?»'], ['Meteo', '«Che tempo farà domani?»'],
+      ['Cercare', '«Cerca ricetta treccia»'], ['Consultare', '«Cos’è un colibrì?»'], ['Tradurre', '«Traduci buongiorno in inglese»'], ['Diario', '«Apri il diario»'],
+      ['Aiuto', '«Emergenza»'], ['Chiudere', '«Grazie» o «Stop»']],
+    en: [['Open', '“Open the calendar”'], ['Timer', '“Timer 10 minutes”'], ['Task', '“New task: buy milk”'], ['Reminder', '“Remind me tomorrow at 9 to call the doctor”'],
+      ['Note', '“Note: call the parish”'], ['Appointment', '“Appointment Friday at 10 dentist”'], ['Alarm', '“Alarm at 6:30”'], ['Calculate', '“What is 15 percent of 80?”'],
+      ['Read aloud', '“Read me the verse of the day”'], ['Today', '“Which saint is today?”'], ['Time', '“What time is it?”'], ['Weather', '“What will the weather be tomorrow?”'],
+      ['Search', '“Search for braided bread recipe”'], ['Look up', '“What is a hummingbird?”'], ['Translate', '“Translate good morning into French”'], ['Journal', '“Open the journal”'],
+      ['Help', '“Emergency”'], ['Close', '“Thanks” or “Stop”']]
+  };
+  const beispiele = sprache => BEISPIELE_SPRACHEN[sprache] || BEISPIELE;
+  // Hinweis-Satz für Whisper je Sprache (damit «Hey Lumen» als solches erkannt wird) und Whisper-Sprachname
+  const HINWEISE = {
+    de: ['german', 'Hey Lumen, öffne den Kalender. Hey Lumen, Timer fünf Minuten.'],
+    fr: ['french', 'Hey Lumen, ouvre le calendrier. Hey Lumen, minuteur cinq minutes.'],
+    it: ['italian', 'Hey Lumen, apri il calendario. Hey Lumen, timer cinque minuti.'],
+    en: ['english', 'Hey Lumen, open the calendar. Hey Lumen, timer five minutes.']
+  };
+  const api = { weckwort, verstehen, wann, dauer, rechnung, seite, ziffern, datumText, dauerText, NAMEN, BEISPIELE, beispiele, HINWEISE, iso };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.lumenAssistent = api;
 })(typeof window !== 'undefined' ? window : globalThis);

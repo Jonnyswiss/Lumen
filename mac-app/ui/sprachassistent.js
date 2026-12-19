@@ -5,21 +5,23 @@
   let st = await L.assistent('stand');
   const setzen = async x => { st = await L.assistent('setzen', x); zeigen(); };
 
-  for (const [a, b] of K.BEISPIELE) { const d = el('div'); d.append(el('b', '', a), b); $('bef').append(d); }
+  const LANG = window.LUMEN_LANG || 'de', tr = x => (window.t ? window.t(x) : x);
+  for (const [a, b] of K.beispiele(LANG)) { const d = el('div'); d.append(el('b', '', a), b); $('bef').append(d); }
 
-  // Stimmen des Mac (nur deutsche)
+  // Stimmen des Mac (nur in der Sprache von Lumen)
+  const LAND = { CH: 'Schweiz', AT: 'Österreich', FR: 'Frankreich', IT: 'Italien', GB: 'Grossbritannien', US: 'USA', CA: 'Kanada', AU: 'Australien', IE: 'Irland', BE: 'Belgien' };
   function stimmen() {
-    const sel = $('stimme'), v = speechSynthesis.getVoices().filter(x => /^de/i.test(x.lang));
+    const sel = $('stimme'), v = speechSynthesis.getVoices().filter(x => x.lang.slice(0, 2).toLowerCase() === LANG);
     sel.textContent = ''; const o = el('option', '', 'Automatisch'); o.value = ''; sel.append(o);
-    for (const x of v) { const op = el('option', '', x.name.replace(/\s*\(.*\)$/, '') + (/CH/i.test(x.lang) ? ' (Schweiz)' : /AT/i.test(x.lang) ? ' (Österreich)' : '')); op.value = x.name; sel.append(op); }
+    for (const x of v) { const land = LAND[(x.lang.split(/[-_]/)[1] || '').toUpperCase()]; const op = el('option', '', x.name.replace(/\s*\(.*\)$/, '') + (land && (LANG !== 'de' || ['Schweiz', 'Österreich'].includes(land)) ? ' (' + tr(land) + ')' : '')); op.value = x.name; sel.append(op); }
     sel.value = st.stimme && v.some(x => x.name === st.stimme) ? st.stimme : '';
   }
   stimmen(); speechSynthesis.onvoiceschanged = stimmen;
   $('stimme').onchange = () => setzen({ stimme: $('stimme').value });
   $('probe').onclick = () => {
     speechSynthesis.cancel();
-    const u = new SpeechSynthesisUtterance('Hallo, ich bin Lumen. So lese ich dir den Tagesvers und die Antworten vor.'), v = speechSynthesis.getVoices();
-    const w = v.find(x => x.name === $('stimme').value) || v.find(x => /^de-CH/i.test(x.lang)) || v.find(x => /^de/i.test(x.lang)); if (w) { u.voice = w; u.lang = w.lang; } else u.lang = 'de-CH';
+    const u = new SpeechSynthesisUtterance(tr('Hallo, ich bin Lumen. So lese ich dir den Tagesvers und die Antworten vor.')), v = speechSynthesis.getVoices();
+    const w = v.find(x => x.name === $('stimme').value) || v.find(x => new RegExp('^' + LANG + '-CH', 'i').test(x.lang)) || v.find(x => new RegExp('^' + LANG, 'i').test(x.lang)); if (w) { u.voice = w; u.lang = w.lang; } else u.lang = window.LUMEN_LOCALE || 'de-CH';
     speechSynthesis.speak(u);
   };
 
