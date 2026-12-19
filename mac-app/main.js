@@ -3033,10 +3033,17 @@ ipcMain.handle('privat', async (e, cmd, arg) => {
 // Einrichtung: selbst wählen, was Touch ID / der Code schützt (19.12.). Nur solange die Einrichtung läuft.
 // «Rückmeldung geben» (19.12.): nur eine vorbereitete Mail an Lumen, über das eigene Mail-Programm. Lumen sendet nichts selbst.
 const KONTAKT = 'kontakt.lumen@icloud.com';
+// Öffentlicher Zugangsschlüssel des Formular-Dienstes Web3Forms (leitet an KONTAKT weiter; nicht geheim). Leer = nur per Mail.
+const RUECKMELDUNG_SCHLUESSEL = '';
 const technikText = () => `Lumen ${app.getVersion()} · ${process.platform === 'darwin' ? 'macOS ' + process.getSystemVersion() : process.platform === 'win32' ? 'Windows ' + os.release() : process.platform} · ${process.arch} · ${i18n.sprache ? i18n.sprache() : ''}`.replace(/ · $/, '');
 ipcMain.handle('rueckmeldung', async (e, cmd, arg) => {
   if (!/^lumen:\/\/app\/rueckmeldung\.html/.test(e.sender.getURL() || '')) return null;
   if (cmd === 'info') return { technik: technikText() };
+  if (cmd === 'anonym' && arg && typeof arg === 'object') { // nur den Text zusammenstellen; senden tut die Seite selbst
+    if (!RUECKMELDUNG_SCHLUESSEL) return { key: '' };
+    const art = { fehler: 'Fehler', idee: 'Idee', lob: 'Danke' }[arg.art] || 'Rückmeldung';
+    return { key: RUECKMELDUNG_SCHLUESSEL, betreff: 'Lumen: ' + art, text: String(arg.text || '').slice(0, 6000) + (arg.technik ? '\n\n---\n' + technikText() : '') };
+  }
   if (cmd === 'senden' && arg && typeof arg === 'object') {
     const art = { fehler: 'Fehler', idee: 'Idee', lob: 'Danke' }[arg.art] || 'Rückmeldung';
     const text = String(arg.text || '').slice(0, 6000);
