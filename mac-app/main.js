@@ -1219,10 +1219,10 @@ function asAktualisieren() {
 // ⌥ Leertaste, Klick auf das Mikrofon oder das Licht: sofort zuhören, ohne Weckwort
 async function asZuhoeren(ausTaste) {
   if (!win || win.isDestroyed()) return;
-  if (!asModellDa()) return asZeigen({ zustand: 'fehler', titel: 'Die Spracherkennung fehlt', text: 'Diese Lumen-Version wurde ohne Spracherkennung gebaut. Ein Update bringt sie mit.' });
+  if (!asModellDa()) return asZeigen({ zustand: 'fehler', titel: asT('Die Spracherkennung fehlt'), text: asT('Diese Lumen-Version wurde ohne Spracherkennung gebaut. Ein Update bringt sie mit.') });
   if (asMikrofon() !== 'granted') {
     let ok = false; try { ok = process.platform !== 'darwin' || await systemPreferences.askForMediaAccess('microphone'); } catch {}
-    if (!ok) return asZeigen({ zustand: 'fehler', titel: 'Kein Zugriff auf das Mikrofon', text: 'Erlaube ihn in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen.' });
+    if (!ok) return asZeigen({ zustand: 'fehler', titel: asT('Kein Zugriff auf das Mikrofon'), text: asT('Erlaube ihn in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen.') });
   }
   asTaste = true; clearTimeout(asLeerT);
   asZeigen({ zustand: 'hoert', taste: !!ausTaste });
@@ -1270,26 +1270,33 @@ function asVomHoerer(m) {
     case 'nichts': if (asOffen) asAnKarte({ zustand: 'nichts' }); asTasteEnde(); break;
     case 'fehler':
       asTasteEnde();
-      if (m.text === 'mikrofon') asZeigen({ zustand: 'fehler', titel: 'Das Mikrofon liess sich nicht einschalten', text: 'Erlaube es in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen, oder schliesse eine andere App, die es gerade braucht.' });
-      else if (asOffen) asAnKarte({ zustand: 'fehler', titel: 'Die Spracherkennung konnte nicht starten', text: 'Versuche es nochmals.' });
+      if (m.text === 'mikrofon') asZeigen({ zustand: 'fehler', titel: asT('Das Mikrofon liess sich nicht einschalten'), text: asT('Erlaube es in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen, oder schliesse eine andere App, die es gerade braucht.') });
+      else if (asOffen) asAnKarte({ zustand: 'fehler', titel: asT('Die Spracherkennung konnte nicht starten'), text: asT('Versuche es nochmals.') });
       break;
   }
   return true;
 }
 const AS_SELBST = ['uhrzeit', 'datum', 'rechnen', 'vorlesen', 'hilfe', 'unbekannt'];
+// Antworten in der Sprache von Lumen: deutscher Text mit {0}, {1} … als Schlüssel im Wörterbuch (i18n/*.json)
+const asT = (s, ...a) => { let r = i18n.t(s); a.forEach((x, i) => { r = r.split('{' + i + '}').join(String(x)); }); return r; };
+// Uhrzeit zum Vorlesen: auf Deutsch «9 Uhr 30» statt «09:30 Uhr», sonst so lassen
+const asSprechZeit = t => i18n.sprache() === 'de' ? t.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) : t;
+const asSeite = k => i18n.t(assistentKern.NAMEN[k] || k);
+const AS_TAGE = { de: ['Heute', 'Morgen', 'Übermorgen'], fr: ['Aujourd’hui', 'Demain', 'Après-demain'], it: ['Oggi', 'Domani', 'Dopodomani'], en: ['Today', 'Tomorrow', 'The day after tomorrow'] };
 async function asBefehl(text) {
   asTasteEnde();
-  const b = assistentKern.verstehen(text, new Date()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
+  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
   if (b.art === 'leer') { if (asOffen) asAnKarte({ zustand: 'nichts' }); return; }
   if (b.art === 'stopp') return asSchliessen();
   if (AS_SELBST.includes(b.art)) return asZeigen({ zustand: 'selbst', gesagt, befehl: b });
   let antwort;
-  try { antwort = await asAusfuehren(b); } catch (err) { antwort = { art: 'warn', titel: 'Das hat nicht geklappt', text: String((err && err.message) || '') }; }
+  try { antwort = await asAusfuehren(b); } catch (err) { antwort = { art: 'warn', titel: asT('Das hat nicht geklappt'), text: String((err && err.message) || '') }; }
   if (antwort) asZeigen({ zustand: 'ergebnis', gesagt, antwort });
 }
+if (process.env.LUMEN_AS_DEBUG) global.lumenAsBefehl = asBefehl; // nur zum Prüfen ohne Mikrofon
 const asNeuLaden = name => { if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) inner.view.webContents.reload(); };
 const asUhr = ms => new Date(ms).toTimeString().slice(0, 5);
-const AS_GESPERRT = { art: 'info', titel: 'Lumen ist gerade gesperrt', text: 'Das geht erst wieder, wenn die Sperre vorbei ist.' };
+const asSperrAntwort = () => ({ art: 'info', titel: asT('Lumen ist gerade gesperrt'), text: asT('Das geht erst wieder, wenn die Sperre vorbei ist.') });
 function asOeffnen(k) {
   const t = active();
   if (k === 'startseite') { closeInner(); if (!locked) { if (t) t.view.webContents.loadURL(START); else newTab(); } }
@@ -1302,85 +1309,86 @@ async function asAusfuehren(b) {
   const K = assistentKern;
   switch (b.art) {
     case 'oeffnen': {
-      if ((locked || overlay) && !['verlauf', 'downloads'].includes(b.seite)) return AS_GESPERRT;
+      if ((locked || overlay) && !['verlauf', 'downloads'].includes(b.seite)) return asSperrAntwort();
       asOeffnen(b.seite);
-      return { titel: (K.NAMEN[b.seite] || b.seite) + (b.seite === 'neuerTab' ? '' : ' ist offen'), schnellZu: true };
+      return { titel: b.seite === 'neuerTab' ? asSeite(b.seite) : asT('{0} ist offen', asSeite(b.seite)), schnellZu: true };
     }
-    case 'zurueck': { const t = active(); if (inner) closeInner(); else if (t && t.view.webContents.navigationHistory.canGoBack()) t.view.webContents.navigationHistory.goBack(); return { titel: 'Zurück', schnellZu: true }; }
+    case 'zurueck': { const t = active(); if (inner) closeInner(); else if (t && t.view.webContents.navigationHistory.canGoBack()) t.view.webContents.navigationHistory.goBack(); return { titel: asT('Zurück'), schnellZu: true }; }
     case 'aufgabe': {
       if (b.termin && b.datum) { // Termin mit Datum: in den Lumen-Kalender (mit Erinnerung 30 Minuten vorher, wenn eine Zeit genannt ist)
         const r = termine().setzen({ t: b.t, datum: b.datum, von: b.zeit, ganz: !b.zeit, erin: b.zeit ? 30 : null });
-        if (!r.ok) return { art: 'warn', titel: 'Der Termin liess sich nicht speichern', text: r.error || '' };
+        if (!r.ok) return { art: 'warn', titel: asT('Der Termin liess sich nicht speichern'), text: asT(r.error || '') };
         asLetzt = { art: 'termin', id: r.id }; asNeuLaden('kalender');
-        const wann = K.datumText(b.datum, b.zeit);
-        return { titel: 'Termin gespeichert', text: b.t + ' · ' + wann + (b.zeit ? '\nLumen erinnert dich 30 Minuten vorher.' : ''), knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Kalender', a: 'oeffnen:kalender' }], sprich: 'Termin gespeichert: ' + b.t + ', ' + wann.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) + '.' };
+        const wann = K.datumText(b.datum, b.zeit, undefined, i18n.sprache());
+        return { titel: asT('Termin gespeichert'), text: b.t + ' · ' + wann + (b.zeit ? '\n' + asT('Lumen erinnert dich 30 Minuten vorher.') : ''), knoepfe: [{ t: asT('Rückgängig'), a: 'rueck' }, { t: asT('Kalender'), a: 'oeffnen:kalender' }], sprich: asT('Termin gespeichert: {0}, {1}.', b.t, asSprechZeit(wann)) };
       }
       const x = agClean({ t: b.t, datum: b.datum, zeit: b.zeit }); if (!x) return null;
       agLoad().liste.push(x); agSave(); asLetzt = { art: 'aufgabe', id: x.id }; asNeuLaden('aufgaben'); asNeuLaden('kalender');
-      const wann = K.datumText(x.datum, x.zeit);
-      const titel = b.termin ? 'Termin gespeichert' : x.zeit ? 'Erinnerung gespeichert' : 'Aufgabe gespeichert';
-      return { titel, text: x.t + (wann ? ' · ' + wann : '') + (x.zeit ? '\nLumen erinnert dich mit einer Mitteilung.' : ''), knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Öffnen', a: 'oeffnen:aufgaben' }], sprich: 'Gespeichert: ' + x.t + (wann ? ', ' + wann.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) : '') + '.' };
+      const wann = K.datumText(x.datum, x.zeit, undefined, i18n.sprache());
+      const titel = asT(b.termin ? 'Termin gespeichert' : x.zeit ? 'Erinnerung gespeichert' : 'Aufgabe gespeichert');
+      return { titel, text: x.t + (wann ? ' · ' + wann : '') + (x.zeit ? '\n' + asT('Lumen erinnert dich mit einer Mitteilung.') : ''), knoepfe: [{ t: asT('Rückgängig'), a: 'rueck' }, { t: asT('Öffnen'), a: 'oeffnen:aufgaben' }], sprich: wann ? asT('Gespeichert: {0}, {1}.', x.t, asSprechZeit(wann)) : asT('Gespeichert: {0}.', x.t) };
     }
     case 'notiz': {
       const a = nzLoad(), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
       const worte = b.text.split(/\s+/), titel = worte.length <= 8 ? b.text : worte.slice(0, 6).join(' ') + ' …';
       const n = { id: nzId(), erstellt: Date.now(), geaendert: Date.now(), titel: titel.slice(0, 200), html: worte.length <= 8 ? '' : '<p>' + esc(b.text) + '</p>', ordner: '', pin: false };
       a.notizen.push(n); nzSave(true); asLetzt = { art: 'notiz', id: n.id }; asNeuLaden('notizen');
-      return { titel: 'Notiz gespeichert', text: b.text, knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Öffnen', a: 'oeffnen:notizen' }], sprich: 'Notiert.' };
+      return { titel: asT('Notiz gespeichert'), text: b.text, knoepfe: [{ t: asT('Rückgängig'), a: 'rueck' }, { t: asT('Öffnen'), a: 'oeffnen:notizen' }], sprich: asT('Notiert.') };
     }
     case 'timer': {
       const t = tmLoad();
-      if (t.laeuft && t.laeuft.sperre && t.laeuft.phase === 'arbeit') return { art: 'info', titel: 'Gerade läuft eine Lernzeit', text: 'Sie lässt sich nur auf der Timer-Seite beenden.', knoepfe: [{ t: 'Timer öffnen', a: 'oeffnen:timer' }] };
-      const l = { titel: b.titel || 'Timer', arbeit: b.min, pause: 0, runden: 1, runde: 1, phase: 'arbeit', sperre: false };
+      if (t.laeuft && t.laeuft.sperre && t.laeuft.phase === 'arbeit') return { art: 'info', titel: asT('Gerade läuft eine Lernzeit'), text: asT('Sie lässt sich nur auf der Timer-Seite beenden.'), knoepfe: [{ t: asT('Timer öffnen'), a: 'oeffnen:timer' }] };
+      const l = { titel: b.titel || asT('Timer'), arbeit: b.min, pause: 0, runden: 1, runde: 1, phase: 'arbeit', sperre: false };
       t.laeuft = l; tmPhase(l); tmSave(); tmSend(); asLetzt = { art: 'timer', start: l.start };
-      const d = K.dauerText(b.min);
-      return { titel: 'Timer läuft: ' + d, text: (b.titel ? b.titel + ' · ' : '') + 'fertig um ' + asUhr(l.ende) + ' Uhr. Lumen meldet sich mit einem Ton.', knoepfe: [{ t: 'Abbrechen', a: 'rueck' }, { t: 'Timer öffnen', a: 'oeffnen:timer' }], sprich: 'Timer für ' + d + ' läuft.' };
+      const d = K.dauerText(b.min, i18n.sprache());
+      return { titel: asT('Timer läuft: {0}', d), text: (b.titel ? b.titel + ' · ' : '') + asT('fertig um {0} Uhr. Lumen meldet sich mit einem Ton.', asUhr(l.ende)), knoepfe: [{ t: asT('Abbrechen'), a: 'rueck' }, { t: asT('Timer öffnen'), a: 'oeffnen:timer' }], sprich: asT('Timer für {0} läuft.', d) };
     }
     case 'timerStopp': {
       const t = tmLoad(), l = t.laeuft;
-      if (!l) return { art: 'info', titel: 'Es läuft gerade kein Timer', schnellZu: false };
-      if (l.sperre && l.phase === 'arbeit') return { art: 'info', titel: 'Gerade läuft eine Lernzeit', text: 'Sie lässt sich nur auf der Timer-Seite beenden.', knoepfe: [{ t: 'Timer öffnen', a: 'oeffnen:timer' }] };
+      if (!l) return { art: 'info', titel: asT('Es läuft gerade kein Timer'), schnellZu: false };
+      if (l.sperre && l.phase === 'arbeit') return { art: 'info', titel: asT('Gerade läuft eine Lernzeit'), text: asT('Sie lässt sich nur auf der Timer-Seite beenden.'), knoepfe: [{ t: asT('Timer öffnen'), a: 'oeffnen:timer' }] };
       t.laeuft = null; timerFokus = null; clearTimeout(tmT); tmSave(); tmSend();
-      return { titel: 'Timer beendet', text: l.titel, sprich: 'Timer beendet.' };
+      return { titel: asT('Timer beendet'), text: l.titel, sprich: asT('Timer beendet.') };
     }
     case 'timerStand': {
-      const l = tmLoad().laeuft; if (!l) return { art: 'info', titel: 'Es läuft gerade kein Timer' };
-      const rest = Math.max(0, l.ende - Date.now()) / 60000, d = K.dauerText(rest >= 2 ? Math.round(rest) : Math.round(rest * 60) / 60);
-      return { art: 'info', titel: 'Noch ' + d, text: l.titel + ' · fertig um ' + asUhr(l.ende) + ' Uhr', sprich: 'Noch ' + d + '.' };
+      const l = tmLoad().laeuft; if (!l) return { art: 'info', titel: asT('Es läuft gerade kein Timer') };
+      const rest = Math.max(0, l.ende - Date.now()) / 60000, d = K.dauerText(rest >= 2 ? Math.round(rest) : Math.round(rest * 60) / 60, i18n.sprache());
+      return { art: 'info', titel: asT('Noch {0}', d), text: l.titel + ' · ' + asT('fertig um {0} Uhr', asUhr(l.ende)), sprich: asT('Noch {0}.', d) };
     }
     case 'wecker': {
-      const t = tmLoad(); if (t.wecker.length >= 20) return { art: 'info', titel: 'Du hast schon 20 Wecker', knoepfe: [{ t: 'Wecker öffnen', a: 'oeffnen:timer' }] };
+      const t = tmLoad(); if (t.wecker.length >= 20) return { art: 'info', titel: asT('Du hast schon 20 Wecker'), knoepfe: [{ t: asT('Wecker öffnen'), a: 'oeffnen:timer' }] };
       const w = { id: String(Date.now()), zeit: b.zeit, titel: '', tage: [], an: true }; t.wecker.push(w); tmSave(); tmSend(); asLetzt = { art: 'wecker', id: w.id };
-      const wann = K.datumText(b.datum, b.zeit);
-      return { titel: 'Wecker gestellt: ' + b.zeit + ' Uhr', text: (wann ? wann.replace(/^./, c => c.toUpperCase()) + '. ' : '') + 'Lumen muss dann offen sein.', knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Wecker öffnen', a: 'oeffnen:timer' }], sprich: 'Wecker gestellt auf ' + +b.zeit.slice(0, 2) + ' Uhr' + (+b.zeit.slice(3) ? ' ' + +b.zeit.slice(3) : '') + '.' };
+      const wann = K.datumText(b.datum, b.zeit, undefined, i18n.sprache()), de = i18n.sprache() === 'de';
+      return { titel: asT('Wecker gestellt: {0} Uhr', b.zeit), text: (wann ? wann.replace(/^./, c => c.toUpperCase()) + '. ' : '') + asT('Lumen muss dann offen sein.'), knoepfe: [{ t: asT('Rückgängig'), a: 'rueck' }, { t: asT('Wecker öffnen'), a: 'oeffnen:timer' }],
+        sprich: de ? 'Wecker gestellt auf ' + +b.zeit.slice(0, 2) + ' Uhr' + (+b.zeit.slice(3) ? ' ' + +b.zeit.slice(3) : '') + '.' : asT('Wecker gestellt auf {0}.', b.zeit) };
     }
     case 'suche': {
-      if (locked || overlay) return AS_GESPERRT;
+      if (locked || overlay) return asSperrAntwort();
       setTimeout(() => { asSchliessen(); schnellNavigieren(b.q); }, 700);
-      return { art: 'info', titel: 'Ich suche nach «' + b.q + '»', text: 'Gefiltert wie jede Suche in Lumen.', schnellZu: true };
+      return { art: 'info', titel: asT('Ich suche nach «{0}»', b.q), text: asT('Gefiltert wie jede Suche in Lumen.'), schnellZu: true };
     }
     case 'q': {
-      if (locked || overlay) return AS_GESPERRT;
+      if (locked || overlay) return asSperrAntwort();
       setTimeout(() => { asSchliessen(); openPageQ(b.seite, b.q); }, 700);
-      return { art: 'info', titel: (b.seite === 'uebersetzer' ? 'Übersetzer: ' : 'Nachschlagen: ') + '«' + b.q + '»', schnellZu: true };
+      return { art: 'info', titel: asT(b.seite === 'uebersetzer' ? 'Übersetzer: «{0}»' : 'Nachschlagen: «{0}»', b.q), schnellZu: true };
     }
     case 'notfall': {
-      if (glaube()) return { art: 'info', titel: 'Atme ruhig durch', text: 'Du bist nicht allein. Halte kurz inne und sprich ein Gebet oder schreib auf, was dich bewegt.', knoepfe: [{ t: 'Tagebuch', a: 'oeffnen:tagebuch' }, { t: 'Heute', a: 'oeffnen:heute' }] };
+      if (glaube()) return { art: 'info', titel: asT('Atme ruhig durch'), text: asT('Du bist nicht allein. Halte kurz inne und sprich ein Gebet oder schreib auf, was dich bewegt.'), knoepfe: [{ t: asT('Tagebuch'), a: 'oeffnen:tagebuch' }, { t: asT('Heute'), a: 'oeffnen:heute' }] };
       asSchliessen(); startSos(); return null;
     }
     case 'wetter': {
       await wxRefresh().catch(() => {}); const w = wxLoad();
-      if (!w.ort) return { art: 'info', titel: 'Für das Wetter brauche ich deinen Ort', text: 'Lege ihn einmal auf der Seite «Wetter» fest.', knoepfe: [{ t: 'Wetter öffnen', a: 'oeffnen:wetter', p: true }] };
-      const d = w.daten; if (!d || !d.daily) return { art: 'info', titel: 'Das Wetter ist gerade nicht erreichbar', text: 'Ohne Internet kann Lumen es nicht abfragen.' };
-      const i = Math.min(b.tag || 0, d.daily.time.length - 1), code = (WX_CODES[d.daily.weather_code[i]] || [''])[0];
+      if (!w.ort) return { art: 'info', titel: asT('Für das Wetter brauche ich deinen Ort'), text: asT('Lege ihn einmal auf der Seite «Wetter» fest.'), knoepfe: [{ t: asT('Wetter öffnen'), a: 'oeffnen:wetter', p: true }] };
+      const d = w.daten; if (!d || !d.daily) return { art: 'info', titel: asT('Das Wetter ist gerade nicht erreichbar'), text: asT('Ohne Internet kann Lumen es nicht abfragen.') };
+      const i = Math.min(b.tag || 0, d.daily.time.length - 1), code = i18n.t((WX_CODES[d.daily.weather_code[i]] || [''])[0]);
       const max = Math.round(d.daily.temperature_2m_max[i]), min = Math.round(d.daily.temperature_2m_min[i]), regen = d.daily.precipitation_probability_max ? d.daily.precipitation_probability_max[i] : null;
-      const tag = ['Heute', 'Morgen', 'Übermorgen'][i] || 'Am ' + d.daily.time[i], jetzt = i === 0 && d.current ? Math.round(d.current.temperature_2m) : null;
-      return { art: 'info', gross: (jetzt != null ? jetzt : max) + '°', titel: w.ort.name + (code ? ': ' + code : ''), text: `${tag} ${min}° bis ${max}°` + (regen != null ? `, Regenrisiko ${regen} %` : ''), knoepfe: [{ t: 'Wetter öffnen', a: 'oeffnen:wetter' }],
-        sprich: `${tag} in ${w.ort.name}: ${code ? code + ', ' : ''}${min} bis ${max} Grad` + (regen != null && regen >= 30 ? `, Regenrisiko ${regen} Prozent` : '') + '.' };
+      const tag = i <= 2 ? (AS_TAGE[i18n.sprache()] || AS_TAGE.de)[i] : asT('Am {0}', d.daily.time[i]), jetzt = i === 0 && d.current ? Math.round(d.current.temperature_2m) : null;
+      return { art: 'info', gross: (jetzt != null ? jetzt : max) + '°', titel: w.ort.name + (code ? ': ' + code : ''), text: asT('{0} {1}° bis {2}°', tag, min, max) + (regen != null ? asT(', Regenrisiko {0} %', regen) : ''), knoepfe: [{ t: asT('Wetter öffnen'), a: 'oeffnen:wetter' }],
+        sprich: asT('{0} in {1}: {2}{3} bis {4} Grad', tag, w.ort.name, code ? code + ', ' : '', min, max) + (regen != null && regen >= 30 ? asT(', Regenrisiko {0} Prozent', regen) : '') + '.' };
     }
     case 'aus': {
       asLoad().an = false; asSave(); asAktualisieren();
-      return { art: 'info', titel: 'Ich höre nicht mehr zu', text: 'Einschalten: Werkzeuge › Sprachassistent. Mit ⌥ Leertaste hörst du mich trotzdem jederzeit einmal.', knoepfe: [{ t: 'Einstellungen', a: 'oeffnen:sprachassistent' }] };
+      return { art: 'info', titel: asT('Ich höre nicht mehr zu'), text: asT('Einschalten: Werkzeuge › Sprachassistent. Mit ⌥ Leertaste hörst du mich trotzdem jederzeit einmal.'), knoepfe: [{ t: asT('Einstellungen'), a: 'oeffnen:sprachassistent' }] };
     }
   }
   return null;
@@ -1388,11 +1396,11 @@ async function asAusfuehren(b) {
 function asKnopf(a) {
   if (a === 'rueck') {
     const l = asLetzt; asLetzt = null; if (!l) return null;
-    if (l.art === 'aufgabe') { const g = agLoad(); g.liste = g.liste.filter(x => x.id !== l.id); agSave(); asNeuLaden('aufgaben'); return { art: 'info', titel: 'Aufgabe entfernt' }; }
-    if (l.art === 'termin') { termine().loeschen(l.id); asNeuLaden('kalender'); return { art: 'info', titel: 'Termin entfernt' }; }
-    if (l.art === 'notiz') { const z = nzLoad(); z.notizen = z.notizen.filter(x => x.id !== l.id); nzSave(true); asNeuLaden('notizen'); return { art: 'info', titel: 'Notiz entfernt' }; }
-    if (l.art === 'wecker') { const t = tmLoad(); t.wecker = t.wecker.filter(x => x.id !== l.id); tmSave(); tmSend(); return { art: 'info', titel: 'Wecker entfernt' }; }
-    if (l.art === 'timer') { const t = tmLoad(); if (t.laeuft && t.laeuft.start === l.start && !t.laeuft.sperre) { t.laeuft = null; clearTimeout(tmT); tmSave(); tmSend(); } return { art: 'info', titel: 'Timer abgebrochen' }; }
+    if (l.art === 'aufgabe') { const g = agLoad(); g.liste = g.liste.filter(x => x.id !== l.id); agSave(); asNeuLaden('aufgaben'); return { art: 'info', titel: asT('Aufgabe entfernt') }; }
+    if (l.art === 'termin') { termine().loeschen(l.id); asNeuLaden('kalender'); return { art: 'info', titel: asT('Termin entfernt') }; }
+    if (l.art === 'notiz') { const z = nzLoad(); z.notizen = z.notizen.filter(x => x.id !== l.id); nzSave(true); asNeuLaden('notizen'); return { art: 'info', titel: asT('Notiz entfernt') }; }
+    if (l.art === 'wecker') { const t = tmLoad(); t.wecker = t.wecker.filter(x => x.id !== l.id); tmSave(); tmSend(); return { art: 'info', titel: asT('Wecker entfernt') }; }
+    if (l.art === 'timer') { const t = tmLoad(); if (t.laeuft && t.laeuft.start === l.start && !t.laeuft.sperre) { t.laeuft = null; clearTimeout(tmT); tmSave(); tmSend(); } return { art: 'info', titel: asT('Timer abgebrochen') }; }
     return null;
   }
   const m = /^(oeffnen|rechner):(.{1,300})$/.exec(a); if (!m) return null;
