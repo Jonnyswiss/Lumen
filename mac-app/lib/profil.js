@@ -40,7 +40,10 @@ function create(dir, safeStorage) {
     maskiert() { const z = api.zahlung(); return { kontoinhaber: z.kontoinhaber || '', iban: maskIban(z.iban), 'cc-name': z['cc-name'] || '', 'cc-number': maskCard(z['cc-number']), ablauf: z['cc-exp-month'] ? z['cc-exp-month'] + '/' + String(z['cc-exp-year'] || '').slice(-2) : '' }; },
     setAdresse(o) { if (!ok()) return false; const d = raw(); d.a = enc(pick(o, ADRESSE)); d.u = Date.now(); return write(d); },
     setZahlung(o) { if (!ok()) return false; const d = raw(); d.z = enc(pick(o, ZAHLUNG)); d.u = Date.now(); return write(d); },
-    loeschen(teil) { const d = raw(); if (teil === 'zahlung') delete d.z; else if (teil === 'adresse') delete d.a; else { delete d.a; delete d.z; } return write(d); }
+    // Profilbild (512 px JPEG als data-URL), verschlüsselt wie die übrigen Angaben
+    foto: () => { const d = raw(); return d.f ? (dec(d.f).url || '') : ''; },
+    setFoto(url) { if (!ok()) return false; const d = raw(); if (url) d.f = enc({ url }); else delete d.f; d.u = Date.now(); return write(d); },
+    loeschen(teil) { const d = raw(); if (teil === 'zahlung') delete d.z; else if (teil === 'adresse') delete d.a; else { delete d.a; delete d.z; delete d.f; } return write(d); }
   };
   return api;
 }
