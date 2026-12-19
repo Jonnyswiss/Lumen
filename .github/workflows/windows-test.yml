@@ -20,7 +20,9 @@ jobs:
       - name: Netzschutz prüfen (unbekannte Browser, VPN, Proxy)
         working-directory: mac-app
         shell: pwsh
-        run: node test/netzschutz-win-test.js
+        run: |
+          node test/netzschutz-win-test.js
+          node test/anlaufstellen-kurs-test.js
       - name: Bauen
         working-directory: mac-app
         shell: pwsh

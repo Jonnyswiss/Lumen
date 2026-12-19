@@ -1,0 +1,63 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Gemeinsam unterwegs</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:28px 22px 60px}.wrap{max-width:1040px;margin:0 auto}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.lab{font-size:12px;letter-spacing:.07em;text-transform:uppercase;color:var(--acc);font-weight:800}
+h1{font:600 30px Fraunces,Georgia,serif;margin:2px 0 4px}
+.lead{font-size:15px;line-height:1.55;margin:0}
+.kopf{display:flex;align-items:flex-end;gap:16px;margin-bottom:6px}.kopf .sp{flex:1}
+.fort{font:700 15px Nunito,sans-serif;color:#5c7d4f;white-space:nowrap}
+.bar{height:8px;border-radius:6px;background:#efe6d6;overflow:hidden;margin:12px 0 20px}.bar i{display:block;height:100%;background:linear-gradient(90deg,#e9c675,#a8781f);border-radius:6px;transition:width .4s}
+.lay{display:grid;grid-template-columns:270px 1fr;gap:18px;align-items:start}
+.liste{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:8px;position:sticky;top:12px}
+.le{display:flex;gap:10px;align-items:center;padding:9px 10px;border-radius:12px;font:inherit;font-size:13.5px;width:100%;text-align:left;background:none;border:0;color:var(--fg);cursor:pointer}
+.le:hover{background:rgba(168,120,31,.07)}
+.le b{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;background:#efe6d6;color:#9a8b70;flex:none}
+.le.ok b{background:var(--acc);color:#fff}.le.on{background:#26304f;color:#fff}.le.on b{background:#fff;color:#26304f}
+.le.zu{color:#b3a790;cursor:default}.le.zu:hover{background:none}
+.le small{display:block;font-size:11px;opacity:.75}
+.lek{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:26px 30px}
+.lek h2{font:600 28px/1.2 Fraunces,Georgia,serif;margin:4px 0 14px}
+.lek p.t{font-size:15.5px;line-height:1.7;color:var(--fg);opacity:.9;margin:0 0 14px}
+.gl{font-style:italic}
+.vers{margin:6px 0 18px;padding:14px 18px;border-left:4px solid var(--acc);background:rgba(168,120,31,.07);border-radius:0 14px 14px 0;font:italic 500 17px/1.5 Fraunces,Georgia,serif;color:var(--fg)}
+.vers cite{display:block;font:500 12.5px Nunito,sans-serif;color:var(--mut);margin-top:6px;font-style:normal}
+.box{border:1px solid var(--bd);border-radius:16px;padding:14px 16px;margin:12px 0;background:var(--card);font-size:15px;line-height:1.55}
+.box .lab{margin-bottom:6px}
+.gf{background:linear-gradient(160deg,#fdf6e6,#f8ecd2);border-color:#ecd8a8;color:#26304f}
+.gf ol{margin:6px 0 0;padding-left:22px;line-height:1.65;font-size:15px}
+.knz{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+.knz button{display:flex;gap:7px;align-items:center;border-radius:12px;font-weight:700;padding:10px 16px}
+.done{display:flex;gap:10px;align-items:center;margin-top:18px;padding-top:16px;border-top:1px solid var(--bd);font-size:14.5px;cursor:pointer}
+.done input{width:20px;height:20px;accent-color:var(--acc);margin:0}
+.gut{color:#5c7d4f;font-weight:700;margin-top:10px}
+.intro{background:var(--card);border:1px solid var(--bd);border-radius:22px;padding:26px 30px;margin-top:18px}
+.intro ol{columns:2;column-gap:28px;padding-left:22px;line-height:1.9;margin:14px 0 20px}
+.intro .knz button{font-size:15px}
+.unten{display:flex;gap:16px;justify-content:center;margin-top:22px;flex-wrap:wrap}
+.unten a{color:var(--mut);font-size:13px;cursor:pointer;text-decoration:underline}
+.best{margin-top:10px;display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;font-size:14px}
+.zu-text{color:var(--mut);font-size:15px;line-height:1.6}
+.abschluss{text-align:center}.abschluss h2{font:600 30px Fraunces,Georgia,serif;margin:10px 0 6px}
+@media (max-width:760px){.lay{grid-template-columns:1fr}.liste{position:static}.intro ol{columns:1}}
+@media print{body{padding:0}.kopf,.bar,.liste,.knz,.done,.unten,.lead,#intro{display:none!important}.lay{display:block}.lek{border:0;padding:0}}
+</style></head><body><div class="wrap">
+<div class="kopf"><div><div class="lab">Mein Plan · Kurs</div><h1>Gemeinsam unterwegs</h1></div><div class="sp"></div><div class="fort" id="fort"></div></div>
+<p class="lead">Zwölf kurze Lektionen, eine pro Woche. Jede endet mit Fragen für das Gespräch mit deiner Vertrauensperson. Der Kurs ergänzt deinen Plan und die Wege durchs Kirchenjahr.</p>
+<div id="intro" class="intro hidden">
+  <h2 style="font:600 22px Fraunces,Georgia,serif;margin:0 0 6px">So geht der Kurs</h2>
+  <p class="zu-text" style="margin:0">Jede Woche liest du eine Lektion (etwa vier Minuten), probierst eine kleine Übung aus und sprichst danach mit deiner Vertrauensperson über drei Fragen. Sie findet einen passenden Leitfaden im Lumen Begleiter unter «Hilfe». Alles bleibt auf deinem Mac.</p>
+  <ol id="introListe"></ol>
+  <div class="knz"><button id="los">Heute beginnen</button><button class="sec" id="losFrei">Im eigenen Tempo beginnen</button></div>
+</div>
+<div id="aktiv" class="hidden">
+  <div class="bar"><i id="balken" style="width:0"></i></div>
+  <div class="lay">
+    <nav class="liste" id="liste" aria-label="Lektionen"></nav>
+    <article class="lek" id="lek" aria-live="polite"></article>
+  </div>
+  <div class="unten"><a id="tempo"></a><a id="ende">Kurs beenden</a></div>
+  <div class="best hidden" id="best"><span>Kurs wirklich beenden? Dein Fortschritt geht verloren.</span><button class="sec" id="bestNein">Abbrechen</button><button id="bestJa">Beenden</button></div>
+</div>
+</div>
+<script src="kurs-daten.js"></script><script src="kurs.js"></script><script src="look.js"></script></body></html>

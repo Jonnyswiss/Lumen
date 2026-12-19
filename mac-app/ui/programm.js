@@ -99,3 +99,6 @@ laden();
 $('tagAnders').onclick = () => { $('tagBox').classList.remove('hidden'); $('tagNr').max = stand ? stand.len : 90; $('tagNr').value = stand && stand.n > 0 ? stand.n : 1; $('tagNr').focus(); };
 $('tagOk').onclick = async () => { const n = parseInt($('tagNr').value, 10); if (!(n >= 1 && n <= (stand ? stand.len : 90))) return; await P('tagSetzen', { id: sel, tag: n }); $('tagBox').classList.add('hidden'); laden(); };
 
+
+document.querySelectorAll('.zumKurs').forEach(a => a.onclick = () => window.lumen.ui('seite', 'kurs'));
+document.querySelectorAll('.zuAnlauf').forEach(a => a.onclick = () => window.lumen.ui('seite', 'anlaufstellen'));

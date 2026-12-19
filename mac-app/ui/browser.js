@@ -209,6 +209,7 @@ const done = action => k.ui('focusDone', { ziel: $('fZiel').value, hilft: fState
 $('fBack').onclick = () => done(fState.info.kind === 'long' && fState.hilft ? 'continue' : 'close');
 $('fCont').onclick = () => done('continue');
 $('sosBtn').onclick = () => k.ui('sos');
+if ($('sosAnlauf')) $('sosAnlauf').onclick = () => k.ui('sosAnlauf');
 $('sosWon').onclick = () => k.ui('sosWon');
 document.querySelectorAll('[data-ui]').forEach(b => b.onclick = () => k.ui(b.dataset.ui));
 k.on('overlay', showOverlay);
