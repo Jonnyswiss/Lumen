@@ -6,7 +6,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json'];
+const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json'];
 const KDF = { N: 1 << 15, maxmem: 64 << 20 };
 
 function lesen(dir, n) { try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; } }

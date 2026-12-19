@@ -1,0 +1,31 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Touch ID und Code</title><link rel="stylesheet" href="style.css"><style>
+body{padding:28px 18px 70px}.wrap{max-width:760px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.sub{margin:0 0 20px}
+h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 4px}
+.sw{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid #f1e7d3;cursor:pointer}.sw:last-child{border-bottom:0}
+.sw .t{flex:1}.sw small{display:block;color:var(--mut);font-size:12.5px}
+.tog{appearance:none;width:42px;height:24px;border-radius:12px;background:#ddd2bf;position:relative;cursor:pointer;flex:none;margin:0;transition:background .2s}
+.tog::after{content:'';position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.2);transition:left .2s}
+.tog:checked{background:var(--acc)}.tog:checked::after{left:21px}
+.grid{display:grid;grid-template-columns:1fr 1fr;column-gap:24px}
+.codeRow{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.codeRow input{width:130px;letter-spacing:6px;text-align:center;font-size:16px}
+.ok{color:#4f7a4a;font-size:13px}.hint{background:#e3e6ef;border-radius:12px;padding:12px 14px;font-size:13px;color:var(--fg)}
+.off .bereiche{opacity:.45;pointer-events:none}
+</style></head><body><div class="wrap">
+<h1>Touch ID und Code</h1>
+<p class="sub">Deine privaten Bereiche gehen erst nach deinem Finger oder deinem eigenen Code auf. Nach 5 Minuten ohne Benutzung, beim Sperren des Bildschirms und im Ruhezustand sind sie wieder zu.</p>
+<div class="card" id="haupt">
+<label class="sw"><span class="t"><b>Private Bereiche schützen</b><small id="hauptInfo">Mit Touch ID oder deinem Code</small></span><input type="checkbox" class="tog" id="an"></label>
+<div class="bereiche"><div class="grid" id="liste"></div></div>
+</div>
+<div class="card">
+<h2>Dein eigener Code</h2>
+<p id="codeInfo">Sechs Ziffern, die nur du kennst. Praktisch, wenn Touch ID gerade nicht geht, zum Beispiel bei zugeklapptem Mac.</p>
+<div class="codeRow"><input type="password" id="c1" inputmode="numeric" maxlength="6" placeholder="Code"><input type="password" id="c2" inputmode="numeric" maxlength="6" placeholder="nochmals"><button id="cSet">Code festlegen</button><button class="sec hidden" id="cDel">Code entfernen</button></div>
+<div class="msg" id="msg"></div>
+</div>
+<div class="card"><button class="sec" id="sperren">Jetzt alles sperren</button></div>
+<p class="hint">Touch ID und dein Code öffnen nur deine eigenen Sachen. Schutz und Filter, Schutz aufheben und Sperren brauchen weiterhin das Passwort oder einen Freigabe-Code deiner Vertrauensperson. Deinen Fingerabdruck sieht Lumen nie, er bleibt im Mac.</p>
+</div>
+<script src="touchid.js"></script><script src="look.js"></script></body></html>
