@@ -565,7 +565,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', ki: 'KI-Hilfe', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', ki: 'Lumi', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -788,14 +788,14 @@ async function kontextMenue(wc, p, art) {
   if (p.isEditable) {
     items.push(...bearbeitenPunkte(p, wc)); sep();
     // KI-Hilfe: markierten Text verbessern und auf Wunsch gleich im Feld ersetzen
-    if (sel && darf && kiBereit()) { const k = (modus, o) => () => kiOeffnen(modus, sel, o, wc); items.push({ label: 'KI-Hilfe', submenu: [{ label: 'Verbessern', click: k('verbessern', { ton: 'freundlich' }) }, { label: 'Förmlicher', click: k('verbessern', { ton: 'foermlich' }) }, { label: 'Kürzer machen', click: k('verbessern', { ton: 'kuerzer' }) }, { label: 'Übersetzen …', click: k('uebersetzen') }] }); sep(); }
+    if (sel && darf && kiBereit()) { const k = (modus, o) => () => kiOeffnen(modus, sel, o, wc); items.push({ label: 'Lumi', submenu: [{ label: 'Verbessern', click: k('verbessern', { ton: 'freundlich' }) }, { label: 'Förmlicher', click: k('verbessern', { ton: 'foermlich' }) }, { label: 'Kürzer machen', click: k('verbessern', { ton: 'kuerzer' }) }, { label: 'Übersetzen …', click: k('uebersetzen') }] }); sep(); }
   }
   if (sel && !p.isEditable) {
     items.push({ label: 'Kopieren', role: 'copy' }); sep();
     const kurz = selK.length > 28 ? selK.slice(0, 26) + '…' : selK;
     if (darf && selK.split(' ').length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', selK) });
     if (darf) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', selK) });
-    if (darf && kiBereit()) items.push({ label: 'KI-Hilfe', submenu: [{ label: 'Erklären', click: () => kiOeffnen('gespraech', i18n.t('Erkläre mir bitte einfach:') + ' ' + sel) }, { label: 'Zusammenfassen', click: () => kiOeffnen('zusammenfassen', sel) }, { label: 'Übersetzen', click: () => kiOeffnen('uebersetzen', sel) }] });
+    if (darf && kiBereit()) items.push({ label: 'Lumi', submenu: [{ label: 'Erklären', click: () => kiOeffnen('gespraech', i18n.t('Erkläre mir bitte einfach:') + ' ' + sel) }, { label: 'Zusammenfassen', click: () => kiOeffnen('zusammenfassen', sel) }, { label: 'Übersetzen', click: () => kiOeffnen('uebersetzen', sel) }] });
     if (darf && selK.length <= 200 && !(s.enabled && suchfilter.bad(selK))) items.push({ label: 'Mit Google suchen (gefiltert)', click: () => newTab('https://www.google.com/search?safe=active&q=' + encodeURIComponent(selK)) });
     items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } } : { label: 'Vorlesen', click: () => kmVorlesen(wc, sel) });
     sep();
@@ -846,7 +846,7 @@ async function kontextMenue(wc, p, art) {
           { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(readerJs()).catch(() => {}) });
         sep();
         items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, i18n.sprache()) });
-        if (darf && kiBereit()) items.push({ label: 'Seite mit KI-Hilfe zusammenfassen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,24000)"); } catch {} if (t.trim()) kiOeffnen('zusammenfassen', t, { titel: wc.getTitle() }); } });
+        if (darf && kiBereit()) items.push({ label: 'Seite von Lumi zusammenfassen lassen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,24000)"); } catch {} if (t.trim()) kiOeffnen('zusammenfassen', t, { titel: wc.getTitle() }); } });
       } else sep();
       items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
         : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
@@ -1293,15 +1293,18 @@ const AS_TAGE = { de: ['Heute', 'Morgen', 'Übermorgen'], fr: ['Aujourd’hui', 
 const asIstFrage = t => /\?\s*$/.test(t) || /^(wer|was|wie|wann|wo|warum|wieso|weshalb|welche[rsmn]?|erkläre?|erzähl|qui|que|quoi|comment|quand|où|pourquoi|quel(le)?s?|chi|che|cosa|come|quando|dove|perché|quale|who|what|how|when|where|why|which|explain|tell me)\b/i.test(String(t).trim());
 async function asBefehl(text) {
   asTasteEnde();
-  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
+  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()); let gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
   if (b.art === 'leer') { if (asOffen) asAnKarte({ zustand: 'nichts' }); return; }
   if (b.art === 'stopp') return asSchliessen();
   // KI-Hilfe (falls eingeschaltet): Wissensfragen, die kein fester Befehl sind, beantwortet das eigene Modell
-  if ((b.art === 'unbekannt' || (b.art === 'q' && b.seite === 'nachschlagen')) && asIstFrage(gesagt) && kiBereit() && !locked && !overlay) {
-    asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('Ich überlege …'), text: asT('Die KI-Hilfe auf deinem Mac sucht eine Antwort.') } });
+  // «Hey Lumen, frag Lumi …» geht immer an Lumi (Whisper schreibt den Namen manchmal «Lumie» oder «Lumy»)
+  const anLumi = /^(?:frag(?:e)?|demande à|chiedi a|ask)\s+lum(?:i|ie|y)[,:.]?\s+(.+)$/i.exec(gesagt) || /^lum(?:i|ie|y)[,:]\s*(.+)$/i.exec(gesagt);
+  if (anLumi || ((b.art === 'unbekannt' || (b.art === 'q' && b.seite === 'nachschlagen')) && asIstFrage(gesagt))) if (kiBereit() && !locked && !overlay) {
+    if (anLumi) gesagt = anLumi[1];
+    asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('Ich überlege …'), text: asT('Lumi sucht auf deinem Mac eine Antwort.') } });
     const r = await ki().kurzeAntwort(gesagt);
     if (r.fehler) return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'warn', titel: asT('Das hat nicht geklappt'), text: r.fehler } });
-    return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('KI-Hilfe'), text: r.text + (r.gefiltert ? '' : '\n' + asT('KI-Antwort, kann Fehler enthalten')), sprich: r.text, knoepfe: [{ t: asT('In der KI-Hilfe weiterfragen'), a: 'oeffnen:ki', p: true }] } });
+    return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: 'Lumi', text: r.text + (r.gefiltert ? '' : '\n' + asT('KI-Antwort, kann Fehler enthalten')), sprich: r.text, knoepfe: [{ t: asT('Bei Lumi weiterfragen'), a: 'oeffnen:ki', p: true }] } });
   }
   if (AS_SELBST.includes(b.art)) return asZeigen({ zustand: 'selbst', gesagt, befehl: b });
   let antwort;
@@ -3733,7 +3736,7 @@ ipcMain.handle('ki', async (e, cmd, arg) => {
   }
   if (cmd === 'notiz' && typeof arg === 'string' && arg.trim()) {
     const a = nzLoad(), esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const titel = i18n.t('Aus der KI-Hilfe') + ' · ' + new Date().toLocaleDateString(i18n.sprache() + '-CH');
+    const titel = i18n.t('Von Lumi') + ' · ' + new Date().toLocaleDateString(i18n.sprache() + '-CH');
     a.notizen.push({ id: nzId(), erstellt: Date.now(), geaendert: Date.now(), titel, html: arg.slice(0, 50000).split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join(''), ordner: '', pin: false });
     nzSave(true); return true;
   }

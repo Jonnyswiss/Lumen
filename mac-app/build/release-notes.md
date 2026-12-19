@@ -1,5 +1,11 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen (nächste Version)
+
+- Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
+- Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
+- «Hey Lumen, frag Lumi …» geht direkt an Lumi.
+
 ## Neu in Lumen 1.99
 
 - **Eigene KI auf dem Mac:** Unter «Alle Werkzeuge › KI-Hilfe» lädst du einmal ein KI-Modell herunter (2,5 bis 18,6 GB, je nach Mac). Danach rechnet es ganz auf deinem Mac, auch ohne Internet. Deine Fragen und Texte gehen an niemanden.

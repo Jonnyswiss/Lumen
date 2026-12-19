@@ -4557,5 +4557,20 @@
 "Die Datei ist unvollständig. Bitte nochmals versuchen, Lumen setzt dort fort, wo es aufgehört hat.": "The file is incomplete. Please try again; Lumen continues where it stopped.",
 "Die Prüfsumme stimmt nicht. Die Datei wurde verworfen, bitte nochmals laden.": "The checksum does not match. The file was discarded, please download again.",
 "Das Herunterladen wurde unterbrochen. Prüfe die Internetverbindung und versuche es nochmals. Lumen setzt dort fort, wo es aufgehört hat.": "The download was interrupted. Check your internet connection and try again. Lumen continues where it stopped.",
-"Unbekanntes Modell.": "Unknown model."
+"Unbekanntes Modell.": "Unknown model.",
+"deine KI-Hilfe": "your AI helper",
+"Lumi braucht einen Mac mit Apple-Chip": "Lumi needs a Mac with Apple silicon",
+"Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.": "The AI model runs directly on your device. That is only fast enough with Apple silicon (M1 or newer), so Lumi is not available on this device.",
+"Lumi ist deine eigene KI-Hilfe. Sie wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.": "Lumi is your own AI helper. It is downloaded once and then runs entirely on your Mac. Your questions and texts go to no one. Choose how strong it should be: the stronger, the smarter, but the more space and memory it needs.",
+"Du kannst mit Lumi sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.": "You can talk with Lumi and ask follow-up questions. It helps with knowledge, texts and everyday life, but it is not a therapist and no substitute for people.",
+"Frag Lumi etwas oder bitte um Hilfe …": "Ask Lumi something or ask for help …",
+"Lumi kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.": "Lumi can make mistakes. Please check important things yourself. What you enter here stays on your Mac.",
+"Ich bin Lumi. Frag, was du wissen möchtest, oder lass dir bei einem Text helfen. Du kannst jederzeit nachfragen.": "I’m Lumi. Ask what you would like to know, or get help with a text. You can always ask follow-up questions.",
+"Seite von Lumi zusammenfassen lassen": "Let Lumi summarise the page",
+"Lumi sucht auf deinem Mac eine Antwort.": "Lumi is looking for an answer on your Mac.",
+"Bei Lumi weiterfragen": "Keep asking Lumi",
+"Von Lumi": "From Lumi",
+"Deine KI-Hilfe: fragen, Texte, zusammenfassen": "Your AI helper: questions, texts, summaries",
+"Lumi braucht einen Mac mit Apple-Chip (M1 oder neuer).": "Lumi needs a Mac with Apple silicon (M1 or newer).",
+"Lumi ist noch nicht eingeschaltet.": "Lumi is not turned on yet."
 }

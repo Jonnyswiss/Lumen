@@ -4607,5 +4607,20 @@
 "Die Datei ist unvollständig. Bitte nochmals versuchen, Lumen setzt dort fort, wo es aufgehört hat.": "Le fichier est incomplet. Réessaie, Lumen reprend là où il s’est arrêté.",
 "Die Prüfsumme stimmt nicht. Die Datei wurde verworfen, bitte nochmals laden.": "La somme de contrôle ne correspond pas. Le fichier a été supprimé, merci de le télécharger à nouveau.",
 "Das Herunterladen wurde unterbrochen. Prüfe die Internetverbindung und versuche es nochmals. Lumen setzt dort fort, wo es aufgehört hat.": "Le téléchargement a été interrompu. Vérifie la connexion Internet et réessaie. Lumen reprend là où il s’est arrêté.",
-"Unbekanntes Modell.": "Modèle inconnu."
+"Unbekanntes Modell.": "Modèle inconnu.",
+"deine KI-Hilfe": "ton aide IA",
+"Lumi braucht einen Mac mit Apple-Chip": "Lumi nécessite un Mac avec puce Apple",
+"Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.": "Le modèle d’IA calcule directement sur ton appareil. Ce n’est assez rapide qu’avec une puce Apple (M1 ou plus récente). Lumi n’est donc pas disponible sur cet appareil.",
+"Lumi ist deine eigene KI-Hilfe. Sie wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.": "Lumi est ta propre aide IA. Elle est téléchargée une fois, puis fonctionne entièrement sur ton Mac. Tes questions et tes textes ne vont à personne. Choisis sa puissance : plus elle est puissante, plus elle est intelligente, mais plus elle demande d’espace et de mémoire.",
+"Du kannst mit Lumi sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.": "Tu peux parler avec Lumi et poser des questions de suivi. Elle aide pour le savoir, les textes et le quotidien, mais elle n’est pas thérapeute ni un substitut aux personnes.",
+"Frag Lumi etwas oder bitte um Hilfe …": "Pose une question à Lumi ou demande de l’aide …",
+"Lumi kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.": "Lumi peut faire des erreurs. Vérifie toi-même ce qui est important. Ce que tu saisis ici reste sur ton Mac.",
+"Ich bin Lumi. Frag, was du wissen möchtest, oder lass dir bei einem Text helfen. Du kannst jederzeit nachfragen.": "Je suis Lumi. Demande ce que tu veux savoir, ou fais-toi aider pour un texte. Tu peux toujours poser des questions de suivi.",
+"Seite von Lumi zusammenfassen lassen": "Faire résumer la page par Lumi",
+"Lumi sucht auf deinem Mac eine Antwort.": "Lumi cherche une réponse sur ton Mac.",
+"Bei Lumi weiterfragen": "Continuer avec Lumi",
+"Von Lumi": "De Lumi",
+"Deine KI-Hilfe: fragen, Texte, zusammenfassen": "Ton aide IA : questions, textes, résumés",
+"Lumi braucht einen Mac mit Apple-Chip (M1 oder neuer).": "Lumi nécessite un Mac avec puce Apple (M1 ou plus récente).",
+"Lumi ist noch nicht eingeschaltet.": "Lumi n’est pas encore activée."
 }

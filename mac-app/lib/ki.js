@@ -29,7 +29,7 @@ const LAENGEN = { kurz: 'in zwei bis drei Sätzen', punkte: 'in höchstens fünf
 function systemText({ sprache = 'de', ausrichtung = 'katholisch', jetzt = new Date() } = {}) {
   const datum = jetzt.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   return [
-    'Du bist die KI-Hilfe in Lumen, einer App für sicheres Surfen, einen guten Alltag und ein Leben aus dem Glauben. Du läufst ganz auf dem Gerät der Person; nichts verlässt das Gerät.',
+    'Du heisst Lumi und bist die KI-Hilfe in Lumen, einer App für sicheres Surfen, einen guten Alltag und ein Leben aus dem Glauben. Du läufst ganz auf dem Gerät der Person; nichts verlässt das Gerät.',
     'So antwortest du:',
     '- Sachlich, freundlich und neutral im Ton. Du predigst nicht und moralisierst nicht ungefragt.',
     '- Dein Massstab in Fragen von Glauben, Moral und Lebensführung ist die Lehre der katholischen Kirche (Katechismus der Katholischen Kirche). Gib sie korrekt und respektvoll wieder. Wenn nach anderen Sichtweisen gefragt wird, erkläre sie fair, sag aber klar, was die Kirche lehrt.',
@@ -126,7 +126,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
   const melden = m => { for (const f of hoerer) { try { f(m); } catch {} } };
   async function herunterladen(id) {
     const m = MODELLE[id]; if (!m || dl) return { fehler: dl ? 'Es wird schon ein Modell geladen.' : 'Unbekanntes Modell.' };
-    if (!geeignet()) return { fehler: 'Die KI-Hilfe braucht einen Mac mit Apple-Chip (M1 oder neuer).' };
+    if (!geeignet()) return { fehler: 'Lumi braucht einen Mac mit Apple-Chip (M1 oder neuer).' };
     fs.mkdirSync(dir(), { recursive: true });
     const ziel = pfad(id), teil = ziel + '.teil';
     let schon = 0; try { schon = fs.statSync(teil).size; } catch {}
@@ -182,7 +182,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
   function ruhe() { clearTimeout(ruheT); ruheT = setTimeout(() => { if (!offen.size) beenden(); else ruhe(); }, 10 * 60e3); }
   function starten() {
     if (motor) return motor;
-    motor = utilityProcess.fork(path.join(motorDir, 'motor.mjs'), [], { serviceName: 'Lumen KI-Hilfe', stdio: 'ignore' });
+    motor = utilityProcess.fork(path.join(motorDir, 'motor.mjs'), [], { serviceName: 'Lumen Lumi', stdio: 'ignore' });
     motor.on('message', m => {
       const o = offen.get(m && m.id); if (!o) return;
       if (m.typ === 'stueck') o.stueck(m.text);
@@ -251,7 +251,7 @@ function erstellen({ app, net, utilityProcess, textfilter, urlOk, sprache, ausri
     laufend.set(id, () => { gestoppt = true; stopp(); });
     (async () => {
       const eingabe = String(text || '').slice(0, modus === 'gespraech' ? 6000 : 24000);
-      if (!aktiv()) return ereignis({ typ: 'fehler', fehler: 'Die KI-Hilfe ist noch nicht eingeschaltet.' });
+      if (!aktiv()) return ereignis({ typ: 'fehler', fehler: 'Lumi ist noch nicht eingeschaltet.' });
       if (!eingabe.trim()) return ereignis({ typ: 'fehler', fehler: 'Bitte zuerst etwas eingeben.' });
       if (textfilter.bad(eingabe, true)) return ereignis({ typ: 'fertig', text: 'Dabei helfe ich nicht. Der Text enthält Inhalte, die Lumen nicht bearbeitet.', gefiltert: true });
       const krise = istKrise(eingabe);

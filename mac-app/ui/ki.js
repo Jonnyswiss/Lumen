@@ -90,7 +90,7 @@ const vl = $('verlauf');
 function leer() {
   vl.textContent = '';
   const d = document.createElement('div'); d.className = 'leer'; d.removeAttribute('translate'); d.setAttribute('translate', 'yes');
-  const p = document.createElement('div'); p.textContent = T('Frag, was du wissen möchtest, oder lass dir bei einem Text helfen. Du kannst jederzeit nachfragen.');
+  const p = document.createElement('div'); p.textContent = T('Ich bin Lumi. Frag, was du wissen möchtest, oder lass dir bei einem Text helfen. Du kannst jederzeit nachfragen.');
   const bsp = document.createElement('div'); bsp.className = 'bsp';
   const BSP = document.documentElement.classList.contains('ar-ohne')
     ? ['Erkläre mir den Unterschied zwischen Wetter und Klima', 'Hilf mir, eine Woche besser zu planen', 'Wie schreibe ich eine gute Bewerbung?']
