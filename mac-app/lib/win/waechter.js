@@ -7,6 +7,7 @@ const crypto = require('crypto');
 const { execFile, spawn } = require('child_process');
 const P = require('../plattform');
 const prozesse = require('./prozesse');
+const netz = require('./netzschutz');
 const daemon = require('../daemon'); // gemeinsame Teile: Sperrzeiten, hosts-Block, Safe-Search-Adressen
 
 const DIR = P.SYSTEM_DIR;
@@ -79,12 +80,19 @@ function kill(p, why) {
   prozesse.beenden(p.pid); log('beendet', p.pid, p.exe, why);
 }
 
+// Für die Einstellungen: was zuletzt als unbekannter Browser oder VPN gesperrt wurde (nur Namen)
+function erkannt(n) {
+  const l = (usage.erkannt || []).filter(x => x.name !== n.name);
+  l.unshift({ name: n.name, art: n.art, grund: n.grund, t: Date.now() });
+  usage.erkannt = l.slice(0, 8);
+}
+
 async function tick() {
   const s = readJson(SETTINGS);
   // Windows liest die hosts-Datei nach jeder Änderung neu ein und hält sie dabei kurz fest (EBUSY): dann beim nächsten Mal
   try { syncHosts(s); hostsFehlerAm = 0; } catch (e) { if (e.code !== 'EBUSY' && e.code !== 'EPERM' || Date.now() - hostsFehlerAm > 10 * 60000) { log('hosts', e.message); hostsFehlerAm = Date.now(); } }
   if (!s || s.enabled === false) return;
-  if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0 };
+  if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0, erkannt: usage.erkannt || [], bitlocker: usage.bitlocker };
   verknAktualisieren().catch(() => {});
 
   const quiet = daemon.inQuietHours(s);
@@ -98,11 +106,21 @@ async function tick() {
   for (const pid of beendet.keys()) if (!lebend.has(pid)) beendet.delete(pid);
   detailsNachladen(liste);
 
+  netz.angemeldeteBrowser().catch(() => {});
+  netz.netzPruefen(s, log).then(l => { for (const x of l || []) erkannt({ name: x.name, art: x.art, grund: x.art === 'proxy' ? 'Proxy ausgeschaltet' : 'VPN getrennt' }); }).catch(() => {});
+  const nctx = { bekannt: x => Object.prototype.hasOwnProperty.call(prozesse.BROWSER_EXE, x + '.exe'), limitiert: new Set(limits.keys()), systemRoot: process.env.SystemRoot || 'C:\\Windows' };
   const ctx = { blocked, limits, verkn, app: P.APP, reserve: path.join(DIR, 'reserve'), systemRoot: process.env.SystemRoot || 'C:\\Windows', sitzung0: fs.existsSync(path.join(DIR, 'test-sitzung0')) };
   for (const p of liste) {
     if (p.pid === process.pid) continue;
     const u = prozesse.urteil(p, detailCache.get(p.pid), ctx);
-    if (!u) continue;
+    if (!u) {
+      // Unbekannte Browser und VPN-Programme (nur Programme im Konto der Person, nie Windows selbst)
+      if ((p.sitzung !== 0 || ctx.sitzung0) && !prozesse.NIE.has(String(p.exe).toLowerCase())) {
+        const n = netz.urteil(p, detailCache.get(p.pid), s, { ...nctx, browserPfade: await netz.angemeldeteBrowser().catch(() => new Set()) });
+        if (n) { kill(p, (n.art === 'vpn' ? 'VPN-Programm: ' : 'unbekannter Browser: ') + n.name + ' (' + n.grund + ')'); erkannt(n); }
+      }
+      continue;
+    }
     if (u === 'lumen') { if (!seen.has('lumen')) { usage.browser = (usage.browser || 0) + TICK; seen.add('lumen'); } continue; }
     if (u === 'kopie') { kill(p, 'Lumen-Kopie ausserhalb von Programme'); continue; }
     if (u.gesperrt) { kill(p, 'gesperrt (' + u.gesperrt + ')'); continue; }
@@ -173,6 +191,10 @@ if (require.main === module) {
   setInterval(() => daemon.resolveSafe(), 6 * 3600 * 1000);
   setInterval(() => tick().catch(e => log('Fehler', e.message)), TICK * 1000);
   setInterval(writeCodes, 3000); writeCodes();
+  // BitLocker-Status für die Einstellungen (nur Adminrechte können ihn lesen)
+  const bitlocker = () => require('./admin').ps("try { [string](Get-BitLockerVolume -MountPoint $env:SystemDrive -ErrorAction Stop).ProtectionStatus } catch { 'unbekannt' }", 60000)
+    .then(o => { const t = String(o).trim(); usage.bitlocker = t === 'On' ? true : t === 'Off' ? false : null; }).catch(() => {});
+  setTimeout(bitlocker, 20000); setInterval(bitlocker, 6 * 3600 * 1000);
   schutz.setupInbox();
   const ownVersion = (() => { try { return require('../../package.json').version; } catch { return ''; } })();
   (async () => {
