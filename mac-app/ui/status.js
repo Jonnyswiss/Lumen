@@ -17,6 +17,12 @@ async function load() {
   st.push(row($('filter'), 'Texte prüfen', ...on(s.enabled && s.textFilter)));
   st.push(row($('filter'), 'Sichere Suche', ...on(s.enabled && s.safeSearch)));
   st.push(row($('filter'), 'Sperrliste', ...(s.blockDomains ? ['g', (s.blockExtended ? 'gross' : 'Standard') + (s.listDate ? ', Stand ' + new Date(s.listDate).toLocaleDateString('de-CH') : '')] : ['r', 'aus'])));
+  if (s.zuhause) { // nicht in die Gesamtwertung: der Filter im Router liegt ausserhalb von Lumen
+    const z = s.zuhause.letzte, T = { ok: ['g', 'wirkt'], teil: ['o', 'wirkt mit Lücken'], nein: ['r', 'wirkt nicht'], geraet: ['o', 'nur dieser Computer'], offline: ['n', 'nicht prüfbar'] };
+    const [d, t] = z ? (T[z.urteil] || T.offline) : ['n', 'noch nicht geprüft'];
+    const r = row($('filter'), 'Filter im Heim-WLAN', d, t + (z ? ', ' + when(z.zeit) : ''));
+    if (!z || z.urteil !== 'ok') { const a = document.createElement('a'); a.href = '#'; a.textContent = ' Einrichten'; a.style.color = '#a8781f'; a.onclick = ev => { ev.preventDefault(); window.lumen.ui('seite', 'zuhause'); }; $('filter').lastChild.lastChild.append(a); }
+  }
   if (s.mac || s.win) {
     st.push(row($('schutz'), 'Passwort der Vertrauensperson', ...on(s.hasPin, 'festgelegt', 'fehlt')));
     st.push(row($('schutz'), 'Geschützter Modus', ...on(s.protected, 'eingerichtet', 'nicht eingerichtet')));

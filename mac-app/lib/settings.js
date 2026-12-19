@@ -22,6 +22,7 @@ const DEFAULTS = {
   imageFilter: true,
   videoFilter: true,
   textFilter: true,
+  zuhauseSchutz: false,     // «Schutz fürs ganze Zuhause»: Seite + regelmässige Prüfung des Heim-WLAN-Filters
   systemWide: true,         // Sperrliste auch für alle anderen Apps (über /etc/hosts)
   strictness: 'strict',
   allowlist: [],

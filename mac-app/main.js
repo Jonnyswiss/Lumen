@@ -9,6 +9,7 @@ const safeStorage = process.platform === 'darwin'
   : schluesselbundSpeicher;
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
+const privatLib = require('./lib/privat'); // Touch ID / eigener Code für private Bereiche (1.87)
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -25,6 +26,19 @@ if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'remote
 }
 
 const UI = path.join(__dirname, 'ui');
+
+// ---------- Private Bereiche (Touch ID oder eigener Code, 1.87) ----------
+// Jeder Kanal einer Lumen-Seite gibt nichts heraus, solange ihr privater Bereich gesperrt ist.
+// So bleibt z. B. das Tagebuch zu, auch wenn die Seite auf einem Umweg geladen würde.
+let privatSt = null;
+const pv = () => privatSt || (privatSt = privatLib.create(app.getPath('userData'), { nurMitCode: process.platform !== 'darwin' }));
+{
+  const ipcHandle = ipcMain.handle.bind(ipcMain);
+  ipcMain.handle = (kanal, fn) => ipcHandle(kanal, (e, ...a) => {
+    if (kanal !== 'privat') { let u = ''; try { u = e.sender.getURL() || ''; } catch {} const seite = privatLib.seiteVon(u); if (seite && pv().gesperrt(seite)) return null; }
+    return fn(e, ...a);
+  });
+}
 const DATA = path.join(__dirname, 'data');
 const BLOCKED = 'lumen://app/blocked.html';
 const START = 'lumen://app/start.html';
@@ -537,15 +551,16 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
-  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); layout(); inner.view.webContents.focus(); return inner.shim; }
+  const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
+  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) { if (zu) inner.warte = hash; else inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); } layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
   const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
-  view.webContents.loadURL('lumen://app/' + name + '.html' + (hash || ''));
+  view.webContents.loadURL(zu ? 'lumen://app/privat.html#' + name : 'lumen://app/' + name + '.html' + (hash || ''));
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const vwc = view.webContents; // nach dem Schliessen ist view.webContents nicht mehr gesetzt
   const shim = {
@@ -554,7 +569,7 @@ function innerPage(name, hash) {
     focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
     isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
   };
-  inner = { name, view, shim };
+  inner = { name, view, shim, warte: zu ? (hash || '') : '' };
   layout(); view.webContents.focus();
   win.webContents.send('inner', { name, title: INNER_TITLES[name] || 'Lumen' });
   return shim;
@@ -585,7 +600,7 @@ function layout() {
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
     if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
-    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: messengerAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
@@ -597,19 +612,19 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
   if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
-  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
+  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k)) && (k !== 'zuhause' || s.zuhauseSchutz)).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
 ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
-  if (cmd === 'messenger') return messengerAn();
+  if (cmd === 'messenger') return sichtbarAn();
   if (cmd === 'webapps') return webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, stufe: dienste.stufe(w.url, s) }));
   if (cmd === 'webappPruefen') { const u = waAdresse(arg); return u ? { ...waPruefen(u), url: u } : { ok: false, leer: true }; }
   if (cmd === 'webappNeu') return webAppNeu(arg);
@@ -631,7 +646,7 @@ ipcMain.handle('side', (e, cmd) => {
 function seiteOeffnen(arg) {
   const t = active();
   if (locked || overlay) return;
-  if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
+  if (arg === 'tagebuch') openDiary(); else if (arg === 'verlaufSeite') openHistory(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
 }
 // Webseiten zoomen: ⌘+ / ⌘− / ⌘0, Trackpad und Knopf in der Leiste. Chromium merkt sich die Stufe je Webseite.
 const ZOOM_STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -789,7 +804,7 @@ function newTab(url = START, hintergrund) {
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
   wc.setWindowOpenHandler(({ url, disposition }) => { if (messengerLink(url)) return { action: 'deny' }; if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
-  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } { const sv = privatLib.seiteVon(url); if (sv && pv().geschuetzt(sv)) { ev.preventDefault(); return seiteOeffnen(sv === 'verlauf' ? 'verlaufSeite' : sv); } } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   wc.on('will-redirect', (ev, url, inPlace, mainFrame) => { if ((ev.isMainFrame != null ? ev.isMainFrame : mainFrame) && /^https?:/.test(wc.getURL()) && messengerLink(url, wc)) ev.preventDefault(); }); // Umleitung einer Seite zu wa.me & Co.
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
@@ -995,11 +1010,11 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
   if (!palette || e.sender !== palette.webContents) return null;
   if (cmd === 'daten') {
     const t = active(), url = t ? t.view.webContents.getURL() : '';
-    return { messenger: messengerAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
+    return { messenger: sichtbarAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
       gesperrt: !!locked, glaube: glaube(), web: /^https?:/.test(url) && !inner, werbe: werbe.info(/^https?:/.test(url) ? url : '') };
   }
   if (cmd === 'verlauf') {
-    const q = String(arg || '').toLowerCase().trim(); if (q.length < 2) return [];
+    const q = String(arg || '').toLowerCase().trim(); if (q.length < 2 || pv().gesperrt('verlauf')) return []; // Verlauf ist privat und gerade zu
     const seen = new Set(), out = [];
     const h = histLoad();
     for (let i = h.length - 1; i >= 0 && out.length < 6; i--) {
@@ -1441,7 +1456,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -1761,8 +1776,60 @@ ipcMain.handle('status', async e => {
     blockDomains: !!s.blockDomains, blockExtended: !!s.blockExtended, listDate, hasPin: !!s.pinHash,
     protected: settings.isProtected(), daemon: settings.daemonInstalled(), alive: watcherAlive(), lastBeat: u.updated || 0, hosts,
     defaultBrowser: mac ? app.isDefaultProtocolClient('https') : plattform.WIN ? await istStandardWin() : null,
+    zuhause: s.zuhauseSchutz ? { letzte: zuhauseLaden().letzte || null } : null,
     sync: { on: !!st.on, last: st.last || 0, error: st.error || '' }, lastBackup: (diaryLoad().config || {}).lastBackup || ''
   };
+});
+// ---------- Schutz fürs ganze Zuhause (Familienfilter im Router, gewählt 19.12.) ----------
+// Lumen prüft nur, ob das Heimnetz Adressen über einen Familienfilter auflöst, und zeigt die Anleitung.
+// Ein- und ausschalten in den Einstellungen (Filter), mit dem Passwort der Vertrauensperson.
+const zuhause = require('./lib/zuhause');
+const zuhauseFile = () => path.join(app.getPath('userData'), 'zuhause.json');
+function zuhauseLaden() { try { return JSON.parse(fs.readFileSync(zuhauseFile(), 'utf8')) || {}; } catch { return {}; } }
+function zuhauseSpeichern(z) { try { fs.writeFileSync(zuhauseFile(), JSON.stringify(z)); } catch {} }
+function sichtbarAn() { return s.zuhauseSchutz ? [...messengerAn(), 'zuhause'] : messengerAn(); }
+let zuhauseLaeuft = null;
+async function zuhausePruefen(vonHand) {
+  if (zuhauseLaeuft) return zuhauseLaeuft;
+  zuhauseLaeuft = (async () => {
+    const p = await zuhause.pruefen({ fetchFn: u => net.fetch(u, { redirect: 'follow' }) });
+    const u = zuhause.urteil(p), z = zuhauseLaden();
+    const kurz = { urteil: u, zeit: p.zeit, gateway: p.gateway, routerTyp: p.routerTyp, safe: !!(p.router && p.router.safe), yt: !!(p.router && p.router.yt), luecken: p.luecken.length };
+    // Das Heimnetz merkt sich Lumen am Router, sobald der Filter dort einmal wirkt
+    if (u === 'ok' || u === 'teil') z.heim = p.gateway;
+    const daheim = p.gateway && z.heim === p.gateway;
+    if (!vonHand && daheim && z.letzte && z.letzte.urteil === 'ok' && (u === 'nein' || u === 'teil')) {
+      countDay('zuhauseAus');
+      if (Notification.isSupported()) { const n = new Notification({ title: 'Filter im WLAN wirkt nicht mehr', body: 'Lumen hat geprüft: Fernseher und andere Geräte im Heimnetz sind gerade nicht geschützt.' }); n.on('click', () => { if (!locked && !overlay) openPage('zuhause'); }); n.show(); }
+    }
+    if (daheim || vonHand) z.letzte = kurz;
+    zuhauseSpeichern(z);
+    return { ...p, urteil: u, daheim, heim: z.heim || '' };
+  })();
+  try { return await zuhauseLaeuft; } finally { zuhauseLaeuft = null; }
+}
+setInterval(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 3 * 3600000);
+setTimeout(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 90000);
+ipcMain.handle('zuhause', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/zuhause')) return null;
+  if (!s.zuhauseSchutz) return { aus: true };
+  const z = zuhauseLaden();
+  if (cmd === 'info') return { dienste: zuhause.DIENSTE, dienst: z.dienst || 'cleanbrowsing', router: z.router || '', letzte: z.letzte || null, plattform: process.platform };
+  if (cmd === 'pruefen') return zuhausePruefen(true);
+  if (cmd === 'wahl' && arg && typeof arg === 'object') {
+    if (arg.dienst in zuhause.DIENSTE) z.dienst = arg.dienst;
+    if (typeof arg.router === 'string' && /^[a-z]{0,12}$/.test(arg.router)) z.router = arg.router;
+    zuhauseSpeichern(z); return true;
+  }
+  if (cmd === 'kopieren' && typeof arg === 'string' && arg.length < 200) { clipboard.writeText(arg); return true; }
+  if (cmd === 'router') {
+    const gw = (await zuhausePruefen(true).catch(() => ({}))).gateway || '';
+    const ziel = z.router === 'fritzbox' ? 'http://fritz.box/' : zuhause.privatIp(gw) ? 'http://' + gw + '/' : '';
+    if (!ziel || locked || overlay) return false;
+    closeInner(); newTab(ziel); return true;
+  }
+  if (cmd === 'webseite' && typeof arg === 'string' && zuhause.DIENSTE[arg]) { closeInner(); if (!locked && !overlay) newTab(zuhause.DIENSTE[arg].seite); return true; }
+  return null;
 });
 const pageWins = {};
 // Karte: Person wollte Google Maps direkt in der Karten-Seite statt der eigenen Karte (17.12.).
@@ -2084,7 +2151,7 @@ function nachrMenu() {
     { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
-function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
+function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; if (name === 'zuhause' && !s.zuhauseSchutz) return openSettings('s-filter'); pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
 // Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
 let einfuehrungZurueck = false;
 function einfuehrungOeffne(k) {
@@ -2252,6 +2319,64 @@ function fzTick() {
   if (win && !win.isDestroyed()) win.webContents.send('fokuszeit', z ? { titel: z.titel, bis: z.bis } : null);
 }
 
+// ---------- Private Bereiche entsperren (Touch ID, eigener Code oder Passwort des Mac-Kontos) ----------
+// Nur für die eigenen Daten der Person. Schutz und Filter, Schutz aufheben und Sperren brauchen weiter
+// das Passwort oder einen Freigabe-Code der Vertrauensperson; daran ändert nichts hier etwas.
+const touchIdDa = () => { try { return process.platform === 'darwin' && systemPreferences.canPromptTouchID(); } catch { return false; } };
+let pvTimer = null;
+function privatGeoeffnet() {
+  pv().oeffnen();
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed() && privatLib.seiteVon(inner.view.webContents.getURL()) === 'privat')
+    inner.view.webContents.loadURL('lumen://app/' + inner.name + '.html' + (inner.warte || ''));
+  clearInterval(pvTimer);
+  pvTimer = setInterval(() => { // nach 5 Minuten ohne Benutzung wieder zu
+    let idle = 0; try { idle = require('electron').powerMonitor.getSystemIdleTime(); } catch {}
+    if (idle >= pv().leerlaufGrenze) privatSperren();
+  }, 20000);
+}
+function privatSperren() {
+  clearInterval(pvTimer); pvTimer = null;
+  if (!pv().istOffen()) return;
+  pv().schliessen();
+  // eine offene private Seite sofort zudecken
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed() && pv().geschuetzt(inner.name)) { inner.warte = ''; inner.view.webContents.loadURL('lumen://app/privat.html#' + inner.name + '~'); } // ~ = nicht von selbst nach Touch ID fragen
+  for (const t of tabs) { try { const sv = privatLib.seiteVon(t.view.webContents.getURL()); if (sv && pv().geschuetzt(sv)) t.view.webContents.loadURL(START); } catch {} }
+}
+function macPasswortPruefen(pw) { // Passwort des eigenen Mac-Benutzerkontos (für «Code vergessen?» und Macs ohne Touch ID)
+  if (process.platform !== 'darwin' || typeof pw !== 'string' || !pw || pw.length > 256) return Promise.resolve(false);
+  return new Promise(res => require('child_process').execFile('/usr/bin/dscl', ['/Local/Default', '-authonly', os.userInfo().username, pw], { timeout: 15000 }, err => res(!err)));
+}
+ipcMain.handle('privat', async (e, cmd, arg) => {
+  const seite = privatLib.seiteVon(e.sender.getURL() || '');
+  if (seite !== 'privat' && seite !== 'touchid') return null;
+  const P = pv();
+  if (seite === 'privat') {
+    const name = inner && inner.view.webContents === e.sender ? inner.name : '';
+    if (!name) return null;
+    if (cmd === 'info') return { name, titel: P.titel(name), touchId: touchIdDa(), hatCode: P.hatCode(), pause: P.pausiert(), auto: !(e.sender.getURL() || '').endsWith('~') };
+    if (cmd === 'touchid') {
+      if (!touchIdDa()) return { ok: false };
+      try { await systemPreferences.promptTouchID(P.titel(name) + ' öffnen'); } catch { return { ok: false }; }
+      privatGeoeffnet(); return { ok: true };
+    }
+    if (cmd === 'code') { const r = P.codePruefen(arg); if (r.ok) privatGeoeffnet(); return r; }
+    if (cmd === 'macpw') {
+      if (P.pausiert()) return { ok: false, pause: 5 };
+      if (!(await macPasswortPruefen(arg))) { P.fehlerZaehlen(); return { ok: false }; }
+      privatGeoeffnet(); return { ok: true };
+    }
+    if (cmd === 'zurueck') { closeInner(); return true; }
+    return null;
+  }
+  // Seite «Touch ID und Code»: ist selbst geschützt, solange die Sperre an ist (das prüft der Kanal-Wächter oben)
+  if (cmd === 'einst') return { ...P.einst(), touchId: touchIdDa(), offen: P.istOffen() };
+  if (cmd === 'setzen') { const war = P.einst().an, r = P.setzen(arg); if (!r.an) privatSperren(); else if (!war) privatGeoeffnet(); return { ...r, touchId: touchIdDa(), offen: P.istOffen() }; }
+  if (cmd === 'code') return P.codeSetzen(arg);
+  if (cmd === 'codeLoeschen') { P.codeLoeschen(); return true; }
+  if (cmd === 'jetztSperren') { privatSperren(); return true; }
+  return null;
+});
+
 // ---------- Eigener Passwortspeicher (verschlüsselt auf dem Gerät) ----------
 let pwStore = null;
 const pwS = () => pwStore || (pwStore = pwLib.create(app.getPath('userData'), safeStorage));
@@ -2259,6 +2384,7 @@ const pwPending = new Map(); // webContents-ID -> { token, host, user, pw, state
 let pwUnlockedUntil = 0, pwClipT = null;
 async function pwUnlock() {
   if (Date.now() < pwUnlockedUntil) return true;
+  if (pv().istOffen() && pv().geschuetzt('passwoerter')) return true; // die Seite wurde eben mit Touch ID oder Code geöffnet
   try {
     if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) await systemPreferences.promptTouchID('deine gespeicherten Passwörter anzeigen');
   } catch { return false; }
@@ -2339,17 +2465,20 @@ ipcMain.handle('profil', async (e, cmd, arg) => { // nur die Seite «Mein Profil
   }
   if (cmd === 'adresse' && arg) { return st.setAdresse(arg); }
   if (cmd === 'zahlungZeigen') {
-    if (Date.now() > pfOffenBis) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
+    if (Date.now() > pfOffenBis && !(pv().istOffen() && pv().geschuetzt('profil'))) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
     return st.zahlung();
   }
-  if (cmd === 'zahlung' && arg) { if (Date.now() > pfOffenBis) return false; return st.setZahlung(arg); }
+  if (cmd === 'zahlung' && arg) { if (Date.now() > pfOffenBis && !(pv().istOffen() && pv().geschuetzt('profil'))) return false; return st.setZahlung(arg); }
   if (cmd === 'loeschen') return st.loeschen(arg === 'zahlung' || arg === 'adresse' ? arg : 'alles');
   return null;
 });
 ipcMain.handle('passwoerter', async (e, cmd, arg) => { // nur die Seite «Passwörter»
   if (!(e.sender.getURL() || '').startsWith('lumen://app/passwoerter')) return null;
   const st = pwS();
-  if (cmd === 'list') return { ok: st.available(), items: st.list() };
+  if (cmd === 'list') { const m = new Set(st.mehrfach()); return { ok: st.available(), geschuetzt: pv().geschuetzt('passwoerter'), items: st.list().map(i => ({ ...i, mehrfach: m.has(i.id) })) }; }
+  if (cmd === 'sperren') { privatSperren(); return true; }
+  if (cmd === 'kopieren' && typeof arg === 'string' && arg.length < 300) { clipboard.writeText(arg); return true; }
+  if (cmd === 'oeffnen' && typeof arg === 'string') { const h = pwLib.hostOf('https://' + arg.replace(/^https?:\/\//, '')); if (h && !locked) { closeInner(); newTab('https://' + h); } return true; }
   if (cmd === 'gen') return pwLib.generate();
   if (cmd === 'reveal' || cmd === 'copy') {
     if (!(await pwUnlock())) return { ok: false };
@@ -2938,7 +3067,7 @@ function scheduleDiaryReminders() {
 function openSettings(abschnitt) { settingsWin = innerPage('settings', typeof abschnitt === 'string' && /^s-[a-z]+$/.test(abschnitt) ? '#' + abschnitt : ''); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -3172,7 +3301,7 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
+  const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.appAusnahmen || []).length > (a.appAusnahmen || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
     (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || dienste.lockerer(a, b) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
@@ -3231,7 +3360,7 @@ function weekReport(endKey = todayStr()) {
     if (x.rein === true) { r.rein++; if (x.vorher) r.vorher = (r.vorher || 0) + 1; } else if (x.rein === false) r.gefallen++; else r.offen++;
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
-    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
+    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'zuhauseAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
     r.bewegung = (r.bewegung || 0) + (x.bewegung || []).length; const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
   r.antrag = removalState();
@@ -3254,6 +3383,7 @@ function reportText(r) {
     (r.geloescht ? `ACHTUNG: Lumen wurde ${r.geloescht}-mal gelöscht und vom Wächter sofort wiederhergestellt.\n` : '') +
     (r.antraege ? `Antrag zum Entfernen von Lumen gestellt: ${r.antraege}-mal\n` : '') +
     (r.antrag && r.antrag.status === 'gesendet' ? `Offener Antrag zum Entfernen: wartet auf deine Antwort\n` : '') +
+    (r.zuhauseAus ? `Hinweis: Der Filter im Heim-WLAN wirkte bei ${r.zuhauseAus} Prüfung${r.zuhauseAus > 1 ? 'en' : ''} nicht.\n` : '') +
     (r.waechterAus ? `ACHTUNG: Der Lumen-Wächter war ${r.waechterAus} Min. nicht aktiv.\n` : settings.isProtected() ? `Lumen-Wächter: lief die ganze Zeit\n` : `Geschützter Modus: nicht eingerichtet\n`) + `\n` +
     `Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat.`;
 }
@@ -3620,6 +3750,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  { const pm = require('electron').powerMonitor; for (const ev of ['lock-screen', 'suspend', 'user-did-resign-active']) pm.on(ev, () => privatSperren()); } // Bildschirm gesperrt, Ruhezustand, Benutzer gewechselt
   settings.init(app.getPath('userData'));
   s = settings.load();
   ses = session.fromPartition('persist:lumen');

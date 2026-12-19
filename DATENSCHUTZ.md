@@ -36,11 +36,12 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
+| Touch ID und eigener Code für private Bereiche (Mac) | Deinen Fingerabdruck prüft macOS selbst; Lumen erhält ihn nie, nur die Antwort «erkannt» oder «nicht erkannt». Dein eigener Code liegt lokal nur als Prüfwert (Hash). Öffnest du mit dem Passwort deines Mac-Benutzerkontos, fragt Lumen macOS, ob es stimmt, und speichert es nicht |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
 | Unbekannte Browser, VPN und Proxy | Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
 
-**Zum Schlüssel am Mac:** Bis Version 1.90 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei `.tresor-schluessel` im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.
+**Zum Schlüssel am Mac:** Bis Version 1.89 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei `.tresor-schluessel` im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.
 
 Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.
 
@@ -61,6 +62,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Gerät, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
 | Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Gerät |
+| Schutz fürs ganze Zuhause (nur wenn eingeschaltet) | der Familienfilter, den ihr im Router eintragt (CleanBrowsing oder Cloudflare für Familien), und euer Router | Der Filterdienst erfährt von den Geräten in eurem WLAN, welche Adressen sie aufrufen; das richtet ihr im Router selbst ein, nicht Lumen. Lumen stellt für die Prüfung (alle drei Stunden) nur gewöhnliche Adressanfragen an die Namensserver eures Netzes, fragt die Anmeldeseite des Routers im eigenen Netz ab, um sein Modell zu erkennen, und merkt sich das Ergebnis (ob der Filter wirkt, Router-Adresse) nur auf deinem Gerät |
 | Abgleich mit dem iPhone | Apple iCloud Drive (unter Windows über «iCloud für Windows») | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 
 Den Standort deines Geräts fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS bzw. Windows.
@@ -71,7 +73,7 @@ Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertige
 
 Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Texte.
 
-- Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
+- Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde, ob der Filter im Heim-WLAN einmal nicht wirkte). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
 - Bei einer **Bitte um Freigabe** schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.
 - **Freigabe-Codes** werden auf beiden Geräten ohne Internet berechnet.
 
