@@ -23,7 +23,7 @@ async function show(b, c, v = 0, push = true) {
   const data = await book(b);
   const ch = data.find(x => x[0] === c) || data[c - 1];
   $('title').textContent = `${info[1]} ${c}`;
-  document.title = `${info[2]} ${c} – ${window.t ? t('Bibel') : 'Bibel'} (${window.LUMEN_BIBEL || 'Allioli'})`;
+  document.title = `${info[2]} ${c} – ${window.t ? window.t('Bibel') : 'Bibel'} (${window.LUMEN_BIBEL || 'Allioli'})`;
   $('chs').innerHTML = '';
   for (let k = 1; k <= info[3]; k++) {
     const a = document.createElement('a'); a.textContent = k; if (k === c) a.className = 'on';

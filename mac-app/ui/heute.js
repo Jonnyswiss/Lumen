@@ -15,7 +15,8 @@
     if (ar === 'christlich' && !(kj.fest && kj.fest !== 'Sonntag')) $('titel').textContent = 'Bibellese für heute';
     const i = document.createElement('i'); i.style.background = C[kj.farbCode] || '#fff';
     const parts = ar === 'katholisch' ? [kj.zeit, 'Farbe: ' + kj.farbe] : [kj.zeit]; if (kj.fasten) parts.push(kj.fasten); if (kj.extra) parts.push(kj.extra);
-    $('kj').append(i, parts.join(' · '));
+    const tr = window.t || (x => x);
+    $('kj').append(i, parts.map(x => /^Farbe: /.test(x) ? tr('Farbe:') + ' ' + tr(x.slice(7)) : tr(x)).join(' · '));
   }
   const h = (window.LUMEN_HEILIGE || {})[(d.getMonth() + 1) + '-' + d.getDate()];
   if (h && ar === 'katholisch') { $('heilig').style.display = ''; $('hName').textContent = h[0]; $('hText').textContent = h[1]; }
