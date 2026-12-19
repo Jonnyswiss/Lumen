@@ -4,7 +4,7 @@ const BILDER = window.LUMEN_BILDER || {};
 async function set(p) { look = await L.look('set', p) || look; render(); $('msg').textContent = 'Gespeichert ✓'; setTimeout(() => $('msg').textContent = '', 1500); }
 function seg(id, val, key) { $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === val); b.onclick = () => set({ [key]: b.dataset.v }); }); }
 function render() {
-  seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte'); seg('stil', look.stil || 'warm', 'stil'); seg('thema', look.thema || 'creme', 'thema'); seg('ausrichtung', look.ausrichtung || 'katholisch', 'ausrichtung');
+  seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte'); seg('stil', look.stil || 'warm', 'stil'); seg('thema', look.thema || 'creme', 'thema'); seg('ausrichtung', look.ausrichtung || 'katholisch', 'ausrichtung'); seg('sprache', look.sprache || 'de', 'sprache'); sprVor(look.sprache || 'de');
   $('arInfo').textContent = { katholisch: 'Mit Tagesheiligem, Mein Patron, Lesungen der Messe, Kirchenjahr mit Farben, Ave Maria und Rosenkranz.', christlich: 'Mit Bibellese, Bibelwort, Gebet am Morgen, Mittag und Abend und den christlichen Festen. Ohne Heilige.', ohne: 'Mit einem Gedanken für jeden Tag, Weisheiten aus der Bibel und Momenten der Stille. Weihnachten und Ostern bleiben im Kalender.' }[look.ausrichtung || 'katholisch']; $('farbe').closest('.card').classList.toggle('hidden', look.stil === 'ruhig');
   $('glas').checked = !!look.glas; $('glasStaerke').value = look.glasStaerke == null ? 50 : look.glasStaerke; $('glasWrap').style.opacity = look.glas ? 1 : .4; $('illu').checked = look.illu !== false; glasVorschau();
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
@@ -113,3 +113,8 @@ matchMedia('(prefers-color-scheme: dark)').addEventListener('change', mvAlle);
 setInterval(mvAlle, 30000);
 if ($('sekunden')) $('sekunden').addEventListener('change', () => setTimeout(mvAlle, 300));
 mvAlle();
+
+// Sprache: kleine Vorschau, wie Lumen in der Sprache aussieht (bei Mausüber die andere Sprache)
+const SPR_VOR = { de: ['Guten Morgen', 'Heute', 'Tagebuch', 'Einstellungen'], fr: ['Bonjour', 'Aujourd’hui', 'Journal', 'Réglages'], it: ['Buongiorno', 'Oggi', 'Diario', 'Impostazioni'], en: ['Good morning', 'Today', 'Journal', 'Settings'] };
+function sprVor(l) { const v = SPR_VOR[l] || SPR_VOR.de, el = $('sprVor'); if (!el) return; el.innerHTML = '<b></b><span></span><span></span><span></span>'; el.querySelectorAll('b,span').forEach((x, i) => { x.textContent = v[i]; }); }
+if ($('sprache')) { $('sprache').addEventListener('mouseover', e => { const b = e.target.closest('button[data-v]'); if (b) sprVor(b.dataset.v); }); $('sprache').addEventListener('mouseleave', () => { const on = $('sprache').querySelector('button.on'); sprVor(on ? on.dataset.v : 'de'); }); }

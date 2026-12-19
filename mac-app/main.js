@@ -1,4 +1,6 @@
-const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
+const i18n = require('./lib/i18n'); // Lumen in vier Sprachen: übersetzt Menüs, Dialoge und Mitteilungen
+const { Notification } = i18n.einhaengen(require('electron'));
 const pwLib = require('./lib/passwoerter');
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
@@ -63,9 +65,10 @@ function serveUi(ses) {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/__dl/')) return serveDl(req, u.pathname.slice(6));
     if (u.pathname === '/webapps.js') return new Response(webAppsSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+    if (u.pathname === '/sprache.js') return new Response(i18n.sprachSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
     if (!file.startsWith(UI)) return new Response('Nicht gefunden', { status: 404 });
-    return net.fetch(pathToFileURL(file).toString());
+    return net.fetch(pathToFileURL(i18n.lokaleDatei(file)).toString());
   });
 }
 
@@ -2922,12 +2925,21 @@ function macVorname() {
 }
 function lookOut() { const l = lookLoad(); return { ...l, modus: (s && s.modus) || 'kampf', anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER }; }
 function lookBroadcast() { const out = lookOut(); for (const w of require('electron').webContents.getAllWebContents()) if (!w.isDestroyed() && w.getURL().startsWith('lumen://app/')) w.send('look-changed', out); return out; }
-function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
+function lookLoad() {
+  if (!lookCache) {
+    let gespeichert = {};
+    try { gespeichert = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')); } catch {}
+    lookCache = { ...LOOK_DEFAULT, ...gespeichert };
+    // Sprache: beim ersten Start die des Systems (bestehende Installationen bleiben Deutsch)
+    if (!gespeichert.sprache) lookCache.sprache = Object.keys(gespeichert).length ? 'de' : i18n.systemSprache(app);
+  }
+  return lookCache;
+}
 ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
   if (cmd === 'get') return lookOut();
-  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}) };
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}), ...(arg.sprache ? { sprache: arg.sprache } : {}) };
   if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron, ...(arg.jahresheiliger ? { jahresheiliger: arg.jahresheiliger } : {}), ...(arg.novene ? { novene: arg.novene } : {}) };
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard') || url.startsWith('lumen://app/patron'))) {
     const l = { ...lookLoad() };
@@ -2954,12 +2966,26 @@ ipcMain.handle('look', (e, cmd, arg) => {
     if (arg.jahresheiliger && /^\d{4}$/.test(String(arg.jahresheiliger.jahr)) && /^[a-z0-9]{2,20}$/.test(arg.jahresheiliger.id || '')) l.jahresheiliger = { jahr: +arg.jahresheiliger.jahr, id: arg.jahresheiliger.id };
     if (arg.novene && /^[a-z0-9]{2,20}$/.test(arg.novene.id || '') && /^\d{4}$/.test(String(arg.novene.jahr)) && Array.isArray(arg.novene.tage)) l.novene = { id: arg.novene.id, jahr: +arg.novene.jahr, tage: arg.novene.tage.filter(n => Number.isInteger(n) && n >= 1 && n <= 9).slice(0, 9) };
     if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
+    const neueSprache = l.sprache !== i18n.sprache();
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
+    if (neueSprache) { spracheWechseln(l.sprache); return lookOut(); }
     return lookBroadcast();
   }
   return null;
 });
+
+// Sprache wechseln: Wörterbuch laden, Menü neu bauen, alle Lumen-Seiten neu laden
+function spracheWechseln(l) {
+  i18n.setzen(l);
+  try { buildMenu(); } catch {}
+  for (const w of require('electron').webContents.getAllWebContents()) {
+    if (w.isDestroyed()) continue;
+    const u = w.getURL();
+    if (u.startsWith('lumen://app/') && !u.startsWith('lumen://app/classifier')) w.reloadIgnoringCache();
+    else if (/^https?:/.test(u)) w.send('lumen-sprache', l);
+  }
+}
 
 function broadcast(ch, data) {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(ch, data);
@@ -3414,6 +3440,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  i18n.setzen(lookLoad().sprache);
   settings.init(app.getPath('userData'));
   s = settings.load();
   ses = session.fromPartition('persist:lumen');

@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Darstellung</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Darstellung</title><link rel="stylesheet" href="style.css">
 <style>
 body{padding:24px 18px 80px}.wrap{max-width:1040px;margin:0 auto}
 h1{font:600 26px Fraunces,Georgia,serif}h2{font:600 17px Fraunces,Georgia,serif;margin-bottom:6px}
@@ -30,10 +30,19 @@ small.n{display:block;color:var(--mut);font-size:12px;margin-top:6px}
 .tf-mv.abend::after{content:"";position:absolute;inset:0;background:#ff9a45;mix-blend-mode:multiply;opacity:.26;pointer-events:none}
 .tf-mv .hw{position:absolute;right:6px;bottom:5px;font-size:9px;color:var(--mmut);opacity:.9}
 @media (max-width:980px){.card.mitV{grid-template-columns:1fr}}
+.sprVor{margin-top:12px;border:1px solid var(--bd,#eadfcd);border-radius:12px;padding:10px 14px;display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mut,#7d7462)}.sprVor b{font:560 17px Fraunces,Georgia,serif;color:var(--ink,#26304f)}.sprVor span{border:1px solid var(--bd,#eadfcd);border-radius:8px;padding:2px 8px}
 </style></head><body><div class="wrap">
 <h1>Darstellung</h1>
 <p>So, wie es dir guttut. Diese Einstellungen sind nur für dich und brauchen kein Passwort.</p>
 
+<h2 class="gh">Sprache</h2>
+<div class="grp">
+<div class="card voll"><h2>Sprache von Lumen</h2>
+  <p>Gilt für alle Seiten, Menüs und Meldungen, für Bibel und Tagesinhalte. Lumen wechselt sofort.</p>
+  <div class="seg" id="sprache" translate="no"><button data-v="de">Deutsch</button><button data-v="fr">Français</button><button data-v="it">Italiano</button><button data-v="en">English</button></div>
+  <div class="sprVor" id="sprVor" translate="no" aria-hidden="true"></div>
+</div>
+</div>
 <h2 class="gh">Glaube</h2>
 <div class="grp">
 <div class="card voll"><h2>Ausrichtung</h2>
