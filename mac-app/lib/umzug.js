@@ -6,14 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json'];
+const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'haushalt.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json', 'termine.json'];
 const KDF = { N: 1 << 15, maxmem: 64 << 20 };
 
 const tagebuchDatei = require('./tagebuch-datei');
 function lesen(dir, n, safeStorage) {
-  if (n === 'tagebuch.json') { // verschlüsselt mit dem Schlüsselbund (lib/tagebuch-datei.js)
+  if (n === 'tagebuch.json' || n === 'haushalt.json') { // verschlüsselt mit dem Schlüsselbund (lib/tagebuch-datei.js)
     const r = tagebuchDatei.lesen(path.join(dir, n), safeStorage);
-    if (r.fehler) throw new Error('Das Tagebuch liess sich nicht öffnen');
+    if (r.fehler) throw new Error(n === 'haushalt.json' ? 'Das Haushaltsbuch liess sich nicht öffnen' : 'Das Tagebuch liess sich nicht öffnen');
     return r.daten;
   }
   try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; }
@@ -60,6 +60,7 @@ function einspielen(dir, safeStorage, inhalt) {
       }
       tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue;
     }
+    if (n === 'haushalt.json') { tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue; }
     if (n === 'passwoerter.json') { schreiben(n, { ...j, items: (j.items || []).filter(i => i.pw != null).map(({ klar, ...i }) => ({ ...i, pw: enc(i.pw) })) }); continue; }
     if (n === 'profil.json') { schreiben(n, { a: j.a ? enc(j.a) : undefined, z: j.z ? enc(j.z) : undefined, u: Date.now() }); continue; }
     if (n === 'mail.json') { schreiben(n, Array.isArray(j.konten) ? { konten: j.konten.map(k => ({ ...k, pass: enc(k.pass) })) } : j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }
