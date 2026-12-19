@@ -246,7 +246,7 @@ function classifierJob(payload, timeout = 30000) {
     setTimeout(() => { if (jobs.has(id)) { jobs.delete(id); resolve({ ok: false, error: 'timeout' }); } }, timeout);
   });
 }
-const classifyBytes = (bytes, type) => classifierJob({ bytes, type });
+const classifyBytes = (bytes, type, prio) => classifierJob({ bytes, type, prio: !!prio });
 function verdictOf(sc) {
   if (!sc) return 'ok';
   const explicit = sc.porn + sc.hentai;
@@ -271,7 +271,7 @@ async function classify(msg) {
       type = res.headers.get('content-type') || '';
       bytes = Buffer.from(await res.arrayBuffer());
     }
-    result = await classifyBytes(bytes, type);
+    result = await classifyBytes(bytes, type, msg.src === 'video-frame'); // Videobilder zuerst
   } catch (e) {
     result = { ok: false, error: String(e.message || e) };
   }
