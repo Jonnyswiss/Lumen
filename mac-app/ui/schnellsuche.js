@@ -27,7 +27,7 @@ const WORTE = {
   aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
   nachrichten: 'news srf zeitung', whatsapp: 'chat messenger', telegram: 'chat messenger', threema: 'chat messenger', zoom: 'video treffen meeting anruf',
   dokumente: 'pdf lesen datei', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
-  timer: 'wecker stoppuhr alarm lernzeit', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
+  timer: 'wecker stoppuhr alarm lernzeit', rechner: 'rechnen taschenrechner prozent mwst mehrwertsteuer trinkgeld währung franken euro dollar wechselkurs umrechnen einheiten meter kilo meilen grad', qr: 'qr code scannen lesen erstellen wlan kamera barcode', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
   profil: 'adresse zahlung kreditkarte autofill formular', sicherung: 'backup umzug neuer mac sichern', darstellung: 'hintergrund bild schrift farbe stil warm ruhig abendmodus uhr aussehen',
   werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update', zuhause: 'wlan router fernseher tv konsole playstation xbox switch gäste heimnetz dns familienfilter',
   hilfe: 'einführung fragen anleitung faq', warum: 'motivation gründe', sos: 'notfall versuchung hilfe drang'
@@ -103,6 +103,10 @@ function sammeln() {
   const q = $('q').value.trim(), gesperrt = D.gesperrt, gruppen = [];
   const add = (titel, liste) => { if (liste.length) gruppen.push([titel, liste]); };
   const urlArtig = /^(https?:\/\/)?[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(q);
+  // Rechnung direkt im Suchfeld: «1250*7.7%» zeigt das Ergebnis, Enter öffnet den Rechner
+  if (/\d/.test(q) && /[+\-*/×÷^%√]/.test(q.replace(/^-/, '')) && /^[\d\s.,’'+\-*/×÷:()%^√π]+$/.test(q) && window.lumenRechnen) {
+    try { const v = window.lumenRechnen(q); if (Number.isFinite(v)) add('Rechnen', [{ art: 'q', seite: 'rechner', q, ic: 'rechner', titel: '= ' + new Intl.NumberFormat('de-CH', { maximumFractionDigits: 10 }).format(v), sub: q + ' · Im Rechner öffnen' }]); } catch {}
+  }
   // Bibelstelle zuerst, wenn eine Zahl dabei ist (sonst würde «Joh» nur die Seite finden)
   const r = !gesperrt && q && !urlArtig ? bibelRef(q) : null;
   if (r && /\d/.test(q)) add('Bibel', [{ art: 'bibel', ref: r.ref, ic: 'bibel', titel: r.titel, sub: r.name, vers: r }]);
@@ -145,7 +149,7 @@ function sammeln() {
   // Beste Gruppe nach oben: wenn ein Werkzeug sehr gut passt, kommt es vor die Bibel
   const best = g => Math.max(0, ...g[1].map(x => x.p || 0));
   const fest = gruppen.filter(g => ['Im Web', 'Offene Tabs', 'Lesezeichen', 'Verlauf'].includes(g[0]));
-  const oben = gruppen.filter(g => !fest.includes(g)).sort((a, b) => (a[0] === 'Bibel' && /\d/.test(q) ? -1 : b[0] === 'Bibel' && /\d/.test(q) ? 1 : best(b) - best(a)));
+  const oben = gruppen.filter(g => !fest.includes(g)).sort((a, b) => (a[0] === 'Rechnen' ? -1 : b[0] === 'Rechnen' ? 1 : a[0] === 'Bibel' && /\d/.test(q) ? -1 : b[0] === 'Bibel' && /\d/.test(q) ? 1 : best(b) - best(a)));
   return [...oben, ...fest];
 }
 
