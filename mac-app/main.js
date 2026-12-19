@@ -594,7 +594,15 @@ function closeInner(quiet) {
   try { win.contentView.removeChildView(v); } catch {}
   // Messenger laufen im Hintergrund weiter, damit neue Nachrichten gezählt und gemeldet werden
   if (!(msgBg[name] && msgBg[name].view === v && nachrEinst().hintergrund !== false)) { try { v.webContents.close(); } catch {} if (msgBg[name] && msgBg[name].view === v) delete msgBg[name]; }
+  else bgUnterlegen(v);
   if (!quiet) { layout(); if (win && !win.isDestroyed()) win.webContents.send('inner', null); }
+}
+// Hintergrund-Messenger zuunterst ins Fenster legen (unter alle Tabs), statt sie ohne Fenster und ohne Grösse laden zu lassen
+function bgUnterlegen(v) {
+  if (!win || win.isDestroyed()) return;
+  const b = Object.values(msgBg).find(x => x.view === v); if (!b) return;
+  try { win.contentView.removeChildView(v); } catch {}
+  try { v.setVisible(false); win.contentView.addChildView(v, 0); b.unten = true; } catch { b.unten = false; }
 }
 function layout() {
   if (!win) return;
@@ -604,10 +612,17 @@ function layout() {
     inner.view.setVisible(showI);
     if (showI) inner.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
   }
+  let gedeckt = !!inner && !overlay;
   for (const t of tabs) {
     const show = t.id === activeId && !locked && !overlay && !inner;
     t.view.setVisible(show);
-    if (show) t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
+    if (show) { gedeckt = true; t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); }
+  }
+  // Messenger im Hintergrund: in voller Grösse unter der offenen Seite, damit sie fertig laden und beim Öffnen sofort da sind.
+  // Sichtbar nur, solange eine Seite sie ganz verdeckt (nie bei Sperre, Übersicht oder Startanimation).
+  for (const n of Object.keys(msgBg)) {
+    const b = msgBg[n]; if (!b || (inner && inner.view === b.view) || !b.unten) continue;
+    try { b.view.setVisible(gedeckt && !locked && !overlay && !splash); b.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); } catch {}
   }
   if (sideView) {
     sideView.setVisible(!(locked || overlay));
@@ -963,7 +978,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'navigate': closeInner(); if (t && !locked && !overlay) { const ziel = toUrl(arg); if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) suchSperre(t.view.webContents); else t.view.webContents.loadURL(ziel); } break;
     case 'back': if (inner) { innerZurueck(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
-    case 'reload': if (t) t.view.webContents.reload(); break;
+    case 'reload': if (inner && webappDef(inner.name)) { const iw = inner.view.webContents; iw.__waVersuche = 0; if (iw.isCrashed() || iw.__waTimer) waNeuLaden(iw, inner.name); else iw.reload(); break; } if (t) t.view.webContents.reload(); break; // in einer Web-App lädt der Knopf die Web-App neu, nicht den Tab dahinter
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
     case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
@@ -2695,16 +2710,36 @@ function kartePage(name = 'karte') {
   closeInner(true);
   const bg = msgBg[name];
   if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
-    win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
-    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+    bg.unten = false; bg.view.setVisible(true); win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
+    layout(); bg.view.webContents.focus(); waInnerMelden(); nachrGesehen(name);
+    waWiederbeleben(bg.view.webContents, name); // lief im Hintergrund ins Leere (z. B. noch kein Netz beim Mac-Start): jetzt sofort neu laden
     return bg.shim;
   }
   const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
   inner = { name, view, shim };
   layout(); view.webContents.focus();
-  win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+  waInnerMelden(); nachrGesehen(name);
   return shim;
+}
+// Oben im Tab: Name der Web-App, mit Sanduhr solange sie lädt (vorher war nur eine leere Fläche zu sehen)
+function waInnerMelden() {
+  if (!inner || !win || win.isDestroyed()) return;
+  const W = webappDef(inner.name); if (!W) return;
+  const wc = inner.view.webContents;
+  win.webContents.send('inner', { name: inner.name, title: W.titel, tab: true, laedt: !!(wc && !wc.isDestroyed() && (wc.isLoading() || wc.__waTimer)) });
+}
+// Web-App lädt nicht (kein Netz, Absturz der Seite): selbst nochmals versuchen, statt leer stehen zu bleiben (Fehler 19.12.)
+function waNeuLaden(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  const W = webappDef(name); if (!W) return;
+  clearTimeout(vwc.__waTimer); vwc.__waTimer = null;
+  const u = vwc.getURL();
+  vwc.loadURL(/^https:/.test(u) && W.ok(u) ? u : W.url).catch(() => {});
+}
+function waWiederbeleben(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  if (vwc.__waTimer || vwc.isCrashed() || !/^https:/.test(vwc.getURL() || '')) { vwc.__waVersuche = 0; waNeuLaden(vwc, name); }
 }
 function webappView(name) {
   const W = webappDef(name);
@@ -2717,7 +2752,23 @@ function webappView(name) {
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
   if (name === 'telegram') { vwc.on('did-navigate-in-page', (ev, url) => telegramPruefen(vwc, url)); vwc.on('did-navigate', (ev, url) => telegramPruefen(vwc, url)); }
   if (NACHR_QUELLEN.includes(name)) nachrHaken(name, vwc);
-  vwc.loadURL(W.url);
+  const istInnen = () => !!(inner && inner.view === view);
+  vwc.on('did-start-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-stop-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-finish-load', () => { if (vwc.__waTimer) return; vwc.__waVersuche = 0; if (istInnen()) waInnerMelden(); }); // nach einem Fehler meldet auch die Fehlerseite «fertig»
+  vwc.on('did-fail-load', (ev, code, text, url, isMain) => {
+    // Nur Netzfehler (kein Netz, Zeitüberschreitung, Verbindung weg) nochmals versuchen; eine Sperre von Lumen (-20) bleibt eine Sperre
+    if (!isMain || !((code <= -100 && code > -200) || [-7, -21, -324].includes(code))) return;
+    const n = vwc.__waVersuche = (vwc.__waVersuche || 0) + 1;
+    clearTimeout(vwc.__waTimer);
+    vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), Math.min(30000, 1500 * 2 ** Math.min(n - 1, 5))); // 1.5 s, 3 s, 6 s … höchstens alle 30 s
+  });
+  vwc.on('render-process-gone', (ev, d) => {
+    if (d && d.reason === 'clean-exit') return;
+    clearTimeout(vwc.__waTimer); vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), 1000);
+  });
+  vwc.once('destroyed', () => clearTimeout(vwc.__waTimer));
+  vwc.loadURL(W.url).catch(() => {}); // Fehler fängt did-fail-load ab
   const shim = {
     webContents: vwc,
     isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
@@ -2792,10 +2843,10 @@ function nachrHintergrund() {
   for (const n of NACHR_QUELLEN) {
     const soll = s.setupDone && messengerAn().includes(n) && nachrEinst().hintergrund !== false;
     const bg = msgBg[n];
-    if (soll && !bg) webappView(n);
-    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { bg.view.webContents.close(); } catch {} }
+    if (soll && !bg) { const v = webappView(n).view; bgUnterlegen(v); }
+    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { win.contentView.removeChildView(bg.view); } catch {} try { bg.view.webContents.close(); } catch {} }
   }
-  nachrSenden();
+  layout(); nachrSenden();
 }
 // Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
 const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
