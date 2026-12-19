@@ -19,7 +19,7 @@ function render() {
   // Messenger, Karte und eigene Web-Apps erscheinen als eigener Tab: die Webseite daneben bleibt offen (Wunsch 18.12.)
   if (innerPage && innerPage.tab) {
     const el = document.createElement('div'); el.className = 'tab active app';
-    const label = document.createElement('span'); label.textContent = innerPage.title;
+    const label = document.createElement('span'); label.textContent = (innerPage.laedt ? '⏳ ' : '') + innerPage.title;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = innerPage.title + ' schliessen (läuft im Hintergrund weiter)';
     x.onclick = e => { e.stopPropagation(); k.ui('innerZu'); };
     el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', 'true'); el.tabIndex = 0; el.setAttribute('aria-label', innerPage.title);
@@ -28,7 +28,7 @@ function render() {
     requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   const a = tabs.find(t => t.active);
-  if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title; return; }
+  if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title + (innerPage.laedt ? ' · ' + (window.t ? window.t('wird geladen …') : 'wird geladen …') : ''); return; }
   if (a) {
     $('back').disabled = !a.canBack; $('forward').disabled = !a.canForward;
     if (document.activeElement !== $('addr')) $('addr').value = a.url;
