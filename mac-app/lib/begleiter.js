@@ -4,7 +4,9 @@
 // Diese Datei enthält die Teile, die Lumen (App und Wächter) und der Begleiter gleich rechnen müssen.
 const crypto = require('crypto');
 
-const BASE = 'https://jonnyswiss.github.io/Lumen/';
+// Neue Adresse seit dem Umzug zur Organisation «Lumen App» (19.12.2026). Die Startseite der Website leitet
+// Begleiter-Links (#k=, #a=, …) an /begleiter/ weiter; so funktionieren die Links mit und ohne Website.
+const BASE = 'https://lumenapp-ch.github.io/Lumen/';
 
 // 6-stelliger Code aus einem Text (wie TOTP, nur mit Text statt Zeitfenster)
 function code(key, text) {

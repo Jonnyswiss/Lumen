@@ -1,7 +1,7 @@
 {
   "name": "lumen",
   "productName": "Lumen",
-  "version": "1.93.0",
+  "version": "1.94.0",
   "description": "Geschützter Browser mit lokalem Inhaltsfilter, App-Sperren und Zeitlimits",
   "main": "main.js",
   "license": "MIT",
@@ -27,6 +27,6 @@
     "qrcode": "^1.5.4"
   },
   "lumenUpdate": {
-    "manifest": "https://github.com/Jonnyswiss/Lumen/releases/latest/download/latest.json"
+    "manifest": "https://github.com/lumenapp-ch/Lumen/releases/latest/download/latest.json"
   }
 }

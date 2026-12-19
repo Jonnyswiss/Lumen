@@ -109,7 +109,7 @@ Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff 
 
 ## 9. GitHub
 
-Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
+Download, Updates und der Lumen Begleiter (lumenapp-ch.github.io/Lumen) liegen bei GitHub (GitHub Inc., USA), im Konto der Organisation «Lumen App» (lumenapp-ch). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
 
 ## 10. Deine Rechte
 
