@@ -224,7 +224,7 @@ enum WebApps {
 /// Lumen Begleiter (Mac 1.52): Ermutigungen der Vertrauensperson kommen per Link (#e=…) an.
 @MainActor
 enum Begleiter {
-    static let base = "https://jonnyswiss.github.io/Lumen/"
+    static let base = "https://lumenapp-ch.github.io/Lumen/"
     private static let file: URL = {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Lumen", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)

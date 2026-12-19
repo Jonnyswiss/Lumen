@@ -54,8 +54,8 @@ jobs:
           xcrun simctl install "$DEV" "$APP"
           mkdir -p bilder
           for s in ${{ inputs.bilder }}; do
-            xcrun simctl terminate "$DEV" ch.jonnyswiss.lumen 2>/dev/null || true
-            xcrun simctl launch "$DEV" ch.jonnyswiss.lumen -LumenVorschau "$s"
+            xcrun simctl terminate "$DEV" ch.lumenapp.lumen 2>/dev/null || true
+            xcrun simctl launch "$DEV" ch.lumenapp.lumen -LumenVorschau "$s"
             sleep 12
             xcrun simctl io "$DEV" screenshot "bilder/$s.png"
           done

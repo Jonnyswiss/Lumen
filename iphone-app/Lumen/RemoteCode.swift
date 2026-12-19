@@ -9,7 +9,7 @@ import CoreImage.CIFilterBuiltins
 /// Am iPhone liegt der Schlüssel im Schlüsselbund, nur auf diesem Gerät und ohne Zugriff für die Person.
 @MainActor
 enum RemoteCode {
-    private static let account = "ch.jonnyswiss.lumen.freigabe"
+    private static let account = "ch.lumenapp.lumen.freigabe"
     private static var used = Set<String>()
 
     static var isSetUp: Bool { loadKey() != nil }

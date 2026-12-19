@@ -1,6 +1,14 @@
-# Lumen fürs iPhone – Version 1.79
+# Lumen fürs iPhone – Version 1.95
 
-Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter Browser mit Bild-, Video- und Textfilter, Startseite mit dem Heiligen des Tages, den Tageslesungen und dem Wort des Tages, Tagebuch mit Morgenroutine, Ave Maria, eigenen Punkten, Abendreflexion und «Schwierige Momente», Bibel (Allioli, ohne Internet), Notfall-Knopf (sperrt den Browser 12 Minuten), Fokus-Wächter (drei Fragen nach 15 Minuten Ablenkung), feste Fokuszeiten, Wetter, Karte mit Routen und ÖV-Fahrplan, YouTube in Ruhe, Schlafenszeit, Wochenziel, Statistik, «Mein Plan» mit dem 90-Tage-Programm «Reinheit», Aufgaben mit Erinnerungen, Timer und Wecker (Lernzeit mit Sperre gegen Ablenkungen), unten die Leiste Start, Browser, Mein Tag, Mein Plan und Mehr (mit Suche über alle Werkzeuge), eine ruhige Startseite, mehrere Pläne gleichzeitig und Wege durchs Kirchenjahr (Advent, Fastenzeit), Mein Patron, Dokumente (PDF lesen und markieren), Nachschlagen, Übersetzer, eigene Web-Apps, Hell oder dunkel (Creme, Weiss, Dunkel, wie das iPhone), Glaubensausrichtung, das neue App-Symbol, Frühwarnung für schwierige Zeiten, Meilensteine, eigene Ersatz-Tätigkeiten, Abendruhe, Wochenbericht nur mit Zahlen für die Vertrauensperson, Einstellungen mit dem Passwort der Vertrauensperson, eine Hilfe-Seite statt leerer Seite bei Sperren, Dankbarkeit und Browserzeit im Tagebuch, eine verschlüsselte Tagebuch-Sicherung und einen Tagebuch-Abgleich mit dem Mac über iCloud Drive, Freigaben gesperrter Seiten durch die Vertrauensperson (mit Passwort oder Code aus ihrer Code-App), Tagesimpuls, Lesemodus, Kirchenjahr und Kalender (auf Wunsch mit deinen Terminen), 30-Tage-Weg, Wochenrückblick am Sonntag, Einkaufsmodus für Kleidergeschäfte, Bewegung statt Bildschirm, Darstellung mit Abendlicht und grösserer Schrift, eine Status-Seite, eine Einführung, einen Verlauf (90 Tage, Löschen nur mit dem Passwort der Vertrauensperson) und eine Sperrliste für Safari.
+Gleicher Stand wie Lumen 1.95 am Mac, angepasst ans iPhone.
+
+**Neu in dieser Version**
+- **Face ID oder eigener Code** für deine privaten Bereiche: Tagebuch, Notizen, Haushaltsbuch, Aufgaben, Mein Profil, Kalender, Statistik und Verlauf. Einstellbar unter Mehr › Face ID und Code. Das Passwort deiner Vertrauensperson bleibt davon unberührt.
+- **«Mehr» aufgeräumt** wie am Mac: oben deine Favoriten (über «Anpassen» selbst wählen), darunter alle Werkzeuge nach Themen, oben rechts dein Profilbild.
+- **Timer** oben in «Mehr» sichtbar, mit Ton und Mitteilung, auch wenn Lumen offen ist.
+- **Neue Werkzeuge:** Mein Profil (mit eigenem Foto), Haushaltsbuch, Rechner mit Währungen und Einheiten, QR-Codes lesen (mit der Kamera) und erstellen, neuer Kalender mit eigenen Terminen, Erinnerungen und auf Wunsch dem Apple-Kalender, PDF bearbeiten (markieren, Text, Unterschrift, Seiten zusammenfügen).
+- **Sprache:** Die Lumen-Seiten erscheinen auf Deutsch, Französisch, Italienisch oder Englisch (Darstellung › Sprache). Einige iPhone-eigene Knöpfe sind noch deutsch.
+- **Diktieren:** Am iPhone mit dem Mikrofon der Tastatur.
 
 ## Was du brauchst
 - deinen Mac und dein iPhone mit Kabel
@@ -8,18 +16,18 @@ Gleiche App wie am Mac: gleiches Symbol, Design «Warmes Creme», geschützter B
 - das Programm **Xcode** (gratis im Mac App Store, gross: rund 10 GB)
 
 ## Installieren (einmal, ca. 30 Minuten)
-1. **Xcode** aus dem Mac App Store laden und einmal öffnen (es installiert noch Zusatzteile).
-2. Diese ZIP-Datei entpacken und **Lumen.xcodeproj** doppelklicken.
+1. **Xcode** aus dem Mac App Store laden und einmal öffnen. Wenn es fragt, «iOS» zum Installieren ankreuzen.
+2. Die ZIP-Datei entpacken und im Ordner **iphone-app** die Datei **Lumen.xcodeproj** doppelklicken.
 3. In Xcode: Menü **Xcode › Settings › Accounts** › **+** › Apple-ID anmelden.
 4. Links oben auf das blaue **Lumen** klicken. Unter **Targets** zuerst **Lumen**, dann **LumenSperrliste** wählen, jeweils **Signing & Capabilities** › **Team**: deinen Namen («Personal Team») wählen.
-   - Erscheint ein Fehler zur «Bundle Identifier»: bei beiden Targets `ch.jonnyswiss.lumen` durch z. B. `ch.jonnyswiss.lumen2` ersetzen (beim zweiten bleibt `.Sperrliste` hinten dran).
+   - Erscheint ein Fehler zur «Bundle Identifier»: bei beiden Targets `ch.lumenapp.lumen` durch z. B. `ch.lumenapp.lumen2` ersetzen (beim zweiten bleibt `.Sperrliste` hinten dran).
 5. iPhone mit dem Kabel anschliessen, auf dem iPhone **Vertrauen** tippen.
 6. Auf dem iPhone: **Einstellungen › Datenschutz & Sicherheit › Entwicklermodus** einschalten, neu starten.
 7. In Xcode oben in der Mitte dein iPhone auswählen und auf **▶** klicken.
 8. Auf dem iPhone: **Einstellungen › Allgemein › VPN & Geräteverwaltung** › deine Apple-ID › **Vertrauen**.
 9. Lumen öffnen. Der Assistent führt durch die Einrichtung; das Passwort legt deine Vertrauensperson fest.
 
-**Wichtig:** Mit der normalen Apple-ID läuft die App nur **7 Tage**, danach Schritt 7 wiederholen. Mit dem bezahlten Apple-Entwicklerkonto (rund 100 Franken pro Jahr) läuft sie ein Jahr.
+**Wichtig:** Mit der normalen Apple-ID läuft die App nur **7 Tage**, danach Schritt 7 wiederholen (deine Einträge bleiben). Mit dem bezahlten Apple-Entwicklerkonto (rund 100 Franken pro Jahr) läuft sie ein Jahr.
 
 ## Apps und Inhalte ab 18 direkt in Lumen sperren
 Unter **Einstellungen › Apps sperren und Inhalte ab 18** zeigt Lumen Apples Liste deiner Apps: ankreuzen = gesperrt, «Freigeben» = wieder erlaubt. Zusätzlich sperrt Lumen in Apple-Apps (Bücher, Apple TV, Musik, Podcasts, App Store) Inhalte ab 18: Filme und Serien nach Altersfreigabe, explizite Musik und Bücher, erotische Bücher, und Safari-Webseiten für Erwachsene. Solange das aktiv ist, lässt sich Lumen nicht löschen.
@@ -39,9 +47,9 @@ Die Seiten kommen unverändert aus der Mac-App. Wenn sich das Mac-Tagebuch ände
 `python3 Werkzeuge/mac-seiten-uebernehmen.py <Ordner der Mac-App>/ui`
 
 ## Stand
-Gleicher Stand wie Lumen 1.79 am Mac: Notizen (Ordner, Checklisten, geprüfte Bilder, Sichern als PDF/Text), ruhige Startseite, Leiste unten (Start, Browser, Mein Tag, Mein Plan, Mehr), alle Werkzeuge unter «Mehr», Hell/Dunkel, Schutzregeln für Instagram, TikTok & Co., Telegram in Lumen, Wahl «Glauben» oder «Kampf» in der Einrichtung und in den Einstellungen.
-Noch nicht am iPhone: Mail (vorerst nur am Mac), Werbe- und Cookie-Blocker, Anfragen an den Begleiter.
-Diese Version wurde noch nicht auf einem echten iPhone gebaut. Zeigt Xcode einen Fehler, schick einfach ein Bildschirmfoto in den Chat.
+Diese Version wurde auf GitHub für den iPhone-Simulator gebaut und dort gestartet, aber noch nicht auf einem echten iPhone ausprobiert. Zeigt Xcode einen Fehler, schick einfach ein Bildschirmfoto in den Chat.
+Noch nicht am iPhone: Mail (vorerst nur am Mac), Passwörter (dafür gibt es Apples Passwörter-App), Werbe- und Cookie-Blocker, Abgleich aller Bereiche mit dem Mac (bisher nur das Tagebuch), Dateitresor mit Scannen. Diese Teile kommen in den nächsten Versionen.
+Was Apple nicht erlaubt: Eine App kann nicht im Hintergrund mithören («Hey Lumen») und andere Apps nur mit dem bezahlten Entwicklerkonto sperren.
 
 ## Tagebuch mit dem Mac abgleichen
 
