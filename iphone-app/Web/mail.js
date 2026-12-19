@@ -6,7 +6,7 @@ const FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f'
 const farbe = t => { let h = 0; for (const c of String(t)) h = (h * 31 + c.charCodeAt(0)) >>> 0; return FARBEN[h % FARBEN.length]; };
 const kuerzel = t => { const w = String(t || '?').replace(/["'<>@].*$/, '').trim().split(/[\s.\-_]+/).filter(Boolean); return ((w[0] || '?')[0] + (w.length > 1 ? w[w.length - 1][0] : (w[0] || '')[1] || '')).toUpperCase(); };
 const kontoVon = id => konten.find(k => k.id === id) || {};
-const zeit = d => { const x = new Date(d), n = new Date(); if (x.toDateString() === n.toDateString()) return x.toTimeString().slice(0, 5); const tage = (n - x) / 864e5; return tage < 6 ? x.toLocaleDateString('de-CH', { weekday: 'short' }) : x.toLocaleDateString('de-CH', { day: 'numeric', month: 'short' }); };
+const zeit = d => { const x = new Date(d), n = new Date(); if (x.toDateString() === n.toDateString()) return x.toTimeString().slice(0, 5); const tage = (n - x) / 864e5; return tage < 6 ? x.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short' }) : x.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'short' }); };
 const gruppe = d => { const x = new Date(d), n = new Date(); const h = new Date(n.getFullYear(), n.getMonth(), n.getDate()); if (x >= h) return 'Heute'; if (x >= new Date(h - 864e5)) return 'Gestern'; if (x >= new Date(h - 6 * 864e5)) return 'Diese Woche'; if (x >= new Date(h - 30 * 864e5)) return 'Dieser Monat'; return 'Früher'; };
 
 async function start() {
@@ -106,13 +106,13 @@ async function lesen(m, el) {
   const name = String(r.from || '').replace(/<.*>/, '').replace(/"/g, '').trim() || r.fromAddr;
   const k = kontoVon(m.konto);
   box.innerHTML = `<h2>${esc(r.subject || '(ohne Betreff)')}</h2>
-    <div class="kopf"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div><b>${esc(name)}</b>${r.fromAddr && r.fromAddr !== name ? ` <span class="small" style="color:var(--mut)">&lt;${esc(r.fromAddr)}&gt;</span>` : ''}<small>${konten.length > 1 ? 'an ' + esc(k.titel || r.kontoUser) + ' · ' : ''}${esc(new Date(r.date).toLocaleString('de-CH', { dateStyle: 'medium', timeStyle: 'short' }))}</small></div></div>
+    <div class="kopf"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div><b>${esc(name)}</b>${r.fromAddr && r.fromAddr !== name ? ` <span class="small" style="color:var(--mut)">&lt;${esc(r.fromAddr)}&gt;</span>` : ''}<small>${konten.length > 1 ? 'an ' + esc(k.titel || r.kontoUser) + ' · ' : ''}${esc(new Date(r.date).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'medium', timeStyle: 'short' }))}</small></div></div>
     <div class="akt"><button id="rAnt">↩ Antworten</button><button id="rWei">↪ Weiterleiten</button><button id="rDel">🗑 Löschen</button></div>
     <div class="pruef${r.hidden ? ' aus' : ''}">${r.hidden ? `Beim Öffnen geprüft: ${r.hidden} Bild${r.hidden > 1 ? 'er' : ''} ausgeblendet` : r.shown ? `✓ Beim Öffnen geprüft: ${r.shown} Bild${r.shown > 1 ? 'er' : ''} unbedenklich` : '✓ Beim Öffnen geprüft'}</div>`;
   const zitat = (r.text || '').split('\n').map(l => '> ' + l).join('\n');
   const anAlias = (k.aliase || []).find(a => String(m.an || '').toLowerCase() === a);
   $('rAnt').onclick = () => compose({ konto: m.konto, von: anAlias, to: r.fromAddr || m.adresse, subject: /^(re|aw):/i.test(r.subject) ? r.subject : 'Re: ' + r.subject, text: '\n\n' + zitat, inReplyTo: r.messageId, references: [...(r.references || []), r.messageId].filter(Boolean) });
-  $('rWei').onclick = () => compose({ konto: m.konto, to: '', subject: /^(fwd|wg):/i.test(r.subject) ? r.subject : 'Wg: ' + r.subject, text: `\n\n---------- Weitergeleitete Mail ----------\nVon: ${r.from}\nDatum: ${new Date(r.date).toLocaleString('de-CH')}\nBetreff: ${r.subject}\n\n${r.text || ''}` });
+  $('rWei').onclick = () => compose({ konto: m.konto, to: '', subject: /^(fwd|wg):/i.test(r.subject) ? r.subject : 'Wg: ' + r.subject, text: `\n\n---------- Weitergeleitete Mail ----------\nVon: ${r.from}\nDatum: ${new Date(r.date).toLocaleString((window.LUMEN_LOCALE || 'de-CH'))}\nBetreff: ${r.subject}\n\n${r.text || ''}` });
   $('rDel').onclick = async () => { $('rDel').disabled = true; const x = await M('loeschen', { konto: m.konto, ordner: m.ordner, uid: m.uid }); if (x && x.ok) { list = list.filter(y => y !== m); cur = null; zeigeListe(); box.innerHTML = '<div class="leer">In den Papierkorb gelegt.</div>'; } else { $('rDel').disabled = false; alert((x && x.error) || 'Löschen ging nicht.'); } };
   if (r.html) {
     const f = document.createElement('iframe'); f.setAttribute('sandbox', 'allow-same-origin');

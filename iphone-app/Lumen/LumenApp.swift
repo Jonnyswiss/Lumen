@@ -147,6 +147,10 @@ final class Navigation: ObservableObject {
         default:
             if name.hasPrefix("w_"), let u = WebApps.url(name) { openInBrowser(u); break }
             if let u = Messenger.urls[name], Messenger.an.contains(name) { openInBrowser(u); break }
+            if name == "touchid" {
+                Task { @MainActor in try? await Task.sleep(nanoseconds: 350_000_000); self.blatt = Blatt(id: name) }
+                break
+            }
             let erlaubt = ["patron", "notizen", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
             guard erlaubt.contains(name) else { break }
             Task { @MainActor in
@@ -165,10 +169,12 @@ final class Navigation: ObservableObject {
 /// Eingebaute Seite als Blatt, immer mit sichtbarem „Fertig“ (wie der Zurück-Knopf am Mac).
 struct SheetPage: View {
     let model: PageModel
+    /// Privater Bereich (Face ID / eigener Code), z. B. "notizen"
+    var bereich: String = ""
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        PageContainer(model: model)
+        PrivatTor(bereich: bereich) { PageContainer(model: model) }
             .safeAreaInset(edge: .top, spacing: 0) {
                 HStack {
                     Button { dismiss() } label: { Label("Fertig", systemImage: "chevron.left") }
@@ -185,6 +191,7 @@ struct SheetPage: View {
 struct RootView: View {
     @EnvironmentObject var store: AppStore
     @EnvironmentObject var nav: Navigation
+    @Environment(\.scenePhase) private var scenePhase
 
     var body: some View {
         ZStack {
@@ -218,11 +225,12 @@ struct RootView: View {
             if store.setupDone { nav.introOnce() }
         }
         .onChange(of: store.setupDone) { _, done in if done { nav.introOnce() } }
+        .onChange(of: scenePhase) { _, p in Privat.shared.phase(p) }
         .sheet(isPresented: $nav.showHelp) {
             SheetPage(model: nav.helpPage)
         }
         .sheet(isPresented: $nav.showCalendar) {
-            SheetPage(model: nav.calendarPage)
+            SheetPage(model: nav.calendarPage, bereich: "kalender")
                 .onAppear { nav.calendarPage.run("typeof load === 'function' && load()") }
                 .presentationDragIndicator(.visible)
         }
@@ -230,7 +238,7 @@ struct RootView: View {
             SheetPage(model: nav.kartePage)
         }
         .sheet(isPresented: $nav.showAufgaben) {
-            SheetPage(model: nav.aufgabenPage)
+            SheetPage(model: nav.aufgabenPage, bereich: "aufgaben")
                 .onAppear { nav.aufgabenPage.load("aufgaben.html") }
         }
         .sheet(isPresented: $nav.showTimer) {
@@ -238,7 +246,7 @@ struct RootView: View {
                 .onAppear { nav.timerPage.run("typeof load === 'function' && load()") }
         }
         .sheet(item: $nav.blatt) { b in
-            SheetPage(model: nav.seite(b.id))
+            if b.id == "touchid" { PrivatEinstellungen() } else { SheetPage(model: nav.seite(b.id), bereich: b.id) }
         }
         .sheet(isPresented: $nav.showSettings) {
             SettingsView()
@@ -247,7 +255,7 @@ struct RootView: View {
                 .presentationDragIndicator(.visible)
         }
         .sheet(isPresented: $nav.showStatistik) {
-            SheetPage(model: nav.statistikPage)
+            SheetPage(model: nav.statistikPage, bereich: "statistik")
                 .onAppear { nav.statistikPage.load("statistik.html") }
         }
         .sheet(isPresented: $nav.showWetter) {

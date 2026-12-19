@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Einstellungen</title><link rel="stylesheet" href="style.css">
 <style>
 body{background:var(--bg)}
 .lay{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
@@ -118,6 +118,7 @@ details.mehr textarea{margin-top:4px}
     <label class="row"><input type="checkbox" id="blockDomains"><span>Bekannte Erwachsenen-Seiten sperren<small>Rund 45 000 Adressen aus öffentlichen Listen</small></span></label>
     <label class="row"><input type="checkbox" id="blockExtended"><span>Erweiterte Sperrliste<small>Rund 900 000 weitere Adressen, gründlicher, sperrt aber gelegentlich harmlose Seiten</small></span></label>
     <label class="row"><input type="checkbox" id="systemWide"><span>Auch in allen anderen Apps sperren<small>Bekannte Erwachsenen-Seiten, eigene Sperrliste und SafeSearch gelten dann für jede App auf dem Mac, nicht nur für Lumen. Wirkt nach „Schutz einrichten".</small></span></label>
+    <label class="row"><input type="checkbox" id="zuhauseSchutz"><span>Schutz fürs ganze Zuhause<small>Zeigt die Seite «Zuhause schützen»: Anleitung für einen Familienfilter im WLAN-Router, damit auch Fernseher, Spielkonsolen und Geräte von Gästen geschützt sind. Lumen prüft dann regelmässig, ob der Filter noch wirkt. <a href="#" id="zuhauseOeffnen">Einrichten und prüfen …</a></small></span></label>
     <label class="row"><input type="checkbox" id="blockKeywords"><span>Adressen mit eindeutigen Stichwörtern sperren</span></label>
     <label class="row"><input type="checkbox" id="safeSearch"><span>SafeSearch erzwingen<small>Google, Bing, DuckDuckGo, Yahoo, Ecosia und eingeschränkter Modus bei YouTube</small></span></label>
     <label class="row"><input type="checkbox" id="imageFilter"><span>Bilder mit KI prüfen und anstössige verwischen</span></label>
@@ -144,6 +145,15 @@ details.mehr textarea{margin-top:4px}
       <b>Apple TV, Bücher und Musik erlauben, aber nur passende Inhalte?</b>
       <p>In diese Apps kann Lumen nicht hineinschauen, ihre Inhalte sind von Apple verschlüsselt. Dafür hat macOS einen eigenen Altersfilter. So geht es: Bildschirmzeit öffnen → „Inhalt &amp; Datenschutz“ einschalten → „Store-Einschränkungen“: Filme und TV-Sendungen auf „ab 12“ oder strenger, „Explizite Bücher“ und „Explizite Musik, Podcasts &amp; News“ ausschalten, „Musikvideos“ ausschalten. Dann einen Bildschirmzeit-Code festlegen, den nur die Vertrauensperson kennt.</p>
       <button class="sec" id="openST">Bildschirmzeit öffnen</button>
+    </div>
+    <div class="rows" style="margin-top:14px">
+    <label class="row"><input type="checkbox" id="fremdeBrowserSperren"><span>Auch unbekannte Browser sperren<small>Der Wächter erkennt Browser auch dann, wenn sie in keiner Liste stehen: an ihrem Chrome- oder Firefox-Kern oder daran, dass sie Webadressen öffnen wollen. Normale Apps wie Slack, Spotify oder Mail bleiben erlaubt.</small></span></label>
+    <label class="row"><input type="checkbox" id="vpnSperren"><span>VPN und Proxy sperren<small>VPN-Apps werden beendet, VPN-Verbindungen getrennt und eingetragene Proxys ausgeschaltet. Sonst könnten sie die Sperrliste für andere Apps umgehen.</small></span></label>
+    </div>
+    <div class="inapp" id="erkanntBox">
+      <b>Zuletzt erkannt und gesperrt</b>
+      <p id="erkanntListe">Bisher nichts.</p>
+      <label>Trotzdem erlauben (App-Name oder Name der VPN-Verbindung, einer pro Zeile, z. B. für ein Firmen-VPN)<textarea id="appAusnahmen" style="min-height:60px"></textarea></label>
     </div>
     <details class="mehr"><summary>Als Text bearbeiten (für Apps, die nicht in der Liste stehen)</summary>
       <div class="grid" style="margin-top:8px">
@@ -247,6 +257,7 @@ details.mehr textarea{margin-top:4px}
       <p id="protText"></p>
       <div style="display:flex;gap:8px"><button id="protect">Schutz einrichten</button><button id="unprotect" class="sec hidden">Schutz aufheben</button></div>
       <div id="protMsg" class="msg"></div>
+      <div class="inapp hidden" id="fvBox"><b id="fvTitel"></b><p id="fvText"></p><button class="sec hidden" id="fvOeffnen">Einstellungen öffnen</button></div>
       <div class="teil">
         <h3><span class="t navy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2"/></svg></span>Passwort der Vertrauensperson</h3>
         <p id="pinInfo"></p>

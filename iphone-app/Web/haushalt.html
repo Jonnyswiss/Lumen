@@ -1,0 +1,138 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Haushaltsbuch</title><link rel="stylesheet" href="style.css">
+<style>
+:root{--ein:#5e8a5a;--aus:#a2412f;--soft:#fffaf0;--line:#f3ead9;--track:#f1e6d2}
+body{padding:24px 26px 60px}.wrap{max-width:1180px;margin:0 auto}
+.hidden{display:none!important}
+.top{display:flex;align-items:flex-end;gap:14px;margin-bottom:16px;flex-wrap:wrap}
+h1{font:600 30px Fraunces,Georgia,serif;margin:0}.sub{color:var(--mut);font-size:13px;margin-top:2px}
+.pill{font:inherit;font-size:12.5px;color:var(--mut);border:1px solid var(--bd);border-radius:20px;padding:5px 12px;background:var(--card);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.pill:hover{border-color:var(--acc);color:var(--acc)}.pill.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pill svg,.ico{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.mon{margin-left:auto;display:flex;align-items:center;gap:8px;font:600 18px Fraunces,serif}
+.mon button{width:32px;height:32px;border-radius:10px;border:1px solid var(--bd);display:grid;place-items:center;color:var(--acc);background:var(--card);font:700 16px Nunito;padding:0}
+.mon button:hover{border-color:var(--acc)}.mon #monName{min-width:150px;text-align:center}
+.mon .heute{width:auto;padding:0 10px;font-size:12.5px}
+.fehler{background:#f8e4df;color:var(--aus);border-radius:12px;padding:10px 14px;margin-bottom:14px}
+.kpi{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:14px}
+.k,.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 4px 16px rgba(120,90,40,.06)}
+.k{padding:14px 18px}
+.k small{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--mut)}
+.k .v{font:600 27px Fraunces,serif;margin-top:3px;font-variant-numeric:tabular-nums}.k .v i{font:600 14px Nunito;color:var(--mut);font-style:normal;margin-right:5px}
+.k .d{font-size:12.5px;color:var(--mut);margin-top:2px;min-height:18px}
+.plus{color:var(--ein)}.minus{color:var(--aus)}
+.bar{height:7px;border-radius:7px;background:var(--track);margin-top:9px;overflow:hidden}.bar b{display:block;height:100%;border-radius:7px;background:var(--acc);transition:width .4s}
+.tipps{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tipp{font-size:13px;border-radius:12px;padding:7px 12px;background:var(--card);border:1px solid var(--bd);display:flex;gap:7px;align-items:center}
+.tipp:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--acc);flex:none}
+.tipp.warn:before{background:var(--aus)}.tipp.gut:before,.tipp.spende:before{background:var(--ein)}.tipp.acht:before{background:#d1a54a}
+.grid{display:grid;grid-template-columns:1.25fr 1fr;gap:16px;align-items:start}
+.c{padding:16px 18px;margin-bottom:16px}
+.c h2{font:600 18px Fraunces,serif;margin:0 0 10px;display:flex;align-items:center;gap:8px}.c h2 .r{margin-left:auto;font:600 12.5px Nunito;color:var(--acc);cursor:pointer;background:none;border:0;padding:0}
+.add{display:flex;gap:8px;align-items:center;background:var(--soft);border:1px dashed #e1cfa6;border-radius:14px;padding:10px;margin-bottom:6px;flex-wrap:wrap}
+.seg{display:flex;border:1px solid var(--bd);border-radius:10px;overflow:hidden;font-size:13px;font-weight:700;flex:none;background:var(--card)}
+.seg button{padding:7px 11px;color:var(--mut);background:none;border:0;border-radius:0}
+.seg button.on[data-a=aus]{background:#f6e0de;color:var(--aus)}.seg button.on[data-a=ein]{background:#e4efe0;color:var(--ein)}
+.add input,.add select,.f input,.f select,.f textarea{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit;background:var(--card);color:var(--fg);width:auto}
+.add .betrag{width:120px;font-weight:800;text-align:right}.add .was{flex:1;min-width:140px}.add select{max-width:170px}.add input[type=date]{width:135px}
+.add button.go{border-radius:10px;padding:8px 14px}
+.rechnung{font-size:12px;color:var(--acc);margin:0 4px 8px;min-height:16px}
+.filter{display:flex;gap:6px;align-items:center;font-size:12.5px;color:var(--mut);margin:4px 2px}
+.day{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;font-weight:800;color:var(--acc);margin:14px 4px 4px;display:flex}.day span{margin-left:auto;color:var(--mut);letter-spacing:0;text-transform:none;font-weight:700}
+.e{display:flex;align-items:center;gap:12px;padding:8px 6px;border-bottom:1px solid var(--line);cursor:pointer;border-radius:10px}
+.e:hover{background:rgba(168,120,31,.05)}
+.ic{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none}
+.ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.e .t{flex:1;min-width:0}.e .t div{font-weight:700;font-size:14.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.e .t small{color:var(--mut);font-size:12px}
+.e .b{font-weight:800;font-size:14.5px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{font-size:10.5px;font-weight:800;color:var(--acc);background:#fff3d6;border-radius:20px;padding:1px 7px;margin-left:6px;vertical-align:1px}
+.leer{color:var(--mut);font-size:13.5px;padding:22px 8px;text-align:center;line-height:1.6}
+.donut{display:flex;gap:18px;align-items:center}
+.donut svg{flex:none}
+.leg{flex:1;font-size:13px;min-width:0}.leg div{display:flex;align-items:center;gap:8px;padding:3px 4px;border-radius:7px;cursor:pointer}.leg div:hover,.leg div.on{background:rgba(168,120,31,.08)}
+.leg i{width:10px;height:10px;border-radius:3px;flex:none}.leg span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.leg b{font-variant-numeric:tabular-nums}
+.bud .r{font-size:13px;margin:10px 0 0}.bud .r div{display:flex;gap:8px}.bud .r div span{margin-left:auto;color:var(--mut);font-size:12.5px}
+.bud .bar{height:6px;margin-top:5px}
+.ziel{margin:8px 0 12px}.ziel .kopf{display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700}.ziel .kopf span{margin-left:auto;font-weight:600;color:var(--mut);font-size:12.5px}
+.ziel .akt{display:flex;gap:6px;margin-top:6px}.ziel .akt button{font-size:12px;padding:3px 10px;border-radius:20px}
+.ziel .akt input{width:110px;font-size:12.5px;padding:3px 8px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg)}
+.yr{display:flex;align-items:flex-end;gap:7px;height:100px;margin-top:8px}
+.yr div{flex:1;display:flex;gap:2px;align-items:flex-end;height:100%;cursor:pointer;border-radius:5px}.yr div.akt{background:rgba(168,120,31,.08)}
+.yr i{flex:1;border-radius:4px 4px 0 0;min-height:2px}.yr i.e1{background:#b9cfb0}.yr i.a1{background:#e2b9ad}.yr div.akt i.e1{background:#8aa67a}.yr div.akt i.a1{background:#c2614c}
+.yl{display:flex;gap:7px;font-size:10.5px;color:var(--mut);margin-top:4px}.yl span{flex:1;text-align:center}
+.foot2{display:flex;gap:12px;margin-top:8px;font-size:12.5px;color:var(--mut);align-items:center;flex-wrap:wrap}.foot2 i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:4px}
+.werk{display:flex;gap:8px;flex-wrap:wrap;margin-top:4px;align-items:center}
+.werk .pill{color:var(--acc);font-weight:700}
+.schutz{font-size:12.5px;color:var(--mut);display:flex;align-items:center;gap:6px;margin-right:auto}
+.geld{transition:filter .2s}body.verborgen .geld{filter:blur(7px);user-select:none}
+/* Blatt (Dialog) */
+.blatt{position:fixed;inset:0;background:rgba(38,48,79,.28);display:flex;align-items:flex-start;justify-content:center;padding:50px 20px;z-index:50;overflow:auto}
+.blatt .in{background:var(--bg);border:1px solid var(--bd);border-radius:18px;box-shadow:0 24px 60px rgba(60,40,10,.25);width:min(760px,100%);padding:20px 22px 22px;position:relative}
+.blatt h3{font:600 22px Fraunces,serif;margin:0 0 4px}.blatt .x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:22px;padding:4px 8px}
+.f{display:grid;grid-template-columns:140px 1fr;gap:10px 14px;align-items:center;margin-top:14px}.f label{font-size:13px;color:var(--mut);font-weight:700}
+.f input,.f select,.f textarea{width:100%}.f textarea{min-height:60px;font-family:Nunito,sans-serif;font-size:14px}
+.knopfe{display:flex;gap:8px;margin-top:18px;align-items:center}.knopfe .weg{margin-right:auto;background:none;border-color:var(--aus);color:var(--aus)}
+.zeile{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid var(--line);font-size:14px}
+.zeile .n{flex:1;min-width:0}.zeile small{color:var(--mut);display:block;font-size:12px}
+.zeile input{border:1px solid var(--bd);border-radius:8px;padding:5px 8px;font:inherit;background:var(--card);color:var(--fg)}
+.zeile button.mini{background:none;border:0;color:var(--mut);font-size:17px;padding:2px 6px}.zeile button.mini:hover{color:var(--aus)}
+.farbe{width:18px;height:18px;border-radius:6px;border:0;padding:0;cursor:pointer;flex:none}
+.lab{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:800;margin:18px 4px 4px}
+.summe{display:flex;gap:16px;font-size:13px;color:var(--mut);margin:10px 4px}.summe b{color:var(--fg)}
+table.imp{width:100%;border-collapse:collapse;font-size:13px;margin-top:10px}table.imp td,table.imp th{padding:5px 6px;border-bottom:1px solid var(--line);text-align:left}
+table.imp th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--mut)}table.imp tr.doppelt{opacity:.5}
+table.imp select{font-size:12.5px;padding:3px 6px;border-radius:7px;border:1px solid var(--bd);background:var(--card);color:var(--fg);max-width:160px}
+.impscroll{max-height:380px;overflow:auto;margin-top:6px;border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:0 8px}
+.spalten{display:grid;grid-template-columns:repeat(3,1fr);gap:8px 12px;margin-top:10px;font-size:12.5px}.spalten label{display:flex;flex-direction:column;gap:3px;color:var(--mut);font-weight:700}
+.spalten select{font:inherit;font-weight:400;border:1px solid var(--bd);border-radius:8px;padding:5px 7px;background:var(--card);color:var(--fg)}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:all .25s;pointer-events:none;z-index:60}
+.toast.an{opacity:1;transform:translateX(-50%)}
+.symwahl{display:flex;flex-wrap:wrap;gap:4px}.symwahl button{width:30px;height:30px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--fg);padding:0;display:grid;place-items:center}
+.symwahl button.on{border-color:var(--acc);background:#fff3d6;color:var(--acc)}.symwahl svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+@media (max-width:900px){.grid{grid-template-columns:1fr}.kpi{grid-template-columns:1fr}}
+</style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
+<div class="top"><div><h1>Haushaltsbuch</h1><div class="sub">Einnahmen und Ausgaben, nur auf diesem iPhone und verschlüsselt.</div></div>
+<button class="pill" id="auge" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Beträge verbergen</span></button>
+<div class="mon"><button id="heuteBtn" class="heute hidden">Heute</button><button id="vor" aria-label="Vorheriger Monat">‹</button><span id="monName" aria-live="polite"></span><button id="nach" aria-label="Nächster Monat">›</button></div></div>
+<div class="fehler hidden" id="fehler"></div>
+
+<div class="kpi">
+<div class="k"><small>Einnahmen</small><div class="v plus geld" id="kEin"></div><div class="d" id="kEinD"></div></div>
+<div class="k"><small>Ausgaben</small><div class="v minus geld" id="kAus"></div><div class="d" id="kAusD"></div><div class="bar hidden" id="kAusBar"><b></b></div></div>
+<div class="k"><small id="kUebrigL">Übrig diesen Monat</small><div class="v geld" id="kUebrig"></div><div class="d" id="kUebrigD"></div><div class="bar hidden" id="kZielBar"><b style="background:#8aa67a"></b></div></div>
+</div>
+<div class="tipps" id="tipps" aria-label="Hinweise zum Monat"></div>
+
+<div class="grid">
+<div class="c"><h2>Buchungen<button class="r" id="suchenBtn">Suchen und alle anzeigen</button></h2>
+<div class="add" id="add">
+ <div class="seg" role="group" aria-label="Art"><button data-a="aus" class="on">Ausgabe</button><button data-a="ein">Einnahme</button></div>
+ <input class="betrag" id="aBetrag" placeholder="0.00" inputmode="decimal" aria-label="Betrag (Rechnen erlaubt, z. B. 12.50+8)" autocomplete="off">
+ <input class="was" id="aText" placeholder="Wofür? z. B. Migros, Wocheneinkauf" list="texte" aria-label="Wofür" autocomplete="off">
+ <select id="aKat" aria-label="Kategorie"></select>
+ <input type="date" id="aDatum" aria-label="Datum">
+ <button class="go" id="aGo">Eintragen</button>
+</div>
+<datalist id="texte"></datalist>
+<div class="rechnung" id="rechnung"></div>
+<div class="filter hidden" id="filter"></div>
+<div id="liste"></div>
+</div>
+
+<div>
+<div class="c"><h2>Wohin das Geld ging</h2><div id="donut"></div><div class="bud" id="bud"></div></div>
+<div class="c"><h2>Sparziele<button class="r" id="zielNeu">+ Neues Ziel</button></h2><div id="ziele"></div></div>
+<div class="c"><h2 id="jahrTitel">Das Jahr</h2><div class="yr" id="yr"></div><div class="yl"><span>J</span><span>F</span><span>M</span><span>A</span><span>M</span><span>J</span><span>J</span><span>A</span><span>S</span><span>O</span><span>N</span><span>D</span></div>
+<div class="foot2"><span><i style="background:#8aa67a"></i>Einnahmen</span><span><i style="background:#c2614c"></i>Ausgaben</span><span style="margin-left:auto" id="jahrSchnitt"></span></div></div>
+</div></div>
+
+<div class="werk">
+<span class="schutz"><svg class="ico" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg>Verschlüsselt gespeichert, nichts verlässt den Mac</span>
+<button class="pill" id="wdhBtn">Wiederkehrende und Abos</button>
+<button class="pill" id="katBtn">Kategorien und Budgets</button>
+<button class="pill" id="impBtn">Kontoauszug importieren</button>
+<button class="pill" id="expBtn">Als Tabelle sichern</button>
+</div>
+</div>
+<div class="blatt hidden" id="blatt" role="dialog" aria-modal="true"><div class="in" id="blattIn"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="haushalt.js"></script><script src="look.js"></script></body></html>

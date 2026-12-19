@@ -24,12 +24,12 @@ const WORTE = {
   home: 'startseite anfang zuhause', tagebuch: 'journal notizen abend morgen dankbarkeit routine eintrag', programm: '90 tage plan weg advent fastenzeit',
   heute: 'heiliger lesung evangelium tagesevangelium', patron: 'schutzpatron namenspatron', bibel: 'schrift vers evangelium allioli psalm',
   statistik: 'zahlen fortschritt auswertung', kalender: 'termine kirchenjahr datum feiertag', mail: 'email e-mail post posteingang nachricht schreiben',
-  aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
+  aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', haushalt: 'geld budget ausgaben einnahmen finanzen konto haushalt sparen lohn rechnung kosten abo', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
   nachrichten: 'news srf zeitung', whatsapp: 'chat messenger', telegram: 'chat messenger', threema: 'chat messenger', zoom: 'video treffen meeting anruf',
-  dokumente: 'pdf lesen datei', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
-  timer: 'wecker stoppuhr alarm lernzeit', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden',
+  dokumente: 'pdf lesen datei bearbeiten unterschreiben unterschrift formular ausfüllen word umwandeln konvertieren zusammenfügen schwärzen', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
+  timer: 'wecker stoppuhr alarm lernzeit', rechner: 'rechnen taschenrechner prozent mwst mehrwertsteuer trinkgeld währung franken euro dollar wechselkurs umrechnen einheiten meter kilo meilen grad', qr: 'qr code scannen lesen erstellen wlan kamera barcode', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
   profil: 'adresse zahlung kreditkarte autofill formular', sicherung: 'backup umzug neuer mac sichern', darstellung: 'hintergrund bild schrift farbe stil warm ruhig abendmodus uhr aussehen',
-  werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update',
+  werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update', zuhause: 'wlan router fernseher tv konsole playstation xbox switch gäste heimnetz dns familienfilter',
   hilfe: 'einführung fragen anleitung faq', warum: 'motivation gründe', sos: 'notfall versuchung hilfe drang'
 };
 const EINST = [
@@ -50,6 +50,8 @@ function hl(text, q) {
   return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
 }
 // Punkte: Anfang des Namens > Wortanfang > irgendwo > Suchwort > Buchstabenfolge
+// Suchwörter auch in der gewählten Sprache
+const tw = w => { w = w || ''; const x = window.t && window.LUMEN_LANG && window.LUMEN_LANG !== 'de' ? window.t(w) : ''; return x && x !== w ? w + ' ' + x : w; };
 function punkte(q, name, worte) {
   const n = norm(name), w = norm(worte || ''); q = norm(q).trim();
   if (!q) return 1;
@@ -64,11 +66,12 @@ function punkte(q, name, worte) {
 
 function seiten() {
   const an = D.messenger || [], out = [{ k: 'home', name: 'Start', sub: 'Startseite' }];
-  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
+  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom', 'zuhause'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
   for (const w of window.LUMEN_WEBAPPS || []) out.push({ k: w.id, name: w.name, sub: 'Meine Web-Apps · ' + w.host });
   out.push({ k: 'webapp-neu', name: 'Web-App hinzufügen', sub: 'Eigene Web-App in die Seitenleiste', ic: 'alle' });
   out.push({ k: 'werkzeuge', name: 'Alle Werkzeuge', sub: 'Übersicht, Symbole der Startseite wählen', ic: 'alle' },
     { k: 'verlauf', name: 'Verlauf', sub: 'Besuchte Seiten' }, { k: 'downloads', name: 'Downloads', sub: 'Heruntergeladene Dateien' },
+    { k: 'touchid', name: 'Touch ID und Code', sub: 'Private Bereiche schützen', ic: 'schild' },
     { k: 'status', name: 'Status', sub: 'Schutz, Wächter und Version' }, { k: 'hilfe', name: 'Einführung und Hilfe', sub: 'Häufige Fragen' },
     { k: 'warum', name: 'Warum es sich lohnt', sub: 'Gründe und Motivation' }, { k: 'datenschutz', name: 'Datenschutz und Impressum', sub: 'Welche Daten wohin gehen', ic: 'schild' });
   if (!D.glaube) out.push({ k: 'sos', name: 'Notfall-Hilfe', sub: 'In der Versuchung: sofort Hilfe' });
@@ -82,7 +85,7 @@ function bibelRef(q) {
   if (!m) return null;
   const n = norm(m[1]).replace(/[\s.]/g, '');
   if (n.length < 2) return null;
-  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
+  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || BIB.find(x => x[5] && norm(x[5]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
   if (!b) return null;
   const c = Math.max(1, Math.min(+(m[2] || 1), b[3])), v = +(m[3] || 0);
   return { b, c, v, ref: encodeURIComponent(b[2]) + '/' + c + (v ? '/' + v : ''), titel: b[2] + ' ' + c + (v ? ',' + v : ''), name: b[1] };
@@ -102,10 +105,14 @@ function sammeln() {
   const q = $('q').value.trim(), gesperrt = D.gesperrt, gruppen = [];
   const add = (titel, liste) => { if (liste.length) gruppen.push([titel, liste]); };
   const urlArtig = /^(https?:\/\/)?[^\s]+\.[a-z]{2,}(\/\S*)?$/i.test(q);
+  // Rechnung direkt im Suchfeld: «1250*7.7%» zeigt das Ergebnis, Enter öffnet den Rechner
+  if (/\d/.test(q) && /[+\-*/×÷^%√]/.test(q.replace(/^-/, '')) && /^[\d\s.,’'+\-*/×÷:()%^√π]+$/.test(q) && window.lumenRechnen) {
+    try { const v = window.lumenRechnen(q); if (Number.isFinite(v)) add('Rechnen', [{ art: 'q', seite: 'rechner', q, ic: 'rechner', titel: '= ' + new Intl.NumberFormat('de-CH', { maximumFractionDigits: 10 }).format(v), sub: q + ' · Im Rechner öffnen' }]); } catch {}
+  }
   // Bibelstelle zuerst, wenn eine Zahl dabei ist (sonst würde «Joh» nur die Seite finden)
   const r = !gesperrt && q && !urlArtig ? bibelRef(q) : null;
   if (r && /\d/.test(q)) add('Bibel', [{ art: 'bibel', ref: r.ref, ic: 'bibel', titel: r.titel, sub: r.name, vers: r }]);
-  const s = seiten().map(x => ({ ...x, p: punkte(q, x.name, (WORTE[x.k] || '') + ' ' + x.sub) })).filter(x => x.p > 0);
+  const s = seiten().map(x => ({ ...x, p: punkte(q, x.name, tw(WORTE[x.k]) + ' ' + x.sub) })).filter(x => x.p > 0);
   if (!q) {
     const vor = ['home', 'tagebuch', 'heute', 'bibel', 'kalender', 'programm'];
     add('Vorschläge', vor.map(k => s.find(x => x.k === k)).filter(Boolean).map(x => ({ art: 'seite', k: x.k, ic: x.ic || x.k, titel: x.name, sub: x.sub })));
@@ -116,7 +123,7 @@ function sammeln() {
   }
   s.sort((a, b) => b.p - a.p);
   add('Werkzeuge und Seiten', s.slice(0, 6).map(x => ({ art: 'seite', k: x.k, ic: x.ic || x.k, titel: x.name, sub: x.sub, p: x.p })));
-  const e = EINST.map(([sec, name, w]) => ({ sec, name, p: punkte(q, name, w + ' einstellungen') })).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+  const e = EINST.map(([sec, name, w]) => ({ sec, name, p: punkte(q, name, tw(w) + ' einstellungen') })).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
   const es = e.slice(0, 3).map(x => ({ art: 'einst', sec: x.sec, ic: 'settings', titel: x.name, sub: 'Schutz und Filter · mit Passwort der Vertrauensperson', p: x.p }));
   const ue = punkte(q, 'Einstellungen', 'optionen übersicht'), sf = punkte(q, 'Schutz und Filter', 'vertrauensperson passwort');
   if (ue > 0) es.unshift({ art: 'seite', k: 'einstellungen', ic: 'settings', titel: 'Einstellungen', sub: 'Übersicht aller Einstellungen', p: ue });
@@ -144,7 +151,7 @@ function sammeln() {
   // Beste Gruppe nach oben: wenn ein Werkzeug sehr gut passt, kommt es vor die Bibel
   const best = g => Math.max(0, ...g[1].map(x => x.p || 0));
   const fest = gruppen.filter(g => ['Im Web', 'Offene Tabs', 'Lesezeichen', 'Verlauf'].includes(g[0]));
-  const oben = gruppen.filter(g => !fest.includes(g)).sort((a, b) => (a[0] === 'Bibel' && /\d/.test(q) ? -1 : b[0] === 'Bibel' && /\d/.test(q) ? 1 : best(b) - best(a)));
+  const oben = gruppen.filter(g => !fest.includes(g)).sort((a, b) => (a[0] === 'Rechnen' ? -1 : b[0] === 'Rechnen' ? 1 : a[0] === 'Bibel' && /\d/.test(q) ? -1 : b[0] === 'Bibel' && /\d/.test(q) ? 1 : best(b) - best(a)));
   return [...oben, ...fest];
 }
 

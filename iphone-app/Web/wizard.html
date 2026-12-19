@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
 <style>
 html,body{height:100%}
 body{background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 58%,#f4e8d3 100%);color:#26304f;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -45,6 +45,7 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 .choice.sel{border-color:#c9a254;background:linear-gradient(155deg,#fffdf9 0%,#fdf3de 100%);box-shadow:0 6px 18px rgba(168,120,31,.10)}
 .two{grid-template-columns:1fr 1fr}
 /* Messenger */
+.leisteWahl{max-height:390px;overflow:auto;padding-right:4px;margin-top:-6px}.lwZahl{font-size:12.5px;color:#857a6a;margin:8px 0 0}
 .msgs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .m{display:flex;flex-direction:column;align-items:center;gap:8px;border:1.5px solid #eadfcd;border-radius:16px;padding:18px 10px 14px;background:#fffdf9;cursor:pointer;font:inherit;color:#26304f;position:relative;transition:all .2s}
 .m svg{width:30px;height:30px;color:#8a7a5c}.m b{font-size:14.5px}
@@ -90,12 +91,14 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 .go{border:0;border-radius:14px;padding:12px 26px;font:700 15px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#d9b46a,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.28);transition:transform .12s,box-shadow .2s,filter .2s}
 .go:hover{filter:brightness(1.04);box-shadow:0 10px 24px rgba(168,120,31,.34)}.go:active{transform:scale(.97)}.go:disabled{opacity:.55;cursor:default;box-shadow:none}
 .welcome-nav .zur{visibility:hidden}
+.lang{display:flex;gap:8px;justify-content:center;margin:0 0 20px;position:relative;z-index:1}.lang button{font:600 13.5px Nunito,sans-serif;border:1.5px solid #eadfcd;background:#fffdf9;color:#5d6278;border-radius:999px;padding:7px 15px;cursor:pointer;transition:border-color .2s,background .2s}.lang button:hover{border-color:#dcc79f}.lang button.sel{border-color:#c9a254;background:#fff3d6;color:#26304f;box-shadow:0 0 0 3px rgba(217,180,106,.16)}
 </style><link rel="stylesheet" href="ios.css"></head><body><div class="wrap">
 <div class="prog" id="prog"><div class="bar"><i id="barI"></i></div><small id="stepTxt"></small></div>
 
 <div class="steps">
 <section class="step welcome" data-step="welcome">
   <div class="logo"><img src="icon-gross.png" alt=""></div>
+  <div class="lang" id="sprache" translate="no"><button data-v="de">Deutsch</button><button data-v="fr">Français</button><button data-v="it">Italiano</button><button data-v="en">English</button></div>
   <p class="satz">Der Browser, <span class="g">der auf deiner Seite steht.</span></p>
   <h1>Willkommen bei Lumen</h1>
   <p class="lead">Lumen ist ein geschützter Browser und ein Begleiter für jeden Tag. Alles wird nur auf diesem iPhone geprüft, nichts verlässt ihn.</p>
@@ -175,6 +178,14 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
   <div class="hint"><span data-i="info"></span><span>Signal lässt sich nicht in Lumen öffnen. Es kann in den Einstellungen unter «Apps» erlaubt oder gesperrt werden.</span></div>
 </section>
 
+<section class="step" data-step="leiste">
+  <div class="ico" data-i="kacheln"></div>
+  <h1>Was soll in deine Seitenleiste?</h1>
+  <p class="lead">Wähle, was du oft brauchst. Alles andere findest du links unter «Alle Werkzeuge». Du kannst das jederzeit ändern.</p>
+  <div id="leisteWahl" class="leisteWahl"></div>
+  <p class="lwZahl" id="leisteZahl"></p>
+</section>
+
 <section class="step" data-step="time">
   <div class="ico" data-i="mond"></div>
   <h1>Zeiten festlegen</h1>
@@ -201,6 +212,7 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
   <p class="lead">Jetzt wird Lumen fest im System verankert. Erst danach wirken App-Sperren und Zeiten auch dann, wenn Lumen geschlossen ist.</p>
   <ul class="liste"><li><span data-i="haken"></span>Lumen lässt sich nicht einfach löschen oder beenden</li><li><span data-i="haken"></span>Gesperrte Apps und Zeiten gelten immer</li><li><span data-i="haken"></span>Entfernen nur mit Zustimmung der Vertrauensperson</li></ul>
   <div class="hint"><span data-i="info"></span><span>macOS fragt gleich nach dem <b>Administrator-Passwort</b> dieses Macs. Die Vertrauensperson gibt es ein. Lumen muss dafür im Ordner «Programme» liegen.</span></div>
+  <div class="hint hidden" id="fvHint"><span data-i="info"></span><span><b id="fvName">FileVault</b> ist auf diesem iPhone aus. Dein Tagebuch verschlüsselt Lumen selbst. Für alle übrigen Daten empfehlen wir, die Festplatte zu verschlüsseln. <a href="#" id="fvLink">Jetzt einschalten</a></span></div>
   <div class="fehl" id="protMsg"></div>
 </section>
 
@@ -222,4 +234,4 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 
 <div class="nav" id="nav"><button class="zur" id="back"><span data-i="links"></span>Zurück</button><div class="rechts"><button class="spaeter hidden" id="skip">Später</button><button class="go" id="next">Einrichtung beginnen</button></div></div>
 </div>
-<script src="symbole.js"></script><script src="qr.js"></script><script src="wizard.js"></script><script src="look.js"></script></body></html>
+<script src="symbole.js"></script><script src="leiste-wahl.js"></script><script src="qr.js"></script><script src="wizard.js"></script><script src="look.js"></script></body></html>

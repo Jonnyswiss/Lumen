@@ -26,9 +26,17 @@ enum Look {
         if let d = try? Data(contentsOf: file), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
             for (k, v) in o { l[k] = v }
         }
+        // Neue Installationen: Sprache vom iPhone (wie am Mac nur beim ersten Start; bestehende bleiben Deutsch)
+        if !FileManager.default.fileExists(atPath: file.path) {
+            let sys = String((Locale.preferredLanguages.first ?? "de").prefix(2))
+            l["sprache"] = ["de", "fr", "it", "en"].contains(sys) ? sys : "en"
+        }
         cache = l
         return l
     }
+
+    /// Sprache der Lumen-Seiten (de, fr, it, en)
+    static var sprache: String { load()["sprache"] as? String ?? "de" }
 
     /// Grundfarbe für die App-Teile ausserhalb der Seiten (Leiste unten, Blätter)
     static var thema: String { load()["thema"] as? String ?? "creme" }
@@ -50,7 +58,7 @@ enum Look {
         pick("schrift", ["normal", "gross", "sehrgross"])
         pick("uhr", ["digital", "analog", "aus"])
         if let v = a["name"] as? String { l["name"] = String(v.replacingOccurrences(of: "[<>\\n\\r]", with: "", options: .regularExpression).trimmingCharacters(in: .whitespaces).prefix(30)) }
-        for k in ["anim", "wischen", "glas", "illu", "bildKlar", "startklang", "sekunden"] where a[k] != nil { l[k] = (a[k] as? Bool) ?? ((a[k] as? NSNumber)?.boolValue ?? false) }
+        for k in ["anim", "wischen", "glas", "illu", "bildKlar", "startklang", "sekunden", "kontrast"] where a[k] != nil { l[k] = (a[k] as? Bool) ?? ((a[k] as? NSNumber)?.boolValue ?? false) }
         if let v = a["bild"] as? String, v.isEmpty || bilder.contains(v) { l["bild"] = v }
         pick("sprache", ["de", "fr", "it", "en"])
         pick("farbe", ["gold", "salbei", "himmelblau", "weinrot", "kirchenjahr"])
@@ -65,8 +73,14 @@ enum Look {
             l["novene"] = ["id": id, "jahr": jahr, "tage": Array(tage.compactMap { ($0 as? NSNumber)?.intValue }.filter { (1...9).contains($0) }.prefix(9))]
         }
         if let v = a["patron"] as? String, v.isEmpty || idOK(v) != nil { l["patron"] = v }
+        let alteSprache = sprache
         cache = l
         if let d = try? JSONSerialization.data(withJSONObject: l) { try? d.write(to: file, options: .atomic) }
+        if alteSprache != sprache {
+            // Neue Sprache: alle Lumen-Seiten neu laden (wie am Mac)
+            I18n.neu()
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { for p in PageModel.all.allObjects { p.webView.reload() } }
+        }
         Navigation.shared.thema = l["thema"] as? String ?? "creme"
         let o = out(l)
         for p in PageModel.all.allObjects { p.emit("look-changed", o) }

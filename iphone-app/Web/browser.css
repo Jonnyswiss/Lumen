@@ -120,3 +120,15 @@ button.icon{display:inline-grid;place-items:center;color:#3a4363}
 #nachrBtn{position:relative}
 .nzahl{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10.5px/16px Nunito,-apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px #fffdf9;pointer-events:none}
 #nachrBtn.neu{color:var(--acc)}
+
+/* Sprachassistent: Mikrofon oben, wenn Lumen auf «Hey Lumen» hört */
+#asBtn{position:relative}#asBtn .asPunkt{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#7aa66a;box-shadow:0 0 0 2px rgba(122,166,106,.22)}
+
+/* Aufräumen 19.12.: seltene Knöpfe im «…»-Menü; Downloads erscheinen nur, solange etwas lädt */
+button.ausgelagert{display:none!important}
+button#dl.ausgelagert.laedt{display:inline-grid!important}
+#profilBtn{-webkit-app-region:no-drag;border:0;background:none;padding:0;margin:0 2px 0 4px;width:32px;height:30px;display:inline-grid;place-items:center;cursor:pointer}
+#profilBild{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,#e9c675,#a8781f) center/cover;color:#fff;display:grid;place-items:center;font:700 12.5px Nunito,sans-serif;box-shadow:0 0 0 2px #fffdf9,0 0 0 3px #e2cfa6}
+#profilBtn:hover #profilBild{box-shadow:0 0 0 2px #fffdf9,0 0 0 3.5px #a8781f}
+#tmBtn{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;-webkit-app-region:no-drag}
+#tmBtn.pause{background:#e3eedf;color:#4f7a4a}

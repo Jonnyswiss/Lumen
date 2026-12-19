@@ -1,15 +1,20 @@
 name: iPhone-App bauen (Prüfung)
 on:
   push:
-    branches: [iphone-app]
+    branches: [iphone-app, 'claude/project-thread-o6v1k9']
     paths: ['iphone-app/**', '.github/workflows/iphone-build.yml']
   workflow_dispatch:
+    inputs:
+      runner:
+        description: 'Mac von GitHub (macos-latest = Apple Silicon, macos-15-intel = Intel)'
+        default: 'macos-latest'
 concurrency:
-  group: iphone-build
+  group: iphone-build-${{ github.ref }}-${{ inputs.runner || 'macos-latest' }}
   cancel-in-progress: true
 jobs:
   build:
-    runs-on: macos-latest
+    runs-on: ${{ inputs.runner || 'macos-latest' }}
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - name: Neuestes Xcode wählen
@@ -19,7 +24,15 @@ jobs:
           xcodebuild -version
       - name: Für den iPhone-Simulator bauen (ohne Signatur)
         run: |
+          A=$(uname -m)
           xcodebuild -project iphone-app/Lumen.xcodeproj -target Lumen -configuration Debug \
-            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO ARCHS=arm64 build > build.log 2>&1 && ok=0 || ok=$?
-          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | head -150
+            -sdk iphonesimulator CODE_SIGNING_ALLOWED=NO ARCHS=$A build > build.log 2>&1 && ok=0 || ok=$?
+          grep -E "error:|BUILD (SUCCEEDED|FAILED)" build.log | sort -u | head -200
           exit $ok
+      - name: Bau-Protokoll aufbewahren
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          retention-days: 5

@@ -78,7 +78,7 @@ enum Backup {
         }.value
     }
 
-    nonisolated private static func pbkdf2(_ pw: Data, _ salt: Data, _ len: Int) -> Data {
+    nonisolated static func pbkdf2(_ pw: Data, _ salt: Data, _ len: Int) -> Data {
         var out = [UInt8](repeating: 0, count: len)
         pw.withUnsafeBytes { pp in
             salt.withUnsafeBytes { sp in

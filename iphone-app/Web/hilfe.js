@@ -142,4 +142,7 @@ document.addEventListener('lumen-ausrichtung', neuAufbauen);
 window.lumenModus = neuAufbauen;
 window.addEventListener('focus', () => { if (!$('start').classList.contains('hidden')) zeigeStart(); });
 
-if (location.hash === '#schritte' || (zustand.tourFertig && location.hash !== '#rundgang')) zuStart(); else zeige();
+if (location.hash === '#tasten') { // Tastenkürzel-Übersicht (Hilfe-Menü, ⌘/): ohne den Rundgang als gesehen zu merken
+  $('tour').classList.add('hidden'); $('start').classList.remove('hidden'); zeigeStart();
+  const t = $('tasten'); t.open = true; setTimeout(() => { t.scrollIntoView({ block: 'start' }); t.querySelector('summary').focus(); }, 50);
+} else if (location.hash === '#schritte' || (zustand.tourFertig && location.hash !== '#rundgang')) zuStart(); else zeige();

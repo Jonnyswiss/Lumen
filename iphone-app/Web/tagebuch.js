@@ -48,14 +48,14 @@ function save() {
 // ---------- Kopf ----------
 function renderDate() {
   const d = keyToDate(cur);
-  const t = d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const t = d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('date').textContent = (cur === todayKey() ? 'Heute, ' : '') + t;
   $('next').disabled = cur >= todayKey();
   $('today').classList.toggle('hidden', cur === todayKey());
   const w = lumenWord(d);
   const q = $('word'); q.textContent = '„' + w.text + '“';
   const c = document.createElement('cite');
-  if (w.bible) { const a = document.createElement('a'); a.href = '#'; a.textContent = w.ref + ' (Allioli)'; a.style.color = 'inherit';
+  if (w.bible) { const a = document.createElement('a'); a.href = '#'; a.textContent = w.ref + ((window.LUMEN_LANG || 'de') === 'de' ? ' (Allioli)' : ''); a.style.color = 'inherit';
     a.onclick = e => { e.preventDefault(); L.diary('openBible', w.bible); }; c.append(a); } else c.textContent = w.ref;
   q.append(c);
 }
@@ -91,7 +91,7 @@ function renderStreak() {
     const k = addDays(todayKey(), -i), d = data.days[k], el = document.createElement('i');
     if (d && d.rein === true) el.className = 'y'; else if (d && d.rein === false) el.className = 'n';
     if (k === cur) el.classList.add('sel');
-    el.title = keyToDate(k).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+    el.title = keyToDate(k).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', day: 'numeric', month: 'short' });
     el.onclick = () => go(k);
     dots.append(el);
   }
@@ -448,7 +448,7 @@ function renderMoments() {
   for (const e of sp) {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
-    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">${e.art === 'suche' ? 'Gesperrt' : 'Gesperrte Seite'}</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : e.art === 'suche' ? 'gesperrte Suche' : e.art === 'video' ? 'gesperrtes Video' : e.art === 'kanal' ? 'Telegram-Kanal' : 'explizite Seite'}</span>`;
+    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">${e.art === 'suche' ? 'Gesperrt' : 'Gesperrte Seite'}</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : e.art === 'suche' ? 'gesperrte Suche' : e.art === 'video' ? 'gesperrtes Video' : e.art === 'live' ? 'angehaltener Livestream' : e.art === 'kanal' ? 'Telegram-Kanal' : 'explizite Seite'}</span>`;
     const p = document.createElement('p'); p.className = 'fk'; p.textContent = 'Lumen hat eine Seite gesperrt. Was war in diesem Moment los? Schreib es oben unter „Welt der Gefühle“ oder drück beim nächsten Mal früher den Notfall-Knopf.';
     el.append(h, p); box.append(el);
   }
@@ -618,7 +618,7 @@ $('cfg').onclick = () => {
   $('cWhy').value = c.why || ''; $('cContact').value = c.contact || '';
   $('cAbschluss').value = c.abschlussAb || '21:00';
   $('cMorning').value = c.morning ?? '07:00'; $('cEvening').value = c.evening ?? '21:30'; $('cGoal').value = c.goal || 30;
-  $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString('de-CH') : 'Noch keine Sicherung erstellt.';
+  $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')) : 'Noch keine Sicherung erstellt.';
   syncStatus();
   $('cfgModal').classList.remove('hidden');
 };
@@ -703,19 +703,19 @@ $('bSave').onclick = () => backupAction('backup');
 $('bLoad').onclick = () => backupAction('restore');
 
 // ---------- Abgleich mit dem iPhone ----------
-const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }); };
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'short', timeStyle: 'short' }); };
 async function syncStatus() {
+  // Der alte Tagebuch-Abgleich (nur Tagebuch, mit dem iPhone) läuft weiter, bis er ausgeschaltet wird; neu gibt es die Seite «Abgleich zwischen Geräten»
   const st = await L.diary('syncStatus'); if (!st) return;
-  $('sOff').classList.toggle('hidden', !st.on); $('sPw').classList.toggle('hidden', st.on);
-  $('sOn').textContent = st.on ? 'Jetzt abgleichen' : 'Abgleich einschalten';
-  $('sMsg').textContent = st.error ? st.error : st.on ? 'Abgleich ist an. Zuletzt: ' + (st.last ? ago(st.last) : 'noch nie') + '.' : st.icloud ? '' : 'Hinweis: iCloud Drive ist auf diesem Mac nicht eingeschaltet.';
+  $('sOff').classList.toggle('hidden', !st.on); $('sOn').classList.toggle('hidden', !st.on); $('sPw').classList.add('hidden');
+  $('sMsg').textContent = st.on ? (st.error ? st.error : 'Der alte Tagebuch-Abgleich mit dem iPhone ist noch an. Zuletzt: ' + (st.last ? ago(st.last) : 'noch nie') + '.') : '';
 }
+$('sOpen').onclick = () => L.ui('seite', 'abgleich');
 $('sOn').onclick = async () => {
-  const st = await L.diary('syncStatus');
   $('sMsg').textContent = 'Einen Moment …';
-  const r = st && st.on ? await L.diary('syncSetupAgain') : await L.diary('syncSetup', $('sPw').value);
+  const r = await L.diary('syncSetupAgain');
   if (r && r.ok === false && r.error) { $('sMsg').textContent = r.error; return; }
-  $('sPw').value = ''; data = await L.diary('get'); render(); syncStatus();
+  data = await L.diary('get'); render(); syncStatus();
 };
 $('sOff').onclick = async () => { await L.diary('syncOff'); syncStatus(); };
 

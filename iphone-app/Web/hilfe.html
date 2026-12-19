@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><title>Lumen – Einführung</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Einführung</title><link rel="stylesheet" href="style.css">
 <style>
 body{margin:0;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 60%,#f2e6d0 100%);color:#26304f;font:15px/1.5 Nunito,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif;min-height:100vh}
 .hidden{display:none!important}
@@ -112,6 +112,7 @@ body{margin:0;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 60
 .links{display:flex;gap:18px;margin:22px 0 0;flex-wrap:wrap}
 .links button{border:0;background:none;color:#8a6418;font:700 14px Nunito,sans-serif;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px}
 .links button svg{width:16px;height:16px}
+.faq table.tasten{border-collapse:collapse;margin:4px 0 12px;font-size:14px}.faq table.tasten td{padding:5px 12px 5px 0;vertical-align:top;color:#3d4462}.faq table.tasten td:first-child{white-space:nowrap}
 .faq h2{font:560 21px Fraunces,Georgia,serif;margin:40px 0 12px}
 details{background:#fffdf9;border:1px solid #eadfcd;border-radius:14px;padding:13px 18px;margin-bottom:9px}
 summary{cursor:pointer;font-weight:700;list-style:none;display:flex;justify-content:space-between;gap:10px}summary::-webkit-details-marker{display:none}
@@ -152,6 +153,27 @@ html.ar-ohne .nur-glaube{display:none!important}
     <details><summary>Ein YouTube-Video wird nicht angezeigt. Warum?</summary><p>Lumen prüft Titel und Bild jedes Videos. Unauffällige Videos laufen sofort. Zeigt sich beim Abspielen etwas Unpassendes, hält Lumen das Video an.</p></details>
     <details><summary>Kann Lumen auch Apple TV oder Bücher filtern?</summary><p>Nein, in diese Apps kann kein Programm hineinschauen. Lumen kann sie ganz sperren (Einstellungen → Mehr Schutz → Apps sperren).</p></details>
         <details class="nur-kampf"><summary>Ich bin gefallen. Was jetzt?</summary><p>Trag es ehrlich ins Tagebuch ein und steh wieder auf. Der Zähler beginnt neu, aber alles, was du gelernt hast, bleibt. Schau dir die Momente davor an: Uhrzeit, Gefühl, Auslöser. Daraus wird dein nächster Wenn-Dann-Plan.</p></details>
+    <details id="tasten"><summary>Kann ich Lumen ohne Maus, mit VoiceOver oder grosser Schrift bedienen?</summary>
+      <p>Ja. Mit <kbd>Tab</kbd> gehst du von Knopf zu Knopf, mit der Eingabetaste oder der Leertaste drückst du ihn, mit <kbd>Esc</kbd> schliesst du ein Fenster. Ein goldener Rahmen zeigt immer, wo du gerade bist. VoiceOver (<kbd>⌘</kbd> <kbd>F5</kbd>) liest alle Knöpfe, Fenster und Meldungen vor. Grössere Schrift und hohen Kontrast stellst du unter Lumen → Darstellung ein.</p>
+      <table class="tasten">
+        <tr><td><kbd>F6</kbd></td><td>Zwischen Adressleiste, Seitenleiste und Seite springen (<kbd>⇧</kbd> <kbd>F6</kbd> zurück)</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>L</kbd></td><td>Adresse eingeben</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>K</kbd></td><td>Schnellsuche: jede Funktion mit ein paar Buchstaben finden</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>T</kbd> / <kbd>⌘</kbd> <kbd>W</kbd></td><td>Neuer Tab / Tab oder Seite schliessen</td></tr>
+        <tr><td><kbd>⌃</kbd> <kbd>Tab</kbd></td><td>Zum nächsten Tab (<kbd>⌃</kbd> <kbd>⇧</kbd> <kbd>Tab</kbd> zurück), <kbd>⌘</kbd> <kbd>1</kbd> bis <kbd>9</kbd> direkt zu einem Tab</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>[</kbd> / <kbd>⌘</kbd> <kbd>]</kbd></td><td>Zurück / Vorwärts</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>+</kbd> / <kbd>⌘</kbd> <kbd>−</kbd> / <kbd>⌘</kbd> <kbd>0</kbd></td><td>Webseite grösser, kleiner, Originalgrösse</td></tr>
+        <tr><td><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>T</kbd></td><td>Tagebuch öffnen</td></tr>
+        <tr><td><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>H</kbd></td><td>Notfall-Hilfe</td></tr>
+        <tr><td><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>K</kbd></td><td>Kalender</td></tr>
+        <tr><td><kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>M</kbd> / <kbd>⌥</kbd> <kbd>⌘</kbd> <kbd>P</kbd></td><td>Mail / Passwörter</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>D</kbd> / <kbd>⌘</kbd> <kbd>Y</kbd></td><td>Lesezeichen setzen / Verlauf</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>⇧</kbd> <kbd>R</kbd></td><td>Lesemodus</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>,</kbd></td><td>Einstellungen</td></tr>
+        <tr><td><kbd>⌘</kbd> <kbd>/</kbd></td><td>Diese Übersicht</td></tr>
+      </table>
+      <p>Unter Windows gilt <kbd>Ctrl</kbd> statt <kbd>⌘</kbd> und <kbd>Alt</kbd> statt <kbd>⌥</kbd>.</p>
+    </details>
     <details><summary>Welche Daten sammelt Lumen?</summary><p>Keine. Lumen hat keinen Server, kein Konto und keine Statistik. Tagebuch und Einstellungen bleiben auf diesem iPhone, Bilder prüft eine KI direkt auf dem Gerät. Einige Werkzeuge wie Wetter, Karte oder Übersetzen fragen fremde Dienste an. Mehr dazu unter «Datenschutz».</p></details>
   </div>
 </section>

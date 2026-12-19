@@ -5,6 +5,7 @@ const ipcRenderer = { invoke: (ch, m) => ch === 'kf' ? window.webkit.messageHand
 const webFrame = { insertCSS: css => { const st = document.createElement('style'); st.textContent = css + IOS_CSS; (document.head || document.documentElement).appendChild(st); } };
 // zusätzlich für die Handy-Seite m.youtube.com
 const IOS_CSS = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,' + 'ytm-browse[page-subtype="home"] ytm-rich-grid-renderer, ytm-item-section-renderer[section-identifier="related-items"], ytm-autonav-toggle-button-container,' + 'ytm-pivot-bar-item-renderer:has(.pivot-shorts) { display: none !important; }';
+const lt = (s, ...w) => { const v = (window.__lumenLT || {})[s] ?? s; return w.length ? v.replace(/\{(\d)\}/g, (_, i) => w[+i] ?? '') : v; };
 const CSS = `
 ytd-browse[page-subtype="home"] #primary, ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
 #secondary #related, ytd-watch-next-secondary-results-renderer, #related.ytd-watch-flexy,
@@ -24,9 +25,9 @@ function homeNote() {
   if (!host) return;
   const d = document.createElement('div'); d.id = 'lumen-yt-home';
   d.style.cssText = 'max-width:560px;margin:80px auto;padding:28px 30px;border-radius:20px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:15px/1.55 -apple-system,Helvetica,sans-serif;text-align:center';
-  const h = document.createElement('div'); h.textContent = 'YouTube in Ruhe'; h.style.cssText = 'font:600 22px Georgia,serif;margin-bottom:8px';
-  const p = document.createElement('p'); p.textContent = 'Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder öffne deine Abos.';
-  const a = document.createElement('a'); a.href = '/feed/subscriptions'; a.textContent = 'Meine Abos öffnen'; a.style.cssText = 'display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600';
+  const h = document.createElement('div'); h.textContent = lt('YouTube in Ruhe'); h.style.cssText = 'font:600 22px Georgia,serif;margin-bottom:8px';
+  const p = document.createElement('p'); p.textContent = lt('Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder öffne deine Abos.');
+  const a = document.createElement('a'); a.href = '/feed/subscriptions'; a.textContent = lt('Meine Abos öffnen'); a.style.cssText = 'display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600';
   d.append(h, p, a); host.prepend(d);
 }
 function noAutoplay() {
@@ -88,6 +89,35 @@ if (/(^|\.)youtube\.com$/.test(location.hostname)) {
   globalThis.__lumenVideoBad = () => { if (globalThis.__lumenYtStreng) { const vid = document.querySelector('video'); if (vid) vid.pause(); ipcRenderer.send('videosperre'); } };
   document.addEventListener('yt-navigate-finish', () => setTimeout(pruefen, 400));
   setInterval(pruefen, 1200);
+}
+
+// Livestreams (Mac): Ein Stream, der wiederholt auffällige Bilder zeigt, wird angehalten und durch die Sperrseite ersetzt.
+globalThis.__lumenLiveStop = () => { ipcRenderer.send('livesperre'); };
+// Twitch und Kick: Titel und Kategorie des Streams prüfen wie bei YouTube-Videos.
+// Kategorien wie «Pools, Hot Tubs & Beaches» sperren immer, «ASMR» in der strengen Stufe.
+if (/(^|\.)(twitch\.tv|kick\.com)$/.test(location.hostname) && window === window.top) {
+  const txt = (sel) => { const el = document.querySelector(sel); return el ? (el.textContent || '').trim() : ''; };
+  const meta = (n) => { const el = document.querySelector(`meta[property="${n}"],meta[name="${n}"]`); return el ? el.content || '' : ''; };
+  let gesperrt = false;
+  const pruefen = () => {
+    if (gesperrt) return;
+    const twitch = /twitch\.tv$/.test(location.hostname);
+    const katLink = twitch ? document.querySelector('a[data-a-target="stream-game-link"]') : document.querySelector('main a[href*="/category/"], #channel-content a[href*="/category/"]');
+    const kategorie = katLink ? ((katLink.textContent || '').trim() + ' ' + (katLink.getAttribute('href') || '')) : '';
+    const titel = (twitch ? txt('[data-a-target="stream-title"]') : '') || meta('og:title') || document.title;
+    const kanal = twitch ? txt('h1.tw-title, [data-a-target="stream-info-card-component"] h1') : '';
+    const text = meta('og:description') || meta('description');
+    const u = ipcRenderer.sendSync('livepruefung', { pfad: location.pathname, kategorie, titel, kanal, text });
+    globalThis.__lumenYtStreng = u === 'streng';
+    if (u === 'bad') {
+      gesperrt = true;
+      document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+      ipcRenderer.send('livesperre');
+    }
+  };
+  globalThis.__lumenVideoBad = () => { gesperrt = true; document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} }); ipcRenderer.send('livesperre'); };
+  let zuletzt = location.href;
+  setInterval(() => { if (location.href !== zuletzt) { zuletzt = location.href; gesperrt = false; } pruefen(); }, 1500);
 }
 
 })();

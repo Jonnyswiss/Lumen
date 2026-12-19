@@ -20,6 +20,10 @@ for f in src.iterdir():
         shutil.copytree(f, dst / f.name)
     else:
         shutil.copy2(f, dst / f.name)
+# Wörterbücher für fr/it/en (mac-app/i18n), ausgeliefert über sprache.js
+if (dst / 'i18n').exists():
+    shutil.rmtree(dst / 'i18n')
+shutil.copytree(src.parent / 'i18n', dst / 'i18n')
 # Textfilter (für Dokumente, Nachschlagen, Übersetzer)
 shutil.copy2(src.parent / 'lib' / 'textfilter.js', dst / 'textfilter.js')
 # Schutzregeln für Dienste (Instagram, TikTok …)
@@ -42,6 +46,9 @@ if yt.exists():
         "const IOS_CSS = 'ytm-reel-shelf-renderer, ytm-shorts-lockup-view-model, ytm-shorts-lockup-view-model-v2, ytm-comment-section-renderer, ytm-comments-entry-point-header-renderer,'"
         " + 'ytm-browse[page-subtype=\"home\"] ytm-rich-grid-renderer, ytm-item-section-renderer[section-identifier=\"related-items\"], ytm-autonav-toggle-button-container,'"
         " + 'ytm-pivot-bar-item-renderer:has(.pivot-shorts) { display: none !important; }';")
+    # Texte in der Lumen-Sprache (am Mac build/lt.js über IPC); am iPhone setzt die App window.__lumenLT
+    t = t.replace("const lt = require('./lt.js');",
+        "const lt = (s, ...w) => { const v = (window.__lumenLT || {})[s] ?? s; return w.length ? v.replace(/\\{(\\d)\\}/g, (_, i) => w[+i] ?? '') : v; };")
     assert 'require(' not in t, 'yt-src.js: unbekannter Aufbau'
     t = t.replace("document.querySelector('ytd-page-manager')", "document.querySelector('ytd-page-manager') || document.querySelector('ytm-browse')")
     (dst / 'youtube.js').write_text('(() => {\n' + t + '\n})();\n', encoding='utf-8')
@@ -81,7 +88,7 @@ IPHONE_TEXTE = {
         ('Alles wird nur auf diesem Mac geprüft. Nichts verlässt ihn.', 'Alles wird nur auf diesem iPhone geprüft. Nichts verlässt es.'),
         ('Lumen ist schnell zu bedienen, mit Tastatur, Maus oder Trackpad.', 'Lumen ist mit wenigen Fingertipps bedient.'),
         ("['suche', 'Mit <kbd>⌘</kbd> <kbd>K</kbd> findest du jede Funktion, jede Seite und jede Einstellung.']", "['suche', 'Unter «Mehr» findest du jede Funktion. Oben kannst du suchen.']"),
-        ("['leiste', 'Die Seitenleiste links bringt dich zu Tagebuch, Mail, Kalender und mehr.']", "['leiste', 'Die Leiste unten bringt dich zu Start, Browser, Mein Tag, Mein Plan und Mehr.']"),
+        ("['leiste', 'Die Seitenleiste links zeigt, was du selbst wählst. Alles andere findest du unter «Alle Werkzeuge».']", "['leiste', 'Die Leiste unten bringt dich zu Start, Browser, Mein Tag, Mein Plan und Mehr.']"),
         ("['maus', 'Rechtsklick für Kopieren, Einsetzen, Nachschlagen und Übersetzen.']", "['maus', 'Text markieren: Lumen bietet Nachschlagen und Übersetzen an.']"),
         ("['hand', 'Mit zwei Fingern wischen: zurück und vor, auf den Tabs zum nächsten Tab.']", "['hand', 'Vom linken Rand wischen: eine Seite zurück.']"),
         ("  { k: 'mail', i: 'mail', b: 'Mail einrichten', s: 'Deine Adressen in Lumen lesen' },\n", ''),

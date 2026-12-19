@@ -31,6 +31,14 @@ final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFinish()
             return
         }
+        if rel == "sprache.js" {
+            let data = Data(MainActor.assumeIsolated { I18n.skript() }.utf8)
+            task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
+                                            headerFields: ["Content-Type": "text/javascript; charset=utf-8", "Content-Length": String(data.count), "Cache-Control": "no-store"])!)
+            task.didReceive(data)
+            task.didFinish()
+            return
+        }
         if rel.hasPrefix("__dok/"), let doc = MainActor.assumeIsolated({ Reading.served[String(rel.dropFirst(6))] }),
            let data = try? Data(contentsOf: doc) {
             task.didReceive(HTTPURLResponse(url: url, statusCode: 200, httpVersion: "HTTP/1.1",
@@ -39,7 +47,7 @@ final class LumenSchemeHandler: NSObject, WKURLSchemeHandler {
             task.didFinish()
             return
         }
-        let file = Web.folder.appendingPathComponent(rel.isEmpty ? "tagebuch.html" : rel).standardizedFileURL
+        let file = MainActor.assumeIsolated { I18n.lokaleDatei(Web.folder.appendingPathComponent(rel.isEmpty ? "tagebuch.html" : rel).standardizedFileURL) }
         guard file.path.hasPrefix(Web.folder.standardizedFileURL.path),
               let data = try? Data(contentsOf: file) else {
             task.didFailWithError(URLError(.fileDoesNotExist)); return
@@ -719,7 +727,7 @@ struct DayView: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 8)
             ZStack {
-                PageContainer(model: nav.journal).opacity(nav.dayPage == .journal ? 1 : 0)
+                if nav.dayPage == .journal { PrivatTor(bereich: "tagebuch") { PageContainer(model: nav.journal) } }
                 PageContainer(model: nav.bible).opacity(nav.dayPage == .bible ? 1 : 0)
             }
         }

@@ -8,7 +8,7 @@ function wann(x) {
   if (!x.datum) return '';
   const h = key(new Date()), m = new Date(); m.setDate(m.getDate() + 1);
   const [y, mo, d] = x.datum.split('-').map(Number);
-  const tag = x.datum === h ? 'Heute' : x.datum === key(m) ? 'Morgen' : new Date(y, mo - 1, d).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+  const tag = x.datum === h ? 'Heute' : x.datum === key(m) ? 'Morgen' : new Date(y, mo - 1, d).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', day: 'numeric', month: 'short' });
   return tag + (x.zeit ? ', ' + x.zeit + ' Uhr' : '') + (x.wdh ? ' · ' + WDH[x.wdh] : '');
 }
 function zeile(x) {
@@ -47,3 +47,4 @@ $('add').onclick = add; $('t').addEventListener('keydown', e => { if (e.key === 
 $('clean').onclick = async () => { liste = await A('aufraeumen'); zeichne(); };
 $('tbOpen').onclick = () => A('tagebuch');
 A('liste').then(r => { liste = r.liste; tagebuch = r.tagebuch; zeichne(); });
+window.lumen.on('abgleich', d => { if (d && (d.geaendert || []).includes('aufgaben')) A('liste').then(r => { liste = r.liste; tagebuch = r.tagebuch; zeichne(); }); });
