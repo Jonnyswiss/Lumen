@@ -107,6 +107,10 @@ IPHONE_TEXTE = {
     'wetter.js': [
         ('in den Systemeinstellungen unter Datenschutz → Ortungsdienste', 'in den iPhone-Einstellungen unter Datenschutz → Ortungsdienste'),
     ],
+    'qrseite.js': [
+        # Kamera: am iPhone liest die App den Code selbst (AVFoundation)
+        ("async function kameraAn() {\n", "async function kameraAn() {\n  if (window.lumenIOS) { const r = await Q('scannen'); if (r && r.text) zeigeErgebnis(r.text, 'Mit der Kamera gelesen.'); else if (r && r.fehler) keinCode(r.fehler); return; }\n"),
+    ],
     'notizen.js': [
         ('sicher auf deinem Mac.', 'sicher auf deinem iPhone.'),
     ],

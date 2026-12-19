@@ -34,17 +34,29 @@ jobs:
           exit $ok
       - name: Bildschirmfotos im Simulator
         if: ${{ inputs.bilder != '' }}
+        timeout-minutes: 20
         run: |
           APP=$(find iphone-app/build -name Lumen.app -path '*iphonesimulator*' | head -1)
-          DEV=$(xcrun simctl list devices available -j | python3 -c "import json,sys; d=json.load(sys.stdin)['devices']; print(next(x['udid'] for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone 1') and 'Pro' in x['name'] and 'Max' not in x['name']))")
-          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          echo "App: $APP"
+          xcrun simctl list runtimes
+          DEV=$(xcrun simctl list devices available -j | python3 -c "
+          import json,sys
+          d=json.load(sys.stdin)['devices']
+          l=[x for k,v in d.items() if 'iOS' in k for x in v if x['name'].startswith('iPhone')]
+          p=[x for x in l if 'Pro' in x['name'] and 'Max' not in x['name']] or l
+          print(p[-1]['udid'] if p else '')")
+          echo "Gerät: $DEV"
+          [ -n "$DEV" ] || { echo "Kein iPhone-Simulator vorhanden"; exit 0; }
+          xcrun simctl boot "$DEV" || true
+          for i in $(seq 1 60); do xcrun simctl list devices | grep "$DEV" | grep -q Booted && break; sleep 5; done
+          sleep 20
           xcrun simctl status_bar "$DEV" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 || true
           xcrun simctl install "$DEV" "$APP"
           mkdir -p bilder
           for s in ${{ inputs.bilder }}; do
             xcrun simctl terminate "$DEV" ch.jonnyswiss.lumen 2>/dev/null || true
             xcrun simctl launch "$DEV" ch.jonnyswiss.lumen -LumenVorschau "$s"
-            sleep 9
+            sleep 12
             xcrun simctl io "$DEV" screenshot "bilder/$s.png"
           done
           xcrun simctl spawn "$DEV" log show --last 5m --predicate 'process == "Lumen"' --style compact | grep -iE "error|fault|Haushalt|exception" | tail -40 || true

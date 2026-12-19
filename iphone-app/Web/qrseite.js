@@ -127,6 +127,7 @@ $('wSeite').onclick = async () => {
 // ---------- Kamera ----------
 let strom = null, schleife = 0, letzter = '', letzterZ = 0, ohneT = null;
 async function kameraAn() {
+  if (window.lumenIOS) { const r = await Q('scannen'); if (r && r.text) zeigeErgebnis(r.text, 'Mit der Kamera gelesen.'); else if (r && r.fehler) keinCode(r.fehler); return; }
   const ok = await Q('kamera');
   if (ok === false) return keinCode('Lumen hat keinen Zugriff auf die Kamera. Du kannst ihn in den Systemeinstellungen unter «Datenschutz & Sicherheit» › «Kamera» erlauben.');
   try { strom = await navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 } }, audio: false }); }
