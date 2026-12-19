@@ -4771,6 +4771,7 @@
 "🔒 Dieser Tag ist abgeschlossen. Du kannst ihn ansehen, aber nicht mehr ändern.": "🔒 This day is closed. You can view it but no longer change it.",
 "🗑 Löschen": "🗑 Delete",
 "🚶 {0}zu Fuss nach {1}": "🚶 {0}walk to {1}",
+"wird geladen …": "loading …",
 "deine KI-Hilfe": "your AI helper",
 "Lumi braucht einen Mac mit Apple-Chip": "Lumi needs a Mac with Apple silicon",
 "Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.": "The AI model runs directly on your device. That is only fast enough with Apple silicon (M1 or newer), so Lumi is not available on this device.",

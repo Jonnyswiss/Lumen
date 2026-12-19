@@ -1,11 +1,15 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in Lumen (nächste Version)
+## Neu in Lumen 2.0.1
 
 - Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
 - Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
 - «Hey Lumen, frag Lumi …» geht direkt an Lumi.
 - Lumi antwortet viel schneller: Sie wird schon beim Öffnen vorbereitet, merkt sich den Anfang des Gesprächs und schaut nur noch im Internet nach, wenn die Frage es braucht (Fakten, Aktuelles, Zahlen).
+- **Web-Apps öffnen zuverlässig:** Telegram, WhatsApp, Threema und deine eigenen Web-Apps blieben beim ersten Öffnen manchmal lange leer oder öffneten gar nicht. Lädt eine Web-App nicht (z. B. weil das Netz nach dem Mac-Start noch nicht bereit war oder die Seite abstürzt), versucht Lumen es jetzt selbst nochmals.
+- Messenger, die im Hintergrund laufen, laden jetzt in voller Fenstergrösse fertig und sind beim Öffnen sofort da.
+- Oben im Tab zeigt eine Sanduhr, solange eine Web-App lädt. Der Neu-laden-Knopf lädt jetzt die offene Web-App neu.
+
 ## Neu in Lumen 2.0
 
 - **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
