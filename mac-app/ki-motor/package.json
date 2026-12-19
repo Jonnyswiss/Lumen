@@ -1,0 +1,9 @@
+{
+  "name": "lumen-ki-motor",
+  "private": true,
+  "type": "module",
+  "description": "KI-Hilfe von Lumen: llama.cpp (node-llama-cpp) in einem eigenen Prozess. Wird beim Bauen mit build/ki-motor.mjs eingerichtet.",
+  "dependencies": {
+    "node-llama-cpp": "3.22.4"
+  }
+}
