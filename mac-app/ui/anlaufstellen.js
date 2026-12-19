@@ -18,6 +18,8 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const fuerSprache = o => !o ? null : typeof o === 'string' ? o : (o[L] || o.de || o.en || o.fr || o.it || null);
 const datum = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString(window.LUMEN_LOCALE || 'de-CH', { day: 'numeric', month: 'long', year: 'numeric' }); };
 
+// Online-Angebote mit «ueberall» erscheinen in jedem Land (z. B. deutsche Programme, die man auch aus der Schweiz besucht)
+const hier = x => x.land === land || (!!x.ueberall && land !== 'online');
 let land = (() => { try { const l = localStorage.getItem('lumenAnlaufLand'); if (D.laender.some(x => x.id === l)) return l; } catch {} return 'ch'; })();
 let gruppe = '', such = '';
 
@@ -46,7 +48,7 @@ function sofort() {
 }
 
 function passt(x) {
-  if (x.land !== land) return false;
+  if (!hier(x)) return false;
   if (gruppe && x.gruppe !== gruppe) return false;
   if (!such) return true;
   const g = D.gruppen.find(y => y.id === x.gruppe);
@@ -56,7 +58,7 @@ function passt(x) {
 
 function chips() {
   const box = $('chips'); box.innerHTML = '';
-  const da = new Set(D.stellen.filter(x => x.land === land).map(x => x.gruppe));
+  const da = new Set(D.stellen.filter(hier).map(x => x.gruppe));
   if (gruppe && !da.has(gruppe)) gruppe = '';
   const mk = (id, name) => { const b = el('button', gruppe === id ? 'an' : '', T(name)); b.setAttribute('aria-pressed', String(gruppe === id)); b.onclick = () => { gruppe = id; zeichne(); }; box.append(b); };
   mk('', 'Alle');
