@@ -47,3 +47,4 @@ $('add').onclick = add; $('t').addEventListener('keydown', e => { if (e.key === 
 $('clean').onclick = async () => { liste = await A('aufraeumen'); zeichne(); };
 $('tbOpen').onclick = () => A('tagebuch');
 A('liste').then(r => { liste = r.liste; tagebuch = r.tagebuch; zeichne(); });
+window.lumen.on('abgleich', d => { if (d && (d.geaendert || []).includes('aufgaben')) A('liste').then(r => { liste = r.liste; tagebuch = r.tagebuch; zeichne(); }); });
