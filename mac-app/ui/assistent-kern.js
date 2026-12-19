@@ -109,14 +109,14 @@
     ['wetter', /^(das )?wetter/], ['rechner', /^(den )?(taschen)?rechner/], ['timer', /^(den )?(timer|wecker|stoppuhr)/], ['bibel', /^(die )?bibel/],
     ['heute', /^(die )?(seite )?heute$|^(die )?lesungen|^(den )?tagesheiligen|^(das )?evangelium$/], ['einstellungen', /^(die )?einstellungen/], ['darstellung', /^(die )?darstellung|^(das )?aussehen/],
     ['passwoerter', /^(die |meine )?passw(ö|oe)rter/], ['profil', /^(mein |das )?profil/], ['programm', /^(mein(en)? )?(plan|programm)/], ['statistik', /^(die |meine )?statistik/],
-    ['fokuszeiten', /^(die )?fokuszeit(en)?/], ['uebersetzer', /^(den )?(übersetzer|uebersetzer)/], ['dokumente', /^(die )?(dokumente|pdfs?)/], ['nachschlagen', /^(das )?(nachschlagen|lexikon|wörterbuch)/], ['ki', /^(die )?(ki|ki-hilfe|ki hilfe|künstliche intelligenz)$/],
+    ['fokuszeiten', /^(die )?fokuszeit(en)?/], ['uebersetzer', /^(den )?(übersetzer|uebersetzer)/], ['dokumente', /^(die )?(dokumente|pdfs?)/], ['nachschlagen', /^(das )?(nachschlagen|lexikon|wörterbuch)/], ['ki', /^(die )?(ki|ki-hilfe|ki hilfe|künstliche intelligenz|lumi)$/],
     ['haushalt', /^(das |mein(en)? )?haushalt(sbuch)?|^(meine )?(ausgaben|finanzen)$/], ['kontakte', /^(die |meine )?(kontakte|adressen|adressbuch|geburtstage)$/], ['qr', /^(den )?qr/], ['patron', /^(meinen? )?patron/], ['status', /^(den )?status/], ['werkzeuge', /^(alle )?werkzeuge/], ['sprachassistent', /^(den )?sprachassistent/],
     ['whatsapp', /^whats ?app/], ['telegram', /^telegram/], ['threema', /^threema/], ['zoom', /^zoom/],
     ['startseite', /^(die )?(startseite|start|home)/], ['neuerTab', /^(einen )?neuen tab/], ['verlauf', /^(den )?verlauf/], ['downloads', /^(die )?downloads/]
   ];
   const NAMEN = { kalender: 'Kalender', notizen: 'Notizen', aufgaben: 'Aufgaben', tagebuch: 'Tagebuch', mail: 'Mail', karte: 'Karte', wetter: 'Wetter', rechner: 'Rechner', timer: 'Timer und Wecker', bibel: 'Bibel', heute: 'Heute',
     einstellungen: 'Einstellungen', darstellung: 'Darstellung', passwoerter: 'Passwörter', profil: 'Mein Profil', programm: 'Mein Plan', statistik: 'Statistik', fokuszeiten: 'Fokuszeiten', uebersetzer: 'Übersetzer', dokumente: 'Dokumente',
-    nachschlagen: 'Nachschlagen', ki: 'KI-Hilfe', qr: 'QR-Codes', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', patron: 'Mein Patron', status: 'Status', werkzeuge: 'Werkzeuge', sprachassistent: 'Sprachassistent', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom',
+    nachschlagen: 'Nachschlagen', ki: 'Lumi', qr: 'QR-Codes', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', patron: 'Mein Patron', status: 'Status', werkzeuge: 'Werkzeuge', sprachassistent: 'Sprachassistent', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom',
     startseite: 'Startseite', neuerTab: 'Neuer Tab', verlauf: 'Verlauf', downloads: 'Downloads' };
   function seite(t) { t = t.replace(/^(die|den|das|der|meine?n?|im|in den|zum|zur|zu)\s+/, ''); for (const [k, r] of SEITEN) if (r.test(t)) return k; return null; }
 

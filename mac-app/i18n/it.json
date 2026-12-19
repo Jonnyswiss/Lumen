@@ -4807,5 +4807,20 @@
 "🔒 Dieser Tag ist abgeschlossen. Du kannst ihn ansehen, aber nicht mehr ändern.": "🔒 Questa giornata è chiusa. Puoi vederla, ma non più modificarla.",
 "🗑 Löschen": "🗑 Elimina",
 "🚶 {0}zu Fuss nach {1}": "🚶 {0}a piedi fino a {1}",
-"wird geladen …": "caricamento …"
+"wird geladen …": "caricamento …",
+"deine KI-Hilfe": "il tuo aiuto IA",
+"Lumi braucht einen Mac mit Apple-Chip": "Lumi richiede un Mac con chip Apple",
+"Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.": "Il modello IA lavora direttamente sul tuo dispositivo. È abbastanza veloce solo con un chip Apple (M1 o più recente), quindi Lumi non è disponibile su questo dispositivo.",
+"Lumi ist deine eigene KI-Hilfe. Sie wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.": "Lumi è il tuo aiuto IA. Viene scaricata una volta e poi funziona interamente sul tuo Mac. Le tue domande e i tuoi testi non vanno a nessuno. Scegli quanto deve essere potente: più è potente, più è intelligente, ma più spazio e memoria richiede.",
+"Du kannst mit Lumi sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.": "Puoi parlare con Lumi e fare altre domande. Aiuta con conoscenze, testi e vita quotidiana, ma non è un terapeuta né un sostituto delle persone.",
+"Frag Lumi etwas oder bitte um Hilfe …": "Chiedi qualcosa a Lumi o chiedi aiuto …",
+"Lumi kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.": "Lumi può sbagliare. Verifica tu le cose importanti. Ciò che inserisci qui resta sul tuo Mac.",
+"Ich bin Lumi. Frag, was du wissen möchtest, oder lass dir bei einem Text helfen. Du kannst jederzeit nachfragen.": "Sono Lumi. Chiedi ciò che vuoi sapere o fatti aiutare con un testo. Puoi sempre fare altre domande.",
+"Seite von Lumi zusammenfassen lassen": "Fai riassumere la pagina a Lumi",
+"Lumi sucht auf deinem Mac eine Antwort.": "Lumi cerca una risposta sul tuo Mac.",
+"Bei Lumi weiterfragen": "Continua con Lumi",
+"Von Lumi": "Da Lumi",
+"Deine KI-Hilfe: fragen, Texte, zusammenfassen": "Il tuo aiuto IA: domande, testi, riassunti",
+"Lumi braucht einen Mac mit Apple-Chip (M1 oder neuer).": "Lumi richiede un Mac con chip Apple (M1 o più recente).",
+"Lumi ist noch nicht eingeschaltet.": "Lumi non è ancora attiva."
 }
