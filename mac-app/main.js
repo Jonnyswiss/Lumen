@@ -2,7 +2,7 @@ const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipc
 const pwLib = require('./lib/passwoerter');
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
-const privatLib = require('./lib/privat'); // Touch ID / eigener Code für private Bereiche (1.82)
+const privatLib = require('./lib/privat'); // Touch ID / eigener Code für private Bereiche (1.84)
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -20,7 +20,7 @@ if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'remote
 
 const UI = path.join(__dirname, 'ui');
 
-// ---------- Private Bereiche (Touch ID oder eigener Code, 1.82) ----------
+// ---------- Private Bereiche (Touch ID oder eigener Code, 1.84) ----------
 // Jeder Kanal einer Lumen-Seite gibt nichts heraus, solange ihr privater Bereich gesperrt ist.
 // So bleibt z. B. das Tagebuch zu, auch wenn die Seite auf einem Umweg geladen würde.
 let privatSt = null;
