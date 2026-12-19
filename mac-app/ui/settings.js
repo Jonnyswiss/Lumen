@@ -218,6 +218,7 @@ function remoteRender(s) {
   $('remoteSetup').textContent = s.remoteCodes ? 'Neu einrichten (alter Code wird ungültig)' : 'Freigabe-Codes einrichten';
   $('remoteRemove').classList.toggle('hidden', !s.remoteCodes);
   $('begleiterBtn').classList.toggle('hidden', !s.remoteCodes);
+  meldungRender();
 }
 // QR-Code: zuerst für den Lumen Begleiter (Handy-Kamera öffnet den Link), auf Wunsch für eine Code-App
 let remoteQ = null;
@@ -251,6 +252,40 @@ const hideRemote = () => { remoteQ = null; $('remoteShow').classList.add('hidden
 $('remoteDone').onclick = hideRemote;
 window.addEventListener('blur', hideRemote);
 $('remoteRemove').onclick = async () => { const r = await k.settings('remoteRemove'); $('remoteMsg').textContent = r && r.ok ? 'Entfernt.' : ((r && r.error) || ''); if (r && r.ok) remoteRender({ remoteCodes: false }); };
+
+// ---------- Sofort-Meldungen ----------
+const mlFmt = ms => new Date(ms).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+async function meldungRender() {
+  const m = await k.meldung('get'); if (!m) return;
+  const st = $('meldungState'), liste = $('meldungAbos'); liste.textContent = '';
+  if (!m.bereit) st.textContent = /Win/.test(navigator.platform) ? 'Sofort-Meldungen gibt es vorerst nur am Mac.' : 'Dafür muss zuerst der geschützte Modus eingerichtet sein (unten bei «Schutz und Passwort»).';
+  else if (!m.codes) st.textContent = 'Zuerst die Freigabe-Codes einrichten und den Begleiter damit verbinden.';
+  else if (!m.abos.length) st.textContent = m.entfernt ? 'Kein Handy mehr verbunden: Die Mitteilungen wurden auf dem Handy abgeschaltet oder der Begleiter gelöscht.' : 'Noch kein Handy verbunden.';
+  else st.textContent = `✓ ${m.abos.length === 1 ? 'Ein Handy bekommt' : m.abos.length + ' Handys bekommen'} Sofort-Meldungen.` + (m.schlange ? ` ${m.schlange} Meldung${m.schlange === 1 ? '' : 'en'} warten auf Internet.` : '');
+  for (const a of m.abos) {
+    const li = document.createElement('li');
+    li.textContent = `${a.g || 'Handy'} · verbunden seit ${mlFmt(a.seit)}` + (a.ok ? ` · zuletzt angekommen ${mlFmt(a.ok)}` : '') + (a.fehler ? ` · Problem: ${a.fehler}` : '');
+    liste.append(li);
+  }
+  $('meldungTest').classList.toggle('hidden', !m.abos.length);
+  $('meldungWeg').classList.toggle('hidden', !m.abos.length);
+  for (const id of ['meldungLink', 'meldungLinkOk']) $(id).disabled = !m.bereit || !m.codes;
+}
+$('meldungLinkOk').onclick = async () => {
+  say($('meldungMsg'), 'Einen Moment …');
+  const r = await k.meldung('link', $('meldungLink').value);
+  say($('meldungMsg'), r && r.ok ? `Verbunden${r.geraet ? ' mit ' + r.geraet : ''}. Eine erste Meldung ist unterwegs.` : (r && r.error) || 'Nicht möglich.', !(r && r.ok));
+  if (r && r.ok) $('meldungLink').value = '';
+  meldungRender();
+};
+$('meldungTest').onclick = async () => { const r = await k.meldung('test'); say($('meldungMsg'), r && r.ok ? 'Testmeldung ist unterwegs.' : (r && r.error) || 'Nicht möglich.', !(r && r.ok)); setTimeout(meldungRender, 3000); };
+$('meldungWeg').onclick = () => { $('meldungWegBox').classList.toggle('hidden'); $('meldungPin').focus(); };
+$('meldungWegOk').onclick = async () => {
+  const r = await k.meldung('loeschen', { abo: 'alle', pin: $('meldungPin').value }); $('meldungPin').value = '';
+  say($('meldungMsg'), r && r.ok ? 'Entfernt. Das Handy bekommt keine Sofort-Meldungen mehr.' : (r && r.error) || 'Nicht möglich.', !(r && r.ok));
+  if (r && r.ok) $('meldungWegBox').classList.add('hidden');
+  meldungRender();
+};
 
 // ---------- Antrag zum Entfernen ----------
 const rmFmt = ms => new Date(ms).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
