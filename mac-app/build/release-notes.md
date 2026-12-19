@@ -1,6 +1,6 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in Lumen (nächste Version)
+## Neu in Lumen 2.0.1
 
 - Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
 - Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
