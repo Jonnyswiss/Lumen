@@ -27,12 +27,13 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   dokumente: (cmd, arg) => ipcRenderer.invoke('dokumente', cmd, arg),
   programm: (cmd, arg) => ipcRenderer.invoke('programm', cmd, arg),
   schnellsuche: (cmd, arg) => ipcRenderer.invoke('schnellsuche', cmd, arg),
+  privat: (cmd, arg) => ipcRenderer.invoke('privat', cmd, arg),
   on: (ch, fn) => { if (['tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side', 'zoom', 'werbeblocker', 'nachrichten', 'zoomHinweis', 'abgleich'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
   blockedInfo: () => ipcRenderer.invoke('kf', { type: 'pageBlocked' })
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['privat.html', 'touchid.html', 'zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;
