@@ -4072,7 +4072,8 @@ const MAIL_PRESETS = {
   'bluewin.ch': ['imaps.bluewin.ch', 993, 'smtpauths.bluewin.ch', 465], 'yahoo.com': ['imap.mail.yahoo.com', 993, 'smtp.mail.yahoo.com', 465] };
 // Mehrere Konten (Wunsch 18.12.): mail.json = { konten: [{ id, name, user, imapUser, imapHost, imapPort, smtpHost, smtpPort, farbe, pass (verschlüsselt) }] }
 let mailFile = null, mailAcc = null;
-const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f'];
+const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f', '#2f7f86', '#c0567e'];
+const MAIL_SYMBOLE = ['buchstaben', 'brief', 'haus', 'arbeit', 'familie', 'kirche', 'verein', 'stern'];
 function mailLoad() {
   if (mailAcc !== null) return mailAcc;
   mailFile = path.join(app.getPath('userData'), 'mail.json');
@@ -4150,7 +4151,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
   try {
     if (cmd === 'adressen') return ktAdressen();
     if (cmd === 'vorlage') { const q = pageQ.mail || ''; pageQ.mail = ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q) ? q : ''; }
-    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
+    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, sym: MAIL_SYMBOLE.includes(k.sym) ? k.sym : 'buchstaben', ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
     if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
     if (cmd === 'setKonto' && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
@@ -4160,7 +4161,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       const pass = String(arg.pass).trim();
       let t; try { t = await mailM().test({ ...k, pass }); } catch (err) { return { ok: false, error: mailErr(err, k.user) }; }
       const id = alt ? alt.id : 'k' + Date.now().toString(36);
-      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
+      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN.find(f => !mailAcc.konten.some(x => x.farbe === f)) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
       mailAcc.konten = alt ? mailAcc.konten.map(x => x.id === id ? neu : x) : [...mailAcc.konten, neu];
       mailSpeichern(); mailM().schliessen(id); setTimeout(mailPruefen, 500);
       return { ok: true, id };
@@ -4172,6 +4173,10 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       mailAcc.konten = mailAcc.konten.map(x => { if (x.id !== arg.id) return x; const l = (x.aliase || []).filter(y => y !== a); return { ...x, aliase: arg.weg ? l : (a === x.user.toLowerCase() ? l : [...l, a]) }; });
       mailSpeichern(); return { ok: true };
     }
+    // Farbe und Symbol je Konto, damit man die Konten klar unterscheidet (Wunsch 19.12.)
+    if (cmd === 'aussehen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, ...(MAIL_FARBEN.includes(arg.farbe) ? { farbe: arg.farbe } : {}), ...(MAIL_SYMBOLE.includes(arg.sym) ? { sym: arg.sym } : {}) } : x); mailSpeichern(); return true; }
+    // Eigene Ordner je Konto (für «Weitere Ordner»): { kontoId: [{ path, name }] }
+    if (cmd === 'ordner') { const out = {}; await Promise.all(mailKonten().map(async k => { try { out[k.id] = await mailM().eigeneOrdner(k); } catch { out[k.id] = []; } })); return out; }
     if (cmd === 'umbenennen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, titel: String(arg.titel || '').slice(0, 40) } : x); mailSpeichern(); return true; }
     if (cmd === 'abmelden' && arg.id) {
       mailAcc.konten = mailAcc.konten.filter(x => x.id !== arg.id); mailSpeichern(); mailM().schliessen(arg.id);
@@ -4179,10 +4184,10 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       delete mailProKonto[arg.id]; setTimeout(mailPruefen, 300); return true;
     }
     if (cmd === 'liste') {
-      // konto: id oder 'alle'; fach: 'INBOX' | 'sent' | 'trash'. cache: true = sofort die gemerkte Liste
+      // konto: id oder 'alle'; fach: 'INBOX' | 'drafts' | 'sent' | 'trash' | 'o:<Ordnerpfad>'. cache: true = sofort die gemerkte Liste
       const konten = arg.konto === 'alle' || !arg.konto ? mailKonten() : [mailKonto(arg.konto)].filter(Boolean);
       if (!konten.length) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
-      const fach = ['sent', 'trash'].includes(arg.fach) ? arg.fach : 'INBOX';
+      const fach = ['sent', 'trash', 'drafts'].includes(arg.fach) || (typeof arg.fach === 'string' && arg.fach.startsWith('o:') && arg.konto !== 'alle' && arg.fach.length < 300) ? arg.fach : 'INBOX';
       const key = (arg.konto || 'alle') + '|' + fach;
       if (arg.cache) return { ok: true, list: (mailCacheLesen()[key] || []), cache: true };
       let gefiltert = 0; const fehler = []; let out = [];
@@ -4213,12 +4218,19 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
         let h = ''; try { h = new URL(x[1]).hostname.replace(/^www\./, ''); } catch { continue; } links.push({ url: x[1], text: t || h, host: h });
       }
       for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
-      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
+      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, toAddr: m.toAddr || '', date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
     }
     if (cmd === 'loeschen' && arg.uid) { await mailM().loeschen(k, arg.ordner || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
     if (cmd === 'senden' && arg.to) {
       const von = [k.user, ...(k.aliase || [])].find(x => x.toLowerCase() === String(arg.von || '').toLowerCase()) || k.user;
       await mailM().send(k, { von, to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
+      if (arg.entwurf && arg.entwurf.uid) mailM().entwurfWeg(k, String(arg.entwurf.ordner || ''), +arg.entwurf.uid).catch(() => {});
+      return { ok: true };
+    }
+    if (cmd === 'entwurf') {
+      const von = [k.user, ...(k.aliase || [])].find(x => x.toLowerCase() === String(arg.von || '').toLowerCase()) || k.user;
+      try { await mailM().entwurfSichern(k, { von, to: String(arg.to || '').slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), alt: arg.alt && arg.alt.uid ? { ordner: String(arg.alt.ordner || ''), uid: +arg.alt.uid } : null }); }
+      catch (err) { if (err && err.keinOrdner) return { ok: false, error: err.message }; throw err; }
       return { ok: true };
     }
   } catch (err) { return { ok: false, error: mailErr(err, arg && mailKonto(arg.konto) ? mailKonto(arg.konto).user : '') }; }
