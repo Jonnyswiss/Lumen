@@ -8,7 +8,7 @@ window.LUMEN_ANLAUF = {
     { id: 'fr', name: 'Frankreich' }, { id: 'it', name: 'Italien' }, { id: 'online', name: 'Online, überall' }
   ],
   gruppen: [
-    { id: 'krise', name: 'Krise und Gespräch' }, { id: 'seelsorge', name: 'Seelsorge' }, { id: 'porno', name: 'Pornografie und Sexsucht' },
+    { id: 'krise', name: 'Krise und Gespräch' }, { id: 'porno', name: 'Pornografie und Sexsucht' }, { id: 'seelsorge', name: 'Seelsorge' },
     { id: 'sucht', name: 'Sucht' }, { id: 'gruppen', name: 'Selbsthilfegruppen' }, { id: 'psyche', name: 'Psyche' },
     { id: 'jung', name: 'Junge Menschen' }, { id: 'familie', name: 'Familie' }, { id: 'gewalt', name: 'Gewalt' }
   ],
