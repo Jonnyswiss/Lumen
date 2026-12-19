@@ -1,0 +1,18 @@
+const assert = require('assert'), os = require('os'), fs = require('fs'), path = require('path');
+const L = require(require('path').join(__dirname, '..', 'lib', 'privat.js'));
+const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'pv-'));
+let now = 1e12; const P = L.create(dir, { jetzt: () => now });
+assert.equal(P.gesperrt('tagebuch'), true); assert.equal(P.gesperrt('start'), false); assert.equal(P.gesperrt('settings'), false);
+assert.equal(P.gesperrt('touchid'), true);
+assert.equal(P.codeSetzen('12a'), false); assert.equal(P.codeSetzen('482915'), true);
+assert.equal(P.codePruefen('111111').ok, false);
+assert.equal(P.codePruefen('482915').ok, true); assert.equal(P.gesperrt('tagebuch'), false);
+P.schliessen(); for (let i = 0; i < 5; i++) P.codePruefen('000000');
+assert.ok(P.codePruefen('482915').pause, 'Pause nach 5 Fehlern');
+now += 5 * 60000 + 1; assert.equal(P.codePruefen('482915').ok, true);
+P.setzen({ k: 'notizen', wert: false }); P.schliessen(); assert.equal(P.gesperrt('notizen'), false); assert.equal(P.gesperrt('tagebuch'), true);
+P.setzen({ an: false }); assert.equal(P.gesperrt('tagebuch'), false); assert.equal(P.gesperrt('touchid'), false);
+const P2 = L.create(dir); assert.equal(P2.einst().an, false); assert.equal(P2.hatCode(), true);
+const W = L.create(fs.mkdtempSync(path.join(os.tmpdir(), 'pw-')), { nurMitCode: true }); assert.equal(W.gesperrt('tagebuch'), false); W.codeSetzen('482915'); assert.equal(W.gesperrt('tagebuch'), true);
+assert.equal(L.seiteVon('lumen://app/notizen.html#x'), 'notizen'); assert.equal(L.seiteVon('https://x.ch/notizen.html'), '');
+console.log('alle Tests ok');
