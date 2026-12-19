@@ -1175,6 +1175,17 @@ ipcMain.handle('ytfrei', (e, a) => {
   return true;
 });
 ipcMain.on('videosperre', e => { if (s.enabled && /(^|\.)youtube\.com$/.test(pwLib.hostOf(e.sender.getURL() || '') || '')) suchSperre(e.sender, 'video'); });
+// Livestreams (Twitch, Kick, YouTube live …): Kategorie und Titel prüfen; anhalten, wenn der Bildfilter wiederholt anschlägt
+const LIVE_KAT = /(pools?[\s,&-]*hot[\s-]*tubs?|hot[\s-]*tubs?|bikinis?|beaches|bademode|swimsuits?|lingerie)/i;
+const LIVE_KAT_STRENG = /(^|[^a-z])asmr([^a-z]|$)/i;
+ipcMain.on('livepruefung', (e, a) => {
+  if (!s.enabled || !a || typeof a !== 'object') return (e.returnValue = 'ok');
+  const kat = String(a.kategorie || '').slice(0, 300), pfad = String(a.pfad || '').slice(0, 300);
+  if (LIVE_KAT.test(kat) || /\/(directory\/category|category)\/[^/]*(pools|hot-tubs|bikini|beaches)/i.test(pfad)) return (e.returnValue = 'bad');
+  if (s.strictness === 'strict' && (LIVE_KAT_STRENG.test(kat) || /\/(directory\/category|category)\/asmr/i.test(pfad))) return (e.returnValue = 'bad');
+  e.returnValue = suchfilter.videoUrteil(a.titel, a.kanal, a.text);
+});
+ipcMain.on('livesperre', e => { if (s.enabled && /^https:/.test(e.sender.getURL() || '') && tabs.some(t => t.view.webContents === e.sender)) suchSperre(e.sender, 'live'); });
 // Seiten-Suchfelder fragen hier nach (der Begriff wird nur geprüft, nicht gespeichert)
 ipcMain.on('videopruefung', (e, a) => { e.returnValue = s.enabled && a && typeof a === 'object' ? suchfilter.videoUrteil(a.titel, a.kanal, a.text) : 'ok'; });
 ipcMain.on('suchpruefung', (e, q) => { e.returnValue = !!(s.enabled && typeof q === 'string' && suchfilter.bad(q)); });
