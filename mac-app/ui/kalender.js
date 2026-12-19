@@ -22,7 +22,7 @@ const MONATE = i => new Date(2026, i, 1).toLocaleDateString((window.LUMEN_LOCALE
 
 let ansicht = 'monat', sel = tagAnfang(new Date()), basis = tagAnfang(new Date()), miniMonat = null;
 let daten = { days: {}, aufgaben: {}, termine: [], apple: false, ebenen: {}, appleAus: [] }, apple = [], appleKal = [], appleFehler = '', such = '', lookK = {};
-let ebenen = { termine: true, apple: true, kirchenjahr: true, tagebuch: true, aufgaben: true };
+let ebenen = { termine: true, apple: true, kirchenjahr: true, tagebuch: true, aufgaben: true, geburtstage: true };
 let wegAn = false;
 
 // ---------- Zeitraum der aktuellen Ansicht ----------
@@ -58,8 +58,21 @@ function alleTermine() {
   const out = [];
   if (ebenen.termine) for (const t of daten.termine || []) out.push({ ...t, quelle: 'lumen', S: new Date(t.s), E: new Date(t.e), farbe: FARBEN[t.farbe] || FARBEN.gold });
   if (ebenen.apple) for (const t of apple) if (!(daten.appleAus || []).includes(t.c)) out.push({ ...t, S: new Date(t.s), E: new Date(t.e), farbe: kalFarbe(t.c) });
+  if (ebenen.geburtstage) out.push(...geburtstage());
   const q = such.trim().toLowerCase();
   return q ? out.filter(t => (t.t + ' ' + (t.ort || '') + ' ' + (t.notiz || '')).toLowerCase().includes(q)) : out;
+}
+// Geburtstage und Namenstage aus den Kontakten (ganztägig, öffnen den Kontakt)
+const GEB_FARBE = '#b86a3a';
+function geburtstage() {
+  const out = [], [a, b] = zeitraum();
+  for (const g of daten.geburtstage || []) { const S = vonKey(g.datum); out.push({ id: g.id, t: g.name + (g.alter ? ' (' + g.alter + ')' : ''), S, E: plusTage(S, 1), a: true, quelle: 'geb', farbe: GEB_FARBE, geb: true }); }
+  if (ar() !== 'ohne') for (const n of daten.namenstage || []) {
+    let md = n.nt, heilig = '';
+    if (!md) { const x = window.lumenNamenstag && window.lumenNamenstag(n.vn); if (!x) continue; md = x.md; heilig = x.heilig; }
+    for (let j = a.getFullYear(); j <= b.getFullYear(); j++) { const S = new Date(j, +md.slice(0, 2) - 1, +md.slice(3)); if (S >= a && S < b) out.push({ id: n.id, t: 'Namenstag ' + n.name, S, E: plusTage(S, 1), a: true, quelle: 'geb', farbe: '#c99a6a', heilig }); }
+  }
+  return out;
 }
 function amTag(liste, d) {
   const a = tagAnfang(d), b = plusTage(a, 1);
@@ -82,7 +95,8 @@ function evChip(t, mitZeit = true) {
   c.style.setProperty('--evc', f.c); c.style.setProperty('--evb', f.b); c.style.setProperty('--evf', f.f);
   if (!t.a && mitZeit) c.append(el('span', 'u', hm(t.S)));
   c.append(document.createTextNode(t.t));
-  c.title = (t.a ? 'Ganztägig' : hm(t.S) + '–' + hm(t.E)) + ' · ' + t.t + (t.ort ? ' · ' + t.ort : '') + (t.quelle === 'apple' ? ' (' + t.c + ')' : '');
+  if (t.quelle === 'geb') { const i = el('span', 'u'); i.innerHTML = t.geb ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" style="vertical-align:-1px"><path d="M4 21h16v-8H4zM12 13V8"/></svg>' : '<svg viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" style="vertical-align:-1px"><path d="m12 4 2.4 5 5.4.7-4 3.7 1 5.4L12 16.2 7.2 18.8l1-5.4-4-3.7 5.4-.7z"/></svg>'; c.prepend(i); }
+  c.title = (t.a ? 'Ganztägig' : hm(t.S) + '–' + hm(t.E)) + ' · ' + t.t + (t.ort ? ' · ' + t.ort : '') + (t.quelle === 'apple' ? ' (' + t.c + ')' : '') + (t.heilig ? ' · ' + t.heilig : '') + (t.quelle === 'geb' ? ' · Kontakt öffnen' : '');
   c.addEventListener('click', e => { e.stopPropagation(); oeffnen(t); });
   return c;
 }
@@ -138,6 +152,7 @@ function seitenleiste() {
   w.append(ebene('kirchenjahr', ar() === 'ohne' ? 'Feiertage und Jahreszeiten' : 'Kirchenjahr', '#7b4f9e', ebenen.kirchenjahr, um('kirchenjahr')));
   w.append(ebene('tagebuch', 'Tagebuch-Tage', '#c99a3f', ebenen.tagebuch, um('tagebuch')));
   w.append(ebene('aufgaben', 'Aufgaben', '#857a6a', ebenen.aufgaben, um('aufgaben')));
+  w.append(ebene('geburtstage', ar() === 'ohne' ? 'Geburtstage' : 'Geburtstage und Namenstage', GEB_FARBE, ebenen.geburtstage, um('geburtstage')));
   const mw = ebene('weg', 'Mein Weg', '#5f9b4f', wegAn, () => { wegAn = !wegAn; clearTimeout(window.__wt); if (wegAn) window.__wt = setTimeout(() => { wegAn = false; render(); }, 20000); render(); }, 'nur kurz');
   mw.classList.add('nur-kampf'); mw.title = 'Zeigt 20 Sekunden lang die Tage in Reinheit an'; w.append(mw);
   // Apple-Kalender
@@ -280,7 +295,7 @@ function detail() {
   for (const t of tt) {
     const r = el('div', 'de'), st = el('i', 'st'); st.style.setProperty('--evc', t.farbe);
     const tx = el('div', 'tx'); tx.append(el('b', '', t.t), el('span', '', (t.a ? 'Ganztägig' : hm(t.S) + '–' + hm(t.E)) + (t.ort ? ' · ' + t.ort : '') + (t.wdh ? ' · wiederholt sich' : '')));
-    r.append(st, tx, el('span', 'quelle', t.quelle === 'apple' ? t.c : 'Lumen')); r.onclick = () => oeffnen(t); a.append(r);
+    r.append(st, tx, el('span', 'quelle', t.quelle === 'apple' ? t.c : t.quelle === 'geb' ? 'Kontakte' : 'Lumen')); r.onclick = () => oeffnen(t); a.append(r);
   }
   for (const t of au) { const r = el('div', 'de'), st = el('i', 'st'); st.style.setProperty('--evc', '#bfb3a0'); const tx = el('div', 'tx'); tx.append(el('b', '', (t.erledigt ? '✓ ' : '○ ') + t.t), el('span', '', 'Aufgabe' + (t.zeit ? ' · ' + t.zeit : ''))); r.append(st, tx); a.append(r); }
   if (ebenen.tagebuch || wegAn) {
@@ -354,6 +369,7 @@ function neu(d, stunde) {
   dialog(null, { t: '', a: false, S: s, E: new Date(+s + 36e5), farbe: 'gold', wdh: '', erin: '', ort: '', notiz: '' });
 }
 function oeffnen(t) {
+  if (t.quelle === 'geb') { L.calendar('kontakt', t.id); return; }
   if (t.quelle === 'apple' && t.wdh) { if (confirmTxt(t)) return; }
   dialog(t, t);
 }
@@ -407,5 +423,6 @@ $('neu').onclick = () => neu(sel);
 // ---------- Start ----------
 L.look('get').then(l => { lookK = l || {}; render(); });
 document.addEventListener('lumen-ausrichtung', () => render());
+L.on('kontakte-neu', () => laden());
 L.calendar('start').then(s => { if (s && ['tag', 'woche', 'monat', 'liste'].includes(s.ansicht)) ansicht = s.ansicht; if (ansicht === 'liste') basis = sel; laden(); });
 setInterval(() => { if (ansicht === 'tag' || ansicht === 'woche') render(); }, 60000);

@@ -16,6 +16,10 @@ async function start() {
   for (const id of ['konten', 'listeBox', 'lesen']) $(id).classList.remove('hidden');
   if (sel.konto !== 'alle' && !konten.some(k => k.id === sel.konto)) sel = { konto: 'alle', fach: 'INBOX' };
   kontenZeigen(); laden();
+  // Adressvorschläge aus den Lumen-Kontakten; aus «Kontakte» geöffnet: gleich eine neue Mail an diese Adresse
+  const ad = (await M('adressen')) || [], dl = $('kontaktListe');
+  if (dl) { dl.textContent = ''; for (const a of ad) { const o = document.createElement('option'); o.value = a.n ? a.n.replace(/[<>",]/g, '') + ' <' + a.m + '>' : a.m; dl.append(o); } }
+  const an = await M('vorlage'); if (an) compose({ to: an });
 }
 function kontenZeigen() {
   const box = $('konten'); const summe = konten.reduce((a, k) => a + (k.ungelesen || 0), 0);
