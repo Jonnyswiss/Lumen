@@ -23,19 +23,21 @@ const VULGAER = wb([
   'oben ohne', 'topless', 'playboy', 'xhamster', 'xvideos', 'pornhub', 'youporn', 'redtube', 'chaturbate',
   'salope', 'baise', 'putain', 'cazzo', 'figa', 'scopare', 'puta', 'polla', 'coño'
 ], true);
+// Französisch und Italienisch: nur das ganze Wort (sonst träfe «seins» auch «Seinsfrage»)
+const VULGAER_FR_IT = wb(['seins', 'nichons', 'fellation', 'partouze', 'branlette', 'enculé', 'enculée', 'échangiste', 'échangistes', 'à poil', 'tette', 'nuda', 'nude', 'nudo', 'nudi', 'pompino', 'puttana', 'puttane', 'scopata', 'spogliarello', 'sesso'], false);
 
 // Mehrdeutig: nur mit einem zweiten Hinweis, oder wenn die Suche nur daraus besteht
 const SCHWACH = /(?:^|[^\p{L}])(h+o+t+|h+e+i+s+s+e*[rnms]?|heiß\p{L}*|g+e+i+l+\p{L}*|spicy|lust|curvy|kurvig\p{L}*|leicht bekleidet|freizügig\p{L}*|intim\p{L}*|sinnlich\p{L}*|verführ\p{L}*|flirt\p{L}*|dating|singles?|body|po|hintern|arsch|ass|füdli|beine|legs|feet|füsse|yoga pants|leggings|dick|leaked|leaks?|unterwäsche|dessous|lingerie|bikinis?|tanga|thong|badeanzug|swimsuit|cosplay|teens?|knackig\p{L}*)(?=$|[^\p{L}])/giu;
 const PERSON = /(?:^|[^\p{L}])(girls?|frauen?|mädchen|mädels?|meitli|wiiber|chicks?|babes?|women|woman|ladies|lady|boys?|männer|mann|men|guys?|jungs?|studentin\p{L}*|schülerin\p{L}*|lehrerin|krankenschwester|nachbarin|influencerin\p{L}*|schauspielerin\p{L}*|sängerin\p{L}*|actress|celebs?|promis?|stars?|pics?|bilder|fotos?|photos?|videos?|clips?|gifs?|cams?|live)(?=$|[^\p{L}])/iu;
 
 // Sachlicher Zusammenhang (Medizin), damit z. B. «Penis Entzündung Arzt» offen bleibt – gilt nicht für das Gröbste
-const MEDIZIN = /(?:^|[^\p{L}])(arzt|ärztin|krank\p{L}*|schmerz\p{L}*|entzünd\p{L}*|krebs\p{L}*|vorsorge|symptom\p{L}*|behandlung|anatomie|biologie|medizin\p{L}*|infektion|pilz|juck\p{L}*|blut\p{L}*|geburt|schwanger\p{L}*|stillen|operation|urolog\p{L}*|gynäkolog\p{L}*|frauenarzt|hautarzt|wikipedia|definition|bedeutung|duden|wörterbuch|katze|hund|pferd|vogel|tier\p{L}*|fisch|ratte|maus|komet|flugzeug|eidechse|affe|fuchs|wal|katechismus|kirche|bibel|theologie|keusch\p{L}*)(?=$|[^\p{L}])/iu;
+const MEDIZIN = /(?:^|[^\p{L}])(arzt|ärztin|krank\p{L}*|schmerz\p{L}*|entzünd\p{L}*|krebs\p{L}*|vorsorge|symptom\p{L}*|behandlung|anatomie|biologie|medizin\p{L}*|infektion|pilz|juck\p{L}*|blut\p{L}*|geburt|schwanger\p{L}*|stillen|operation|urolog\p{L}*|gynäkolog\p{L}*|frauenarzt|hautarzt|wikipedia|definition|bedeutung|duden|wörterbuch|katze|hund|pferd|vogel|tier\p{L}*|fisch|ratte|maus|komet|flugzeug|eidechse|affe|fuchs|wal|katechismus|kirche|bibel|theologie|keusch\p{L}*|médecin|medico|doctor|cancer|cancro|symptôme\p{L}*|sintom\p{L}*|symptom|définition|definizione|église|chiesa|church|bible|bibbia|anatomia|biologia|biology)(?=$|[^\p{L}])/iu;
 const GROB = wb(['porn', 'porno', 'pron', 'xxx', 'hentai', 'nsfw', 'rule34', 'muschi', 'fotze', 'votze', 'pussy', 'cunt', 'titten', 'tits', 'boobs', 'fick', 'ficken', 'figge', 'fuck', 'blowjob', 'cumshot', 'creampie', 'gangbang', 'wichsen', 'milf', 'slut', 'nutte', 'schlampe', 'onlyfans', 'xhamster', 'xvideos', 'pornhub', 'nudes', 'sexy', 'sexvideo', 'sexfilm', 'camgirl', 'deepthroat', 'squirt', 'stepsister', 'stepmom'], true);
 // Wörter, die in harmlosen Wendungen vorkommen: dann offen
 const HARMLOS = /(sex(?:ualkunde|ualerziehung|ualität|ismus|istisch\p{L}*)|sexuelle[nr]? (?:belästigung|übergriff\p{L}*|gewalt|orientierung|aufklärung)|nackt(?:schnecke|mull|samer)\p{L}*|busenfreund\p{L}*|schwanzflosse|hahnenschwanz|geschlecht|moby dick|philip k\.? dick|van dyke|dick(?:e|en|er|es|kopf|darm|milch|icht)|dicke? (?:bohnen|luft|freunde)|hot ?dog|hot ?wheels|hot ?spot|hotspot|hotmail|hot ?pot|hot ?chocolate|heisse? (?:schoggi|schokolade|zitrone|marroni|kartoffel|luft|quellen?|spur|phase|draht|eisen|tipp)|heiss(?:luft|wasser|getränk)|scharf(?:e|es|er)? (?:sauce|soße|essen|chili|messer|stellen|kurve)|cockpit|cocktail|cockerspaniel|peacock|hitchcock|puffer|puffreis|kartoffelpuffer|puff ?mais|stripes?|comic ?strip|strippen? (?:kabel|draht)|teenager (?:erziehung|eltern|psycholog)|leaks? (?:wasser|rohr|dach)|bikini ?bottom|kuss ?hand|anal(?:yse|ys|og|ytik|ytisch|phabet)|scheidenberg|scheide(?:weg|wand|n\b)|blutt?(?:wurst|ig)|figaro|puffotter|kondom ?(?:automat|verhütung))/iu;
 const UMLAUT = wb(['möse', 'brüste', 'vögeln', 'füdliblutt', 'schnäbi', 'figgä', 'reizwäsche'], true);
 // Hilfe-Suchen bleiben offen (wie bisher)
-const HILFE = /(?:^|[^\p{L}])(hilf\p{L}*|helfen|(?:hilft|tun|mittel|tipps) gegen|loskommen|los ?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|\p{L}+sucht|sucht(?:hilfe|beratung|klinik|therapie|test)|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stoppen|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from|prävention|jugendschutz|kinderschutz|missbrauch\p{L}*)(?=$|[^\p{L}])/iu;
+const HILFE = /(?:^|[^\p{L}])(hilf\p{L}*|helfen|(?:hilft|tun|mittel|tipps) gegen|loskommen|los ?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|\p{L}+sucht|sucht(?:hilfe|beratung|klinik|therapie|test)|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stoppen|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from|aide|aiuto|arrêter|smettere|dépendance|dipendenza|help|prävention|jugendschutz|kinderschutz|missbrauch\p{L}*)(?=$|[^\p{L}])/iu;
 
 function normal(q) {
   let t = String(q || '').toLowerCase().normalize('NFC').slice(0, 300);
@@ -57,7 +59,7 @@ function bad(q) {
   const sauber = s => s.replace(new RegExp(HARMLOS.source, 'giu'), ' ');
   const a = sauber(t), b = sauber(t2);
   if (GROB.test(a)) return true;
-  if (VULGAER.test(a) || (b !== a && UMLAUT.test(b))) return !MEDIZIN.test(t);
+  if (VULGAER.test(a) || VULGAER_FR_IT.test(a) || (b !== a && UMLAUT.test(b))) return !MEDIZIN.test(t);
   const schwach = [...a.matchAll(SCHWACH)].length;
   if (!schwach) return false;
   if (PERSON.test(a) || schwach >= 2) return !MEDIZIN.test(t);

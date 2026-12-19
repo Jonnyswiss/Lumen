@@ -4,7 +4,7 @@ const dayName = t => {
   const d = new Date(t), today = new Date(); today.setHours(0, 0, 0, 0);
   const diff = Math.round((today - new Date(d).setHours(0, 0, 0, 0)) / 86400000);
   if (diff === 0) return 'Heute'; if (diff === 1) return 'Gestern';
-  return d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+  return d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long' });
 };
 const host = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return u; } };
 function render() {
@@ -16,7 +16,7 @@ function render() {
     const dn = dayName(h.t);
     if (dn !== cur) { cur = dn; const h2 = document.createElement('h2'); h2.textContent = dn; list.append(h2); }
     const r = document.createElement('div'); r.className = 'row'; r.title = h.u;
-    const t = document.createElement('span'); t.className = 't'; t.textContent = new Date(h.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+    const t = document.createElement('span'); t.className = 't'; t.textContent = new Date(h.t).toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' });
     const ti = document.createElement('span'); ti.className = 'ti'; ti.textContent = h.ti || host(h.u);
     const ho = document.createElement('span'); ho.className = 'h'; ho.textContent = host(h.u);
     const x = document.createElement('button'); x.className = 'x' + (canDel ? ' ok' : ''); x.textContent = '✕'; x.title = 'Eintrag löschen';

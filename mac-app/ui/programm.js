@@ -1,6 +1,6 @@
 const $ = id => document.getElementById(id);
 const P = (c, a) => window.lumen.programm(c, a);
-const datum = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }); };
+const datum = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long', year: 'numeric' }); };
 let stand = null, sel = decodeURIComponent(location.hash.slice(1)) || null, neuWahl = false;
 
 function show(id) { for (const x of ['wahl', 'aktiv', 'fertig']) $(x).classList.toggle('hidden', x !== id); }
@@ -40,7 +40,7 @@ function urkunde(s) {
   show('fertig');
   $('uTitel').textContent = s.titel;
   const e = s.start.split('-').map(Number), ende = new Date(e[0], e[1] - 1, e[2] + s.len - 1);
-  $('uZeit').textContent = `vom ${datum(s.start)} bis ${ende.toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })}`;
+  $('uZeit').textContent = `vom ${datum(s.start)} bis ${ende.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long', year: 'numeric' })}`;
   $('uZahl').textContent = `${s.erledigt} von ${s.len} Tagen bewusst gelebt`;
 }
 

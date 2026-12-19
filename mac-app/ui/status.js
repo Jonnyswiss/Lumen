@@ -1,5 +1,5 @@
 const $ = id => document.getElementById(id);
-const when = t => { if (!t) return 'noch nie'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : new Date(t).toLocaleDateString('de-CH'); };
+const when = t => { if (!t) return 'noch nie'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : m < 1440 ? 'vor ' + Math.round(m / 60) + ' Std.' : new Date(t).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')); };
 function row(parent, label, state, text) {
   const r = document.createElement('div'); r.className = 'row';
   const a = document.createElement('span'), d = document.createElement('i'); d.className = 'dot ' + state; a.append(d, label);
@@ -16,7 +16,7 @@ async function load() {
   st.push(row($('filter'), 'Videos prüfen', ...on(s.enabled && s.videoFilter)));
   st.push(row($('filter'), 'Texte prüfen', ...on(s.enabled && s.textFilter)));
   st.push(row($('filter'), 'Sichere Suche', ...on(s.enabled && s.safeSearch)));
-  st.push(row($('filter'), 'Sperrliste', ...(s.blockDomains ? ['g', (s.blockExtended ? 'gross' : 'Standard') + (s.listDate ? ', Stand ' + new Date(s.listDate).toLocaleDateString('de-CH') : '')] : ['r', 'aus'])));
+  st.push(row($('filter'), 'Sperrliste', ...(s.blockDomains ? ['g', (s.blockExtended ? 'gross' : 'Standard') + (s.listDate ? ', Stand ' + new Date(s.listDate).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')) : '')] : ['r', 'aus'])));
   if (s.mac || s.win) {
     st.push(row($('schutz'), 'Passwort der Vertrauensperson', ...on(s.hasPin, 'festgelegt', 'fehlt')));
     st.push(row($('schutz'), 'Geschützter Modus', ...on(s.protected, 'eingerichtet', 'nicht eingerichtet')));
@@ -29,7 +29,7 @@ async function load() {
   const upToDate = !s.latest || cmp(s.version, s.latest) >= 0;
   row($('daten'), 'Lumen-Version', upToDate ? 'g' : 'o', s.version + (s.latest ? (upToDate ? ' (aktuell)' : ' – neu: ' + s.latest + ', kommt automatisch') : ''));
   row($('daten'), 'Tagebuch-Abgleich', s.sync.error ? 'r' : s.sync.on ? 'g' : 'n', s.sync.error ? 'Fehler' : s.sync.on ? 'an, ' + when(s.sync.last) : 'aus');
-  row($('daten'), 'Letzte Tagebuch-Sicherung', s.lastBackup ? 'g' : 'o', s.lastBackup ? new Date(s.lastBackup + 'T12:00').toLocaleDateString('de-CH') : 'noch keine');
+  row($('daten'), 'Letzte Tagebuch-Sicherung', s.lastBackup ? 'g' : 'o', s.lastBackup ? new Date(s.lastBackup + 'T12:00').toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')) : 'noch keine');
   const bad = st.filter(x => x === 'r').length, sum = $('sum');
   sum.className = 'sum ' + (bad ? 'warn' : 'ok'); sum.textContent = '';
   const i = document.createElement('i'); i.textContent = bad ? '!' : '✓';

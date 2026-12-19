@@ -19,7 +19,7 @@ const el = (tag, cls, txt) => { const e = document.createElement(tag); if (cls) 
 const evOn = d => apple.filter(e => { const s = new Date(e.s), en = new Date(e.e), a = new Date(d), b = new Date(d); b.setDate(b.getDate() + 1); return s < b && (en > a || +s === +a); })
   .sort((p, q) => (q.a - p.a) || (new Date(p.s) - new Date(q.s)));
 async function load() {
-  $('title').textContent = new Date(y, m - 1, 1).toLocaleDateString('de-CH', { month: 'long', year: 'numeric' });
+  $('title').textContent = new Date(y, m - 1, 1).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { month: 'long', year: 'numeric' });
   data = await L.calendar('month', { y, m });
   $('apple').classList.toggle('on', !!(data && data.apple));
   render();
@@ -47,7 +47,7 @@ function render() {
     else if (kj.heilige) c.append(el('div', 'f h', kj.heilige));
     const pf = patronFest(d); if (pf) c.append(el('div', 'f H', pf));
     for (const a of ((data && data.aufgaben) || {})[k] || []) c.append(el('div', 'ev', (a.erledigt ? '✓ ' : '○ ') + a.t));
-    for (const e of evOn(d).slice(0, 3)) c.append(el('div', 'ev', (e.a ? '' : new Date(e.s).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' ') + e.t));
+    for (const e of evOn(d).slice(0, 3)) c.append(el('div', 'ev', (e.a ? '' : new Date(e.s).toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' }) + ' ') + e.t));
     const mk = el('div', 'marks');
     if (x.eintrag) mk.append(el('i', 'mk e')); if (x.notfall) mk.append(el('i', 'mk x')); if (x.woche) mk.append(el('i', 'mk w'));
     if (showWeg && x.rein === 1) mk.append(el('i', 'mk r'));
@@ -60,13 +60,13 @@ function render() {
 }
 function detail() {
   const d = sel || new Date(), k = key(d), kj = jahr(d), x = (data && data.days[k]) || {}, a = $('detail'); a.textContent = '';
-  a.append(el('h2', '', d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
+  a.append(el('h2', '', d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })));
   a.append(el('p', 'm', kj.zeit + (kj.farbCode && ar() === 'katholisch' ? ' · liturgische Farbe ' + kj.farbe : '') + (kj.extra ? ' · ' + kj.extra : '')));
   const pf = patronFest(d); if (pf) a.append(el('p', '', pf));
   if (kj.fest && kj.fest !== 'Sonntag') a.append(el('p', '', kj.fest));
   if (kj.heilige) a.append(el('p', '', 'Gedenken: ' + kj.heilige));
   if (kj.fasten) a.append(el('p', '', kj.fasten));
-  for (const e of evOn(d)) a.append(el('p', '', (e.a ? 'Ganztägig' : new Date(e.s).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })) + ' · ' + e.t + ' (' + e.c + ')'));
+  for (const e of evOn(d)) a.append(el('p', '', (e.a ? 'Ganztägig' : new Date(e.s).toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' })) + ' · ' + e.t + ' (' + e.c + ')'));
   for (const t of ((data && data.aufgaben) || {})[k] || []) a.append(el('p', '', (t.erledigt ? '✓ ' : '○ ') + (t.zeit ? t.zeit + ' · ' : '') + 'Aufgabe: ' + t.t));
   const parts = [];
   if (x.eintrag) parts.push('Tagebuch ausgefüllt'); if (x.notfall) parts.push(x.notfall + '× Notfall-Hilfe'); if (x.woche) parts.push('Wochenrückblick');

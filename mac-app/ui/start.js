@@ -3,7 +3,7 @@ const now = new Date(), h = now.getHours();
 const GRUSS0 = () => h < 11 ? 'Guten Morgen' : h < 14 ? (window.lumenAusrichtung === 'ohne' ? 'Guten Mittag' : 'Gesegneten Mittag') : h < 18 ? 'Guten Nachmittag' : 'Guten Abend';
 window.lumenGruss = name => { $('greet').textContent = GRUSS0() + (name ? ', ' + name : ''); };
 window.lumenGruss(window.lumenName || '');
-$('date').textContent = now.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+$('date').textContent = now.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
 const L = window.lumenStart;
 
 // Heute-Karte je Ausrichtung: katholisch = Kirchenjahr + Heilige des Tages, christlich = Bibellese, ohne = Gedanke für heute
@@ -75,7 +75,7 @@ function wortBand() {
   document.querySelector('.band .label').textContent = { katholisch: 'Wort für heute', christlich: 'Bibelwort für heute', ohne: 'Weisheit für heute' }[ar];
   const q = $('verse'); q.textContent = '„' + w.text + '“';
   const c = document.createElement('cite');
-  if (w.bible) { const a = document.createElement('a'); a.href = 'lumen://app/bibel.html' + w.bible; a.textContent = (ar === 'ohne' ? 'Bibel, ' : '') + w.ref + (ar === 'katholisch' ? ' (Allioli)' : ''); c.append(a); } else c.textContent = w.ref;
+  if (w.bible) { const a = document.createElement('a'); a.href = 'lumen://app/bibel.html' + w.bible; a.textContent = (ar === 'ohne' ? 'Bibel, ' : '') + w.ref + (ar === 'katholisch' && (window.LUMEN_LANG || 'de') === 'de' ? ' (Allioli)' : ''); c.append(a); } else c.textContent = w.ref;
   q.append(c);
 }
 wortBand();
@@ -165,7 +165,7 @@ window.lumenUhr = () => {
   const el = $('uhr'); if (!el) return;
   const art = window.lumenUhrArt || 'digital', n = new Date();
   if (art === 'aus') { el.innerHTML = ''; return; }
-  if (art === 'digital') { const z = n.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit', ...(window.lumenUhrSek ? { second: '2-digit' } : {}) }); if (el.textContent !== z) el.innerHTML = '<span class="dig">' + [...z].map(c => /\d/.test(c) ? '<i>' + c + '</i>' : '<b>' + c + '</b>').join('') + '</span>'; return; } // jede Ziffer in fester Breite, damit nichts daneben mitwandert
+  if (art === 'digital') { const z = n.toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit', ...(window.lumenUhrSek ? { second: '2-digit' } : {}) }); if (el.textContent !== z) el.innerHTML = '<span class="dig">' + [...z].map(c => /\d/.test(c) ? '<i>' + c + '</i>' : '<b>' + c + '</b>').join('') + '</span>'; return; } // jede Ziffer in fester Breite, damit nichts daneben mitwandert
   const h = (n.getHours() % 12 + n.getMinutes() / 60) * 30, m = (n.getMinutes() + n.getSeconds() / 60) * 6;
   let striche = '';
   for (let i = 0; i < 12; i++) { const a = i * 30 * Math.PI / 180, r1 = i % 3 ? 20 : 18; striche += `<line x1="${25 + Math.sin(a) * r1}" y1="${25 - Math.cos(a) * r1}" x2="${25 + Math.sin(a) * 22}" y2="${25 - Math.cos(a) * 22}" stroke="#c9b07a" stroke-width="${i % 3 ? 1 : 1.8}" stroke-linecap="round"/>`; }

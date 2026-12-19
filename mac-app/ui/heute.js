@@ -6,7 +6,7 @@
   document.addEventListener('lumen-ausrichtung', e => { if (e.detail !== ar) location.reload(); });
   const p = new URLSearchParams(location.search), d = p.get('d') ? new Date(p.get('d') + 'T12:00') : new Date();
   const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  $('datum').textContent = d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('datum').textContent = d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (ar === 'ohne') return gedanke(d);
   if (ar === 'christlich') { document.title = 'Lumen – Bibellese'; $('note').textContent = 'Bibeltexte: Allioli-Übersetzung (gemeinfrei), eingebaut und offline. Die Abschnitte folgen einer verbreiteten Leseordnung, so liest du in drei Jahren durch die ganze Bibel.'; }
   if (window.lumenKirchenjahr) {

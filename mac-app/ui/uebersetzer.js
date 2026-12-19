@@ -16,6 +16,6 @@ $('seite').onclick = async () => { const r = await U('seite', $('sz').value); if
 U('start').then(r => {
   sprachen = r.sprachen;
   for (const [k, n] of Object.entries(sprachen)) { for (const id of ['von', 'ziel', 'sz']) { const o = document.createElement('option'); o.value = k; o.textContent = n; $(id).append(o); } }
-  $('ziel').value = 'de'; $('sz').value = 'de';
+  $('ziel').value = window.LUMEN_LANG || 'de'; $('sz').value = window.LUMEN_LANG || 'de';
   if (r.q) { $('ein').value = r.q; if (/^[\x00-\x7F]*$/.test(r.q) === false || true) los(); }
 });

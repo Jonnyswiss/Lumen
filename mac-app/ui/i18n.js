@@ -9,6 +9,7 @@
   const T = window.LUMEN_T || {};
   const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
   window.LUMEN_LOCALE = LOCALES[L] || 'de-CH';
+  window.LUMEN_BIBEL = ({ de: 'Allioli', fr: 'Crampon', it: 'Martini', en: 'Douay-Rheims' })[L] || 'Allioli';
   const de = document.documentElement;
   if (de) de.lang = L;
   const sammeln = window.LUMEN_SAMMELN; // nur für das Werkzeug, das Texte zum Übersetzen sammelt
@@ -25,6 +26,7 @@
     if (sammeln) sammeln(k);
     let v = T[k];
     if (v !== undefined) return v;
+    v = stelle(k); if (v !== undefined) return v;
     const zahlen = [];
     const kn = k.replace(NUM, m => { zahlen.push(m); return '#'; });
     if (zahlen.length && T[kn] !== undefined) { let i = 0; return T[kn].replace(/#/g, () => zahlen[i++] ?? '#'); }
@@ -34,6 +36,18 @@
     }
     return undefined;
   }
+  // Bibelstellen («Joh 8,12», «1 Kor 10,13 (Allioli)») mit den Abkürzungen der Sprache schreiben
+  const BIB = T.__bibel || null;
+  const STELLE = /^(\d )?([A-ZÄÖÜ][a-zäöü]{0,5})\.? (\d+)((?:,\d+(?:[-–]\d+)?(?:\.\d+(?:[-–]\d+)?)*)?(?:[-–]\d+(?:,\d+)?)?)(\s*\((?:Allioli|Vulgata|Crampon|Martini|Douay-Rheims)\))?$/;
+  function stelle(k) {
+    if (!BIB) return undefined;
+    const m = STELLE.exec(k); if (!m) return undefined;
+    const ab = BIB[(m[1] || '') + m[2]]; if (!ab) return undefined;
+    let rest = m[4] || '';
+    if (L === 'en') rest = rest.replace(/^,/, ':').replace(/\./g, ',');
+    return ab + ' ' + m[3] + rest;
+  }
+  window.lumenStelle = s => stelle(norm(s)) || s;
   // Übersetzt einen Text; behält Leerraum am Anfang und Ende.
   function t(s) {
     if (s == null) return s;

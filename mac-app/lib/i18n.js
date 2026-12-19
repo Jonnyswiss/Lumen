@@ -107,4 +107,5 @@ function einhaengen(electron) {
   return { Notification: LNotification };
 }
 
-module.exports = { SPRACHEN, setzen, sprache: () => sprache, systemSprache, t, sprachSkript, lokaleDatei, einhaengen, menuText, dialogText };
+const LOCALES = { de: 'de-CH', fr: 'fr-CH', it: 'it-CH', en: 'en-GB' };
+module.exports = { SPRACHEN, setzen, sprache: () => sprache, locale: () => LOCALES[sprache] || 'de-CH', systemSprache, t, sprachSkript, lokaleDatei, einhaengen, menuText, dialogText };

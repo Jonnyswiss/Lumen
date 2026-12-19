@@ -154,10 +154,49 @@ var require_nachrichten_hook = __commonJS({
   }
 });
 
+// build/lt.js
+var require_lt = __commonJS({
+  "build/lt.js"(exports, module2) {
+    var TEXTE = [
+      "Anmelden als {0}",
+      "Gespeicherte Anmeldung w\xE4hlen",
+      "(ohne Benutzername)",
+      "\u{1F511} Starkes Passwort vorschlagen",
+      "\u{1F511} Vorgeschlagen. Lumen bietet das Speichern an.",
+      "Passwort in Lumen aktualisieren?",
+      "Passwort in Lumen speichern?",
+      "{0}{1} \xB7 verschl\xFCsselt im Schl\xFCsselbund",
+      "Aktualisieren",
+      "Speichern",
+      "Nicht jetzt",
+      "Nie f\xFCr diese Seite",
+      "\u{1F4B3} Zahlungsangaben einf\xFCllen",
+      "\u{1F464} Mit meinem Profil ausf\xFCllen",
+      "YouTube in Ruhe",
+      "Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder \xF6ffne deine Abos.",
+      "Meine Abos \xF6ffnen",
+      "Dieser Suchbegriff ist gesperrt"
+    ];
+    var T = null;
+    module2.exports = (s, ...werte) => {
+      if (T === null) {
+        try {
+          T = require("electron").ipcRenderer.sendSync("lumen-inhalt-t", TEXTE) || {};
+        } catch {
+          T = {};
+        }
+      }
+      const v = T[s] ?? s;
+      return werte.length ? v.replace(/\{(\d)\}/g, (_, i) => werte[+i] ?? "") : v;
+    };
+  }
+});
+
 // build/pw-src.js
 var require_pw_src = __commonJS({
   "build/pw-src.js"() {
     var { ipcRenderer: ipcRenderer2 } = require("electron");
+    var lt = require_lt();
     var call = (cmd, arg) => ipcRenderer2.invoke("pw", cmd, arg).catch(() => null);
     var CSS = `
 :host{all:initial}
@@ -258,7 +297,7 @@ var require_pw_src = __commonJS({
       chip.className = "chip";
       chipFor = pw;
       if (accounts.length && !isNew) {
-        chip.textContent = "\u{1F511} " + (accounts.length === 1 ? "Anmelden als " + (accounts[0].user || "gespeichert") : "Gespeicherte Anmeldung w\xE4hlen");
+        chip.textContent = "\u{1F511} " + (accounts.length === 1 ? lt("Anmelden als {0}", accounts[0].user || "gespeichert") : lt("Gespeicherte Anmeldung w\xE4hlen"));
         chip.onclick = (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
@@ -268,7 +307,7 @@ var require_pw_src = __commonJS({
           menu.className = "menu";
           for (const a of accounts) {
             const b = document.createElement("button");
-            b.textContent = a.user || "(ohne Benutzername)";
+            b.textContent = a.user || lt("(ohne Benutzername)");
             b.onclick = () => fill(pw, a);
             menu.append(b);
           }
@@ -278,14 +317,14 @@ var require_pw_src = __commonJS({
           menu.style.left = cr.left + scrollX + "px";
         };
       } else if (isNew) {
-        chip.textContent = "\u{1F511} Starkes Passwort vorschlagen";
+        chip.textContent = lt("\u{1F511} Starkes Passwort vorschlagen");
         chip.onclick = async (ev) => {
           ev.preventDefault();
           ev.stopPropagation();
           const g = await call("gen");
           if (!g) return;
           for (const p of pws) setVal(p, g);
-          chip.textContent = "\u{1F511} Vorgeschlagen. Lumen bietet das Speichern an.";
+          chip.textContent = lt("\u{1F511} Vorgeschlagen. Lumen bietet das Speichern an.");
         };
       } else {
         chip.remove();
@@ -300,14 +339,14 @@ var require_pw_src = __commonJS({
       const t = document.createElement("div");
       t.className = "toast";
       const b = document.createElement("b");
-      b.textContent = o.state === "changed" ? "Passwort in Lumen aktualisieren?" : "Passwort in Lumen speichern?";
+      b.textContent = lt(o.state === "changed" ? "Passwort in Lumen aktualisieren?" : "Passwort in Lumen speichern?");
       const sm = document.createElement("small");
-      sm.textContent = o.host + (o.user ? " \xB7 " + o.user : "") + " \xB7 verschl\xFCsselt im Schl\xFCsselbund";
+      sm.textContent = lt("{0}{1} \xB7 verschl\xFCsselt im Schl\xFCsselbund", o.host, o.user ? " \xB7 " + o.user : "");
       const row = document.createElement("div");
       row.className = "row";
       const mk = (txt, action, p) => {
         const x = document.createElement("button");
-        x.textContent = txt;
+        x.textContent = lt(txt);
         if (p) x.className = "p";
         x.onclick = async () => {
           await call("decide", { token: o.token, action });
@@ -365,6 +404,7 @@ var require_pw_src = __commonJS({
 var require_pf_src = __commonJS({
   "build/pf-src.js"() {
     var { ipcRenderer: ipcRenderer2 } = require("electron");
+    var lt = require_lt();
     var call = (cmd, arg) => ipcRenderer2.invoke("pf", cmd, arg).catch(() => null);
     var CSS = `:host{all:initial}
 .chip{position:absolute;z-index:2147483646;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;background:#26304f;color:#fff;font:600 12px -apple-system,BlinkMacSystemFont,Helvetica,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;border:0;white-space:nowrap}
@@ -479,7 +519,7 @@ var require_pf_src = __commonJS({
       if (chip) chip.remove();
       chip = document.createElement("button");
       chip.className = "chip";
-      chip.textContent = zahlung ? "\u{1F4B3} Zahlungsangaben einf\xFCllen" : "\u{1F464} Mit meinem Profil ausf\xFCllen";
+      chip.textContent = lt(zahlung ? "\u{1F4B3} Zahlungsangaben einf\xFCllen" : "\u{1F464} Mit meinem Profil ausf\xFCllen");
       chip.onmousedown = (ev) => {
         ev.preventDefault();
         ev.stopPropagation();
@@ -508,6 +548,7 @@ var require_pf_src = __commonJS({
 var require_yt_src = __commonJS({
   "build/yt-src.js"() {
     var { ipcRenderer: ipcRenderer2, webFrame: webFrame2 } = require("electron");
+    var lt = require_lt();
     var CSS = `
 ytd-browse[page-subtype="home"] #primary, ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
 #secondary #related, ytd-watch-next-secondary-results-renderer, #related.ytd-watch-flexy,
@@ -529,13 +570,13 @@ ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important
       d.id = "lumen-yt-home";
       d.style.cssText = "max-width:560px;margin:80px auto;padding:28px 30px;border-radius:20px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:15px/1.55 -apple-system,Helvetica,sans-serif;text-align:center";
       const h = document.createElement("div");
-      h.textContent = "YouTube in Ruhe";
+      h.textContent = lt("YouTube in Ruhe");
       h.style.cssText = "font:600 22px Georgia,serif;margin-bottom:8px";
       const p = document.createElement("p");
-      p.textContent = "Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder \xF6ffne deine Abos.";
+      p.textContent = lt("Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder \xF6ffne deine Abos.");
       const a = document.createElement("a");
       a.href = "/feed/subscriptions";
-      a.textContent = "Meine Abos \xF6ffnen";
+      a.textContent = lt("Meine Abos \xF6ffnen");
       a.style.cssText = "display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600";
       d.append(h, p, a);
       host.prepend(d);
@@ -6012,6 +6053,13 @@ var require_content2 = __commonJS({
         "scopa(?:re|ta)",
         "sesso orale",
         "pompino",
+        "fellation\\p{L}*",
+        "partouze\\p{L}*",
+        "\xE9changis\\p{L}*",
+        "branlette\\p{L}*",
+        "spogliarell\\p{L}*",
+        "film porno\\p{L}*",
+        "milf",
         "nackt(?:e|en|er)? frauen",
         "nackt(?:e|en|er)? m\xE4nner",
         "oben-?ohne",
@@ -6024,6 +6072,21 @@ var require_content2 = __commonJS({
         "sexy",
         "sexuell\\p{L}*",
         "sexual\\p{L}*",
+        "sexe",
+        "sexuel\\p{L}*",
+        "sesso",
+        "sessual\\p{L}*",
+        "libertin\\p{L}*",
+        "luxure",
+        "lussuria",
+        "seins",
+        "tette",
+        "puttan\\p{L}*",
+        "amante",
+        "amants?",
+        "coquin\\p{L}*",
+        "chaude?s?",
+        "lewd",
         "sexleben",
         "liebesleben",
         "geschlechtsverkehr",
@@ -6122,11 +6185,37 @@ var require_content2 = __commonJS({
         "catholic",
         "katholisch\\p{L}*",
         "\xE9glise",
-        "chiesa"
+        "chiesa",
+        "catholique",
+        "cattolic\\p{L}*",
+        "th\xE9olog\\p{L}*",
+        "teolog\\p{L}*",
+        "pri\xE8re",
+        "preghiera",
+        "confession",
+        "confessione",
+        "chastet\xE9",
+        "castit\xE0",
+        "d\xE9pendance",
+        "dipendenza",
+        "pr\xE9vention",
+        "prevenzione",
+        "th\xE9rapie",
+        "terapia",
+        "abus",
+        "abuso",
+        "church",
+        "bible",
+        "bibbia",
+        "prayer",
+        "therapy",
+        "research",
+        "recherche",
+        "ricerca"
       ]);
       const count = (re, t) => (t.match(re) || []).length;
-      const HELP = /(hilf\p{L}*|helfen|gegen|loskommen|los\s?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|sucht\p{L}*|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stop(?:p(?:en)?)?|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from)/iu;
-      const WEAK = /^(heiss\p{L}*|hot|lust|flirt\p{L}*|dating|im bett|nacht mit|intim\p{L}*|sinnlich\p{L}*|leidenschaftlich\p{L}*|bikini\p{L}*|unterwäsche|geil\p{L}*)$/iu;
+      const HELP = /(hilf\p{L}*|helfen|gegen|loskommen|los\s?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|sucht\p{L}*|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stop(?:p(?:en)?)?|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from|aide|aiuto|arrêter|smettere|sortir de|uscire da|dépendance|dipendenza|help)/iu;
+      const WEAK = /^(heiss\p{L}*|hot|lust|flirt\p{L}*|dating|im bett|nacht mit|intim\p{L}*|sinnlich\p{L}*|leidenschaftlich\p{L}*|bikini\p{L}*|unterwäsche|geil\p{L}*|chaude?s?|coquin\p{L}*|seins|amante|amants?)$/iu;
       const SHOP_OK = /^(unterwäsche|dessous|lingerie|bikini\p{L}*)$/iu;
       function scoreText(t) {
         const ex = count(EXPLICIT, t);
@@ -6390,7 +6479,7 @@ if (/^https?:/.test(location.href)) {
       if (pruefen(el)) {
         el.value = "";
         el.dispatchEvent(new Event("input", { bubbles: true }));
-        el.placeholder = "Dieser Suchbegriff ist gesperrt";
+        el.placeholder = require_lt()("Dieser Suchbegriff ist gesperrt");
       }
     }, 900);
   }, true);

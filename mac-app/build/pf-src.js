@@ -1,6 +1,7 @@
 // Mein Profil auf Webseiten: Adresse und Zahlungsangaben mit einem Tipp einfüllen.
 // Adresse direkt, Zahlungsangaben erst nach Bestätigung (Touch ID oder Rückfrage). Die Kartenprüfnummer speichert Lumen nie.
 const { ipcRenderer } = require('electron');
+const lt = require('./lt.js');
 const call = (cmd, arg) => ipcRenderer.invoke('pf', cmd, arg).catch(() => null);
 const CSS = `:host{all:initial}
 .chip{position:absolute;z-index:2147483646;display:flex;align-items:center;gap:6px;padding:5px 10px;border-radius:14px;background:#26304f;color:#fff;font:600 12px -apple-system,BlinkMacSystemFont,Helvetica,sans-serif;box-shadow:0 4px 14px rgba(0,0,0,.25);cursor:pointer;border:0;white-space:nowrap}
@@ -90,7 +91,7 @@ async function zeigen(el) {
   if (zahlung ? !hat.zahlung : !hat.adresse) return;
   const r = ui(); if (chip) chip.remove();
   chip = document.createElement('button'); chip.className = 'chip';
-  chip.textContent = zahlung ? '💳 Zahlungsangaben einfüllen' : '👤 Mit meinem Profil ausfüllen';
+  chip.textContent = lt(zahlung ? '💳 Zahlungsangaben einfüllen' : '👤 Mit meinem Profil ausfüllen');
   chip.onmousedown = ev => { ev.preventDefault(); ev.stopPropagation(); ausfuellen(el, zahlung); };
   r.append(chip);
   const rc = el.getBoundingClientRect();

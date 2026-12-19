@@ -82,7 +82,7 @@ function bibelRef(q) {
   if (!m) return null;
   const n = norm(m[1]).replace(/[\s.]/g, '');
   if (n.length < 2) return null;
-  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
+  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || BIB.find(x => x[5] && norm(x[5]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
   if (!b) return null;
   const c = Math.max(1, Math.min(+(m[2] || 1), b[3])), v = +(m[3] || 0);
   return { b, c, v, ref: encodeURIComponent(b[2]) + '/' + c + (v ? '/' + v : ''), titel: b[2] + ' ' + c + (v ? ',' + v : ''), name: b[1] };

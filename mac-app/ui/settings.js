@@ -238,7 +238,7 @@ window.addEventListener('blur', hideRemote);
 $('remoteRemove').onclick = async () => { const r = await k.settings('remoteRemove'); $('remoteMsg').textContent = r && r.ok ? 'Entfernt.' : ((r && r.error) || ''); if (r && r.ok) remoteRender({ remoteCodes: false }); };
 
 // ---------- Antrag zum Entfernen ----------
-const rmFmt = ms => new Date(ms).toLocaleString('de-CH', { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const rmFmt = ms => new Date(ms).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
 const rmLeft = ms => { const m = Math.max(0, Math.ceil(ms / 60000)); return m >= 60 ? `${Math.floor(m / 60)} Std. ${m % 60} Min.` : `${m} Min.`; };
 function rmButton(label, fn, sec) { const b = document.createElement('button'); b.textContent = label; if (sec) b.className = 'sec'; b.onclick = fn; $('rmActions').append(b); return b; }
 async function rmDo(cmd, arg) {
