@@ -5,7 +5,7 @@
   "lang": "de",
   "start_url": "./#heute",
   "scope": "./",
-  "display": "browser",
+  "display": "standalone",
   "background_color": "#fbf4e8",
   "theme_color": "#fbf4e8",
   "icons": [

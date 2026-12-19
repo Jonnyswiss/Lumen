@@ -178,6 +178,7 @@ function saveUsage() {
 
 // Für die Einstellungen: was zuletzt als unbekannter Browser oder VPN gesperrt wurde (nur App-Namen, keine Inhalte)
 function erkannt(n) {
+  try { meldung.melden('umgehung', n.art === 'vpn' ? 'vpn' : n.art === 'proxy' ? 'proxy' : 'browser'); } catch (e) { log('meldung', e.message); }
   const l = (usage.erkannt || []).filter(x => x.name !== n.name);
   l.unshift({ name: n.name, art: n.art, grund: n.grund, t: Date.now() });
   usage.erkannt = l.slice(0, 8);
@@ -206,7 +207,7 @@ async function tick() {
     if (bp) {
       const u = urteilNachId(await bundleIdOf(bp), p.args, blocked);
       if (u === 'nachbessern') rechteRichten();
-      else if (u === 'kopie') { kill(p, 'Lumen-Kopie ausserhalb von Programme'); continue; }
+      else if (u === 'kopie') { kill(p, 'Lumen-Kopie ausserhalb von Programme'); try { meldung.melden('umgehung', 'kopie'); } catch {} continue; }
       else if (u) { kill(p, 'gesperrt (umbenannt: ' + u + ')'); continue; }
       // Unbekannte Browser und VPN-Apps am Aufbau erkennen
       if (key !== 'lumen' && !blocked.has(key)) {
@@ -249,7 +250,9 @@ function writeCodes() {
 const PENDING = DIR + '/update.json';
 let reopen = false;
 const lumenProcs = async () => (await processes()).filter(p => p.pid !== process.pid && !p.args.includes('daemon.js') && (appOf(p.args) || '').toLowerCase() === 'lumen');
-const schutz = require('./schutz').create({ log });
+// Sofort-Meldungen an die Vertrauensperson (direkt an den Mitteilungsdienst des Handys, ohne eigenen Server)
+const meldung = require('./meldung').create({ log, dir: DIR });
+const schutz = require('./schutz').create({ log, meldung });
 const updateHooks = {
   async beforeReplace(version) {
     schutz.pause(true);
@@ -293,6 +296,9 @@ if (require.main === module) {
   })();
   setInterval(() => schutz.guard().catch(e => log('Löschschutz', e.message)), 4000);
   setInterval(() => schutz.inbox().catch(e => log('Antrag', e.message)), 1000); // auch Passwort-Prüfungen, darum jede Sekunde
+  // Sofort-Meldungen: Lebenszeichen, Lücken erkennen, Warteschlange nachschicken
+  const meldungTick = () => { try { meldung.tick(readJson(SETTINGS)); } catch (e) { log('meldung', e.message); } };
+  setTimeout(meldungTick, 15000); setInterval(meldungTick, 60000);
   // Updates: kurz nach dem Start und dann stündlich
   const updater = require('./updater');
   const runUpdate = async () => {

@@ -905,7 +905,7 @@ function newTab(url = START, hintergrund) {
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
-  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
+  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => { ermutigungPruefen(u); meldungLinkPruefen(u); });
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
@@ -4772,7 +4772,10 @@ function berichtLoad() {
 }
 let berichtT = null;
 function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { try { fs.writeFileSync(berichtFile, JSON.stringify(bericht)); } catch {} }, 2000); }
-function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
+function countDay(key, n = 1) {
+  const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave();
+  if (key === 'pages') meldungAuftrag({ cmd: 'sperre' }); // der Wächter zählt und meldet erst mehrere Sperren in kurzer Zeit
+}
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
   const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
@@ -4808,6 +4811,65 @@ function removalJob(job) {
   fs.writeFileSync(path.join(dir, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`), JSON.stringify(job));
 }
 const REMOVAL_WAIT = 24 * 3600 * 1000;
+// ---------- Sofort-Meldungen an die Vertrauensperson (Abo, Schlüssel und Versand liegen allein beim Wächter) ----------
+const MELDUNG_STATUS = path.join(REMOVAL_DIR, 'meldung-status.json');
+function meldungBereit() { return plattform.SCHUTZ && !plattform.WIN && settings.isProtected() && settings.daemonInstalled() && fs.existsSync(path.join(REMOVAL_DIR, 'antrag')); }
+function meldungStatus() { try { return JSON.parse(fs.readFileSync(MELDUNG_STATUS, 'utf8')) || null; } catch { return null; } }
+function meldungAuftrag(job) { if (!meldungBereit()) return; try { removalJob(job); } catch {} }
+function meldungBlobAus(text) {
+  const t = String(text || '').trim();
+  const m = /#(?:.*&)?m=([A-Za-z0-9_-]{60,4000})/.exec(t);
+  if (m && (t.startsWith(begleiter.BASE) || t.startsWith('#'))) return m[1];
+  return /^[A-Za-z0-9_-]{60,4000}$/.test(t) ? t : null;
+}
+const MELDUNG_FEHLER = { falsch: 'Dieser Link passt nicht zu diesem Mac. Bitte im Begleiter neu erstellen, der mit diesem Mac verbunden ist.', keinSchluessel: 'Zuerst die Freigabe-Codes einrichten und den Begleiter damit verbinden.', keinWaechter: 'Der Lumen-Wächter antwortet gerade nicht. Bitte in einer Minute nochmals versuchen.', zuviele: 'Zu viele falsche Versuche. Bitte später nochmals.' };
+async function meldungKoppeln(blob) {
+  if (!meldungBereit()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
+  const a = await settings.waechterFrage({ cmd: 'meldung-abo', blob });
+  return a.ergebnis === 'ok' ? { ok: true, geraet: a.g || '' } : { ok: false, error: MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+}
+let meldungZuletzt = '';
+function meldungLinkPruefen(url) { // Link aus dem Begleiter in Lumen geöffnet → Handy der Vertrauensperson verbinden
+  if (!String(url).startsWith(begleiter.BASE)) return;
+  const blob = meldungBlobAus(url); if (!blob || blob === meldungZuletzt) return; meldungZuletzt = blob;
+  meldungKoppeln(blob).then(r => {
+    if (!Notification.isSupported()) return;
+    new Notification(r.ok ? { title: i18n.t('Sofort-Meldungen verbunden'), body: i18n.t('Das Handy der Vertrauensperson bekommt jetzt Sofort-Meldungen. Eine erste Meldung ist unterwegs.') }
+      : { title: i18n.t('Sofort-Meldungen nicht verbunden'), body: i18n.t(r.error) }).show();
+  });
+}
+function meldungInfo() {
+  const st = meldungStatus();
+  return { bereit: meldungBereit(), waechter: meldungBereit() && watcherAlive(), codes: fs.existsSync(settings.REMOTE_KEY), abos: (st && st.abos) || [], letzte: (st && st.letzte) || 0, schlange: (st && st.schlange) || 0, entfernt: (st && st.entfernt) || 0 };
+}
+ipcMain.handle('meldung', async (e, cmd, arg) => {
+  const wc = e.sender;
+  switch (cmd) {
+    case 'get': return meldungInfo();
+    case 'hilfe': { // Hilfe-Knopf: darf die Person selbst drücken
+      if (!meldungBereit()) return { ok: false, error: 'Sofort-Meldungen sind auf diesem Mac nicht eingerichtet.' };
+      const a = await settings.waechterFrage({ cmd: 'hilfe' });
+      return a.ergebnis === 'ok' ? { ok: true } : a.ergebnis === 'gerade' ? { ok: true, schon: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Die Vertrauensperson hat Sofort-Meldungen noch nicht eingeschaltet.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'test': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-test' });
+      return a.ergebnis === 'ok' || a.ergebnis === 'gerade' ? { ok: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Noch kein Handy verbunden.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'link': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const blob = meldungBlobAus(arg); if (!blob) return { ok: false, error: 'Das ist kein Link aus dem Lumen Begleiter.' };
+      return meldungKoppeln(blob);
+    }
+    case 'loeschen': {
+      if (!isUnlocked(wc) || !arg) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-loeschen', abo: String(arg.abo || '').slice(0, 20), pin: String(arg.pin || '').slice(0, 200) });
+      if (a.ergebnis !== 'ok') await new Promise(r => setTimeout(r, 1500));
+      return a.ergebnis === 'ok' ? { ok: true } : { ok: false, error: a.ergebnis === 'falsch' ? 'Das Passwort stimmt nicht.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+  }
+  return { ok: false };
+});
 function removalInfo() {
   const prot = plattform.SCHUTZ && settings.isProtected() && settings.daemonInstalled();
   const st = removalState();

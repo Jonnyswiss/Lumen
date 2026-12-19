@@ -8,6 +8,9 @@
 
 ## Neu in Lumen 2.0.1
 
+- **Sofort-Meldungen an die Vertrauensperson:** Lumen meldet ihrem Handy sofort, wenn jemand Lumen umgehen will (z. B. löschen, VPN, fremder Browser, mehrmals falsches Passwort), wenn in kurzer Zeit mehrere Seiten gesperrt werden oder wenn du um Hilfe bittest. Dazu einmal am Tag ein leises «Lumen läuft». Verschlüsselt, ohne Server, nur Art und Uhrzeit. Einrichten: Einstellungen › Bericht und Freigaben › Sofort-Meldungen.
+- **Hilfe-Knopf:** In der Notfall-Hilfe bittest du deine Vertrauensperson mit einem Tipp um Hilfe.
+- **Lumen Begleiter:** bekommt Mitteilungen, warnt nach 2 Tagen ohne Lebenszeichen und kann mehrere Personen begleiten.
 - Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
 - Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
 - «Hey Lumen, frag Lumi …» geht direkt an Lumi.
