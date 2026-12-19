@@ -1314,14 +1314,14 @@ let wegeAr = null;
 const arJetzt = () => (lookLoad().ausrichtung || 'katholisch');
 function arUeberlagern(name, def, ar = arJetzt()) {
   if (!def || ar === 'katholisch') return def;
-  if (!wegeAr) { try { wegeAr = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'wege-ausrichtung.json'), 'utf8')); } catch { wegeAr = {}; } }
+  if (!wegeAr) { try { wegeAr = JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'wege-ausrichtung.json')), 'utf8')); } catch { wegeAr = {}; } }
   const o = wegeAr[name] || {}, c = o.christlich || {}, x = { ...def, ...c, tage: def.tage.map((t, i) => ({ ...t, ...((c.tage || {})[i + 1] || {}) })) };
   delete x.fest;
-  if (ar === 'ohne') { Object.assign(x, { ...o.ohne, tage: x.tage }); x.tage = x.tage.map(t => ({ ...t, g: 'Nimm dir eine Minute Stille. Atme ruhig, lies das Wort von heute noch einmal und denk an deine Frage.', stille: true })); }
+  if (ar === 'ohne') { Object.assign(x, { ...o.ohne, tage: x.tage }); x.tage = x.tage.map(t => ({ ...t, g: i18n.t('Nimm dir eine Minute Stille. Atme ruhig, lies das Wort von heute noch einmal und denk an deine Frage.'), stille: true })); }
   return x;
 }
 function progDefs() {
-  if (!progCache) { try { progCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')) }; } catch { progCache = { katholisch: {} }; } }
+  if (!progCache) { try { progCache = { katholisch: JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'programme.json')), 'utf8')) }; } catch { progCache = { katholisch: {} }; } }
   const ar = arJetzt();
   if (!progCache[ar]) progCache[ar] = Object.fromEntries(Object.entries(progCache.katholisch).map(([id, d]) => [id, arUeberlagern(id, d, ar)]));
   return progCache[ar];
@@ -1353,7 +1353,7 @@ function alleProgInfos(dd) {
 // Wege durchs Kirchenjahr: starten von selbst in ihrer Zeit (Advent; Fastenzeit folgt)
 let kwCache = null;
 function kirchenweg(d = new Date()) {
-  if (!kwCache) { try { kwCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'kirchenweg.json'), 'utf8')) }; } catch { kwCache = { katholisch: {} }; } }
+  if (!kwCache) { try { kwCache = { katholisch: JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'kirchenweg.json')), 'utf8')) }; } catch { kwCache = { katholisch: {} }; } }
   const ar0 = arJetzt(); if (!kwCache[ar0]) kwCache[ar0] = { advent: arUeberlagern('advent', kwCache.katholisch.advent, ar0), fasten: arUeberlagern('fasten', kwCache.katholisch.fasten, ar0) };
   const KW = kwCache[ar0];
   const y = d.getFullYear(), t = new Date(y, d.getMonth(), d.getDate()), w24 = new Date(y, 11, 24).getDay();
@@ -3131,6 +3131,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
 // Sprache wechseln: Wörterbuch laden, Menü neu bauen, alle Lumen-Seiten neu laden
 function spracheWechseln(l) {
   i18n.setzen(l);
+  progCache = null; wegeAr = null; kwCache = null;
   try { buildMenu(); } catch {}
   for (const w of require('electron').webContents.getAllWebContents()) {
     if (w.isDestroyed()) continue;
