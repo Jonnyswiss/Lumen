@@ -32,6 +32,9 @@ const DEFAULTS = {
   blockedApps: ['Safari', 'Google Chrome', 'Firefox', 'Microsoft Edge', 'Opera', 'Brave Browser',
     'Vivaldi', 'Arc', 'Tor Browser', 'Orion', 'DuckDuckGo', 'Chromium', 'Zen Browser', 'Min'],
   appLimits: [],
+  vpnSperren: true,          // VPN-Apps beenden, VPN-Verbindungen trennen, Proxys ausschalten (Wächter)
+  fremdeBrowserSperren: true, // unbekannte Browser am Aufbau erkennen und sperren (Wächter)
+  appAusnahmen: [],          // Apps oder VPN-Verbindungen, die trotzdem erlaubt sind (Name oder Kennung)
   messenger: [],            // Web-Messenger in Lumen: 'whatsapp', 'telegram', 'threema'
   modus: 'kampf', // 'glaube' = ohne Reinheits-Teile (Zähler, Notfall, Plan «Freiheit», Frühwarnung); in der Einrichtung gewählt
   telegramNurKontakte: true, // Telegram-Gruppen und -Kanäle sperren, bis die Vertrauensperson sie einzeln freigibt
