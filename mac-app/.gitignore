@@ -1,6 +1,8 @@
 # Diktat-Modell und ONNX-Laufzeit werden beim Bauen geholt (build/diktat-modell.mjs)
 ui/diktat/
 ui/diktat-whisper.js
+# Texterkennung (tesseract.js + Sprachdaten) kommt beim Bauen aus node_modules (build/ocr-vorbereiten.mjs)
+ui/ocr/
 
 # KI-Hilfe: Motor wird beim Bauen eingerichtet (build/ki-motor.mjs)
 ki-motor/node_modules/
