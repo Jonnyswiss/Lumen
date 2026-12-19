@@ -65,6 +65,30 @@ iframe{width:100%;border:0;min-height:300px;background:#fff;border-radius:12px}
 .anl{padding-left:20px;margin:6px 0 12px;font-size:14px;line-height:1.5}.anl li{margin-bottom:6px}
 .anl code{background:#f6ead2;border-radius:5px;padding:1px 5px;font-size:13px}
 .kn{margin:2px 0 8px}
+/* Konten klar unterscheiden (19.12.): Gruppe je Konto mit Farbe und Symbol */
+.badge{border-radius:50%;display:inline-grid;place-items:center;color:#fff;font-weight:800;flex:none;line-height:1}
+.kgrp{margin:10px 0 2px;border-left:3px solid var(--kf);border-radius:4px 10px 10px 4px;background:color-mix(in srgb,var(--kf) 7%,transparent);padding:4px 4px 6px}
+.kgrp.zu{padding-bottom:4px}
+.kkopf{display:flex;align-items:center;gap:9px;padding:6px 6px;border-radius:8px;cursor:pointer}
+.kkopf:hover{background:color-mix(in srgb,var(--kf) 10%,transparent)}
+.kn2{flex:1;min-width:0;display:flex;flex-direction:column}.kn2 b{font-size:14px;color:var(--kf);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kn2 small{font-size:11.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kkopf .mehr{display:none;border:0;background:none;color:var(--mut);padding:0 4px;font-size:16px;line-height:1}.kkopf:hover .mehr{display:block}
+.pfeil{color:var(--mut);font-size:13px;width:12px;text-align:center;flex:none}
+.kgrp .k.sub{padding:6px 10px 6px 14px;gap:8px}.kgrp .k.sub svg{color:var(--kf);flex:none;opacity:.9}
+.kgrp .k.sub.an{background:color-mix(in srgb,var(--kf) 16%,transparent);font-weight:700}
+.kgrp .k.sub:hover{background:color-mix(in srgb,var(--kf) 10%,transparent)}
+.k.sub2{padding-left:37px!important;font-size:12.5px}.mehrord .tx{color:var(--mut)}
+.stapel{display:inline-flex;flex:none}.stapel i{width:10px;height:10px;border-radius:50%;margin-right:-3px;border:1.5px solid #f7f1e8}
+.k.alle{margin-bottom:2px}
+.m.mk{box-shadow:inset 4px 0 0 var(--kf)}
+.chip{display:inline-block;font-size:11px;font-weight:700;color:var(--kf);background:color-mix(in srgb,var(--kf) 12%,transparent);border-radius:7px;padding:0 6px;margin-right:6px;line-height:17px;vertical-align:1px}
+.lkopf{display:flex;align-items:center;gap:8px;padding:9px 16px;border-bottom:1px solid #f1e7d3;background:color-mix(in srgb,var(--kf) 6%,transparent);font-size:13.5px}
+.lkopf b{color:var(--kf)}.lkopf span{color:var(--mut)}.fach::before{content:' · '}
+.vonZeile{display:flex;align-items:center;gap:8px;margin-top:8px;border-left:4px solid var(--kf,#999);padding-left:8px;border-radius:3px}.vonZeile select{margin:0;flex:1}
+.farben{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0}.farben button{width:26px;height:26px;border-radius:50%;border:2px solid transparent;padding:0;box-shadow:inset 0 0 0 2px #fff}.farben button.an{border-color:var(--fg)}
+.symw{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0}.symw button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:10px;padding:5px 8px;display:flex;align-items:center;gap:6px;font-size:12.5px}.symw button.an{border-color:var(--fg);font-weight:700}
+.vorsch{border:1px solid var(--bd);border-radius:12px;overflow:hidden;background:#fffaf0;margin:8px 0 4px}
+.vorsch .kgrp{margin:8px}.vorsch .m{border-bottom:0}
 /* Schreiben */
 .compose{position:fixed;inset:0;background:rgba(38,48,79,.25);display:none;align-items:center;justify-content:center;z-index:9}
 .compose.show{display:flex}
@@ -100,8 +124,8 @@ iframe{width:100%;border:0;min-height:300px;background:#fff;border-radius:12px}
 </div>
 <div class="compose" id="compose"><div class="card">
   <b id="cTitle">Neue Mail</b>
-  <select id="cVon" title="Absender"></select>
+  <div class="vonZeile" id="cVonZ"><span id="cVonB"></span><select id="cVon" title="Absender"></select></div>
   <input id="cTo" type="text" placeholder="An" autocomplete="off"><input id="cSub" type="text" placeholder="Betreff"><textarea id="cText"></textarea>
-  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="cSend">Senden</button><button class="sec" id="cCancel">Abbrechen</button><span class="err" id="cErr" style="margin:0"></span></div>
+  <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="cSend">Senden</button><button class="sec" id="cEntwurf">Als Entwurf sichern</button><button class="sec" id="cCancel">Abbrechen</button><span class="err" id="cErr" style="margin:0"></span></div>
 </div></div>
 <script src="mail.js"></script><script src="diktat.js"></script><script src="look.js"></script></body></html>
