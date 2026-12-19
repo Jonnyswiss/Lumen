@@ -24,7 +24,7 @@ const WORTE = {
   home: 'startseite anfang zuhause', tagebuch: 'journal notizen abend morgen dankbarkeit routine eintrag', programm: '90 tage plan weg advent fastenzeit',
   heute: 'heiliger lesung evangelium tagesevangelium', patron: 'schutzpatron namenspatron', bibel: 'schrift vers evangelium allioli psalm',
   statistik: 'zahlen fortschritt auswertung', kalender: 'termine kirchenjahr datum feiertag', mail: 'email e-mail post posteingang nachricht schreiben',
-  aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
+  aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', haushalt: 'geld budget ausgaben einnahmen finanzen konto haushalt sparen lohn rechnung kosten abo', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
   nachrichten: 'news srf zeitung', whatsapp: 'chat messenger', telegram: 'chat messenger', threema: 'chat messenger', zoom: 'video treffen meeting anruf',
   dokumente: 'pdf lesen datei bearbeiten unterschreiben unterschrift formular ausfüllen word umwandeln konvertieren zusammenfügen schwärzen', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
   timer: 'wecker stoppuhr alarm lernzeit', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
