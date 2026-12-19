@@ -12,6 +12,8 @@ await esbuild.build({entryPoints:[APP+'/build/pdfwerk-src.js'],bundle:true,forma
 await esbuild.build({entryPoints:[APP+'/build/qr-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/qr.js',minify:true,nodePaths:N,logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/diktat-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/diktat-whisper.js',minify:true,nodePaths:N,logLevel:'warning'});
 { const { diktatVorbereiten } = await import('./diktat-modell.mjs'); await diktatVorbereiten(APP); }
+// KI-Hilfe: llama.cpp für Apple-Chip (das Modell selbst lädt erst, wer die KI einschaltet)
+if (process.platform !== 'win32') { const { kiMotorVorbereiten } = await import('./ki-motor.mjs'); await kiMotorVorbereiten(APP, (process.env.LUMEN_KI_PLATTFORM || 'mac-arm64-metal').split(',')); }
 console.log('ok');
 await esbuild.build({entryPoints:[APP+'/build/mail-src.js'],bundle:true,platform:'node',format:'cjs',target:'node20',external:['electron'],outfile:APP+'/lib/mail-bundle.js',minify:true,nodePaths:N,logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/werbeblocker-src.js'],bundle:true,platform:'node',format:'cjs',target:'node20',outfile:APP+'/lib/werbeblocker-bundle.js',minify:true,nodePaths:N,logLevel:'warning'});

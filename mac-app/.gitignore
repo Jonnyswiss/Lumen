@@ -1,3 +1,6 @@
 # Diktat-Modell und ONNX-Laufzeit werden beim Bauen geholt (build/diktat-modell.mjs)
 ui/diktat/
 ui/diktat-whisper.js
+
+# KI-Hilfe: Motor wird beim Bauen eingerichtet (build/ki-motor.mjs)
+ki-motor/node_modules/

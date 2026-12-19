@@ -1,5 +1,13 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu: KI-Hilfe (Version folgt beim Herausgeben)
+
+- **Eigene KI auf dem Mac:** Unter «Alle Werkzeuge › KI-Hilfe» lädst du einmal ein KI-Modell herunter (2,5 bis 18,6 GB, je nach Mac). Danach rechnet es ganz auf deinem Mac, auch ohne Internet. Deine Fragen und Texte gehen an niemanden.
+- **Gespräch und Aufgaben:** Frag und frag nach, lass Texte verbessern, zusammenfassen, übersetzen oder eine Bibelstelle erklären. Sachlich im Ton, mit katholischem Massstab, kein Therapeut.
+- **Schaut im Internet nach:** Für Aktuelles sucht sie bei DuckDuckGo und nennt die Quellen. Nur Seiten, die der Lumen-Filter durchlässt, liest sie. Abschaltbar.
+- **Überall zur Hand:** Rechtsklick auf markierten Text («KI-Hilfe › Verbessern», «Zusammenfassen»), «Seite mit KI-Hilfe zusammenfassen» im Browser und Wissensfragen an «Hey Lumen».
+- Nur für Macs mit Apple-Chip (M1 oder neuer). Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 1.97
 
 Korrekturen aus der Prüfrunde am echten Mac:
