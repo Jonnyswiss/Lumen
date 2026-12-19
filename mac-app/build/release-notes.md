@@ -6,6 +6,13 @@
 - Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
 - «Hey Lumen, frag Lumi …» geht direkt an Lumi.
 - Lumi antwortet viel schneller: Sie wird schon beim Öffnen vorbereitet, merkt sich den Anfang des Gesprächs und schaut nur noch im Internet nach, wenn die Frage es braucht (Fakten, Aktuelles, Zahlen).
+## Neu in Lumen 2.0
+
+- **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
+- **Geburtstage im Kalender:** Geburtstage und Namenstage deiner Kontakte erscheinen im Lumen-Kalender, und Lumen erinnert dich rechtzeitig, auf Wunsch mit einem Segenswunsch für deine Nachricht.
+- **Mit Apple und Android verknüpfen:** Apple-Kontakte gleichen sich in beide Richtungen ab (oder werden nur geholt). Kontakte von Android oder Google importierst und exportierst du als .vcf-Datei.
+- Mail schlägt die Adressen deiner Kontakte vor, «Karte» zeigt ihre Adresse, und die Kontakte gleichen sich zwischen deinen Geräten ab.
+- Datenschutzerklärung nachgeführt.
 
 ## Neu in Lumen 1.99
 

@@ -7,6 +7,7 @@ const NAMEN = {
   aufgaben: ['Aufgaben', 'Liste mit Erinnerungen'],
   kalender: ['Kalender', 'Deine eigenen Termine (der Apple-Kalender gleicht sich selbst ab)'],
   haushalt: ['Haushaltsbuch', 'Buchungen, Budgets, Sparziele und Daueraufträge'],
+  kontakte: ['Kontakte', 'Adressbuch mit Geburtstagen'],
   lesezeichen: ['Lesezeichen', 'Im Lumen-Browser'],
   webapps: ['Eigene Web-Apps', 'In der Seitenleiste'],
   profil: ['Mein Profil', 'Adresse, Zahlungsangaben und Profilbild'],

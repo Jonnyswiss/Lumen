@@ -21,6 +21,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   aufgaben: (cmd, arg) => ipcRenderer.invoke('aufgaben', cmd, arg),
   notizen: (cmd, arg) => ipcRenderer.invoke('notizen', cmd, arg),
   haushalt: (cmd, arg) => ipcRenderer.invoke('haushalt', cmd, arg),
+  kontakte: (cmd, arg) => ipcRenderer.invoke('kontakte', cmd, arg),
   side: cmd => ipcRenderer.invoke('side', cmd),
   uebersetzer: (cmd, arg) => ipcRenderer.invoke('uebersetzer', cmd, arg),
   rechner: (cmd, arg) => ipcRenderer.invoke('rechner', cmd, arg),
@@ -35,12 +36,12 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   programm: (cmd, arg) => ipcRenderer.invoke('programm', cmd, arg),
   schnellsuche: (cmd, arg) => ipcRenderer.invoke('schnellsuche', cmd, arg),
   privat: (cmd, arg) => ipcRenderer.invoke('privat', cmd, arg),
-  on: (ch, fn) => { if (['assistent', 'tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side', 'zoom', 'werbeblocker', 'nachrichten', 'zoomHinweis', 'abgleich', 'profilbild', 'timerKlang', 'ki'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
+  on: (ch, fn) => { if (['assistent', 'tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side', 'zoom', 'werbeblocker', 'nachrichten', 'zoomHinweis', 'abgleich', 'profilbild', 'timerKlang', 'kontakte-neu', 'ki'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
   blockedInfo: () => ipcRenderer.invoke('kf', { type: 'pageBlocked' })
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['privat.html', 'leiste.html', 'touchid.html', 'zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'ki.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'sprachassistent.html', 'rechner.html', 'qr.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['kontakte.html', 'privat.html', 'leiste.html', 'touchid.html', 'zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'ki.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'sprachassistent.html', 'rechner.html', 'qr.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;

@@ -125,7 +125,7 @@ iframe{width:100%;border:0;min-height:300px;background:#fff;border-radius:12px}
 <div class="compose" id="compose"><div class="card">
   <b id="cTitle">Neue Mail</b>
   <div class="vonZeile" id="cVonZ"><span id="cVonB"></span><select id="cVon" title="Absender"></select></div>
-  <input id="cTo" type="text" placeholder="An" autocomplete="off"><input id="cSub" type="text" placeholder="Betreff"><textarea id="cText"></textarea>
+  <input id="cTo" type="text" placeholder="An" autocomplete="off" list="kontaktListe"><datalist id="kontaktListe"></datalist><input id="cSub" type="text" placeholder="Betreff"><textarea id="cText"></textarea>
   <div style="display:flex;gap:8px;margin-top:10px;align-items:center"><button id="cSend">Senden</button><button class="sec" id="cEntwurf">Als Entwurf sichern</button><button class="sec" id="cCancel">Abbrechen</button><span class="err" id="cErr" style="margin:0"></span></div>
 </div></div>
 <script src="mail.js"></script><script src="diktat.js"></script><script src="look.js"></script></body></html>
