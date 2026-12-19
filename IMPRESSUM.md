@@ -24,6 +24,7 @@ Wer in einer akuten Krise ist, wendet sich an die Dargebotene Hand (Telefon 143)
 - Bilderkennung auf dem Gerät: NSFWJS und TensorFlow.js (MIT- bzw. Apache-Lizenz).
 - Spracherkennung auf dem Gerät (Diktieren und Sprachassistent): Whisper von OpenAI (MIT-Lizenz), ausgeführt mit Transformers.js und ONNX Runtime (Apache- bzw. MIT-Lizenz).
 - QR-Codes: qrcode (MIT-Lizenz) und jsQR (Apache-Lizenz).
+- Texterkennung auf dem Gerät (Dateitresor, Scannen): Tesseract und tesseract.js mit den Tesseract-Sprachdaten (Apache-Lizenz).
 - Wechselkurse: Europäische Zentralbank (Referenzkurse).
 
 ## Datenschutz

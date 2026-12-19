@@ -23,6 +23,11 @@ function packen(dir, safeStorage, pw) {
   const dec = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return null; } };
   const files = {};
   for (const n of DATEIEN) { const j = lesen(dir, n, safeStorage); if (j != null) files[n] = j; }
+  // Dateitresor (1.96): Dateien entschlüsselt nur innerhalb der Umzugsdatei
+  if (fs.existsSync(path.join(dir, 'dateitresor', 'index.bin'))) {
+    const T = require('./dateitresor').create(dir, { safeStorage }); if (T.fehler()) throw new Error('Der Dateitresor liess sich nicht öffnen');
+    files.dateitresor = T.paket();
+  }
   // Schlüsselbund-Geheimnisse im Klartext nur innerhalb der verschlüsselten Datei
   if (files['passwoerter.json'] && Array.isArray(files['passwoerter.json'].items)) files['passwoerter.json'] = { ...files['passwoerter.json'], items: files['passwoerter.json'].items.map(i => ({ ...i, pw: dec(i.pw), klar: true })).filter(i => i.pw != null) };
   if (files['profil.json']) { const p = files['profil.json']; files['profil.json'] = { klar: true, a: p.a ? dec(p.a) : null, z: p.z ? dec(p.z) : null }; }
@@ -48,6 +53,10 @@ function einspielen(dir, safeStorage, inhalt) {
   const files = (inhalt && inhalt.files) || {}; const fertig = [];
   const schreiben = (n, j) => { fs.writeFileSync(path.join(dir, n), JSON.stringify(j), { mode: 0o600 }); fertig.push(n); };
   for (const [n, j] of Object.entries(files)) {
+    if (n === 'dateitresor' && j && typeof j === 'object') { // dazunehmen, nichts Vorhandenes ersetzen
+      try { require('./dateitresor').create(dir, { safeStorage }).paketEinspielen(j); fertig.push(n); } catch {}
+      continue;
+    }
     if (!DATEIEN.includes(n) || j == null || typeof j !== 'object') continue;
     if (n === 'tagebuch.json') {
       const cur = lesen(dir, n, safeStorage);

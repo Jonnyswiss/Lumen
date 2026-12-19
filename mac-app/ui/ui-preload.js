@@ -24,6 +24,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   kontakte: (cmd, arg) => ipcRenderer.invoke('kontakte', cmd, arg),
   anlauf: (cmd, arg) => ipcRenderer.invoke('anlauf', cmd, arg),
   kurs: (cmd, arg) => ipcRenderer.invoke('kurs', cmd, arg),
+  dateitresor: (cmd, arg) => ipcRenderer.invoke('dateitresor', cmd, arg),
   side: cmd => ipcRenderer.invoke('side', cmd),
   uebersetzer: (cmd, arg) => ipcRenderer.invoke('uebersetzer', cmd, arg),
   rechner: (cmd, arg) => ipcRenderer.invoke('rechner', cmd, arg),
@@ -44,7 +45,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['anlaufstellen.html', 'kurs.html', 'kontakte.html', 'privat.html', 'leiste.html', 'touchid.html', 'zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'ki.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'sprachassistent.html', 'rechner.html', 'qr.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['anlaufstellen.html', 'kurs.html', 'kontakte.html', 'privat.html', 'dateitresor.html', 'haushalt.html', 'leiste.html', 'touchid.html', 'zuhause.html', 'patron.html', 'sicherung.html', 'abgleich.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'ki.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'sprachassistent.html', 'rechner.html', 'qr.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;
