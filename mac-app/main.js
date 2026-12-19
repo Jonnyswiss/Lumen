@@ -89,6 +89,9 @@ function serveUi(ses) {
     if (u.pathname === '/sprache.js') return new Response(i18n.sprachSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
     if (!file.startsWith(UI)) return new Response('Nicht gefunden', { status: 404 });
+    // Diktieren: ONNX-Laufzeit braucht die richtigen Typen für .mjs und .wasm
+    const typ = { '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream' }[path.extname(file)];
+    if (typ) return net.fetch(pathToFileURL(file).toString()).then(r => new Response(r.body, { status: r.status, headers: { 'Content-Type': typ } }));
     return net.fetch(pathToFileURL(i18n.lokaleDatei(file)).toString());
   });
 }
@@ -562,7 +565,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -623,7 +626,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -752,6 +755,7 @@ async function kontextMenue(wc, p, art) {
     const l = p.linkURL, http = /^https?:/.test(l);
     if (http && darf) items.push({ label: 'Link in neuem Tab öffnen', click: () => { closeInner(); newTab(l); } }, { label: 'Link im Hintergrund öffnen', click: () => newTab(l, true) });
     items.push({ label: 'Link kopieren', click: () => clipboard.writeText(l.replace(/^mailto:/, '')) });
+    if (http && darf) items.push({ label: 'QR-Code für diesen Link …', click: () => openPageQ('qr', l) });
     if (http) items.push({ label: 'Link als Lesezeichen sichern', enabled: !bookmarks.some(b => b.url === l), click: () => { bookmarks.push({ url: l, title: (kmText(p.linkText) || l).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
       { label: 'Link per Mail senden', click: () => shell.openExternal('mailto:?subject=' + encodeURIComponent(kmText(p.linkText).slice(0, 80)) + '&body=' + encodeURIComponent(l)) });
     sep();
@@ -775,6 +779,7 @@ async function kontextMenue(wc, p, art) {
         const hat = bookmarks.some(b => b.url === url); sep();
         items.push({ label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => { const i = bookmarks.findIndex(b => b.url === url); if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (wc.getTitle() || url).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
           { label: 'Link der Seite kopieren', click: () => clipboard.writeText(url) },
+          { label: 'QR-Code für diese Seite …', enabled: darf, click: () => openPageQ('qr', url) },
           { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(readerJs()).catch(() => {}) });
         sep();
         items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, i18n.sprache()) });
@@ -1055,7 +1060,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
     case 'suche': if (typeof arg.q === 'string' && arg.q.trim()) schnellNavigieren(arg.q.slice(0, 500)); break;
     case 'tab': if (tabs.some(x => x.id === arg.id)) { closeInner(); activate(arg.id); } break;
     case 'bibel': closeInner(); if (!locked && typeof arg.ref === 'string' && /^[\w%.-]+(\/\d{1,3}){0,2}$/.test(arg.ref)) { const u = 'lumen://app/bibel.html#' + arg.ref; if (t) t.view.webContents.loadURL(u); else newTab(u); } break;
-    case 'q': if (['nachschlagen', 'uebersetzer'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
+    case 'q': if (['nachschlagen', 'uebersetzer', 'rechner', 'qr'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
     case 'aktion':
       if (arg.k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
       else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } }
@@ -1467,8 +1472,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -2440,43 +2445,45 @@ function maybeTour() {
   openPage('hilfe', 'Lumen – Einführung', 760, 720);
 }
 
-// ---- Kalender: Kirchenjahr (im Fenster berechnet), Tagebuch-Markierungen und Apple-Kalender ----
-const calCache = new Map();
-function appleEvents(y, m) {
-  return new Promise(resolve => {
-    if (process.platform !== 'darwin') return resolve({ ok: false, error: 'Nur auf dem Mac.' });
-    const k = y + '-' + m, c = calCache.get(k);
-    if (c && Date.now() - c.t < 5 * 60000) return resolve(c.r);
-    const js = `const Cal = Application('Calendar'); const d1 = new Date(${y}, ${m - 1}, 1), d2 = new Date(${y}, ${m}, 1); const out = [];
-      for (const cal of Cal.calendars()) { try { const sp = cal.events.whose({ _and: [{ startDate: { _lessThan: d2 } }, { endDate: { _greaterThan: d1 } }] });
-        const t = sp.summary(), s = sp.startDate(), e = sp.endDate(), a = sp.alldayEvent(), n = cal.name();
-        for (let i = 0; i < t.length; i++) out.push({ t: t[i], s: s[i].toISOString(), e: e[i].toISOString(), a: a[i], c: n }); } catch (err) {} }
-      JSON.stringify(out);`;
-    require('child_process').execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e', js], { timeout: 45000, maxBuffer: 1 << 22 }, (err, out, serr) => {
-      let r;
-      if (err) r = { ok: false, error: /-1743|not allowed|nicht erlaubt/i.test(String(serr)) ? 'Lumen darf den Kalender noch nicht lesen: Systemeinstellungen → Datenschutz & Sicherheit → Automation → Lumen → Kalender einschalten.' : 'Kalender konnte nicht gelesen werden.' };
-      else { try { r = { ok: true, events: JSON.parse(out) }; } catch { r = { ok: false, error: 'Kalender konnte nicht gelesen werden.' }; } }
-      if (r.ok) calCache.set(k, { t: Date.now(), r });
-      resolve(r);
-    });
-  });
+// ---- Kalender: eigene Termine (termine.json), Kirchenjahr (im Fenster berechnet), Tagebuch-Markierungen, Aufgaben und Apple-Kalender ----
+const termineLib = require('./lib/termine');
+let termineObj = null;
+const termine = () => termineObj || (termineObj = new termineLib.Termine(app.getPath('userData')));
+function termineTick() {
+  for (const t of termine().faellig()) {
+    if (!Notification.isSupported()) break;
+    const zeit = t.ganz ? 'Ganztägig' : t.start.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+    const vor = t.erin === 1440 ? 'Morgen' : t.erin ? 'In ' + (t.erin === 60 ? '1 Stunde' : t.erin + ' Minuten') : 'Jetzt';
+    const n = new Notification({ title: t.t, body: vor + ' · ' + zeit + (t.ort ? ' · ' + t.ort : '') });
+    n.on('click', () => { if (!locked && !overlay) openPage('kalender', 'Lumen – Kalender', 1040, 820); }); n.show();
+  }
 }
+const kalDatum = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 ipcMain.handle('calendar', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/kalender')) return null;
-  const d = diaryLoad();
-  if (cmd === 'month' && arg && Number.isInteger(arg.y) && Number.isInteger(arg.m)) {
-    const pre = arg.y + '-' + String(arg.m).padStart(2, '0') + '-', days = {};
-    for (const [k, x] of Object.entries(d.days)) if (k.startsWith(pre)) {
+  const d = diaryLoad(), T = termine();
+  if (cmd === 'start') { const x = T.laden(); return { ansicht: x.ansicht }; }
+  if (cmd === 'range' && arg && kalDatum(arg.von) && kalDatum(arg.bis) && arg.bis > arg.von) {
+    const days = {}, aufgaben = {};
+    for (const [k, x] of Object.entries(d.days)) if (k >= arg.von && k < arg.bis) {
       const filled = !!(x.leitsatz || x.minus || x.plus || x.gefuehle || x.notizen || x.impuls || (x.dank || []).some(Boolean) || Object.values(x.routine || {}).some(Boolean) || x.woche);
       days[k] = { eintrag: filled, notfall: (x.notfall || []).length, rein: x.rein === true ? 1 : x.rein === false ? 0 : null, woche: !!x.woche };
     }
-    const cfg = d.config || {};
-    const aufgaben = {}; for (const x of agLoad().liste) if (x.datum && x.datum.startsWith(pre)) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
-    return { days, aufgaben, milestones: d.milestones || [], apple: !!cfg.appleCal };
+    for (const x of agLoad().liste) if (x.datum && x.datum >= arg.von && x.datum < arg.bis) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
+    const x = T.laden();
+    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus };
   }
-  if (cmd === 'apple') return (d.config || {}).appleCal ? appleEvents(arg.y, arg.m) : { ok: false, off: true };
-  if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); calCache.clear(); return true; }
-  if (cmd === 'openDay' && /^\d{4}-\d\d-\d\d$/.test(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
+  if (cmd === 'speichern' && arg) return T.setzen(arg);
+  if (cmd === 'loeschen' && arg) return T.loeschen(String(arg.id || ''));
+  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
+  if (cmd === 'appleAus' && Array.isArray(arg)) { T.einstellung('appleAus', arg.filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 50)); return true; }
+  if (cmd === 'ansicht' && ['tag', 'woche', 'monat', 'liste'].includes(arg)) { T.einstellung('ansicht', arg); return true; }
+  if (cmd === 'apple') return (d.config || {}).appleCal && arg && kalDatum(arg.von) && kalDatum(arg.bis) ? termineLib.appleLesen(arg.von, arg.bis) : { ok: false, off: true };
+  if (cmd === 'appleSpeichern' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('speichern', arg);
+  if (cmd === 'appleLoeschen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('loeschen', arg);
+  if (cmd === 'appleZeigen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('zeigen', arg);
+  if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); termineLib.cacheLeeren(); return true; }
+  if (cmd === 'openDay' && kalDatum(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
   return null;
 });
 
@@ -3205,6 +3212,66 @@ ipcMain.handle('uebersetzer', async (e, cmd, arg) => {
     catch { return { fehler: 'Der Übersetzungsdienst ist gerade nicht erreichbar.' }; }
   }
   if (cmd === 'seite' && TX_SPRACHEN[arg]) { const t = active(); if (!t || !/^https?:/.test(t.view.webContents.getURL())) return { fehler: 'Öffne zuerst die Webseite, die du übersetzen willst, in einem Tab.' }; closeInner(); seiteUebersetzen(t.view.webContents, arg); return { ok: true }; }
+  return null;
+});
+// ---------- Rechner (1.9x): Wechselkurse der Europäischen Zentralbank, einmal täglich, ohne persönliche Daten ----------
+let kursCache = null;
+const kursDatei = () => path.join(app.getPath('userData'), 'kurse.json');
+async function kurseHolen(neu) {
+  if (!kursCache) { try { kursCache = JSON.parse(fs.readFileSync(kursDatei(), 'utf8')); } catch {} }
+  const frisch = kursCache && Date.now() - (kursCache.geholt || 0) < 6 * 3600e3;
+  if (kursCache && frisch && !neu) return kursCache;
+  try {
+    const r = await net.fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const xml = await r.text(), datum = (/time=['"](\d{4}-\d{2}-\d{2})['"]/.exec(xml) || [])[1], kurse = {};
+    for (const m of xml.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) kurse[m[1]] = parseFloat(m[2]);
+    if (!datum || !kurse.CHF || !kurse.USD) throw new Error('Format');
+    kursCache = { datum, kurse, geholt: Date.now() };
+    try { fs.writeFileSync(kursDatei(), JSON.stringify(kursCache)); } catch {}
+    return kursCache;
+  } catch {
+    if (kursCache) return { ...kursCache, alt: true };
+    return { fehler: 'Die Wechselkurse konnten nicht geholt werden. Prüfe die Internetverbindung. Rechnen, Prozent und Einheiten gehen auch ohne Internet.' };
+  }
+}
+ipcMain.handle('rechner', async (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/rechner')) return null;
+  if (cmd === 'start') { const q = pageQ.rechner || ''; pageQ.rechner = ''; return { q }; }
+  if (cmd === 'kurse' || cmd === 'kurseNeu') return kurseHolen(cmd === 'kurseNeu');
+  return null;
+});
+// ---------- QR-Codes (1.9x): lesen und erstellen, alles lokal ----------
+ipcMain.handle('qr', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/qr')) return null;
+  if (cmd === 'start') { const q = pageQ.qr || ''; pageQ.qr = ''; return { q }; }
+  if (cmd === 'pruefen') {
+    const text = String((arg && arg.text) || '').slice(0, 4000), url = String((arg && arg.url) || '');
+    let gesperrt = textfilter.bad(text, true);
+    if (!gesperrt && s.enabled && /^https?:\/\//.test(url)) { try { gesperrt = filter.check(url, effS(), DATA) === 'block' || suchfilter.badUrl(url); } catch {} }
+    return { gesperrt: !!gesperrt };
+  }
+  if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } }
+  if (cmd === 'seite') {
+    const t = active(); if (!t || !/^https?:/.test(t.view.webContents.getURL())) return { fehler: 'Öffne zuerst die Webseite mit dem QR-Code in einem Tab und komm dann hierher zurück.' };
+    try { const img = await t.view.webContents.capturePage(); return { bild: img.toDataURL(), titel: t.view.webContents.getTitle() }; } catch { return { fehler: 'Die Webseite konnte nicht gelesen werden.' }; }
+  }
+  if (cmd === 'sichern' && arg && /^data:image\/png;base64,/.test(arg.bild)) {
+    const name = String(arg.name || 'QR-Code.png').replace(/[\\/:*?"<>|]/g, '').slice(0, 80) || 'QR-Code.png';
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), name), filters: [{ name: 'Bild', extensions: ['png'] }] });
+    if (r.canceled || !r.filePath) return false;
+    fs.writeFileSync(r.filePath, Buffer.from(arg.bild.split(',')[1], 'base64')); return true;
+  }
+  if (cmd === 'bildKopieren' && /^data:image\/png;base64,/.test(arg || '')) { clipboard.writeImage(require('electron').nativeImage.createFromDataURL(arg)); return true; }
+  if (cmd === 'vcf' && typeof arg === 'string' && /^BEGIN:VCARD/i.test(arg) && arg.length < 20000) {
+    const f = uniquePath(app.getPath('downloads'), 'Kontakt aus QR-Code.vcf'); fs.writeFileSync(f, arg); shell.openPath(f); return true;
+  }
+  return null;
+});
+// ---------- Diktieren (1.9x): Spracherkennung läuft in der Seite selbst (eingebautes Whisper-Modell), Ton verlässt den Mac nie ----------
+ipcMain.handle('diktat', async (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
+  if (cmd === 'mikrofon') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('microphone'); } catch { return true; } }
   return null;
 });
 ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
@@ -4278,7 +4345,7 @@ app.whenReady().then(() => {
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
-  setInterval(() => { try { weckerTick(); agTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
+  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);

@@ -9,7 +9,7 @@ const crypto = require('crypto');
 
 const BEREICHE = [
   ['tagebuch', 'Tagebuch'], ['notizen', 'Notizen'], ['haushalt', 'Haushaltsbuch'], ['aufgaben', 'Aufgaben'], ['passwoerter', 'Passwörter'],
-  ['profil', 'Mein Profil'], ['mail', 'Mail'], ['statistik', 'Meine Statistik'], ['verlauf', 'Verlauf'], ['sicherung', 'Umzug und Sicherung']
+  ['profil', 'Mein Profil'], ['kalender', 'Kalender'], ['mail', 'Mail'], ['statistik', 'Meine Statistik'], ['verlauf', 'Verlauf'], ['sicherung', 'Umzug und Sicherung']
 ];
 const NAMEN = new Map(BEREICHE);
 const KDF = { N: 16384, r: 8, p: 1 };
