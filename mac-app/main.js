@@ -164,7 +164,7 @@ function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const cu = ohneUebersetzung(d.url); // übersetzte Seiten werden wie das Original geprüft
     const r = filter.check(cu, effS(), DATA);
-    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(cu)) {
+    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(cu) && !hilfeSeite(cu)) {
       if (d.resourceType === 'mainFrame') suchSperre(d.webContents);
       return cb({ cancel: true });
     }
@@ -315,10 +315,22 @@ function verifyRemoteCode(c) {
 // ---- Freigaben durch die Vertrauensperson ----
 const lastBlocked = new Map();   // webContents-ID -> zuletzt gesperrte Adresse (nur im Speicher)
 const tempAllow = new Map();     // Host -> erlaubt bis
+// Anlaufstellen (Hilfe bei Sucht, Seelsorge, Notfall) sind immer erreichbar, auch wenn Wörter wie «Porno» im Namen oder Text stehen.
+const HILFE_HOSTS = (() => {
+  try {
+    const w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'ui', 'anlaufstellen-daten.js'), 'utf8'), { window: w });
+    const flach = v => v && typeof v === 'object' ? Object.values(v) : [v], H = new Set();
+    for (const x of w.LUMEN_ANLAUF.stellen) for (const u of [...flach(x.web), ...flach(x.chat), ...flach(x.mail)]) {
+      try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); if (h !== 'apps.apple.com') H.add(h); } catch {}
+    }
+    return [...H];
+  } catch { return []; }
+})();
+const hilfeSeite = u => { try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); return HILFE_HOSTS.some(d => h === d || h.endsWith('.' + d)); } catch { return false; } };
 function effS() {
-  const now = Date.now(), t = [];
+  const now = Date.now(), t = [...HILFE_HOSTS];
   for (const [h, until] of tempAllow) if (until > now) t.push(h); else tempAllow.delete(h);
-  return t.length ? { ...s, allowlist: [...(s.allowlist || []), ...t] } : s;
+  return { ...s, allowlist: [...(s.allowlist || []), ...t] };
 }
 function pinFehler(r) {
   if (r === 'zuviele') return 'Zu viele falsche Versuche. Bitte in 15 Minuten nochmals versuchen.';
