@@ -10,6 +10,16 @@
     o.connect(g).connect(ziel); o.start(s); o.stop(s + dauer + 0.05);
     return o;
   }
+  // Mechanische Weckerglocke: ein Klöppel schlägt abwechselnd auf zwei Schalen (f), alle «schritt» Sekunden,
+  // in Stössen [Beginn, Dauer]. Jeder Schlag hat unharmonische Obertöne wie Metall.
+  function rassel(ac, z, t0, o) {
+    const nach = o.nach || 0.12, l0 = o.laut || 0.22;
+    for (const [a, d] of o.stoesse) for (let t = 0, n = 0; t < d; t += o.schritt, n++) {
+      const f = o.f[n % 2];
+      [[1, l0], [2.76, l0 * 0.36], [5.4, l0 * 0.18]].forEach(([m, l]) => ton(ac, z, t0 + a + t, f * m, 'sine', l, 0.002, nach));
+    }
+    return o.ende;
+  }
   const KLAENGE = [
     { id: 'dreiklang', name: 'Sanfter Dreiklang', spiel(ac, z, t0) {
       [523.25, 659.25, 783.99].forEach((f, i) => ton(ac, z, t0 + i * 0.22, f, 'sine', 0.35, 0.03, 1.1)); return 2.4; } },
@@ -43,13 +53,12 @@
     { id: 'piepen', name: 'Klassisch piepen', spiel(ac, z, t0) {
       for (let i = 0; i < 4; i++) ton(ac, z, t0 + i * 0.25, 880, 'square', 0.12, 0.005, 0.14); return 1.8; } },
     // Eindringliche Töne für Tiefschläfer (Wunsch 19.12.: «vielleicht aggressiver»)
-    { id: 'rassel', name: 'Alte Weckerglocke (laut)', laut: true, spiel(ac, z, t0) {
-      // Klöppel schlägt rasend schnell auf zwei Glockenschalen, zwei Stösse mit kurzer Pause
-      for (const [a, d] of [[0, 1.6], [2.0, 1.6]]) for (let t = 0; t < d; t += 0.045) {
-        const f = (Math.round(t / 0.045) % 2) ? 2150 : 2480;
-        [[1, 0.22], [2.76, 0.08], [5.4, 0.04]].forEach(([m, l]) => ton(ac, z, t0 + a + t, f * m / 2.76 * 1.6, 'sine', l, 0.002, 0.12));
-      }
-      return 4; } },
+    { id: 'rassel', name: 'Alte Weckerglocke (laut)', laut: true, spiel: (ac, z, t0) => rassel(ac, z, t0, { f: [1246, 1441], schritt: 0.045, stoesse: [[0, 1.6], [2.0, 1.6]], ende: 4 }) },
+    // Vier Geschwister der Weckerglocke (Wunsch 19.12.: «9 ist top, mach 4 ähnliche»)
+    { id: 'doppelglocke', name: 'Doppelglocke (laut)', laut: true, spiel: (ac, z, t0) => rassel(ac, z, t0, { f: [980, 1310], schritt: 0.055, stoesse: [[0, 0.7], [0.9, 0.7], [1.8, 0.7]], ende: 3.2 }) },
+    { id: 'schulglocke', name: 'Schulglocke (laut)', laut: true, spiel: (ac, z, t0) => rassel(ac, z, t0, { f: [820, 870], schritt: 0.035, stoesse: [[0, 3.4]], ende: 3.9, nach: 0.25 }) },
+    { id: 'telefon', name: 'Altes Telefon (laut)', laut: true, spiel: (ac, z, t0) => rassel(ac, z, t0, { f: [1520, 1610], schritt: 0.04, stoesse: [[0, 0.4], [0.6, 0.4]], ende: 2.6 }) },
+    { id: 'messing', name: 'Messingwecker schnell (laut)', laut: true, spiel: (ac, z, t0) => rassel(ac, z, t0, { f: [1780, 2090], schritt: 0.03, stoesse: [[0, 1.1], [1.25, 1.1], [2.5, 1.1]], ende: 3.8, laut: 0.26 }) },
     { id: 'alarm', name: 'Alarm (laut)', laut: true, spiel(ac, z, t0) {
       // schneller Wechsel zweier hoher Töne, wie ein Feueralarm
       for (let i = 0; i < 12; i++) ton(ac, z, t0 + i * 0.16, i % 2 ? 1400 : 1050, 'square', 0.2, 0.004, 0.14); return 2.1; } },
