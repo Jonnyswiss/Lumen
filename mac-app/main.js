@@ -565,7 +565,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', anlaufstellen: 'Anlaufstellen', kurs: 'Gemeinsam unterwegs', ki: 'KI-Hilfe', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { anlaufstellen: 'Anlaufstellen', kurs: 'Gemeinsam unterwegs', zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', ki: 'Lumi', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -594,7 +594,15 @@ function closeInner(quiet) {
   try { win.contentView.removeChildView(v); } catch {}
   // Messenger laufen im Hintergrund weiter, damit neue Nachrichten gezählt und gemeldet werden
   if (!(msgBg[name] && msgBg[name].view === v && nachrEinst().hintergrund !== false)) { try { v.webContents.close(); } catch {} if (msgBg[name] && msgBg[name].view === v) delete msgBg[name]; }
+  else bgUnterlegen(v);
   if (!quiet) { layout(); if (win && !win.isDestroyed()) win.webContents.send('inner', null); }
+}
+// Hintergrund-Messenger zuunterst ins Fenster legen (unter alle Tabs), statt sie ohne Fenster und ohne Grösse laden zu lassen
+function bgUnterlegen(v) {
+  if (!win || win.isDestroyed()) return;
+  const b = Object.values(msgBg).find(x => x.view === v); if (!b) return;
+  try { win.contentView.removeChildView(v); } catch {}
+  try { v.setVisible(false); win.contentView.addChildView(v, 0); b.unten = true; } catch { b.unten = false; }
 }
 function layout() {
   if (!win) return;
@@ -604,10 +612,17 @@ function layout() {
     inner.view.setVisible(showI);
     if (showI) inner.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
   }
+  let gedeckt = !!inner && !overlay;
   for (const t of tabs) {
     const show = t.id === activeId && !locked && !overlay && !inner;
     t.view.setVisible(show);
-    if (show) t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
+    if (show) { gedeckt = true; t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); }
+  }
+  // Messenger im Hintergrund: in voller Grösse unter der offenen Seite, damit sie fertig laden und beim Öffnen sofort da sind.
+  // Sichtbar nur, solange eine Seite sie ganz verdeckt (nie bei Sperre, Übersicht oder Startanimation).
+  for (const n of Object.keys(msgBg)) {
+    const b = msgBg[n]; if (!b || (inner && inner.view === b.view) || !b.unten) continue;
+    try { b.view.setVisible(gedeckt && !locked && !overlay && !splash); b.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); } catch {}
   }
   if (sideView) {
     sideView.setVisible(!(locked || overlay));
@@ -788,14 +803,14 @@ async function kontextMenue(wc, p, art) {
   if (p.isEditable) {
     items.push(...bearbeitenPunkte(p, wc)); sep();
     // KI-Hilfe: markierten Text verbessern und auf Wunsch gleich im Feld ersetzen
-    if (sel && darf && kiBereit()) { const k = (modus, o) => () => kiOeffnen(modus, sel, o, wc); items.push({ label: 'KI-Hilfe', submenu: [{ label: 'Verbessern', click: k('verbessern', { ton: 'freundlich' }) }, { label: 'Förmlicher', click: k('verbessern', { ton: 'foermlich' }) }, { label: 'Kürzer machen', click: k('verbessern', { ton: 'kuerzer' }) }, { label: 'Übersetzen …', click: k('uebersetzen') }] }); sep(); }
+    if (sel && darf && kiBereit()) { const k = (modus, o) => () => kiOeffnen(modus, sel, o, wc); items.push({ label: 'Lumi', submenu: [{ label: 'Verbessern', click: k('verbessern', { ton: 'freundlich' }) }, { label: 'Förmlicher', click: k('verbessern', { ton: 'foermlich' }) }, { label: 'Kürzer machen', click: k('verbessern', { ton: 'kuerzer' }) }, { label: 'Übersetzen …', click: k('uebersetzen') }] }); sep(); }
   }
   if (sel && !p.isEditable) {
     items.push({ label: 'Kopieren', role: 'copy' }); sep();
     const kurz = selK.length > 28 ? selK.slice(0, 26) + '…' : selK;
     if (darf && selK.split(' ').length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', selK) });
     if (darf) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', selK) });
-    if (darf && kiBereit()) items.push({ label: 'KI-Hilfe', submenu: [{ label: 'Erklären', click: () => kiOeffnen('gespraech', i18n.t('Erkläre mir bitte einfach:') + ' ' + sel) }, { label: 'Zusammenfassen', click: () => kiOeffnen('zusammenfassen', sel) }, { label: 'Übersetzen', click: () => kiOeffnen('uebersetzen', sel) }] });
+    if (darf && kiBereit()) items.push({ label: 'Lumi', submenu: [{ label: 'Erklären', click: () => kiOeffnen('gespraech', i18n.t('Erkläre mir bitte einfach:') + ' ' + sel) }, { label: 'Zusammenfassen', click: () => kiOeffnen('zusammenfassen', sel) }, { label: 'Übersetzen', click: () => kiOeffnen('uebersetzen', sel) }] });
     if (darf && selK.length <= 200 && !(s.enabled && suchfilter.bad(selK))) items.push({ label: 'Mit Google suchen (gefiltert)', click: () => newTab('https://www.google.com/search?safe=active&q=' + encodeURIComponent(selK)) });
     items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } } : { label: 'Vorlesen', click: () => kmVorlesen(wc, sel) });
     sep();
@@ -846,7 +861,7 @@ async function kontextMenue(wc, p, art) {
           { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(readerJs()).catch(() => {}) });
         sep();
         items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, i18n.sprache()) });
-        if (darf && kiBereit()) items.push({ label: 'Seite mit KI-Hilfe zusammenfassen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,24000)"); } catch {} if (t.trim()) kiOeffnen('zusammenfassen', t, { titel: wc.getTitle() }); } });
+        if (darf && kiBereit()) items.push({ label: 'Seite von Lumi zusammenfassen lassen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,24000)"); } catch {} if (t.trim()) kiOeffnen('zusammenfassen', t, { titel: wc.getTitle() }); } });
       } else sep();
       items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
         : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
@@ -889,7 +904,7 @@ function newTab(url = START, hintergrund) {
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
-  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
+  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => { ermutigungPruefen(u); meldungLinkPruefen(u); });
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
@@ -963,7 +978,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'navigate': closeInner(); if (t && !locked && !overlay) { const ziel = toUrl(arg); if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) suchSperre(t.view.webContents); else t.view.webContents.loadURL(ziel); } break;
     case 'back': if (inner) { innerZurueck(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
-    case 'reload': if (t) t.view.webContents.reload(); break;
+    case 'reload': if (inner && webappDef(inner.name)) { const iw = inner.view.webContents; iw.__waVersuche = 0; if (iw.isCrashed() || iw.__waTimer) waNeuLaden(iw, inner.name); else iw.reload(); break; } if (t) t.view.webContents.reload(); break; // in einer Web-App lädt der Knopf die Web-App neu, nicht den Tab dahinter
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
     case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
@@ -1294,15 +1309,18 @@ const AS_TAGE = { de: ['Heute', 'Morgen', 'Übermorgen'], fr: ['Aujourd’hui', 
 const asIstFrage = t => /\?\s*$/.test(t) || /^(wer|was|wie|wann|wo|warum|wieso|weshalb|welche[rsmn]?|erkläre?|erzähl|qui|que|quoi|comment|quand|où|pourquoi|quel(le)?s?|chi|che|cosa|come|quando|dove|perché|quale|who|what|how|when|where|why|which|explain|tell me)\b/i.test(String(t).trim());
 async function asBefehl(text) {
   asTasteEnde();
-  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
+  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()); let gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
   if (b.art === 'leer') { if (asOffen) asAnKarte({ zustand: 'nichts' }); return; }
   if (b.art === 'stopp') return asSchliessen();
   // KI-Hilfe (falls eingeschaltet): Wissensfragen, die kein fester Befehl sind, beantwortet das eigene Modell
-  if ((b.art === 'unbekannt' || (b.art === 'q' && b.seite === 'nachschlagen')) && asIstFrage(gesagt) && kiBereit() && !locked && !overlay) {
-    asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('Ich überlege …'), text: asT('Die KI-Hilfe auf deinem Mac sucht eine Antwort.') } });
+  // «Hey Lumen, frag Lumi …» geht immer an Lumi (Whisper schreibt den Namen manchmal «Lumie» oder «Lumy»)
+  const anLumi = /^(?:frag(?:e)?|demande à|chiedi a|ask)\s+lum(?:i|ie|y)[,:.]?\s+(.+)$/i.exec(gesagt) || /^lum(?:i|ie|y)[,:]\s*(.+)$/i.exec(gesagt);
+  if (anLumi || ((b.art === 'unbekannt' || (b.art === 'q' && b.seite === 'nachschlagen')) && asIstFrage(gesagt))) if (kiBereit() && !locked && !overlay) {
+    if (anLumi) gesagt = anLumi[1];
+    asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('Ich überlege …'), text: asT('Lumi sucht auf deinem Mac eine Antwort.') } });
     const r = await ki().kurzeAntwort(gesagt);
     if (r.fehler) return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'warn', titel: asT('Das hat nicht geklappt'), text: r.fehler } });
-    return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('KI-Hilfe'), text: r.text + (r.gefiltert ? '' : '\n' + asT('KI-Antwort, kann Fehler enthalten')), sprich: r.text, knoepfe: [{ t: asT('In der KI-Hilfe weiterfragen'), a: 'oeffnen:ki', p: true }] } });
+    return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: 'Lumi', text: r.text + (r.gefiltert ? '' : '\n' + asT('KI-Antwort, kann Fehler enthalten')), sprich: r.text, knoepfe: [{ t: asT('Bei Lumi weiterfragen'), a: 'oeffnen:ki', p: true }] } });
   }
   if (AS_SELBST.includes(b.art)) return asZeigen({ zustand: 'selbst', gesagt, befehl: b });
   let antwort;
@@ -2730,16 +2748,36 @@ function kartePage(name = 'karte') {
   closeInner(true);
   const bg = msgBg[name];
   if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
-    win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
-    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+    bg.unten = false; bg.view.setVisible(true); win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
+    layout(); bg.view.webContents.focus(); waInnerMelden(); nachrGesehen(name);
+    waWiederbeleben(bg.view.webContents, name); // lief im Hintergrund ins Leere (z. B. noch kein Netz beim Mac-Start): jetzt sofort neu laden
     return bg.shim;
   }
   const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
   inner = { name, view, shim };
   layout(); view.webContents.focus();
-  win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+  waInnerMelden(); nachrGesehen(name);
   return shim;
+}
+// Oben im Tab: Name der Web-App, mit Sanduhr solange sie lädt (vorher war nur eine leere Fläche zu sehen)
+function waInnerMelden() {
+  if (!inner || !win || win.isDestroyed()) return;
+  const W = webappDef(inner.name); if (!W) return;
+  const wc = inner.view.webContents;
+  win.webContents.send('inner', { name: inner.name, title: W.titel, tab: true, laedt: !!(wc && !wc.isDestroyed() && (wc.isLoading() || wc.__waTimer)) });
+}
+// Web-App lädt nicht (kein Netz, Absturz der Seite): selbst nochmals versuchen, statt leer stehen zu bleiben (Fehler 19.12.)
+function waNeuLaden(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  const W = webappDef(name); if (!W) return;
+  clearTimeout(vwc.__waTimer); vwc.__waTimer = null;
+  const u = vwc.getURL();
+  vwc.loadURL(/^https:/.test(u) && W.ok(u) ? u : W.url).catch(() => {});
+}
+function waWiederbeleben(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  if (vwc.__waTimer || vwc.isCrashed() || !/^https:/.test(vwc.getURL() || '')) { vwc.__waVersuche = 0; waNeuLaden(vwc, name); }
 }
 function webappView(name) {
   const W = webappDef(name);
@@ -2752,7 +2790,23 @@ function webappView(name) {
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
   if (name === 'telegram') { vwc.on('did-navigate-in-page', (ev, url) => telegramPruefen(vwc, url)); vwc.on('did-navigate', (ev, url) => telegramPruefen(vwc, url)); }
   if (NACHR_QUELLEN.includes(name)) nachrHaken(name, vwc);
-  vwc.loadURL(W.url);
+  const istInnen = () => !!(inner && inner.view === view);
+  vwc.on('did-start-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-stop-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-finish-load', () => { if (vwc.__waTimer) return; vwc.__waVersuche = 0; if (istInnen()) waInnerMelden(); }); // nach einem Fehler meldet auch die Fehlerseite «fertig»
+  vwc.on('did-fail-load', (ev, code, text, url, isMain) => {
+    // Nur Netzfehler (kein Netz, Zeitüberschreitung, Verbindung weg) nochmals versuchen; eine Sperre von Lumen (-20) bleibt eine Sperre
+    if (!isMain || !((code <= -100 && code > -200) || [-7, -21, -324].includes(code))) return;
+    const n = vwc.__waVersuche = (vwc.__waVersuche || 0) + 1;
+    clearTimeout(vwc.__waTimer);
+    vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), Math.min(30000, 1500 * 2 ** Math.min(n - 1, 5))); // 1.5 s, 3 s, 6 s … höchstens alle 30 s
+  });
+  vwc.on('render-process-gone', (ev, d) => {
+    if (d && d.reason === 'clean-exit') return;
+    clearTimeout(vwc.__waTimer); vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), 1000);
+  });
+  vwc.once('destroyed', () => clearTimeout(vwc.__waTimer));
+  vwc.loadURL(W.url).catch(() => {}); // Fehler fängt did-fail-load ab
   const shim = {
     webContents: vwc,
     isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
@@ -2827,10 +2881,10 @@ function nachrHintergrund() {
   for (const n of NACHR_QUELLEN) {
     const soll = s.setupDone && messengerAn().includes(n) && nachrEinst().hintergrund !== false;
     const bg = msgBg[n];
-    if (soll && !bg) webappView(n);
-    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { bg.view.webContents.close(); } catch {} }
+    if (soll && !bg) { const v = webappView(n).view; bgUnterlegen(v); }
+    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { win.contentView.removeChildView(bg.view); } catch {} try { bg.view.webContents.close(); } catch {} }
   }
-  nachrSenden();
+  layout(); nachrSenden();
 }
 // Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
 const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
@@ -3902,7 +3956,7 @@ function kiBibel(stelle) {
 ipcMain.handle('ki', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/ki.html')) return null;
   const K = ki();
-  if (cmd === 'start') { let q = null; try { q = pageQ.ki ? JSON.parse(pageQ.ki) : null; } catch {} pageQ.ki = ''; return { q, stand: K.stand() }; }
+  if (cmd === 'start') { let q = null; try { q = pageQ.ki ? JSON.parse(pageQ.ki) : null; } catch {} pageQ.ki = ''; try { K.vorwaermen(); } catch {} return { q, stand: K.stand() }; }
   if (cmd === 'stand') return K.stand();
   if (cmd === 'laden' && typeof arg === 'string') return K.herunterladen(arg);
   if (cmd === 'abbrechen') return K.abbrechen();
@@ -3926,7 +3980,7 @@ ipcMain.handle('ki', async (e, cmd, arg) => {
   }
   if (cmd === 'notiz' && typeof arg === 'string' && arg.trim()) {
     const a = nzLoad(), esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
-    const titel = i18n.t('Aus der KI-Hilfe') + ' · ' + new Date().toLocaleDateString(i18n.sprache() + '-CH');
+    const titel = i18n.t('Von Lumi') + ' · ' + new Date().toLocaleDateString(i18n.sprache() + '-CH');
     a.notizen.push({ id: nzId(), erstellt: Date.now(), geaendert: Date.now(), titel, html: arg.slice(0, 50000).split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join(''), ordner: '', pin: false });
     nzSave(true); return true;
   }
@@ -4555,7 +4609,10 @@ function berichtLoad() {
 }
 let berichtT = null;
 function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { try { fs.writeFileSync(berichtFile, JSON.stringify(bericht)); } catch {} }, 2000); }
-function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
+function countDay(key, n = 1) {
+  const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave();
+  if (key === 'pages') meldungAuftrag({ cmd: 'sperre' }); // der Wächter zählt und meldet erst mehrere Sperren in kurzer Zeit
+}
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
   const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
@@ -4591,6 +4648,65 @@ function removalJob(job) {
   fs.writeFileSync(path.join(dir, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`), JSON.stringify(job));
 }
 const REMOVAL_WAIT = 24 * 3600 * 1000;
+// ---------- Sofort-Meldungen an die Vertrauensperson (Abo, Schlüssel und Versand liegen allein beim Wächter) ----------
+const MELDUNG_STATUS = path.join(REMOVAL_DIR, 'meldung-status.json');
+function meldungBereit() { return plattform.SCHUTZ && !plattform.WIN && settings.isProtected() && settings.daemonInstalled() && fs.existsSync(path.join(REMOVAL_DIR, 'antrag')); }
+function meldungStatus() { try { return JSON.parse(fs.readFileSync(MELDUNG_STATUS, 'utf8')) || null; } catch { return null; } }
+function meldungAuftrag(job) { if (!meldungBereit()) return; try { removalJob(job); } catch {} }
+function meldungBlobAus(text) {
+  const t = String(text || '').trim();
+  const m = /#(?:.*&)?m=([A-Za-z0-9_-]{60,4000})/.exec(t);
+  if (m && (t.startsWith(begleiter.BASE) || t.startsWith('#'))) return m[1];
+  return /^[A-Za-z0-9_-]{60,4000}$/.test(t) ? t : null;
+}
+const MELDUNG_FEHLER = { falsch: 'Dieser Link passt nicht zu diesem Mac. Bitte im Begleiter neu erstellen, der mit diesem Mac verbunden ist.', keinSchluessel: 'Zuerst die Freigabe-Codes einrichten und den Begleiter damit verbinden.', keinWaechter: 'Der Lumen-Wächter antwortet gerade nicht. Bitte in einer Minute nochmals versuchen.', zuviele: 'Zu viele falsche Versuche. Bitte später nochmals.' };
+async function meldungKoppeln(blob) {
+  if (!meldungBereit()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
+  const a = await settings.waechterFrage({ cmd: 'meldung-abo', blob });
+  return a.ergebnis === 'ok' ? { ok: true, geraet: a.g || '' } : { ok: false, error: MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+}
+let meldungZuletzt = '';
+function meldungLinkPruefen(url) { // Link aus dem Begleiter in Lumen geöffnet → Handy der Vertrauensperson verbinden
+  if (!String(url).startsWith(begleiter.BASE)) return;
+  const blob = meldungBlobAus(url); if (!blob || blob === meldungZuletzt) return; meldungZuletzt = blob;
+  meldungKoppeln(blob).then(r => {
+    if (!Notification.isSupported()) return;
+    new Notification(r.ok ? { title: i18n.t('Sofort-Meldungen verbunden'), body: i18n.t('Das Handy der Vertrauensperson bekommt jetzt Sofort-Meldungen. Eine erste Meldung ist unterwegs.') }
+      : { title: i18n.t('Sofort-Meldungen nicht verbunden'), body: i18n.t(r.error) }).show();
+  });
+}
+function meldungInfo() {
+  const st = meldungStatus();
+  return { bereit: meldungBereit(), waechter: meldungBereit() && watcherAlive(), codes: fs.existsSync(settings.REMOTE_KEY), abos: (st && st.abos) || [], letzte: (st && st.letzte) || 0, schlange: (st && st.schlange) || 0, entfernt: (st && st.entfernt) || 0 };
+}
+ipcMain.handle('meldung', async (e, cmd, arg) => {
+  const wc = e.sender;
+  switch (cmd) {
+    case 'get': return meldungInfo();
+    case 'hilfe': { // Hilfe-Knopf: darf die Person selbst drücken
+      if (!meldungBereit()) return { ok: false, error: 'Sofort-Meldungen sind auf diesem Mac nicht eingerichtet.' };
+      const a = await settings.waechterFrage({ cmd: 'hilfe' });
+      return a.ergebnis === 'ok' ? { ok: true } : a.ergebnis === 'gerade' ? { ok: true, schon: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Die Vertrauensperson hat Sofort-Meldungen noch nicht eingeschaltet.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'test': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-test' });
+      return a.ergebnis === 'ok' || a.ergebnis === 'gerade' ? { ok: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Noch kein Handy verbunden.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'link': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const blob = meldungBlobAus(arg); if (!blob) return { ok: false, error: 'Das ist kein Link aus dem Lumen Begleiter.' };
+      return meldungKoppeln(blob);
+    }
+    case 'loeschen': {
+      if (!isUnlocked(wc) || !arg) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-loeschen', abo: String(arg.abo || '').slice(0, 20), pin: String(arg.pin || '').slice(0, 200) });
+      if (a.ergebnis !== 'ok') await new Promise(r => setTimeout(r, 1500));
+      return a.ergebnis === 'ok' ? { ok: true } : { ok: false, error: a.ergebnis === 'falsch' ? 'Das Passwort stimmt nicht.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+  }
+  return { ok: false };
+});
 function removalInfo() {
   const prot = plattform.SCHUTZ && settings.isProtected() && settings.daemonInstalled();
   const st = removalState();

@@ -59,4 +59,8 @@ ok('Modelle: Empfehlung nach Arbeitsspeicher, feste Versionen', () => {
   assert.strictEqual(K.empfohlen(8), 'kompakt'); assert.strictEqual(K.empfohlen(16), 'stark'); assert.strictEqual(K.empfohlen(24), 'stark'); assert.strictEqual(K.empfohlen(64), 'sehrstark');
   for (const m of Object.values(K.MODELLE)) { assert.ok(/^[0-9a-f]{40}$/.test(m.rev)); assert.ok(/^[0-9a-f]{64}$/.test(m.sha256)); assert.ok(K.modellUrl(m).startsWith('https://huggingface.co/')); }
 });
+ok('Internet nur, wenn die Frage es braucht', () => {
+  for (const t of ['Wer ist der aktuelle Papst?', 'Wann ist Ostern 2027?', 'Wie viele Einwohner hat Zürich?', 'Was kostet ein GA?', 'Qui est le président de la Suisse ?', 'Chi è il sindaco di Lugano?', 'Who won the match today?']) assert.ok(K.brauchtNetz(t), t);
+  for (const t of ['Hallo Lumi', 'Ich bin heute müde, hast du einen Tipp für mehr Ruhe am Abend?'.replace('heute ', ''), 'Erkläre mir die Dreifaltigkeit einfach', 'Schreib mir ein kurzes Gedicht über den Advent', 'Danke!']) assert.ok(!K.brauchtNetz(t), t);
+});
 console.log(process.exitCode ? 'Fehler' : `✓ ${n} Prüfungen KI-Hilfe`);

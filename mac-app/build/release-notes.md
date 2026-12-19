@@ -1,5 +1,26 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 2.0.2
+
+- **Anlaufstellen:** Echte Hilfe auf einen Blick, mit Notrufnummern, Beratung, Seelsorge, Selbsthilfegruppen und Angeboten bei Pornografie- und Sexsucht, auch christliche. Für die Schweiz, Deutschland, Österreich, Frankreich, Italien und Angebote online. Ein Tipp ruft über dein iPhone an oder öffnet Chat und Webseite. Jeder Eintrag nennt seine Quelle und das Prüfdatum.
+- **Kurs «Gemeinsam unterwegs»:** Zwölf kurze Lektionen, eine pro Woche oder im eigenen Tempo, jede mit einer Übung und Fragen fürs Gespräch mit deiner Vertrauensperson. Die Fragen schickst du ihr mit einem Klick oder druckst sie aus. Unter «Mein Plan» und «Alle Werkzeuge».
+- In der Notfall-Hilfe führt «Mit jemandem reden» direkt zu den Anlaufstellen.
+- **Lumen Begleiter:** Unter Hilfe gibt es den Leitfaden zum Kurs mit den Fragen für jede Lektion.
+- Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 2.0.1
+
+- **Sofort-Meldungen an die Vertrauensperson:** Lumen meldet ihrem Handy sofort, wenn jemand Lumen umgehen will (z. B. löschen, VPN, fremder Browser, mehrmals falsches Passwort), wenn in kurzer Zeit mehrere Seiten gesperrt werden oder wenn du um Hilfe bittest. Dazu einmal am Tag ein leises «Lumen läuft». Verschlüsselt, ohne Server, nur Art und Uhrzeit. Einrichten: Einstellungen › Bericht und Freigaben › Sofort-Meldungen.
+- **Hilfe-Knopf:** In der Notfall-Hilfe bittest du deine Vertrauensperson mit einem Tipp um Hilfe.
+- **Lumen Begleiter:** bekommt Mitteilungen, warnt nach 2 Tagen ohne Lebenszeichen und kann mehrere Personen begleiten.
+- Die KI-Hilfe heisst jetzt **Lumi** und hat ein eigenes Symbol (Sprechblase mit Licht).
+- Lumi kannst du wie jedes Werkzeug in die Seitenleiste legen (Rechtsklick › «In die Seitenleiste»).
+- «Hey Lumen, frag Lumi …» geht direkt an Lumi.
+- Lumi antwortet viel schneller: Sie wird schon beim Öffnen vorbereitet, merkt sich den Anfang des Gesprächs und schaut nur noch im Internet nach, wenn die Frage es braucht (Fakten, Aktuelles, Zahlen).
+- **Web-Apps öffnen zuverlässig:** Telegram, WhatsApp, Threema und deine eigenen Web-Apps blieben beim ersten Öffnen manchmal lange leer oder öffneten gar nicht. Lädt eine Web-App nicht (z. B. weil das Netz nach dem Mac-Start noch nicht bereit war oder die Seite abstürzt), versucht Lumen es jetzt selbst nochmals.
+- Messenger, die im Hintergrund laufen, laden jetzt in voller Fenstergrösse fertig und sind beim Öffnen sofort da.
+- Oben im Tab zeigt eine Sanduhr, solange eine Web-App lädt. Der Neu-laden-Knopf lädt jetzt die offene Web-App neu.
+
 ## Neu in Lumen 2.0
 
 - **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.

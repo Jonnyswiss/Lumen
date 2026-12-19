@@ -59,3 +59,4 @@ details p,details li{font-size:15px}details ul{padding-left:20px;margin:6px 0 4p
 .kursh{font:600 20px Fraunces,Georgia,serif;margin:2px 0 8px}
 .kursf{padding-left:20px;margin:4px 0 0;font-size:15px;line-height:1.55}.kursf li{margin-bottom:4px}
 .nav2{display:flex;gap:10px}.nav2>*{flex:1}
+.personen{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.personen .chip{margin:0;text-decoration:none}
