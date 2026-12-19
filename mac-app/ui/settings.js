@@ -1,6 +1,6 @@
 const k = window.lumen;
 const $ = id => document.getElementById(id);
-const BOOL = ['enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode', 'youtubeRuhig'];
+const BOOL = ['enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode', 'youtubeRuhig', 'vpnSperren', 'fremdeBrowserSperren'];
 const say = (el, text, err) => { el.textContent = text; el.classList.toggle('err', !!err); };
 
 function summary(s) {
@@ -36,6 +36,11 @@ async function render() {
   for (const b of BOOL) $(b).checked = !!s[b];
   $('strictness').value = s.strictness;
   $('blockedApps').value = s.blockedApps.join('\n');
+  $('appAusnahmen').value = (s.appAusnahmen || []).join('\n');
+  const ART = { browser: 'unbekannter Browser', vpn: 'VPN', proxy: 'Proxy' };
+  $('erkanntListe').textContent = (s.erkannt || []).length
+    ? s.erkannt.map(x => `${x.name} (${ART[x.art] || x.art}, ${new Date(x.t).toLocaleDateString('de-CH')} ${new Date(x.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })})`).join(' · ')
+    : 'Bisher nichts.';
   loadApps();
   remoteRender(s);
   webappsRender(s);
@@ -64,9 +69,18 @@ async function render() {
     ? 'Änderungen brauchen ab jetzt zusätzlich das Administrator-Passwort des Macs. Der Wächter-Dienst setzt App-Sperren und Zeitlimits durch, auch wenn Lumen geschlossen ist.'
     : 'Legt die Einstellungen geschützt im System ab und startet den Wächter-Dienst für App-Sperren und Zeitlimits. macOS fragt dabei nach dem Administrator-Passwort. Damit der Schutz wirkt, sollte das tägliche Benutzerkonto ein Standardkonto sein und nur die Vertrauensperson das Administrator-Passwort kennen.';
   $('protect').classList.toggle('hidden', prot);
+  // Festplatten-Verschlüsselung (FileVault bzw. BitLocker)
+  const win = s.platform === 'win32', fv = win ? 'BitLocker (Geräteverschlüsselung)' : 'FileVault';
+  $('fvBox').classList.toggle('hidden', s.festplatte == null);
+  $('fvTitel').textContent = s.festplatte ? '✓ ' + fv + ' ist eingeschaltet' : '⚠︎ ' + fv + ' ist ausgeschaltet';
+  $('fvText').textContent = s.festplatte
+    ? 'Die Festplatte ist verschlüsselt. Das Tagebuch ist zusätzlich von Lumen verschlüsselt.'
+    : 'Das Tagebuch ist von Lumen verschlüsselt. Damit auch alle übrigen Daten sicher sind, falls das Gerät verloren geht, sollte ' + fv + ' eingeschaltet werden. Das braucht das Administrator-Passwort.';
+  $('fvOeffnen').classList.toggle('hidden', !!s.festplatte);
   $('unprotect').classList.toggle('hidden', !prot);
 }
 
+$('fvOeffnen').onclick = () => k.settings('openFileVault');
 $('unlockForm').onsubmit = async e => {
   e.preventDefault();
   say($('unlockMsg'), 'Prüfe …');
@@ -80,6 +94,7 @@ $('save').onclick = async () => {
   const patch = { strictness: $('strictness').value };
   for (const b of BOOL) patch[b] = $(b).checked;
   patch.blockedApps = lines('blockedApps');
+  patch.appAusnahmen = lines('appAusnahmen');
   patch.blocklist = lines('blocklist');
   patch.allowlist = lines('allowlist');
   patch.browserMinutes = +$('browserMinutes').value || 0;

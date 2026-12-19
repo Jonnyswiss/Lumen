@@ -77,7 +77,7 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 </thead>
 <tbody><tr>
 <td>Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine</td>
-<td>lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz &amp; Sicherheit; Windows: BitLocker oder Geräteverschlüsselung).</td>
+<td>lokal, als Datei im Benutzerordner, <strong>verschlüsselt</strong> (am Mac mit dem eigenen Lumen-Schlüssel, siehe unten, unter Windows mit der Datenverschlüsselung von Windows). Ein anderes Konto auf dem Gerät kann es nicht lesen. Zusätzlich empfehlen wir, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz &amp; Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). Ob sie eingeschaltet ist, prüft Lumen nur auf dem Gerät.</td>
 </tr>
 <tr>
 <td>Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto</td>
@@ -100,11 +100,15 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 <td>Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät</td>
 </tr>
 <tr>
+<td>Unbekannte Browser, VPN und Proxy</td>
+<td>Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät</td>
+</tr>
+<tr>
 <td>Sicherung des Tagebuchs, Umzug auf ein neues Gerät</td>
 <td>Datei, die du selbst speicherst, <strong>verschlüsselt</strong> mit deinem Passwort</td>
 </tr>
 </tbody></table></div>
-<p><strong>Zum Schlüssel am Mac:</strong> Bis Version 1.85 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei <code>.tresor-schluessel</code> im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.</p>
+<p><strong>Zum Schlüssel am Mac:</strong> Bis Version 1.89 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei <code>.tresor-schluessel</code> im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.</p>
 <p>Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.</p>
 </div></section>
 <section class="abs" id="s4"><div class="nr">4</div><div class="inh"><h3>Wann Lumen mit dem Internet spricht</h3><p>Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedingt deine <strong>IP-Adresse</strong>, die Uhrzeit und die angefragte Adresse. Das ist bei jedem Browser so. Darüber hinaus gilt:</p>

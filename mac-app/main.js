@@ -1474,12 +1474,27 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
-let diaryWin = null, diaryFile = null, diary = null;
+let diaryWin = null, diaryFile = null, diary = null, diaryVerschl = false, diaryFehler = false;
+const tagebuchDatei = require('./lib/tagebuch-datei');
+function diaryWrite() { // nie über ein Tagebuch schreiben, das sich nicht öffnen liess
+  if (!diary || diaryFehler || !diaryFile) return;
+  try { diaryVerschl = tagebuchDatei.schreiben(diaryFile, diary, safeStorage, diaryVerschl) || diaryVerschl; } catch (e) { console.error('Tagebuch', e.message); }
+}
 function diaryLoad() {
   if (diary) return diary;
   diaryFile = path.join(app.getPath('userData'), 'tagebuch.json');
-  try { diary = JSON.parse(fs.readFileSync(diaryFile, 'utf8')); } catch { diary = {}; }
+  // Verschlüsselt (lib/tagebuch-datei.js; am Mac über lib/tresor.js); unter Windows ist safeStorage vor «ready» nicht erreichbar
+  const r = tagebuchDatei.lesen(diaryFile, app.isReady() ? safeStorage : null);
+  if (r.fehler && r.verschluesselt && !app.isReady()) return { days: {}, config: { v19: true } }; // vorläufig, nicht merken
+  diaryVerschl = r.verschluesselt;
+  if (r.fehler) {
+    diaryFehler = true; diary = { days: {}, config: { v19: true } };
+    setTimeout(() => dialog.showMessageBox({ type: 'warning', message: 'Tagebuch gerade nicht lesbar', detail: 'Dein Tagebuch ist verschlüsselt und liess sich gerade nicht öffnen. Lumen hat nichts daran verändert. Bitte Lumen neu starten und, falls der Mac nach dem Schlüsselbund fragt, «Immer erlauben» wählen.' }).catch(() => {}), 1500);
+    return diary;
+  }
+  diary = r.daten && typeof r.daten === 'object' ? r.daten : {};
   if (!diary.days) diary.days = {};
+  if (!diaryVerschl && Object.keys(diary.days).length && tagebuchDatei.verfuegbar(safeStorage) && app.isReady()) setTimeout(diarySave, 0); // bisher unverschlüsselt: jetzt verschlüsseln
   // Wer Lumen schon vor 1.9 nutzte, behält die bisherigen Vorgaben als eigene Einträge
   const c0 = diary.config ||= {};
   if (!c0.v19 && !Object.keys(diary.days).length) c0.v19 = true; // neues, leeres Tagebuch
@@ -1491,7 +1506,7 @@ function diaryLoad() {
   }
   return diary;
 }
-function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; if (typeof syncSoon === 'function') syncSoon(); try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {} }
+function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; if (typeof syncSoon === 'function') syncSoon(); diaryWrite(); }
 ipcMain.handle('diary', (e, cmd, arg) => {
   const d = diaryLoad();
   if (cmd === 'get') { flushUsage(); return d; }
@@ -1686,6 +1701,7 @@ function mergeDiary(a, b) {
 function syncSoon() { const st = syncState(); if (!st.on || syncing) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 15000); }
 function syncNow() {
   const st = syncState(); if (!st.on || syncing) return;
+  diaryLoad(); if (diaryFehler) return; // Tagebuch liess sich nicht öffnen: nichts abgleichen
   syncing = true;
   try {
     const key = Buffer.from(st.key, 'base64'), salt = Buffer.from(st.salt, 'base64');
@@ -1695,7 +1711,7 @@ function syncNow() {
       if (f.salt !== st.salt) throw new Error('Die Datei in iCloud wurde mit einem anderen Passwort erstellt. Bitte den Abgleich neu einschalten.');
       merged = mergeDiary(diaryLoad(), decryptDiary(f, key));
       diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.plaene) { diary.plaene = merged.plaene; delete diary.programm; } for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (merged[f]) diary[f] = merged[f];
-      try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {}
+      diaryWrite();
     }
     fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true });
     const { sosUntil: _a, sosEntry: _b, ...shareable } = diary;
@@ -2922,7 +2938,7 @@ function scheduleDiaryReminders() {
 function openSettings(abschnitt) { settingsWin = innerPage('settings', typeof abschnitt === 'string' && /^s-[a-z]+$/.test(abschnitt) ? '#' + abschnitt : ''); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -2933,7 +2949,11 @@ function normDomain(d) {
 ipcMain.handle('settings', async (e, cmd, arg) => {
   const wc = e.sender;
   switch (cmd) {
-    case 'get': return { ...publicSettings(), unlocked: isUnlocked(wc), usage: usageInfo() };
+    case 'get': return { ...publicSettings(), unlocked: isUnlocked(wc), usage: usageInfo(), erkannt: (settings.readUsage().erkannt || []).slice(0, 8), festplatte: festplatteVerschluesselt() };
+    case 'openFileVault': // harmlos: öffnet nur die Systemeinstellungen (auch im Einrichtungs-Assistenten)
+      if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?FileVault');
+      else if (plattform.WIN) shell.openExternal('ms-settings:deviceencryption');
+      return { ok: true };
     case 'unlock': {
       const r = await settings.checkPinAsync(s, arg);
       const ok = r === true;
@@ -3011,6 +3031,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if (p.strictness === 'strict' || p.strictness === 'normal') next.strictness = p.strictness;
       for (const k of LIST_KEYS) if (Array.isArray(p[k])) next[k] = [...new Set(p[k].map(normDomain).filter(Boolean))];
       if (Array.isArray(p.blockedApps)) next.blockedApps = [...new Set(p.blockedApps.map(a => String(a).trim().replace(/\.app$/i, '')).filter(Boolean))];
+      if (Array.isArray(p.appAusnahmen)) next.appAusnahmen = [...new Set(p.appAusnahmen.map(a => String(a).trim().replace(/\.(app|exe)$/i, '').slice(0, 80)).filter(Boolean))].slice(0, 50);
       if (Array.isArray(p.appLimits)) next.appLimits = p.appLimits.filter(l => l && l.app).map(l => ({ app: String(l.app).trim().replace(/\.app$/i, ''), minutes: Math.max(0, Math.round(+l.minutes || 0)) }));
       for (const k of ['focusMinutes', 'focusLongMinutes']) if (k in p) next[k] = Math.max(0, Math.min(600, Math.round(+p[k] || 0)));
       if ('browserMinutes' in p) next.browserMinutes = Math.max(0, Math.round(+p.browserMinutes || 0));
@@ -3151,11 +3172,23 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
-    (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
+  const looser = ['vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
+    (b.allowlist || []).length > (a.allowlist || []).length || (b.appAusnahmen || []).length > (a.appAusnahmen || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
     (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || dienste.lockerer(a, b) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
   countDay('aenderungen'); if (looser) countDay('gelockert');
+}
+// Ist die Festplatte verschlüsselt (FileVault bzw. BitLocker)? true, false oder null (unbekannt). Das Tagebuch ist zusätzlich
+// verschlüsselt (lib/tresor.js); FileVault schützt alle übrigen Daten, falls der Mac verloren geht.
+let fvCache = { t: 0, an: null };
+function festplatteVerschluesselt() {
+  if (Date.now() - fvCache.t < 60000) return fvCache.an;
+  fvCache.t = Date.now();
+  if (process.platform === 'darwin') {
+    try { const out = String(require('child_process').execFileSync('/usr/bin/fdesetup', ['status'], { timeout: 3000 })); fvCache.an = /FileVault is On/i.test(out) ? true : /FileVault is Off/i.test(out) ? false : null; } catch { fvCache.an = null; }
+  } else if (plattform.WIN) { const u = settings.readUsage(); fvCache.an = typeof u.bitlocker === 'boolean' ? u.bitlocker : null; } // vom Wächter (braucht Adminrechte)
+  else fvCache.an = null;
+  return fvCache.an;
 }
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv
 function watcherAlive() { const u = settings.readUsage(); return !!u.updated && Date.now() - u.updated < 3 * 60000; }

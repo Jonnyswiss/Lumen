@@ -17,6 +17,10 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Netzschutz prüfen (unbekannte Browser, VPN, Proxy)
+        working-directory: mac-app
+        shell: pwsh
+        run: node test/netzschutz-win-test.js
       - name: Bauen
         working-directory: mac-app
         shell: pwsh
