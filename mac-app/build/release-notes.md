@@ -1,5 +1,11 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 2.1
+
+- **Dateitresor:** ein verschlüsselter Ordner für Ausweis, Versicherungen, Verträge und Zeugnisse, geschützt mit Touch ID oder deinem Code. Mit Kategorien, Suche (auch im Text gescannter Briefe) und Ablaufdatum: Lumen erinnert dich 30, 60 oder 90 Tage vorher, auf Wunsch auch im Kalender. Abgleich mit deinen anderen Geräten nur, wenn du ihn einzeln einschaltest.
+- **Dokumente scannen:** mit der Kamera des Mac oder dem iPhone als Kamera. Lumen findet die Blattränder, richtet die Seite gerade und erkennt den Text ganz auf dem Gerät. Daraus wird ein durchsuchbares PDF, im Dateitresor oder in «Dokumente».
+- Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 2.0.1
 
 - **Sofort-Meldungen an die Vertrauensperson:** Lumen meldet ihrem Handy sofort, wenn jemand Lumen umgehen will (z. B. löschen, VPN, fremder Browser, mehrmals falsches Passwort), wenn in kurzer Zeit mehrere Seiten gesperrt werden oder wenn du um Hilfe bittest. Dazu einmal am Tag ein leises «Lumen läuft». Verschlüsselt, ohne Server, nur Art und Uhrzeit. Einrichten: Einstellungen › Bericht und Freigaben › Sofort-Meldungen.
