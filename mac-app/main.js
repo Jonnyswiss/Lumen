@@ -554,7 +554,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', rechner: 'Rechner', qr: 'QR-Codes', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', rechner: 'Rechner', qr: 'QR-Codes', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -603,6 +603,7 @@ function layout() {
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
     if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
+    if (asOffen && asView) { asView.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(asView); }
     try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
@@ -921,6 +922,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'uebersetzen': uebersetzenMenu(t); break;
     case 'werbeblocker': werbeMenu(t); break;
     case 'schnellsuche': openPalette(); break;
+    case 'assistent': asZuhoeren(true); break;
     case 'openMail': openPage('mail'); break;
     case 'openKarte': openPage('karte'); break;
     case 'home': closeInner(); if (!locked && !overlay) { if (t) t.view.webContents.loadURL(START); else newTab(); } break;
@@ -1058,6 +1060,252 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
       break;
   }
   return true;
+});
+
+// ---------- Sprachassistent «Hey Lumen» (Wunsch 19.12.): Weckwort und feste Befehle, kein KI-Gespräch ----------
+// Ein verborgenes Fenster hört zu (nur solange Lumen offen ist) und erkennt die Sprache mit Whisper auf dem Mac.
+// Erst wenn «Hey Lumen» erkannt ist, geht der Satz hierher; die Karte (assistent.html) zeigt, was Lumen getan hat.
+const assistentKern = require('./ui/assistent-kern.js');
+const AS_STANDARD = { an: false, empf: 'mittel', vorlesen: true, ton: true, pause: false, stimme: '' };
+let asFile = null, asCfg = null, asHoerer = null, asHoererBereit = false, asModellBereit = false, asJetzt = false, asTaste = false, asLeerT = null;
+let asView = null, asViewBereit = false, asWarte = [], asOffen = false, asLetzt = null, asGesperrt = false, asPauseAlt = false;
+const asLoad = () => { if (asCfg) return asCfg; asFile = path.join(app.getPath('userData'), 'assistent.json'); try { asCfg = { ...AS_STANDARD, ...JSON.parse(fs.readFileSync(asFile, 'utf8')) }; } catch { asCfg = { ...AS_STANDARD }; } return asCfg; };
+const asSave = () => { try { fs.writeFileSync(asFile, JSON.stringify(asCfg)); } catch {} };
+const asModellDa = () => fs.existsSync(path.join(__dirname, 'ui', 'diktat', 'whisper-base', 'onnx', 'encoder_model_quantized.onnx'));
+function asMikrofon() { if (process.platform !== 'darwin') return 'granted'; try { return systemPreferences.getMediaAccessStatus('microphone'); } catch { return 'granted'; } }
+function asPause() { if (!asLoad().pause) return false; try { return !!(inSchlaf() || fzActive() || timerFokus); } catch { return false; } }
+const asSoll = () => asLoad().an && !asGesperrt && !asPause() && asMikrofon() === 'granted' && asModellDa();
+const asHoererSenden = m => { if (asHoerer && !asHoerer.isDestroyed() && asHoererBereit) asHoerer.webContents.send('assistent', m); };
+function asStand() { const c = asLoad(); return { ...c, mikrofon: asMikrofon(), hoert: asSoll() && !!asHoerer && asModellBereit, laedt: asSoll() && !asModellBereit, pausiert: c.an && asPause(), modell: asModellDa(), mac: process.platform === 'darwin' }; }
+function asStatusSenden() {
+  const st = asStand();
+  if (win && !win.isDestroyed()) win.webContents.send('assistent', { hoert: st.hoert, an: st.an });
+  if (inner && inner.name === 'sprachassistent' && inner.view.webContents && !inner.view.webContents.isDestroyed()) inner.view.webContents.send('assistent', { stand: st });
+}
+function asHoererStart() {
+  if (asHoerer && !asHoerer.isDestroyed()) return;
+  asHoererBereit = false; asModellBereit = false;
+  asHoerer = new BrowserWindow({ show: false, width: 200, height: 120, skipTaskbar: true, focusable: false,
+    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false, backgroundThrottling: false, autoplayPolicy: 'no-user-gesture-required' } });
+  const h = asHoerer;
+  h.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  h.webContents.on('will-navigate', ev => ev.preventDefault());
+  h.webContents.on('render-process-gone', () => { try { h.destroy(); } catch {} });
+  h.on('closed', () => { if (asHoerer === h) { asHoerer = null; asHoererBereit = false; asModellBereit = false; } asStatusSenden(); });
+  h.loadURL('lumen://app/assistent-hoerer.html');
+}
+function asHoererStopp() { clearTimeout(asLeerT); if (asHoerer && !asHoerer.isDestroyed()) asHoerer.close(); }
+// Zuhören ein/aus nach Einstellung, Pause, Bildschirmsperre. Ohne Weckwort bleibt der Hörer nach ⌥ Leertaste noch 3 Minuten bereit.
+function asAktualisieren() {
+  if (asSoll()) { clearTimeout(asLeerT); asHoererStart(); asHoererSenden({ cmd: 'konfig', weck: true, empf: asLoad().empf }); }
+  else if (asHoerer) {
+    asHoererSenden({ cmd: 'konfig', weck: false, empf: asLoad().empf });
+    if (!asTaste) { clearTimeout(asLeerT); asLeerT = setTimeout(() => { if (!asSoll() && !asTaste) asHoererStopp(); }, asGesperrt || !asLoad().an ? 0 : 180000); }
+  }
+  asStatusSenden();
+}
+// ⌥ Leertaste, Klick auf das Mikrofon oder das Licht: sofort zuhören, ohne Weckwort
+async function asZuhoeren(ausTaste) {
+  if (!win || win.isDestroyed()) return;
+  if (!asModellDa()) return asZeigen({ zustand: 'fehler', titel: 'Die Spracherkennung fehlt', text: 'Diese Lumen-Version wurde ohne Spracherkennung gebaut. Ein Update bringt sie mit.' });
+  if (asMikrofon() !== 'granted') {
+    let ok = false; try { ok = process.platform !== 'darwin' || await systemPreferences.askForMediaAccess('microphone'); } catch {}
+    if (!ok) return asZeigen({ zustand: 'fehler', titel: 'Kein Zugriff auf das Mikrofon', text: 'Erlaube ihn in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen.' });
+  }
+  asTaste = true; clearTimeout(asLeerT);
+  asZeigen({ zustand: 'hoert', taste: !!ausTaste });
+  asHoererStart();
+  if (asHoererBereit) asHoererSenden({ cmd: 'jetzt' }); else asJetzt = true;
+}
+function asTasteEnde() { if (!asTaste) return; asTaste = false; asAktualisieren(); }
+// ---------- Karte über dem Fenster ----------
+function asViewSicher() {
+  if (asView && asView.webContents && !asView.webContents.isDestroyed()) return asView;
+  asViewBereit = false;
+  asView = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false, autoplayPolicy: 'no-user-gesture-required' } });
+  asView.setBackgroundColor('#00000000');
+  asView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  asView.webContents.on('will-navigate', ev => ev.preventDefault());
+  asView.webContents.on('render-process-gone', () => { asSchliessen(); asView = null; });
+  asView.webContents.loadURL('lumen://app/assistent.html');
+  return asView;
+}
+function asAnKarte(m) { if (asView && asViewBereit && !asView.webContents.isDestroyed()) asView.webContents.send('assistent', m); else asWarte.push(m); }
+function asZeigen(m) {
+  if (!win || win.isDestroyed() || splash) return;
+  if (palette) closePalette();
+  const v = asViewSicher();
+  if (!asOffen) { if (win.isMinimized()) win.restore(); win.show(); win.focus(); asOffen = true; win.contentView.addChildView(v); layout(); v.webContents.focus(); }
+  asAnKarte(m);
+}
+function asSchliessen() {
+  asHoererSenden({ cmd: 'stumm', an: false }); asHoererSenden({ cmd: 'abbrechen' }); asTasteEnde();
+  if (!asOffen) return; asOffen = false; asWarte = [];
+  try { win.contentView.removeChildView(asView); } catch {}
+  const t = active();
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed()) inner.view.webContents.focus(); else if (t) t.view.webContents.focus();
+}
+function asKonfigKarte() { const c = asLoad(); asAnKarte({ konfig: { vorlesen: c.vorlesen, ton: c.ton, stimme: c.stimme } }); }
+function asVomHoerer(m) {
+  switch (m.art) {
+    case 'gestartet': asHoererBereit = true; asHoererSenden({ cmd: 'konfig', weck: asSoll(), empf: asLoad().empf }); if (asJetzt) { asJetzt = false; asHoererSenden({ cmd: 'jetzt' }); } break;
+    case 'bereit': asModellBereit = true; asStatusSenden(); break;
+    case 'geweckt': asZeigen({ zustand: 'hoert' }); break;
+    case 'pegel': if (asOffen) asAnKarte({ zustand: 'pegel', p: +m.p || 0 }); break;
+    case 'denkt': if (asOffen) asAnKarte({ zustand: 'denkt' }); break;
+    case 'befehl': if (typeof m.text === 'string') asBefehl(m.text.slice(0, 600)); break;
+    case 'nichts': if (asOffen) asAnKarte({ zustand: 'nichts' }); asTasteEnde(); break;
+    case 'fehler':
+      asTasteEnde();
+      if (m.text === 'mikrofon') asZeigen({ zustand: 'fehler', titel: 'Das Mikrofon liess sich nicht einschalten', text: 'Erlaube es in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen, oder schliesse eine andere App, die es gerade braucht.' });
+      else if (asOffen) asAnKarte({ zustand: 'fehler', titel: 'Die Spracherkennung konnte nicht starten', text: 'Versuche es nochmals.' });
+      break;
+  }
+  return true;
+}
+const AS_SELBST = ['uhrzeit', 'datum', 'rechnen', 'vorlesen', 'hilfe', 'unbekannt'];
+async function asBefehl(text) {
+  asTasteEnde();
+  const b = assistentKern.verstehen(text, new Date()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
+  if (b.art === 'leer') { if (asOffen) asAnKarte({ zustand: 'nichts' }); return; }
+  if (b.art === 'stopp') return asSchliessen();
+  if (AS_SELBST.includes(b.art)) return asZeigen({ zustand: 'selbst', gesagt, befehl: b });
+  let antwort;
+  try { antwort = await asAusfuehren(b); } catch (err) { antwort = { art: 'warn', titel: 'Das hat nicht geklappt', text: String((err && err.message) || '') }; }
+  if (antwort) asZeigen({ zustand: 'ergebnis', gesagt, antwort });
+}
+const asNeuLaden = name => { if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) inner.view.webContents.reload(); };
+const asUhr = ms => new Date(ms).toTimeString().slice(0, 5);
+const AS_GESPERRT = { art: 'info', titel: 'Lumen ist gerade gesperrt', text: 'Das geht erst wieder, wenn die Sperre vorbei ist.' };
+function asOeffnen(k) {
+  const t = active();
+  if (k === 'startseite') { closeInner(); if (!locked) { if (t) t.view.webContents.loadURL(START); else newTab(); } }
+  else if (k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
+  else if (k === 'verlauf') openHistory();
+  else if (k === 'downloads') openDownloads();
+  else seiteOeffnen(k);
+}
+async function asAusfuehren(b) {
+  const K = assistentKern;
+  switch (b.art) {
+    case 'oeffnen': {
+      if ((locked || overlay) && !['verlauf', 'downloads'].includes(b.seite)) return AS_GESPERRT;
+      asOeffnen(b.seite);
+      return { titel: (K.NAMEN[b.seite] || b.seite) + (b.seite === 'neuerTab' ? '' : ' ist offen'), schnellZu: true };
+    }
+    case 'zurueck': { const t = active(); if (inner) closeInner(); else if (t && t.view.webContents.navigationHistory.canGoBack()) t.view.webContents.navigationHistory.goBack(); return { titel: 'Zurück', schnellZu: true }; }
+    case 'aufgabe': {
+      const x = agClean({ t: b.t, datum: b.datum, zeit: b.zeit }); if (!x) return null;
+      agLoad().liste.push(x); agSave(); asLetzt = { art: 'aufgabe', id: x.id }; asNeuLaden('aufgaben'); asNeuLaden('kalender');
+      const wann = K.datumText(x.datum, x.zeit);
+      const titel = b.termin ? 'Termin gespeichert' : x.zeit ? 'Erinnerung gespeichert' : 'Aufgabe gespeichert';
+      return { titel, text: x.t + (wann ? ' · ' + wann : '') + (x.zeit ? '\nLumen erinnert dich mit einer Mitteilung.' : ''), knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Öffnen', a: 'oeffnen:aufgaben' }], sprich: 'Gespeichert: ' + x.t + (wann ? ', ' + wann.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) : '') + '.' };
+    }
+    case 'notiz': {
+      const a = nzLoad(), esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const worte = b.text.split(/\s+/), titel = worte.length <= 8 ? b.text : worte.slice(0, 6).join(' ') + ' …';
+      const n = { id: nzId(), erstellt: Date.now(), geaendert: Date.now(), titel: titel.slice(0, 200), html: worte.length <= 8 ? '' : '<p>' + esc(b.text) + '</p>', ordner: '', pin: false };
+      a.notizen.push(n); nzSave(true); asLetzt = { art: 'notiz', id: n.id }; asNeuLaden('notizen');
+      return { titel: 'Notiz gespeichert', text: b.text, knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Öffnen', a: 'oeffnen:notizen' }], sprich: 'Notiert.' };
+    }
+    case 'timer': {
+      const t = tmLoad();
+      if (t.laeuft && t.laeuft.sperre && t.laeuft.phase === 'arbeit') return { art: 'info', titel: 'Gerade läuft eine Lernzeit', text: 'Sie lässt sich nur auf der Timer-Seite beenden.', knoepfe: [{ t: 'Timer öffnen', a: 'oeffnen:timer' }] };
+      const l = { titel: b.titel || 'Timer', arbeit: b.min, pause: 0, runden: 1, runde: 1, phase: 'arbeit', sperre: false };
+      t.laeuft = l; tmPhase(l); tmSave(); tmSend(); asLetzt = { art: 'timer', start: l.start };
+      const d = K.dauerText(b.min);
+      return { titel: 'Timer läuft: ' + d, text: (b.titel ? b.titel + ' · ' : '') + 'fertig um ' + asUhr(l.ende) + ' Uhr. Lumen meldet sich mit einem Ton.', knoepfe: [{ t: 'Abbrechen', a: 'rueck' }, { t: 'Timer öffnen', a: 'oeffnen:timer' }], sprich: 'Timer für ' + d + ' läuft.' };
+    }
+    case 'timerStopp': {
+      const t = tmLoad(), l = t.laeuft;
+      if (!l) return { art: 'info', titel: 'Es läuft gerade kein Timer', schnellZu: false };
+      if (l.sperre && l.phase === 'arbeit') return { art: 'info', titel: 'Gerade läuft eine Lernzeit', text: 'Sie lässt sich nur auf der Timer-Seite beenden.', knoepfe: [{ t: 'Timer öffnen', a: 'oeffnen:timer' }] };
+      t.laeuft = null; timerFokus = null; clearTimeout(tmT); tmSave(); tmSend();
+      return { titel: 'Timer beendet', text: l.titel, sprich: 'Timer beendet.' };
+    }
+    case 'timerStand': {
+      const l = tmLoad().laeuft; if (!l) return { art: 'info', titel: 'Es läuft gerade kein Timer' };
+      const rest = Math.max(0, l.ende - Date.now()) / 60000, d = K.dauerText(rest >= 2 ? Math.round(rest) : Math.round(rest * 60) / 60);
+      return { art: 'info', titel: 'Noch ' + d, text: l.titel + ' · fertig um ' + asUhr(l.ende) + ' Uhr', sprich: 'Noch ' + d + '.' };
+    }
+    case 'wecker': {
+      const t = tmLoad(); if (t.wecker.length >= 20) return { art: 'info', titel: 'Du hast schon 20 Wecker', knoepfe: [{ t: 'Wecker öffnen', a: 'oeffnen:timer' }] };
+      const w = { id: String(Date.now()), zeit: b.zeit, titel: '', tage: [], an: true }; t.wecker.push(w); tmSave(); tmSend(); asLetzt = { art: 'wecker', id: w.id };
+      const wann = K.datumText(b.datum, b.zeit);
+      return { titel: 'Wecker gestellt: ' + b.zeit + ' Uhr', text: (wann ? wann.replace(/^./, c => c.toUpperCase()) + '. ' : '') + 'Lumen muss dann offen sein.', knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Wecker öffnen', a: 'oeffnen:timer' }], sprich: 'Wecker gestellt auf ' + +b.zeit.slice(0, 2) + ' Uhr' + (+b.zeit.slice(3) ? ' ' + +b.zeit.slice(3) : '') + '.' };
+    }
+    case 'suche': {
+      if (locked || overlay) return AS_GESPERRT;
+      setTimeout(() => { asSchliessen(); schnellNavigieren(b.q); }, 700);
+      return { art: 'info', titel: 'Ich suche nach «' + b.q + '»', text: 'Gefiltert wie jede Suche in Lumen.', schnellZu: true };
+    }
+    case 'q': {
+      if (locked || overlay) return AS_GESPERRT;
+      setTimeout(() => { asSchliessen(); openPageQ(b.seite, b.q); }, 700);
+      return { art: 'info', titel: (b.seite === 'uebersetzer' ? 'Übersetzer: ' : 'Nachschlagen: ') + '«' + b.q + '»', schnellZu: true };
+    }
+    case 'notfall': {
+      if (glaube()) return { art: 'info', titel: 'Atme ruhig durch', text: 'Du bist nicht allein. Halte kurz inne und sprich ein Gebet oder schreib auf, was dich bewegt.', knoepfe: [{ t: 'Tagebuch', a: 'oeffnen:tagebuch' }, { t: 'Heute', a: 'oeffnen:heute' }] };
+      asSchliessen(); startSos(); return null;
+    }
+    case 'wetter': {
+      await wxRefresh().catch(() => {}); const w = wxLoad();
+      if (!w.ort) return { art: 'info', titel: 'Für das Wetter brauche ich deinen Ort', text: 'Lege ihn einmal auf der Seite «Wetter» fest.', knoepfe: [{ t: 'Wetter öffnen', a: 'oeffnen:wetter', p: true }] };
+      const d = w.daten; if (!d || !d.daily) return { art: 'info', titel: 'Das Wetter ist gerade nicht erreichbar', text: 'Ohne Internet kann Lumen es nicht abfragen.' };
+      const i = Math.min(b.tag || 0, d.daily.time.length - 1), code = (WX_CODES[d.daily.weather_code[i]] || [''])[0];
+      const max = Math.round(d.daily.temperature_2m_max[i]), min = Math.round(d.daily.temperature_2m_min[i]), regen = d.daily.precipitation_probability_max ? d.daily.precipitation_probability_max[i] : null;
+      const tag = ['Heute', 'Morgen', 'Übermorgen'][i] || 'Am ' + d.daily.time[i], jetzt = i === 0 && d.current ? Math.round(d.current.temperature_2m) : null;
+      return { art: 'info', gross: (jetzt != null ? jetzt : max) + '°', titel: w.ort.name + (code ? ': ' + code : ''), text: `${tag} ${min}° bis ${max}°` + (regen != null ? `, Regenrisiko ${regen} %` : ''), knoepfe: [{ t: 'Wetter öffnen', a: 'oeffnen:wetter' }],
+        sprich: `${tag} in ${w.ort.name}: ${code ? code + ', ' : ''}${min} bis ${max} Grad` + (regen != null && regen >= 30 ? `, Regenrisiko ${regen} Prozent` : '') + '.' };
+    }
+    case 'aus': {
+      asLoad().an = false; asSave(); asAktualisieren();
+      return { art: 'info', titel: 'Ich höre nicht mehr zu', text: 'Einschalten: Werkzeuge › Sprachassistent. Mit ⌥ Leertaste hörst du mich trotzdem jederzeit einmal.', knoepfe: [{ t: 'Einstellungen', a: 'oeffnen:sprachassistent' }] };
+    }
+  }
+  return null;
+}
+function asKnopf(a) {
+  if (a === 'rueck') {
+    const l = asLetzt; asLetzt = null; if (!l) return null;
+    if (l.art === 'aufgabe') { const g = agLoad(); g.liste = g.liste.filter(x => x.id !== l.id); agSave(); asNeuLaden('aufgaben'); return { art: 'info', titel: 'Aufgabe entfernt' }; }
+    if (l.art === 'notiz') { const z = nzLoad(); z.notizen = z.notizen.filter(x => x.id !== l.id); nzSave(true); asNeuLaden('notizen'); return { art: 'info', titel: 'Notiz entfernt' }; }
+    if (l.art === 'wecker') { const t = tmLoad(); t.wecker = t.wecker.filter(x => x.id !== l.id); tmSave(); tmSend(); return { art: 'info', titel: 'Wecker entfernt' }; }
+    if (l.art === 'timer') { const t = tmLoad(); if (t.laeuft && t.laeuft.start === l.start && !t.laeuft.sperre) { t.laeuft = null; clearTimeout(tmT); tmSave(); tmSend(); } return { art: 'info', titel: 'Timer abgebrochen' }; }
+    return null;
+  }
+  const m = /^(oeffnen|rechner):(.{1,300})$/.exec(a); if (!m) return null;
+  asSchliessen();
+  if (m[1] === 'oeffnen' && /^[a-zA-Z]+$/.test(m[2])) { if (!(locked || overlay)) asOeffnen(m[2]); }
+  else if (m[1] === 'rechner') openPageQ('rechner', m[2]);
+  return null;
+}
+ipcMain.handle('assistent', async (e, cmd, arg) => {
+  const wc = e.sender, url = wc.getURL() || '';
+  if (asHoerer && !asHoerer.isDestroyed() && wc === asHoerer.webContents) return cmd === 'hoerer' && arg && typeof arg === 'object' ? asVomHoerer(arg) : null;
+  if (asView && asView.webContents && wc === asView.webContents) {
+    if (cmd === 'bereit') { asViewBereit = true; asKonfigKarte(); const w = asWarte; asWarte = []; for (const m of w) asAnKarte(m); return true; }
+    if (cmd === 'zu') { asSchliessen(); return true; }
+    if (cmd === 'hoeren') { asZuhoeren(false); return true; }
+    if (cmd === 'spricht') { asHoererSenden({ cmd: 'stumm', an: !!arg }); return true; }
+    if (cmd === 'knopf') return asKnopf(String(arg || ''));
+    return null;
+  }
+  if (url.startsWith('lumen://app/sprachassistent')) {
+    if (cmd === 'stand') return asStand();
+    if (cmd === 'setzen' && arg && typeof arg === 'object') {
+      const c = asLoad();
+      if ('an' in arg) { c.an = !!arg.an; if (c.an && asMikrofon() !== 'granted' && process.platform === 'darwin') { try { await systemPreferences.askForMediaAccess('microphone'); } catch {} } }
+      if (['tief', 'mittel', 'hoch'].includes(arg.empf)) c.empf = arg.empf;
+      for (const k of ['vorlesen', 'ton', 'pause']) if (k in arg) c[k] = !!arg[k];
+      if (typeof arg.stimme === 'string') c.stimme = arg.stimme.slice(0, 120);
+      asSave(); asKonfigKarte(); asAktualisieren(); return asStand();
+    }
+    if (cmd === 'jetzt') { asZuhoeren(true); return true; }
+    if (cmd === 'mikrofonFreigabe') { if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?Privacy_Microphone'); return true; }
+    return null;
+  }
+  return null;
 });
 
 // ---------- Einstellungen ----------
@@ -1461,8 +1709,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause', 'sprachassistent'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr', 'sprachassistent'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -3971,6 +4219,7 @@ function buildMenu() {
       { label: 'Mein Profil …', click: () => openPage('profil') },
       { label: 'Umzug und Sicherung …', click: () => openPage('sicherung') },
       { label: 'Abgleich zwischen Geräten …', click: () => openPage('abgleich') },
+      { label: 'Sprachassistent «Hey Lumen» …', click: () => openPage('sprachassistent') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
@@ -3979,7 +4228,8 @@ function buildMenu() {
       { label: 'Neuer Tab', accelerator: 'CmdOrCtrl+T', click: () => !locked && newTab() },
       { label: 'Tab schliessen', accelerator: 'CmdOrCtrl+W', click: () => { if (inner) return closeInner(); t() && closeTab(t().id); } },
       { label: 'Adresse eingeben', accelerator: 'CmdOrCtrl+L', click: () => win.webContents.send('focus-address') },
-      { label: 'Schnellsuche …', accelerator: 'CmdOrCtrl+K', click: openPalette }] },
+      { label: 'Schnellsuche …', accelerator: 'CmdOrCtrl+K', click: openPalette },
+      { label: 'Sprachassistent: jetzt zuhören', accelerator: 'Alt+Space', click: () => asZuhoeren(true) }] },
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Widerrufen' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einsetzen' }, { role: 'selectAll', label: 'Alles auswählen' }] },
@@ -4105,6 +4355,10 @@ app.whenReady().then(() => {
   setTimeout(() => { if (sosUntil() > Date.now()) openOverlay('sos'); }, 1500);
   app.on('activate', () => { if (!win) createWindow(); });
   setTimeout(askDefaultBrowser, 4000);
+  // Sprachassistent: hört nicht bei gesperrtem Bildschirm oder im Ruhezustand; Pause in Schlafens- und Fokuszeiten (wenn gewählt)
+  { const pm = require('electron').powerMonitor; for (const ev of ['lock-screen', 'suspend']) pm.on(ev, () => { asGesperrt = true; asAktualisieren(); }); for (const ev of ['unlock-screen', 'resume']) pm.on(ev, () => { asGesperrt = false; asAktualisieren(); }); }
+  setTimeout(asAktualisieren, 6000);
+  setInterval(() => { if (!asLoad().an) return; const p = asPause(); if (p !== asPauseAlt) { asPauseAlt = p; asAktualisieren(); } }, 30000);
 });
 // Als Standardbrowser: Links aus anderen Apps im Lumen-Browser öffnen
 let pendingUrls = [];

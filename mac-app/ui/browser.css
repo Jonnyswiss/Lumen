@@ -120,3 +120,6 @@ button.icon{display:inline-grid;place-items:center;color:#3a4363}
 #nachrBtn{position:relative}
 .nzahl{position:absolute;top:1px;right:0;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10.5px/16px Nunito,-apple-system,sans-serif;text-align:center;box-shadow:0 0 0 2px #fffdf9;pointer-events:none}
 #nachrBtn.neu{color:var(--acc)}
+
+/* Sprachassistent: Mikrofon oben, wenn Lumen auf «Hey Lumen» hört */
+#asBtn{position:relative}#asBtn .asPunkt{position:absolute;right:5px;top:5px;width:6px;height:6px;border-radius:50%;background:#7aa66a;box-shadow:0 0 0 2px rgba(122,166,106,.22)}

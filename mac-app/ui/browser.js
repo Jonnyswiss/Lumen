@@ -71,6 +71,8 @@ $('nachrBtn').onclick = () => k.ui('nachrichten');
 k.on('nachrichten', n => { const z = $('nachrZahl'); z.textContent = n.total > 99 ? '99+' : String(n.total); z.classList.toggle('hidden', !n.total); $('nachrBtn').classList.toggle('neu', !!n.total);
   $('nachrBtn').title = n.total ? 'Neue Nachrichten: ' + Object.entries({ Mail: n.z.mail, WhatsApp: n.z.whatsapp, Telegram: n.z.telegram, Threema: n.z.threema }).filter(x => x[1]).map(x => x[0] + ' ' + x[1]).join(', ') : 'Keine neuen Nachrichten'; });
 $('sucheBtn').onclick = () => k.ui('schnellsuche');
+$('asBtn').onclick = () => k.ui('assistent');
+k.on('assistent', a => { if (a && 'hoert' in a) $('asBtn').classList.toggle('hidden', !a.hoert); });
 k.on('werbeblocker', w => { $('wbBtn').classList.toggle('aus', !w.an); $('wbBtn').classList.toggle('hidden', !w.web); $('wbBtn').title = w.an ? 'Werbeblocker: an' : 'Werbeblocker: aus für diese Seite'; });
 $('zoomBtn').onclick = () => k.ui('zoomMenu');
 let zoomJetzt = 100, zoomT = 0;

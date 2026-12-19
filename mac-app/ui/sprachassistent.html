@@ -1,0 +1,43 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Sprachassistent</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:1040px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 16px}
+.grid{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start}@media (max-width:860px){.grid{grid-template-columns:1fr}}
+.card{border-radius:16px;padding:16px 18px}.card h2{font:600 17px Fraunces,Georgia,serif;margin:0 0 6px}.card>p{font-size:13.5px}
+.status{display:flex;align-items:center;gap:10px;border-radius:14px;padding:11px 14px;margin:0 0 16px;background:var(--card);border:1px solid var(--bd)}
+.status i{width:10px;height:10px;border-radius:50%;background:#c9bfae;flex:none}.status.an i{background:#7aa66a;box-shadow:0 0 0 4px rgba(122,166,106,.2)}.status.laedt i{background:#e2b65a;animation:blink 1.2s ease-in-out infinite}.status.warn i{background:#c4574a}
+@keyframes blink{50%{opacity:.35}}
+.status b{display:block}.status small{display:block;color:var(--mut);font-size:12.5px}.status .t{flex:1}
+.sw{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #f1e8d8}.sw:first-of-type{border-top:0}
+.sw>div:first-child{flex:1;min-width:0}.sw b{display:block;font-size:14px}.sw small{display:block;color:var(--mut);font-size:12.5px}
+.tg{appearance:none;-webkit-appearance:none;width:42px;height:24px;border-radius:12px;background:#d9cfbf;position:relative;flex:none;cursor:pointer;margin:0;transition:background .15s}
+.tg::after{content:"";position:absolute;left:3px;top:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:left .15s;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+.tg:checked{background:var(--acc)}.tg:checked::after{left:21px}.tg:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.seg{display:flex;gap:6px;flex:none}.seg button{background:#fff;color:var(--fg);border:1px solid var(--bd);border-radius:20px;padding:5px 12px;font-size:12.5px}.seg button.on{background:var(--fg);border-color:var(--fg);color:#fff}
+kbd{font:700 12px Nunito,sans-serif;background:#f6efe2;border:1px solid var(--bd);border-radius:6px;padding:3px 8px;white-space:nowrap}
+button.sec{font-size:12.5px;padding:5px 11px;white-space:nowrap}
+select{width:auto;max-width:190px;font-size:12.5px;padding:5px 8px}
+.priv{display:flex;gap:10px;align-items:flex-start;background:#f3f7ef;border:1px solid #d8e6cf;border-radius:12px;padding:10px 12px;font-size:12.5px;color:#4d5f45;margin-top:12px}
+.bef{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;font-size:13px}.bef div{padding:6px 0;border-bottom:1px dashed var(--bd)}.bef b{display:block;font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--acc)}
+.tipp{font-size:12.5px;color:var(--mut);margin-top:12px}
+.aus .nurAn{opacity:.45;pointer-events:none}
+</style></head><body><div class="wrap">
+<h1>Sprachassistent</h1>
+<p class="sub">Sag «Hey Lumen» und dann, was du brauchst. Nur für dich, kein Passwort nötig.</p>
+<div class="status" id="status" role="status"><i></i><div class="t"><b id="stB">…</b><small id="stS"></small></div><button class="sec" id="stKnopf" style="display:none"></button></div>
+<div class="grid"><div>
+<div class="card" id="einst"><h2>Einstellungen</h2>
+  <div class="sw"><div><b>Auf «Hey Lumen» hören</b><small>Nur solange Lumen offen ist und der Bildschirm entsperrt ist. Der Mac zeigt dann den orangen Mikrofon-Punkt.</small></div><input type="checkbox" class="tg" id="an" aria-label="Auf «Hey Lumen» hören"></div>
+  <div class="sw nurAn"><div><b>Empfindlichkeit</b><small>Höher reagiert schneller, tiefer verwechselt weniger.</small></div><div class="seg" id="empf"><button data-v="tief">Tief</button><button data-v="mittel">Mittel</button><button data-v="hoch">Hoch</button></div></div>
+  <div class="sw"><div><b>Auch per Tastenkürzel</b><small>Ohne Weckwort sofort zuhören, auch wenn das Hören aus ist. Oder klick oben auf das Mikrofon.</small></div><kbd>⌥ Leertaste</kbd><button class="sec" id="jetzt">Ausprobieren</button></div>
+  <div class="sw"><div><b>Antworten vorlesen</b><small>Mit einer Stimme deines Mac, ohne Internet.</small></div><select id="stimme" aria-label="Stimme"></select><button class="sec" id="probe">▶ Probehören</button><input type="checkbox" class="tg" id="vorlesen" aria-label="Antworten vorlesen"></div>
+  <div class="sw"><div><b>Leiser Ton beim Zuhören</b><small>Ein kurzer Klang, wenn Lumen dich gehört hat.</small></div><input type="checkbox" class="tg" id="ton" aria-label="Leiser Ton beim Zuhören"></div>
+  <div class="sw nurAn"><div><b>Pause in Fokuszeiten und nachts</b><small>Hört während Schlafenszeit, Fokuszeiten und Lernzeiten nicht zu.</small></div><input type="checkbox" class="tg" id="pause" aria-label="Pause in Fokuszeiten und nachts"></div>
+  <div class="priv"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#4d6a40" stroke-width="2" style="flex:none"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></svg><div>Deine Stimme wird nur auf diesem Mac erkannt, nie gesendet und nie gespeichert. Ohne «Hey Lumen» am Anfang wird kein Satz ausgewertet. Lumen ist ein Helfer für feste Befehle, kein Gesprächspartner.</div></div>
+</div></div>
+<div class="card"><h2>Was du sagen kannst</h2><p>Immer zuerst «Hey Lumen». Lumen versteht auch freiere Formulierungen.</p>
+  <div class="bef" id="bef"></div>
+  <p class="tipp">Tipp: Sprich in normalem Tempo und mach nach «Hey Lumen» gern eine kurze Pause. Mit «Danke» oder «Stopp» schliesst du die Karte.</p>
+</div>
+</div></div>
+<script src="assistent-kern.js"></script><script src="sprachassistent.js"></script><script src="look.js"></script></body></html>
