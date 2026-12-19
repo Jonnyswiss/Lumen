@@ -3712,7 +3712,7 @@ function kiBibel(stelle) {
 ipcMain.handle('ki', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/ki.html')) return null;
   const K = ki();
-  if (cmd === 'start') { let q = null; try { q = pageQ.ki ? JSON.parse(pageQ.ki) : null; } catch {} pageQ.ki = ''; return { q, stand: K.stand() }; }
+  if (cmd === 'start') { let q = null; try { q = pageQ.ki ? JSON.parse(pageQ.ki) : null; } catch {} pageQ.ki = ''; try { K.vorwaermen(); } catch {} return { q, stand: K.stand() }; }
   if (cmd === 'stand') return K.stand();
   if (cmd === 'laden' && typeof arg === 'string') return K.herunterladen(arg);
   if (cmd === 'abbrechen') return K.abbrechen();
