@@ -1,0 +1,3 @@
+# Diktat-Modell und ONNX-Laufzeit werden beim Bauen geholt (build/diktat-modell.mjs)
+ui/diktat/
+ui/diktat-whisper.js

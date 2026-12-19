@@ -8,9 +8,9 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
 - Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
-- Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
+- Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt. Auch das **Diktieren** wandelt deine Sprache direkt auf dem Gerät in Text um; deine Stimme wird weder gesendet noch gespeichert.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
-- Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
+- Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen, Wechselkurse im Rechner) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
 
 ## 1. Verantwortlich
 
@@ -34,6 +34,9 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 | Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein anderes Konto auf dem Gerät oder eine Kopie der Festplatte kann es nicht lesen. Zusätzlich empfehlen wir, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). Ob sie eingeschaltet ist, prüft Lumen nur auf dem Gerät. |
 | Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen. |
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
+| Rechner (Verlauf, zuletzt geholte Wechselkurse), zuletzt gelesene QR-Codes | lokal |
+| Mikrofon beim Diktieren | Nur solange du diktierst. Der Ton wird auf dem Gerät von einer eingebauten Spracherkennung in Text umgewandelt und gleich danach verworfen; gespeichert wird nur der Text, und zwar dort, wo du ihn hineindiktierst (z. B. Notizen, Tagebuch). Nichts davon verlässt das Gerät |
+| Kamera beim Lesen von QR-Codes | Nur solange die Kamera im QR-Werkzeug eingeschaltet ist (nach zwei Minuten ohne Code schaltet sie sich selbst aus). Die Bilder werden auf dem Gerät nach einem Code abgesucht und nicht gespeichert. Ein Link aus einem Code öffnet sich nur im Lumen-Browser, mit allen Schutzregeln |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
@@ -54,6 +57,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | YouTube | Google / YouTube | was YouTube bei jedem Besuch erfährt |
 | Seite übersetzen, Übersetzer | Google Übersetzer | die Adresse der Seite oder der Text, den du übersetzen lässt |
 | Nachschlagen | Wikipedia und Wiktionary (Wikimedia Foundation, USA) | das gesuchte Wort |
+| Wechselkurse im Rechner (nur wenn du «Währung» öffnest, höchstens alle sechs Stunden) | Europäische Zentralbank (Deutschland) | nur, dass jemand die Tageskurse abruft; deine Beträge und Rechnungen erfährt sie **nicht** |
 | Wetter | Open-Meteo (Schweiz); Ortsname: OpenStreetMap Nominatim | dein Ort, **auf etwa 1 km gerundet** |
 | Karte und Navigation | OpenStreetMap (Kartenbilder, Suche), Esri (Luftbilder), FOSSGIS (Routen), transport.opendata.ch (Fahrplan) | der Kartenausschnitt, Suchbegriffe, Start und Ziel einer Route |
 | Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Gerät, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
