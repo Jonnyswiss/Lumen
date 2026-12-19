@@ -705,17 +705,17 @@ $('bLoad').onclick = () => backupAction('restore');
 // ---------- Abgleich mit dem iPhone ----------
 const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }); };
 async function syncStatus() {
+  // Der alte Tagebuch-Abgleich (nur Tagebuch, mit dem iPhone) läuft weiter, bis er ausgeschaltet wird; neu gibt es die Seite «Abgleich zwischen Geräten»
   const st = await L.diary('syncStatus'); if (!st) return;
-  $('sOff').classList.toggle('hidden', !st.on); $('sPw').classList.toggle('hidden', st.on);
-  $('sOn').textContent = st.on ? 'Jetzt abgleichen' : 'Abgleich einschalten';
-  $('sMsg').textContent = st.error ? st.error : st.on ? 'Abgleich ist an. Zuletzt: ' + (st.last ? ago(st.last) : 'noch nie') + '.' : st.icloud ? '' : 'Hinweis: iCloud Drive ist auf diesem Mac nicht eingeschaltet.';
+  $('sOff').classList.toggle('hidden', !st.on); $('sOn').classList.toggle('hidden', !st.on); $('sPw').classList.add('hidden');
+  $('sMsg').textContent = st.on ? (st.error ? st.error : 'Der alte Tagebuch-Abgleich mit dem iPhone ist noch an. Zuletzt: ' + (st.last ? ago(st.last) : 'noch nie') + '.') : '';
 }
+$('sOpen').onclick = () => L.ui('seite', 'abgleich');
 $('sOn').onclick = async () => {
-  const st = await L.diary('syncStatus');
   $('sMsg').textContent = 'Einen Moment …';
-  const r = st && st.on ? await L.diary('syncSetupAgain') : await L.diary('syncSetup', $('sPw').value);
+  const r = await L.diary('syncSetupAgain');
   if (r && r.ok === false && r.error) { $('sMsg').textContent = r.error; return; }
-  $('sPw').value = ''; data = await L.diary('get'); render(); syncStatus();
+  data = await L.diary('get'); render(); syncStatus();
 };
 $('sOff').onclick = async () => { await L.diary('syncOff'); syncStatus(); };
 
