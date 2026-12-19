@@ -59,7 +59,9 @@ require('./pf-src.js');
 if (/^https:$/.test(location.protocol) && window.top === window) window.addEventListener('DOMContentLoaded', () => { const l = document.documentElement.lang; if (l) require('electron').ipcRenderer.send('seitensprache', l); });
 require('./yt-src.js');
 // Werbeblocker (Werbeflächen ausblenden) und Cookie-Banner ablehnen; Lumen entscheidet im Hauptprozess, ob er für diese Seite gilt
-if (/^https?:/.test(location.href)) { require('@ghostery/adblocker-electron-preload'); require('./cookies-src.js'); }
+// Bot-Prüfungen (Turnstile, hCaptcha, reCAPTCHA) bleiben unberührt, sonst lassen sie nicht durch (19.12.)
+const botPruefung = /^https:\/\/(challenges\.cloudflare\.com|([a-z0-9-]+\.)*hcaptcha\.com|www\.recaptcha\.net|www\.google\.com\/recaptcha)(\/|$)|\/cdn-cgi\/challenge-platform\//i.test(location.href);
+if (/^https?:/.test(location.href) && !botPruefung) { require('@ghostery/adblocker-electron-preload'); require('./cookies-src.js'); }
 // Suchfelder auf Webseiten: unpassende Begriffe gar nicht erst absenden
 if (/^https?:/.test(location.href)) {
   const suchfeld = el => el && el.tagName && (el.tagName === 'TEXTAREA' || (el.tagName === 'INPUT' && /^(search|text|)$/i.test(el.type || ''))) && (el.type === 'search' || /such|search|query|^q$|keyword|term|find/i.test((el.name || '') + ' ' + (el.id || '') + ' ' + (el.getAttribute('aria-label') || '') + ' ' + (el.placeholder || '') + ' ' + (el.getAttribute('role') || '')) || (el.form && /search|such/i.test((el.form.action || '') + ' ' + (el.form.getAttribute('role') || ''))));

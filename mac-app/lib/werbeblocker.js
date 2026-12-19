@@ -44,6 +44,10 @@ function regeln() {
 }
 
 const hostVon = u => { try { return new URL(u).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// Bot-Prüfungen (Cloudflare Turnstile, hCaptcha, reCAPTCHA) nie anfassen: Sie erkennen jede Veränderung der Seite
+// und lassen dann nicht durch (19.12.). Hier blockt der Werbeblocker nichts und spritzt nichts ein.
+const PRUEFUNG = /^https:\/\/(challenges\.cloudflare\.com|([a-z0-9-]+\.)*hcaptcha\.com|www\.recaptcha\.net|www\.google\.com\/recaptcha|www\.gstatic\.com\/recaptcha)(\/|$)|\/cdn-cgi\/challenge-platform\//i;
+const istPruefung = u => PRUEFUNG.test(String(u || ''));
 function ausnahme(url) {
   const h = hostVon(url); if (!h) return true;
   return laden().ausnahmen.some(a => h === a || h.endsWith('.' + a));
@@ -65,6 +69,7 @@ const ytHost = u => { try { return YT_EIGEN.test(new URL(u).hostname); } catch {
 function netz(d) {
   if (!d.webContents || d.resourceType === 'mainFrame') return null;
   if (ytHost(d.url) || ytHost(d.webContents.getURL())) return null;
+  if (istPruefung(d.url) || istPruefung(d.frame && d.frame.url)) return null;
   if (!aktivFuer(d.webContents) || !eng()) return null;
   try {
     const req = B.Request.fromRawDetails({ requestId: String(d.id), url: d.url, sourceUrl: d.frame && d.frame.url ? d.frame.url : (d.referrer || d.webContents.getURL()), type: d.resourceType || 'other', tabId: d.webContents.id });
@@ -81,8 +86,8 @@ function setup(o) {
   const { ipcMain } = o;
   // Werbeflächen ausblenden (Kanalname vom Ghostery-Preload vorgegeben)
   ipcMain.handle('@ghostery/adblocker/inject-cosmetic-filters', (e, url, msg) => {
-    const wc = e.sender;
-    if (!aktivFuer(wc) || !eng() || typeof url !== 'string') return;
+    const wc = e.sender, fr = e.senderFrame;
+    if (!aktivFuer(wc) || !eng() || typeof url !== 'string' || istPruefung(url)) return;
     try {
       const p = B.parse(url);
       const first = msg === undefined;
@@ -93,15 +98,17 @@ function setup(o) {
         callerContext: { frameId: e.frameId, processId: e.processId, lifecycle: msg && msg.lifecycle }
       });
       if (active === false) return;
-      if (styles.length) wc.insertCSS(styles, { cssOrigin: 'user' }).catch(() => {});
-      if (!ytHost(url)) for (const sc of scripts) wc.executeJavaScript(sc, true).catch(() => {});
+      const oben = !fr || fr === wc.mainFrame;
+      if (styles.length && oben) wc.insertCSS(styles, { cssOrigin: 'user' }).catch(() => {});
+      else if (styles.length && fr) fr.executeJavaScript(`(()=>{const s=document.createElement('style');s.textContent=${JSON.stringify(styles)};(document.head||document.documentElement).append(s)})()`, false).catch(() => {});
+      if (!ytHost(url)) for (const sc of scripts) (oben ? wc.executeJavaScript(sc, true) : fr.executeJavaScript(sc, true)).catch(() => {});
     } catch {}
   });
   ipcMain.handle('@ghostery/adblocker/is-mutation-observer-enabled', () => true);
   // Cookie-Banner: Regeln für diese Seite, Antwort «nur nötige Cookies»
   ipcMain.handle('lumen-cookies', (e, url) => {
     const wc = e.sender;
-    if (!laden().cookies || !aktivFuer(wc) || typeof url !== 'string' || !/^https?:/.test(url) || !regeln() || !eng()) return null;
+    if (!laden().cookies || !aktivFuer(wc) || typeof url !== 'string' || !/^https?:/.test(url) || istPruefung(url) || !regeln() || !eng()) return null;
     const isTop = !e.senderFrame || e.senderFrame === wc.mainFrame;
     try {
       return {
@@ -144,4 +151,4 @@ function setzen(k, v, url) {
   speichern();
 }
 
-module.exports = { setup, netz, info, setzen, aktivFuer };
+module.exports = { istPruefung, setup, netz, info, setzen, aktivFuer };

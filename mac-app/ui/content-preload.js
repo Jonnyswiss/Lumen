@@ -6584,7 +6584,8 @@ if (/^https:$/.test(location.protocol) && window.top === window) window.addEvent
   if (l) require("electron").ipcRenderer.send("seitensprache", l);
 });
 require_yt_src();
-if (/^https?:/.test(location.href)) {
+var botPruefung = /^https:\/\/(challenges\.cloudflare\.com|([a-z0-9-]+\.)*hcaptcha\.com|www\.recaptcha\.net|www\.google\.com\/recaptcha)(\/|$)|\/cdn-cgi\/challenge-platform\//i.test(location.href);
+if (/^https?:/.test(location.href) && !botPruefung) {
   require_dist();
   require_cookies_src();
 }

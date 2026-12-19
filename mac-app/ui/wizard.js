@@ -64,6 +64,7 @@ function show(richtung = 1) {
   if (name === 'done') zusammenfassung();
   if (name === 'pin') setTimeout(() => $('pin1').focus(), 250);
   if (name === 'leiste') leisteZeigen();
+  if (name === 'privat') privatZeigen();
 }
 function weiter() { const v = sichtbar(); i = steps.indexOf(v[v.indexOf(steps[i]) + 1]); show(1); }
 function zurueck() { const v = sichtbar(); const j = v.indexOf(steps[i]); if (j > 0) { i = steps.indexOf(v[j - 1]); show(-1); } }
@@ -79,6 +80,7 @@ function zusammenfassung() {
     ['Film- und Video-Apps', val('streaming') === 'block' ? 'Gesperrt' : 'Erlaubt'],
     ['Messenger und Zoom', msg.length ? msg.map(x => N[x]).join(', ') : 'Keine'],
     ['Seitenleiste', leisteW ? leisteW.wahl().length + ' Werkzeuge' : null],
+    [pvTouch ? 'Touch ID schützt' : 'Dein Code schützt', pvGew ? pvGew.length + ' Bereiche' : null],
     ['Nachtruhe', q ? q.split('-').map(x => +x.split(':')[0]).join(' bis ') + ' Uhr' : 'Keine'],
     ['Surfzeit pro Tag', m ? (m / 60) + (m === 60 ? ' Stunde' : ' Stunden') : 'Unbegrenzt']
   ];
@@ -103,6 +105,26 @@ async function saveAll() {
   return k.settings('save', { patch, newPin: $('pin1').value });
 }
 
+// Touch ID / Code: selbst wählen, was geschützt ist (19.12.). Passwörter immer, nicht abwählbar.
+let pvGew = null, pvTouch = true;
+const PV_STANDARD = ['tagebuch', 'notizen', 'haushalt', 'passwoerter', 'profil', 'mail', 'verlauf', 'sicherung'];
+async function privatZeigen() {
+  if (pvGew) return;
+  let info = null; try { info = await k.privatWahl('get'); } catch {}
+  if (!info) { $('pvWahl').textContent = ''; return; }
+  pvTouch = info.touchId; if (!pvTouch) { $('pvTitel').textContent = 'Was soll dein Code schützen?'; $('pvLead').textContent = 'Diese Bereiche gehen erst mit deinem eigenen Code oder dem Passwort deines Mac-Kontos auf, damit niemand am Mac hineinschaut. Du kannst das jederzeit ändern.'; }
+  pvGew = info.bereiche.filter(b => b.fest || PV_STANDARD.includes(b.k)).map(b => b.k);
+  const box = $('pvWahl'); box.textContent = '';
+  const zahl = () => { $('pvZahl').textContent = `${pvGew.length} gewählt · Passwörter sind immer geschützt`; };
+  for (const b of info.bereiche) {
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'pv' + (b.fest ? ' fest' : '');
+    el.setAttribute('aria-pressed', String(pvGew.includes(b.k))); el.append(b.t);
+    if (b.fest) { const sm = document.createElement('small'); sm.textContent = 'immer'; el.append(sm); el.setAttribute('aria-disabled', 'true'); }
+    else el.onclick = () => { pvGew = pvGew.includes(b.k) ? pvGew.filter(x => x !== b.k) : [...pvGew, b.k]; el.setAttribute('aria-pressed', String(pvGew.includes(b.k))); zahl(); };
+    box.append(el);
+  }
+  zahl();
+}
 // Seitenleiste wählen (Aufräumen 19.12.): Messenger aus dem Schritt davor kommen dazu
 let leisteW = null;
 function leisteZeigen() {
@@ -154,6 +176,7 @@ $('next').onclick = async () => {
     $('qrBox').classList.remove('hidden'); remoteDone = true; return show(0);
   }
   if (name === 'leiste' && leisteW) { try { await k.leiste('setzen', leisteW.wahl()); } catch {} }
+  if (name === 'privat' && pvGew) { try { await k.privatWahl('setzen', pvGew); } catch {} }
   if (name === 'done') return k.ui('closeWizard');
   weiter();
 };
