@@ -4454,7 +4454,7 @@ function buildMenu() {
       { label: 'Tab schliessen', accelerator: 'CmdOrCtrl+W', click: () => { if (inner) return closeInner(); t() && closeTab(t().id); } },
       { label: 'Adresse eingeben', accelerator: 'CmdOrCtrl+L', click: () => win.webContents.send('focus-address') },
       { label: 'Schnellsuche …', accelerator: 'CmdOrCtrl+K', click: openPalette },
-      { label: 'Sprachassistent: jetzt zuhören', accelerator: 'Alt+Space', click: () => asZuhoeren(true) }] },
+      { label: 'Sprachassistent: jetzt zuhören', accelerator: plattform.WIN ? 'Ctrl+Alt+Space' : 'Alt+Space', click: () => asZuhoeren(true) }] },
     { label: 'Bearbeiten', submenu: [
       { role: 'undo', label: 'Widerrufen' }, { role: 'redo', label: 'Wiederholen' }, { type: 'separator' },
       { role: 'cut', label: 'Ausschneiden' }, { role: 'copy', label: 'Kopieren' }, { role: 'paste', label: 'Einsetzen' }, { role: 'selectAll', label: 'Alles auswählen' }] },
