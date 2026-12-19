@@ -124,7 +124,7 @@ window.LUMEN_ANLAUF = {
       text: 'Anonyme Online-Beratung der Caritas bei Suchtfragen, mit Chat.',
       mail: { de: 'https://www.caritas.de/hilfeundberatung/onlineberatung/suchtberatung/start' }, mailText: 'Beratung online',
       tags: ['gratis', 'anonym', 'online', 'christlich'], quelle: 'caritas.de' },
-    { id: 'de-fands', land: 'de', ueberall: true, gruppe: 'porno', name: 'Free & Strong',
+    { id: 'de-fands', land: 'de', ueberall: true, gruppe: 'porno', name: 'Free & Strong (freeXstrong)',
       text: 'Christliches 12-Wochen-Programm für Männer in festen Kleingruppen, vor Ort oder online, mit Videokurs, Rechenschaftspartner und SOS-Anruf. Drei Module gratis.',
       web: { de: 'https://freeandstrong.de/' }, tags: ['christlich', 'online'], sprachen: 'DE', quelle: 'freeandstrong.de, liberame.ch' },
     { id: 'de-freeindeed', land: 'de', ueberall: true, gruppe: 'porno', name: 'free!ndeed',
