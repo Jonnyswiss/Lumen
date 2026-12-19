@@ -1,0 +1,126 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Kontakte</title><link rel="stylesheet" href="style.css">
+<style>
+:root{--soft:#fffaf0;--line:#f3ead9;--geb:#9a5528;--gebb:#fbe7d6}
+body{padding:0;height:100vh;overflow:hidden}
+.ico{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.app{display:grid;grid-template-columns:300px 1fr;height:100vh}
+/* Liste links */
+.side{border-right:1px solid var(--bd);background:var(--soft);display:flex;flex-direction:column;min-height:0}
+.side .kopf{padding:18px 14px 8px;display:flex;flex-direction:column;gap:10px}
+.such{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);border-radius:12px;background:var(--card);padding:0 10px;color:var(--mut)}
+.such input{border:0;background:none;padding:8px 0;font-size:13.5px;width:100%;outline:none;color:var(--fg)}
+.gr{display:flex;gap:6px;flex-wrap:wrap}
+.pill{font:inherit;font-size:12.5px;color:var(--mut);border:1px solid var(--bd);border-radius:20px;padding:4px 11px;background:var(--card);display:inline-flex;gap:6px;align-items:center;cursor:pointer}
+.pill:hover{border-color:var(--acc);color:var(--acc)}.pill.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.pill.gross{font-size:13px;padding:6px 13px}
+.liste{flex:1;overflow:auto;padding:2px 10px 10px}
+.bu{font-size:11px;letter-spacing:.1em;font-weight:800;color:var(--acc);margin:10px 8px 2px;text-transform:uppercase}
+.p{display:flex;align-items:center;gap:10px;padding:7px 8px;border-radius:12px;cursor:pointer;width:100%;background:none;border:0;color:var(--fg);text-align:left;font:inherit}
+.p:hover{background:rgba(168,120,31,.07)}.p.on{background:#f6ead2}
+.p .av{width:34px;height:34px;font-size:13px}.p .n{flex:1;min-width:0}.p b{font-size:14px;font-weight:700;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.p small{color:var(--mut);font-size:12px;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.p .k{font-size:11px;font-weight:800;color:var(--geb);background:var(--gebb);border-radius:20px;padding:1px 7px;white-space:nowrap}
+.sync{font-size:12px;color:var(--mut);display:flex;align-items:center;gap:6px;padding:10px 16px;border-top:1px solid var(--bd)}
+.sync i{width:8px;height:8px;border-radius:50%;background:#7aa36f;flex:none}.sync i.aus{background:#c9bca8}.sync i.fehler{background:#c2614c}
+.sync button{margin-left:auto;background:none;border:0;color:var(--acc);font-size:12px;font-weight:700;padding:0;cursor:pointer}
+.av{border-radius:50%;display:grid;place-items:center;font:600 15px Fraunces,Georgia,serif;color:#fff;flex:none;letter-spacing:.02em}
+/* rechts */
+.main{padding:22px 28px 40px;overflow:auto;min-width:0}
+.top{display:flex;align-items:flex-end;gap:12px;margin-bottom:16px;flex-wrap:wrap}.top .r{margin-left:auto;display:flex;gap:8px}
+h1{font:600 30px Fraunces,Georgia,serif;margin:0}.sub{color:var(--mut);font-size:13px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.c{background:var(--card);border:1px solid var(--bd);border-radius:16px;box-shadow:0 4px 16px rgba(120,90,40,.06)}
+.bald{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:16px}
+.bald .c{padding:12px 14px;display:flex;align-items:center;gap:11px;cursor:pointer;border-color:var(--bd);font:inherit;color:var(--fg);text-align:left}
+.bald .c:hover{border-color:var(--acc)}
+.bald .av{width:40px;height:40px}.bald .n{flex:1;min-width:0}.bald b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.bald small{color:var(--mut);font-size:12px}
+.bald .tg{text-align:center;font:600 22px Fraunces,serif;color:var(--acc);line-height:1}.bald .tg span{display:block;font:700 10.5px Nunito;color:var(--mut);letter-spacing:.06em;text-transform:uppercase;margin-top:2px}
+.bald .tg.heute{font-size:15px}
+.det{display:grid;grid-template-columns:1.3fr 1fr;gap:16px;align-items:start}
+.kart{padding:20px;display:flex;gap:18px;align-items:center}
+.kart .av{width:84px;height:84px;font-size:30px}
+.kart h2{font:600 26px Fraunces,serif;margin:0;display:flex;align-items:center;gap:8px}.kart .rel{color:var(--mut);font-size:13.5px}
+.stern{background:none;border:0;padding:2px;color:#c9bca8;cursor:pointer}.stern.on{color:var(--acc)}.stern svg{width:20px;height:20px}
+.akt{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}.akt button{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700;color:var(--acc);border:1px solid var(--bd);border-radius:20px;padding:5px 12px;background:var(--card)}
+.akt button:hover{border-color:var(--acc)}.akt button:disabled{opacity:.45}
+.f{padding:4px 20px 14px}.f .z{display:flex;gap:14px;padding:10px 0;border-bottom:1px solid var(--line);font-size:14px}.f .z:last-child{border:0}
+.f .z small{width:96px;color:var(--mut);font-size:12.5px;flex:none;padding-top:1px}.f .z .w{flex:1;min-width:0;white-space:pre-wrap;word-break:break-word}
+.f .z a{color:var(--fg);text-decoration:none;cursor:pointer}.f .z a:hover{color:var(--acc);text-decoration:underline}
+.knopfzeile{display:flex;gap:8px;padding:0 20px 18px;flex-wrap:wrap}
+.knopfzeile button.sec{font-size:13px}
+.geb{padding:16px 18px;margin-bottom:16px;background:linear-gradient(160deg,#fff7e6,var(--card))}
+.box h3{font:600 17px Fraunces,serif;margin:0 0 8px;display:flex;align-items:center;gap:8px}
+.geb .big{font:600 30px Fraunces,serif}.geb .big i{font:600 14px Nunito;font-style:normal;color:var(--mut)}
+.geb .row{display:flex;justify-content:space-between;gap:10px;font-size:13px;color:var(--mut);margin-top:6px}.geb .row b{color:var(--fg);text-align:right}
+.fur{padding:16px 18px}.fur p{font-size:13.5px;margin:0 0 8px}
+.chip{display:inline-flex;gap:5px;align-items:center;font-size:12px;font-weight:700;border-radius:20px;padding:4px 10px;background:#eef3ea;color:#5e8a5a;margin:4px 4px 0 0;border:0;cursor:pointer}
+.chip:hover{filter:brightness(.96)}
+.gebet{font:italic 14px/1.55 Fraunces,serif;color:var(--fg);background:var(--soft);border-radius:12px;padding:10px 12px;margin-top:10px}
+.leerbox{max-width:620px;margin:40px auto;text-align:center}
+.leerbox h2{font:600 26px Fraunces,serif;margin:14px 0 6px}.leerbox p{font-size:14px;line-height:1.6}
+.leerbox .knoepfe{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.leerbox .sym{width:64px;height:64px;border-radius:20px;background:#f4ead6;color:var(--acc);display:inline-grid;place-items:center}.leerbox .sym svg{width:32px!important;height:32px!important}
+.hinweis{color:var(--mut);font-size:13.5px;padding:24px 10px;text-align:center}
+.fehler{background:#f8e4df;color:#a2412f;border-radius:12px;padding:10px 14px;margin-bottom:14px;font-size:13.5px}
+/* Bearbeiten */
+.ed{padding:20px}
+.ed h2{font:600 22px Fraunces,serif;margin:0 0 12px}
+.fg{display:grid;grid-template-columns:120px 1fr;gap:9px 14px;align-items:center}
+.fg>label{font-size:13px;color:var(--mut);font-weight:700}
+.fg input,.fg select,.fg textarea{border:1px solid var(--bd);border-radius:10px;padding:8px 10px;font:inherit;font-size:14px;background:var(--card);color:var(--fg);width:100%}
+.fg textarea{min-height:70px;font-family:Nunito,sans-serif}
+.zwei{display:flex;gap:8px}.zwei>*{flex:1;min-width:0}
+.mehr{display:flex;flex-direction:column;gap:6px}
+.mehr .r{display:flex;gap:6px;align-items:center}.mehr .r select{width:112px;flex:none}.mehr .r button{background:none;border:0;color:var(--mut);font-size:18px;padding:2px 6px}
+.mehr .r button:hover{color:#a2412f}
+.plus{background:none;border:0;color:var(--acc);font-weight:700;font-size:13px;padding:2px 0;text-align:left;cursor:pointer}
+.adr{display:grid;grid-template-columns:112px 1fr 1fr;gap:6px;align-items:start;padding-bottom:6px}.adr textarea{grid-column:2/4;grid-row:1;min-height:44px}.adr .x{grid-column:1;grid-row:2;background:none;border:0;color:var(--mut);font-size:13px;text-align:left;padding:8px 4px}.adr .x:hover{color:#a2412f}
+.gebz{display:flex;gap:6px}.gebz select{width:auto}.gebz input{width:96px}
+.ed .knoepfe{display:flex;gap:8px;margin-top:16px;align-items:center}.ed .knoepfe .weg{margin-right:auto;background:none;border-color:#a2412f;color:#a2412f}
+.ed .err{color:#a2412f;font-size:13px;min-height:18px;margin-top:8px}
+.klein{font-size:12px;color:var(--mut)}
+/* Blatt (Verknüpfen) */
+.blatt{position:fixed;inset:0;background:rgba(38,48,79,.28);display:flex;align-items:flex-start;justify-content:center;padding:40px 20px;z-index:50;overflow:auto}
+.blatt .in{background:var(--bg);border:1px solid var(--bd);border-radius:18px;box-shadow:0 24px 60px rgba(60,40,10,.25);width:min(760px,100%);padding:24px 26px;position:relative}
+.blatt h2{font:600 24px Fraunces,serif;margin:0 0 4px}.blatt .x{position:absolute;right:14px;top:12px;background:none;border:0;color:var(--mut);font-size:22px;padding:4px 8px}
+.o{display:flex;gap:14px;align-items:flex-start;border:1px solid var(--bd);border-radius:14px;padding:14px 16px;margin-top:12px;background:var(--card)}
+.o.on{border-color:var(--acc);background:var(--soft)}
+.o .oi{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;background:#f4ead6;color:var(--acc);flex:none}.o .oi svg,.leerbox .sym svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.o .t{flex:1;min-width:0}.o b{font-size:15px}.o p{font-size:13px;margin:2px 0 0}
+.o .st{font-size:12px;font-weight:800;border-radius:20px;padding:3px 10px;white-space:nowrap;flex:none}
+.gruen{background:#e4efe0;color:#5e8a5a}.grau{background:#f1e9db;color:var(--mut)}.rot{background:#f8e4df;color:#a2412f}
+.wahl{display:flex;gap:6px;margin-top:9px;flex-wrap:wrap}
+.lab{font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:800;margin:20px 2px 4px}
+.einst{display:grid;grid-template-columns:1fr auto;gap:8px 14px;align-items:center;font-size:14px;background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px 16px}
+.einst small{display:block;color:var(--mut);font-size:12px}
+.einst select,.einst input[type=time]{border:1px solid var(--bd);border-radius:9px;padding:5px 8px;font:inherit;background:var(--card);color:var(--fg)}
+.gruppen{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.gruppen .g{display:inline-flex;align-items:center;gap:4px;font-size:13px;border:1px solid var(--bd);border-radius:20px;padding:3px 6px 3px 11px;background:var(--card)}
+.gruppen .g button{background:none;border:0;color:var(--mut);padding:0 4px;font-size:15px}
+.gruppen input{border:1px solid var(--bd);border-radius:20px;padding:4px 11px;font:inherit;font-size:13px;width:150px;background:var(--card);color:var(--fg)}
+.hin{font-size:12.5px;color:var(--mut);margin-top:16px;display:flex;gap:8px;align-items:flex-start;line-height:1.5}
+.toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);background:var(--fg);color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:all .25s;pointer-events:none;z-index:60}
+.toast.an{opacity:1;transform:translateX(-50%)}
+.drop{position:fixed;inset:12px;border:2px dashed var(--acc);border-radius:20px;background:rgba(255,250,240,.85);display:grid;place-items:center;font:600 20px Fraunces,serif;color:var(--acc);z-index:70;pointer-events:none}
+@media (max-width:1000px){.det{grid-template-columns:1fr}.bald{grid-template-columns:1fr 1fr}}
+@media (max-width:760px){.app{grid-template-columns:240px 1fr}.bald{grid-template-columns:1fr}}
+</style></head><body>
+<div class="app">
+<aside class="side" aria-label="Kontakte">
+ <div class="kopf">
+  <label class="such"><svg class="ico" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg><input id="such" type="search" placeholder="Suchen" aria-label="Kontakte suchen" autocomplete="off" spellcheck="false"></label>
+  <div class="gr" id="gruppen" role="group" aria-label="Gruppen"></div>
+ </div>
+ <div class="liste" id="liste" role="list"></div>
+ <div class="sync" id="sync"></div>
+</aside>
+<main class="main" id="main">
+ <div class="top"><div><h1>Kontakte</h1><div class="sub"><span>Dein eigenes Adressbuch, verschlüsselt auf diesem Mac</span></div></div>
+  <div class="r"><button class="pill gross" id="verkBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M4 12a8 8 0 0 1 14-5l2 2M20 12a8 8 0 0 1-14 5l-2-2"/><path d="M20 4v5h-5M4 20v-5h5"/></svg>Verknüpfen und Import</button><button class="pill gross on" id="neuBtn"><svg class="ico" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>Neuer Kontakt</button></div></div>
+ <div class="fehler hidden" id="fehler"></div>
+ <div class="bald hidden" id="bald" aria-label="Nächste Geburtstage"></div>
+ <div id="inhalt"></div>
+</main>
+</div>
+<div class="blatt hidden" id="blatt" role="dialog" aria-modal="true" aria-labelledby="bTitel"><div class="in" id="blattIn"></div></div>
+<div class="toast" id="toast" role="status"></div>
+<div class="drop hidden" id="drop">Kontakte-Datei hier loslassen</div>
+<script src="patrone.js"></script><script src="namenstag.js"></script><script src="kontakte.js"></script><script src="look.js"></script></body></html>

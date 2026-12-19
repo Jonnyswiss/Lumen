@@ -10,7 +10,7 @@ const crypto = require('crypto');
 
 const KDF = { N: 1 << 15, r: 8, p: 1, maxmem: 64 << 20 };
 const ENDUNG = '.lumen';
-const BEREICHE = ['tagebuch', 'notizen', 'passwoerter', 'aufgaben', 'kalender', 'haushalt', 'lesezeichen', 'webapps', 'profil', 'darstellung'];
+const BEREICHE = ['tagebuch', 'notizen', 'passwoerter', 'aufgaben', 'kalender', 'haushalt', 'kontakte', 'lesezeichen', 'webapps', 'profil', 'darstellung'];
 
 const b64 = b => Buffer.from(b).toString('base64');
 const unb64 = s => Buffer.from(String(s || ''), 'base64');

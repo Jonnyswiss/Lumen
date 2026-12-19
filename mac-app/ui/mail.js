@@ -18,6 +18,10 @@ async function start() {
   if (konten.length === 1 && sel.konto === 'alle') sel = { konto: konten[0].id, fach: 'INBOX' };
   ordnerGeholt = false;
   kontenZeigen(); laden();
+  // Adressvorschläge aus den Lumen-Kontakten; aus «Kontakte» geöffnet: gleich eine neue Mail an diese Adresse
+  const ad = (await M('adressen')) || [], dl = $('kontaktListe');
+  if (dl) { dl.textContent = ''; for (const a of ad) { const o = document.createElement('option'); o.value = a.n ? a.n.replace(/[<>",]/g, '') + ' <' + a.m + '>' : a.m; dl.append(o); } }
+  const an = await M('vorlage'); if (an) compose({ to: an });
 }
 // Konten klar unterscheiden (Wunsch 19.12.): jedes Konto ist eine eigene Gruppe mit Farbe und Symbol,
 // darunter seine Postfächer (Posteingang, Werbung, Entwürfe, Gesendet, Papierkorb, eigene Ordner).
