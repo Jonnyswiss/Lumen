@@ -8,6 +8,7 @@
 - **Rechner:** rechnen mit Verlauf, Prozent mit Schweizer MWST, Rabatt und Trinkgeld, Währungen (Kurse der Europäischen Zentralbank) und Masseinheiten. Rechnungen gehen auch direkt in der Schnellsuche (⌘K).
 - **QR-Codes:** lesen mit der Kamera, aus einem Bild oder von der offenen Webseite; eigene Codes für Link, WLAN, Kontakt oder Termin erstellen. Links öffnen nur im Lumen-Browser mit allen Schutzregeln.
 - **Diktieren:** sprechen statt tippen in Notizen, Tagebuch, Mail und Aufgaben (⌥⌘D). Die Spracherkennung läuft ganz auf dem Mac, die Stimme wird nicht gesendet.
+- **PDF-Bearbeiter in «Dokumente»:** markieren, Text und Notizen schreiben, zeichnen, Formulare ausfüllen, unterschreiben (auch aus einem Foto), echt schwärzen. Die Änderungen bleiben in Lumen, bis du sie sicherst. Seiten ordnen, drehen und löschen, PDFs und Bilder zusammenfügen. Umwandeln von PDF in Word, Text oder Bilder und von Word oder Bildern in PDF, alles offline auf dem Mac. Lumen prüft jetzt jede PDF-Seite zusätzlich mit dem Bildfilter.
 
 **Herunterladen für den Mac:** Mac mit Apple-Chip (M1 und neuer) → `Lumen-mac-AppleSilicon.zip`, ältere Macs mit Intel → `Lumen-mac-Intel.zip`.
 
