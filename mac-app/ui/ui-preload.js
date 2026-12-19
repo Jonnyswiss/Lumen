@@ -36,6 +36,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   programm: (cmd, arg) => ipcRenderer.invoke('programm', cmd, arg),
   schnellsuche: (cmd, arg) => ipcRenderer.invoke('schnellsuche', cmd, arg),
   privat: (cmd, arg) => ipcRenderer.invoke('privat', cmd, arg),
+  meldung: (cmd, arg) => ipcRenderer.invoke('meldung', cmd, arg),
   on: (ch, fn) => { if (['assistent', 'tabs', 'locked', 'usage', 'settings-changed', 'focus-address', 'update-ready', 'bookmarks', 'downloads', 'do', 'overlay', 'diary-changed', 'risk', 'history-changed', 'update-coming', 'look-changed', 'inner', 'fokuszeit', 'timer', 'side', 'zoom', 'werbeblocker', 'nachrichten', 'zoomHinweis', 'abgleich', 'profilbild', 'timerKlang', 'kontakte-neu', 'ki'].includes(ch)) ipcRenderer.on(ch, (e, d) => fn(d)); },
   blockedInfo: () => ipcRenderer.invoke('kf', { type: 'pageBlocked' })
 });

@@ -32,6 +32,8 @@ function create(opts = {}) {
   const log = opts.log || (() => {});
   const now = opts.now || (() => Date.now());
   const isRoot = opts.root ?? (process.getuid && process.getuid() === 0);
+  const meldung = opts.meldung || null; // Sofort-Meldungen an die Vertrauensperson (lib/meldung.js)
+  const melden = (t, k, d) => { try { if (meldung) meldung.melden(t, k, d); } catch (e) { log('meldung', e.message); } };
   // Ordner kopieren: am Mac mit ditto (behält Signatur und Attribute), unter Windows mit Node
   const kopieren = opts.kopieren || (WIN ? async (a, b) => fs.cpSync(a, b, { recursive: true, force: true, verbatimSymlinks: true }) : (a, b) => sh('/usr/bin/ditto', [a, b]));
   const entfernenOrdner = WIN ? async d => fs.rmSync(d, { recursive: true, force: true, maxRetries: 3 }) : d => sh('/bin/rm', ['-rf', d]);
@@ -92,7 +94,7 @@ function create(opts = {}) {
     try {
       await kopieren(RESERVE, APP);
       if (isRoot && !WIN) { await sh('/usr/sbin/chown', ['-R', 'root:wheel', APP]); await sh('/bin/chmod', ['-R', 'go-w', APP]); }
-      event('geloescht');
+      event('geloescht'); melden('umgehung', 'geloescht');
       log('Lumen war gelöscht und wurde wiederhergestellt');
       return true;
     } finally { busy = false; }
@@ -122,19 +124,23 @@ function create(opts = {}) {
     let names = []; try { names = fs.readdirSync(ANTWORT); } catch { return; }
     for (const n of names) { const f = path.join(ANTWORT, n); try { if (now() - fs.lstatSync(f).mtimeMs > 120000) fs.unlinkSync(f); } catch {} }
   }
-  function pinPruefen(job) {
-    const id = String(job.id || '');
-    if (!/^[0-9a-f]{32}$/.test(id)) return;
+  // 'ok' | 'falsch' | 'zuviele'. Ab 3 Fehlern in 15 Minuten erfährt es die Vertrauensperson sofort.
+  function pinStimmt(pin) {
     const t = now(); pinFehl = pinFehl.filter(x => t - x < PIN_FENSTER);
-    if (pinFehl.length >= PIN_MAX) return antworten(id, 'zuviele');
+    if (pinFehl.length >= PIN_MAX) return 'zuviele';
     const p = readJson(PIN);
     let ok = false;
     if (p && echterHash(p.pinHash) && p.pinSalt) {
-      const h = crypto.pbkdf2Sync(String(job.pin || ''), p.pinSalt, 200000, 32, 'sha256').toString('hex');
+      const h = crypto.pbkdf2Sync(String(pin || ''), p.pinSalt, 200000, 32, 'sha256').toString('hex');
       ok = crypto.timingSafeEqual(Buffer.from(h), Buffer.from(p.pinHash));
     }
-    if (!ok) pinFehl.push(t);
-    antworten(id, ok ? 'ok' : 'falsch');
+    if (!ok) { pinFehl.push(t); if (pinFehl.length >= 3) melden('umgehung', 'pin', pinFehl.length); }
+    return ok ? 'ok' : 'falsch';
+  }
+  function pinPruefen(job) {
+    const id = String(job.id || '');
+    if (!/^[0-9a-f]{32}$/.test(id)) return;
+    antworten(id, pinStimmt(job.pin));
   }
 
   // ---------- Lumen Begleiter: Antwort-Codes für Anfragen und Siegel für den Wochenbericht ----------
@@ -161,7 +167,7 @@ function create(opts = {}) {
     const b = begleiter.dec(job.p);
     if (!b || typeof b !== 'object' || !/^\d{4}-\d{2}-\d{2}$/.test(b.von || '') || !/^\d{4}-\d{2}-\d{2}$/.test(b.bis || '')) return antworten(id, 'falsch');
     const ev = readJson(EVENTS) || {}, summe = art => Object.entries(ev[art] || {}).filter(([k]) => k >= b.von && k <= b.bis).reduce((n, [, v]) => n + (+v || 0), 0);
-    const daten = { ...b, g: summe('geloescht'), an: summe('antrag'), ws: 1 };
+    const daten = { ...b, g: summe('geloescht'), an: summe('antrag'), ws: 1, ma: meldung ? meldung.zustand.abos.length : 0 };
     const p = begleiter.enc(daten);
     antworten(id, 'ok', { p, s: begleiter.siegel(key, p) });
   }
@@ -194,16 +200,17 @@ function create(opts = {}) {
     for (const n of names.sort()) {
       const f = path.join(INBOX, n);
       let job = null;
-      try { const stt = fs.lstatSync(f); if (stt.isFile() && stt.size < 2000) job = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
+      try { const stt = fs.lstatSync(f); if (stt.isFile() && stt.size < 4000) job = JSON.parse(fs.readFileSync(f, 'utf8')); } catch {}
       try { fs.unlinkSync(f); } catch {}
       if (!job || typeof job.cmd !== 'string') continue;
       if (job.cmd === 'pin') { pinPruefen(job); continue; }
       if (job.cmd === 'anfrage') { anfragePruefen(job); continue; }
       if (job.cmd === 'siegel') { siegeln(job); continue; }
+      if (meldung) { try { if (meldung.auftrag(job, antworten, pinStimmt)) continue; } catch (e) { log('meldung', e.message); continue; } }
       const t = now();
-      if (job.cmd === 'start' && !st) { st = { status: 'wartet', seit: t }; event('antrag'); log('Antrag zum Entfernen gestellt'); }
+      if (job.cmd === 'start' && !st) { st = { status: 'wartet', seit: t }; event('antrag'); melden('umgehung', 'antrag'); log('Antrag zum Entfernen gestellt'); }
       else if (job.cmd === 'abbrechen' && st) { st = null; log('Antrag zurückgezogen'); }
-      else if (job.cmd === 'senden' && st && st.status === 'wartet' && t - st.seit >= WAIT) { st = { ...st, status: 'gesendet', gesendetAm: t }; log('Antrag an Vertrauensperson gesendet'); }
+      else if (job.cmd === 'senden' && st && st.status === 'wartet' && t - st.seit >= WAIT) { st = { ...st, status: 'gesendet', gesendetAm: t }; melden('umgehung', 'antragGesendet'); log('Antrag an Vertrauensperson gesendet'); }
       else if (job.cmd === 'code' && st && st.status === 'gesendet') {
         const hour = Math.floor(t / 3600000);
         if (st.fehlStunde !== hour) { st.fehlStunde = hour; st.fehl = 0; }

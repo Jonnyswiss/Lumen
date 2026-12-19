@@ -3,7 +3,7 @@ name: Lumen-Netzschutz am Mac prüfen
 on:
   push:
     branches: ['claude/**']
-    paths: ['mac-app/lib/netzschutz.js', 'mac-app/lib/tresor.js', 'mac-app/test/**', '.github/workflows/mac-test.yml']
+    paths: ['mac-app/lib/netzschutz.js', 'mac-app/lib/tresor.js', 'mac-app/test/tresor-test.js', 'mac-app/test/netzschutz-test.js', '.github/workflows/mac-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
