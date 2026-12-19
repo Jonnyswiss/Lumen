@@ -8,6 +8,7 @@ const MSG_APPS = { whatsapp: ['WhatsApp'], telegram: ['Telegram', 'Telegram Desk
 
 // Linien-Symbole (Strich 1.7, 24er Raster, wie im Rest von Lumen)
 const ICONS = {
+  kacheln: '<rect x="4" y="4" width="6.5" height="6.5" rx="2"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="2"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="2"/><path d="M16.75 14v5.5M14 16.75h5.5"/>',
   schloss: '<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><path d="M12 14.5v2.5"/>',
   auge: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
   augeZu: '<path d="M3 3l18 18"/><path d="M10.6 5.6A9.8 9.8 0 0 1 12 5.5c6 0 9.5 6.5 9.5 6.5a17 17 0 0 1-2.9 3.7M6.4 6.5C3.9 8.2 2.5 12 2.5 12S6 18.5 12 18.5c1.7 0 3.2-.5 4.5-1.2"/><path d="M9.9 9.9a3 3 0 0 0 4.2 4.2"/>',
@@ -62,6 +63,7 @@ function show(richtung = 1) {
   $('skip').classList.toggle('hidden', !(name === 'protect' || (name === 'remote' && !remoteDone)));
   if (name === 'done') zusammenfassung();
   if (name === 'pin') setTimeout(() => $('pin1').focus(), 250);
+  if (name === 'leiste') leisteZeigen();
 }
 function weiter() { const v = sichtbar(); i = steps.indexOf(v[v.indexOf(steps[i]) + 1]); show(1); }
 function zurueck() { const v = sichtbar(); const j = v.indexOf(steps[i]); if (j > 0) { i = steps.indexOf(v[j - 1]); show(-1); } }
@@ -76,6 +78,7 @@ function zusammenfassung() {
     ['Andere Browser', val('blockBrowsers') === 'yes' ? 'Gesperrt' : 'Erlaubt'],
     ['Film- und Video-Apps', val('streaming') === 'block' ? 'Gesperrt' : 'Erlaubt'],
     ['Messenger und Zoom', msg.length ? msg.map(x => N[x]).join(', ') : 'Keine'],
+    ['Seitenleiste', leisteW ? leisteW.wahl().length + ' Werkzeuge' : null],
     ['Nachtruhe', q ? q.split('-').map(x => +x.split(':')[0]).join(' bis ') + ' Uhr' : 'Keine'],
     ['Surfzeit pro Tag', m ? (m / 60) + (m === 60 ? ' Stunde' : ' Stunden') : 'Unbegrenzt']
   ];
@@ -100,6 +103,13 @@ async function saveAll() {
   return k.settings('save', { patch, newPin: $('pin1').value });
 }
 
+// Seitenleiste wählen (Aufräumen 19.12.): Messenger aus dem Schritt davor kommen dazu
+let leisteW = null;
+function leisteZeigen() {
+  const m = msgGewaehlt();
+  if (!leisteW) leisteW = window.lumenLeisteWahl($('leisteWahl'), { messenger: m, gewaehlt: [...window.LUMEN_LEISTE_STANDARD, ...m], onChange: l => { $('leisteZahl').textContent = `${l.length} gewählt · jederzeit änderbar`; } });
+  else leisteW.messenger(m);
+}
 $('next').onclick = async () => {
   const name = steps[i].dataset.step;
   if (name === 'welcome' && $('vorname').value.trim()) k.look('set', { name: $('vorname').value.trim() });
@@ -143,6 +153,7 @@ $('next').onclick = async () => {
     };
     $('qrBox').classList.remove('hidden'); remoteDone = true; return show(0);
   }
+  if (name === 'leiste' && leisteW) { try { await k.leiste('setzen', leisteW.wahl()); } catch {} }
   if (name === 'done') return k.ui('closeWizard');
   weiter();
 };

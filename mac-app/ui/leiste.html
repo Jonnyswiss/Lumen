@@ -1,0 +1,30 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Deine Seitenleiste</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:30px 18px 60px}.wrap{max-width:1000px;margin:0 auto;display:grid;grid-template-columns:1fr 230px;gap:28px;align-items:start}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 6px}.sub{color:var(--mut);margin:0 0 6px;font-size:14.5px}
+.vcap{font:800 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:6px 0 8px 4px}
+.vor{background:#fffdf9;border:1px solid #ecdcbc;border-radius:14px;padding:10px 8px;box-shadow:0 10px 30px rgba(80,60,20,.10);position:sticky;top:16px}
+.vor .it{display:flex;align-items:center;gap:10px;min-height:36px;padding:0 6px;border-radius:10px;font:600 13.5px Nunito,sans-serif;color:#26304f;white-space:nowrap;overflow:hidden}
+.vor .tile{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;flex:none}.vor .lab{font:800 10px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:8px 0 3px 8px}
+.weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}.gold{background:#f7ead0;color:#a8781f}.sonne{background:#fbecc4;color:#b7811a}.rot{background:#f6e1db;color:#a9503f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}
+.fuss{display:flex;gap:10px;align-items:center;margin-top:20px}.fuss small{flex:1;color:var(--mut)}
+@media (max-width:820px){.wrap{grid-template-columns:1fr}.vor{position:static}}
+</style></head><body><div class="wrap"><div>
+<h1>Was soll in deine Seitenleiste?</h1>
+<p class="sub">Lumen ist aufgeräumt: Links steht nur noch, was du wählst. Alles andere findest du unter «Alle Werkzeuge», mit Suche. Einstellungen und «Mein Profil» sind oben rechts.</p>
+<div id="wahl"></div>
+<div class="fuss"><small id="zahl"></small><button class="sec" id="spaeter">Vorschlag behalten</button><button id="ok">Fertig</button></div>
+</div><div><div class="vcap">So sieht deine Leiste aus</div><div class="vor" id="vor" aria-hidden="true"></div></div></div>
+<script src="symbole.js"></script><script src="webapps.js"></script><script src="leiste-wahl.js"></script><script>
+const L = window.lumen, $ = id => document.getElementById(id);
+const it = k => `<div class="it"><span class="tile ${window.LUMEN_TON[k]}">${window.lumenSvg(k, 17)}</span>${window.LUMEN_NAMEN[k]}</div>`;
+let w = null;
+L.leiste('get').then(d => {
+  w = window.lumenLeisteWahl($('wahl'), { messenger: d.messenger, gewaehlt: d.leiste, onChange: l => {
+    $('zahl').textContent = `${l.length} gewählt · jederzeit änderbar unter Einstellungen › Startseite und Seitenleiste`;
+    $('vor').innerHTML = it('home') + '<div class="lab">Deine Leiste</div>' + l.map(it).join('') + '<div style="height:18px"></div>' + it('alle');
+  } });
+});
+$('ok').onclick = async () => { if (w) await L.leiste('setzen', w.wahl()); L.ui('home'); };
+$('spaeter').onclick = async () => { if (w) await L.leiste('setzen', (await L.leiste('get')).leiste); L.ui('home'); };
+</script><script src="look.js"></script></body></html>
