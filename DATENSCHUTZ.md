@@ -7,7 +7,7 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 ## Kurz gesagt
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
-- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
+- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**. Nur wenn du den **Abgleich zwischen Geräten** einschaltest, liegt eine **Ende-zu-Ende-verschlüsselte** Kopie in deinem eigenen iCloud Drive, die nur deine Geräte öffnen können.
 - Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
@@ -40,6 +40,7 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
 | Unbekannte Browser, VPN und Proxy | Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
+| Abgleich zwischen Geräten (nur wenn eingeschaltet) | Der Schlüssel für den Abgleich liegt **verschlüsselt** im Schlüsselbund-Speicher deines Geräts. Daneben merkt sich Lumen nur Prüfwerte (Hashes) des letzten Abgleichs, aus denen sich der Inhalt nicht zurückrechnen lässt |
 
 **Zum Schlüssel am Mac:** Bis Version 1.89 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei `.tresor-schluessel` im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.
 
@@ -63,13 +64,24 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
 | Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Gerät |
 | Schutz fürs ganze Zuhause (nur wenn eingeschaltet) | der Familienfilter, den ihr im Router eintragt (CleanBrowsing oder Cloudflare für Familien), und euer Router | Der Filterdienst erfährt von den Geräten in eurem WLAN, welche Adressen sie aufrufen; das richtet ihr im Router selbst ein, nicht Lumen. Lumen stellt für die Prüfung (alle drei Stunden) nur gewöhnliche Adressanfragen an die Namensserver eures Netzes, fragt die Anmeldeseite des Routers im eigenen Netz ab, um sein Modell zu erkennen, und merkt sich das Ergebnis (ob der Filter wirkt, Router-Adresse) nur auf deinem Gerät |
-| Abgleich mit dem iPhone | Apple iCloud Drive (unter Windows über «iCloud für Windows») | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
+| Abgleich zwischen Geräten (nur wenn du ihn einschaltest) | Apple iCloud Drive, in deinem eigenen iCloud-Konto (unter Windows über «iCloud für Windows») | nur **Ende-zu-Ende-verschlüsselte** Dateien (siehe Abschnitt 5); Apple sieht, dass es Lumen-Dateien gibt, wie gross sie sind und wann sie sich ändern, aber nicht den Inhalt |
+| Älterer Tagebuch-Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 
 Den Standort deines Geräts fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS bzw. Windows.
 
 Einige dieser Dienste sitzen in den USA oder anderen Ländern ohne gleichwertigen Datenschutz. Du entscheidest selbst, ob du diese Werkzeuge nutzt; der Filter funktioniert ohne sie.
 
-## 5. Die Vertrauensperson
+## 5. Abgleich zwischen Geräten
+
+Den Abgleich schaltest du selbst ein (Einstellungen → Abgleich zwischen Geräten). Er ist ausgeschaltet, solange du ihn nicht einrichtest.
+
+- **Wie er funktioniert:** Lumen legt in deinem iCloud Drive einen Ordner «Lumen/Abgleich» an. Darin liegt pro Bereich eine Datei, die auf deinem Gerät mit **AES-256-GCM** verschlüsselt wird, bevor sie iCloud erreicht. Der Schlüssel ist zufällig und liegt in der Cloud nur mit deinem **Abgleich-Satz** verpackt (scrypt). Den Satz kennt nur du; er wird nie gespeichert oder verschickt.
+- **Was abgeglichen werden kann:** Tagebuch und Mein Plan, Notizen (mit Bildern), Passwörter, Aufgaben, Lesezeichen, eigene Web-Apps sowie, nur wenn du es einzeln einschaltest, Mein Profil und die Darstellung. Jeden Bereich kannst du einzeln ausschalten.
+- **Was nie abgeglichen wird:** die Schutz-Einstellungen der Vertrauensperson (Filter, Passwort, App-Sperren, Zeitlimits, Freigabe-Codes), Mail-Konten, der Verlauf, der Wochenbericht und Notfall-Zeiten.
+- **Wer mitlesen kann:** niemand ausser deinen eigenen Geräten. Der Herausgeber von Lumen und deine Vertrauensperson haben keinen Zugang. Apple speichert die verschlüsselten Dateien in deinem iCloud-Konto nach den Bedingungen von Apple, kann sie aber nicht öffnen.
+- **Löschen:** Beim Ausschalten kannst du die Dateien in iCloud löschen lassen. Die Daten auf deinen Geräten bleiben erhalten. Wenn du den Satz vergisst, kann niemand die Dateien in iCloud wiederherstellen.
+
+## 6. Die Vertrauensperson
 
 Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Texte.
 
@@ -77,24 +89,24 @@ Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Text
 - Bei einer **Bitte um Freigabe** schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.
 - **Freigabe-Codes** werden auf beiden Geräten ohne Internet berechnet.
 
-## 6. Lumen Begleiter (Web-App der Vertrauensperson)
+## 7. Lumen Begleiter (Web-App der Vertrauensperson)
 
 Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
 
-## 7. Chrome-Erweiterung
+## 8. Chrome-Erweiterung
 
 Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
 
-## 8. GitHub
+## 9. GitHub
 
 Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
 
-## 9. Deine Rechte
+## 10. Deine Rechte
 
 Du hast nach DSG (und, falls anwendbar, DSGVO) das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung, Datenherausgabe und Widerspruch. Da der Herausgeber keine Daten über dich hat, kann er dir in der Regel nur genau das bestätigen. Daten auf deinem Gerät verwaltest du selbst. Für Daten bei den oben genannten Diensten wendest du dich an diese.
 
 Du kannst dich beim Eidgenössischen Datenschutz- und Öffentlichkeitsbeauftragten (EDÖB, www.edoeb.admin.ch) beschweren, in der EU bei der Aufsichtsbehörde deines Landes.
 
-## 10. Änderungen
+## 11. Änderungen
 
 Wenn Lumen neue Funktionen bekommt, die mit dem Internet sprechen, wird diese Erklärung angepasst. Die aktuelle Fassung steht in der App unter **Hilfe → Datenschutz und Impressum**.
