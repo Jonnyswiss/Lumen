@@ -241,6 +241,9 @@ struct RootView: View {
         .onAppear {
             Theme.thema = nav.thema
             Guard.shared.start()
+            #if DEBUG
+            Vorschau.anwenden(store: store, nav: nav)
+            #endif
             if store.setupDone { nav.introOnce() }
         }
         .onChange(of: store.setupDone) { _, done in if done { nav.introOnce() } }
@@ -323,3 +326,27 @@ struct MoreView: View {
             .onChange(of: nav.tab) { _, t in if t == .more { nav.mehrPage.run("typeof neu === 'function' && neu()") } }
     }
 }
+
+#if DEBUG
+/// Nur für die Bauprüfung auf GitHub: «-LumenVorschau mehr» öffnet direkt eine Seite für ein Bildschirmfoto.
+@MainActor
+enum Vorschau {
+    static func anwenden(store: AppStore, nav: Navigation) {
+        guard let v = UserDefaults.standard.string(forKey: "LumenVorschau"), !v.isEmpty else { return }
+        if v == "einrichtung" { return }
+        store.setupDone = true
+        UserDefaults.standard.set(true, forKey: "einfuehrungGezeigt")
+        Task { @MainActor in
+            try? await Task.sleep(nanoseconds: 600_000_000)
+            switch v {
+            case "start": nav.tab = .start
+            case "mehr": nav.tab = .more
+            case "tagebuch": nav.openJournal()
+            case "plan": nav.tab = .plan
+            case "browser": nav.tab = .browser
+            default: nav.openSeite(v)
+            }
+        }
+    }
+}
+#endif
