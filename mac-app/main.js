@@ -3233,7 +3233,7 @@ ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
 });
 // ---------- Dokumente (PDF und Text) lesen, markieren, Notizen ----------
 let dkFile = null, dk = null; const dkErlaubt = new Set();
-const dkLoad = () => { if (dk) return dk; dkFile = path.join(app.getPath('userData'), 'dokumente.json'); try { dk = JSON.parse(fs.readFileSync(dkFile, 'utf8')); } catch { dk = {}; } dk.zuletzt ||= []; dk.notizen ||= {}; for (const z of dk.zuletzt) dkErlaubt.add(z.pfad); return dk; };
+const dkLoad = () => { if (dk) return dk; dkFile = path.join(app.getPath('userData'), 'dokumente.json'); try { dk = JSON.parse(fs.readFileSync(dkFile, 'utf8')); } catch { dk = {}; } dk.zuletzt ||= []; dk.notizen ||= {}; dk.entwurf ||= {}; for (const z of dk.zuletzt) dkErlaubt.add(z.pfad); return dk; };
 const dkSave = () => { try { fs.writeFileSync(dkFile, JSON.stringify(dk)); } catch {} };
 const DK_EXT = /\.(pdf|txt|md)$/i;
 function dkKey(p) { try { const st = fs.statSync(p); return path.basename(p) + '|' + st.size; } catch { return path.basename(p); } }
@@ -3251,15 +3251,111 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
     try { const st = fs.statSync(arg); if (st.size > 200 * 1024 * 1024) return { fehler: 'Die Datei ist zu gross.' };
       const buf = fs.readFileSync(arg), k = dkKey(arg);
       d.zuletzt = [{ pfad: arg, name: path.basename(arg), zeit: Date.now(), seite: (d.zuletzt.find(z => z.pfad === arg) || {}).seite || 1 }, ...d.zuletzt.filter(z => z.pfad !== arg)].slice(0, 30); dkSave();
-      return { name: path.basename(arg), art: /\.pdf$/i.test(arg) ? 'pdf' : 'text', daten: /\.pdf$/i.test(arg) ? new Uint8Array(buf) : buf.toString('utf8'), key: k, notizen: d.notizen[k] || [], seite: d.zuletzt[0].seite };
+      return { name: path.basename(arg), art: /\.pdf$/i.test(arg) ? 'pdf' : 'text', daten: /\.pdf$/i.test(arg) ? new Uint8Array(buf) : buf.toString('utf8'), key: k, notizen: d.notizen[k] || [], entwurf: d.entwurf[k] || null, seite: d.zuletzt[0].seite };
     } catch { return { fehler: 'Die Datei konnte nicht gelesen werden.' }; }
   }
   if (cmd === 'notizen' && arg && typeof arg.key === 'string' && Array.isArray(arg.liste)) { d.notizen[arg.key] = arg.liste.slice(0, 2000).map(n => ({ id: String(n.id), seite: +n.seite || 1, rects: (n.rects || []).slice(0, 60).map(r => r.map(Number)), text: String(n.text || '').slice(0, 2000), notiz: String(n.notiz || '').slice(0, 4000), farbe: ['gelb', 'gruen', 'blau', 'rosa'].includes(n.farbe) ? n.farbe : 'gelb', zeit: +n.zeit || Date.now() })); dkSave(); return true; }
   if (cmd === 'seite' && arg && typeof arg.pfad === 'string') { const z = d.zuletzt.find(x => x.pfad === arg.pfad); if (z) { z.seite = +arg.seite || 1; dkSave(); } return true; }
   if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
   if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
+  // ---------- PDF-Bearbeiter (ab 1.89): Speichern, Dateien holen, Umwandeln, Unterschrift ----------
+  const dkWin = BrowserWindow.fromWebContents(e.sender) || win;
+  const dkName = n => String(n || 'Dokument').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 120) || 'Dokument';
+  const dkBytes = x => (x instanceof Uint8Array ? Buffer.from(x) : (Array.isArray(x) ? Buffer.from(x) : null));
+  const dkBildOk = async (buf, type) => {
+    if (!s || s.enabled === false || s.imageFilter === false) return true;
+    try { const r = await classifyBytes(buf, type); return !!(r.ok && verdictOf(r.scores) !== 'bad'); } catch { return false; }
+  };
+  if (cmd === 'speichern' && arg) {
+    const buf = dkBytes(arg.daten); if (!buf || buf.length > 400 * 1024 * 1024) return { fehler: 'Die Datei ist zu gross.' };
+    const endung = ['pdf', 'docx', 'txt', 'png', 'jpg'].includes(arg.endung) ? arg.endung : 'pdf';
+    let ziel = null;
+    if (!arg.alsKopie && typeof arg.pfad === 'string' && dkErlaubt.has(arg.pfad) && arg.pfad.toLowerCase().endsWith('.' + endung)) ziel = arg.pfad;
+    else {
+      const basis = typeof arg.pfad === 'string' && dkErlaubt.has(arg.pfad) ? path.dirname(arg.pfad) : app.getPath('documents');
+      const r = await dialog.showSaveDialog(dkWin, { title: arg.titel || 'Sichern', defaultPath: path.join(basis, dkName(arg.name) + '.' + endung), filters: [{ name: endung.toUpperCase(), extensions: [endung] }] });
+      if (r.canceled || !r.filePath) return null; ziel = r.filePath;
+    }
+    try {
+      // Vor dem Überschreiben eine Sicherung des alten Stands behalten (die letzten 20)
+      if (fs.existsSync(ziel)) { const dir = path.join(app.getPath('userData'), 'dokumente-sicherung'); fs.mkdirSync(dir, { recursive: true }); fs.copyFileSync(ziel, path.join(dir, Date.now() + '-' + path.basename(ziel)));
+        const alt = fs.readdirSync(dir).sort(); for (const f of alt.slice(0, Math.max(0, alt.length - 20))) try { fs.unlinkSync(path.join(dir, f)); } catch {} }
+      const tmp = ziel + '.lumen-tmp'; fs.writeFileSync(tmp, buf); fs.renameSync(tmp, ziel);
+      if (endung === 'pdf') { dkErlaubt.add(ziel); if (typeof arg.altKey === 'string') delete d.entwurf[arg.altKey]; dkSave(); }
+      return { pfad: ziel, name: path.basename(ziel), key: dkKey(ziel) };
+    } catch { return { fehler: 'Die Datei konnte nicht gesichert werden.' }; }
+  }
+  if (cmd === 'ordnerSpeichern' && arg && Array.isArray(arg.dateien)) {
+    const r = await dialog.showOpenDialog(dkWin, { title: 'Ordner für die Bilder wählen', buttonLabel: 'Hier sichern', defaultPath: app.getPath('documents'), properties: ['openDirectory', 'createDirectory'] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    try { const dir = path.join(r.filePaths[0], dkName(arg.name)); fs.mkdirSync(dir, { recursive: true });
+      for (const f of arg.dateien.slice(0, 2000)) { const b = dkBytes(f.daten); if (b) fs.writeFileSync(path.join(dir, dkName(f.name)), b); }
+      shell.showItemInFolder(dir); return { pfad: dir };
+    } catch { return { fehler: 'Die Bilder konnten nicht gesichert werden.' }; }
+  }
+  if (cmd === 'holen' && arg) {
+    // Mehrere Dateien wählen: PDFs, Bilder, Word/Text. Bilder gehen durch den Bildfilter, Text durch den Textfilter.
+    const arten = Array.isArray(arg.arten) ? arg.arten : ['pdf'];
+    const ext = [...(arten.includes('pdf') ? ['pdf'] : []), ...(arten.includes('bild') ? ['png', 'jpg', 'jpeg'] : []), ...(arten.includes('word') ? ['docx', 'doc', 'rtf', 'odt', 'txt', 'md', 'html'] : [])];
+    const r = await dialog.showOpenDialog(dkWin, { title: arg.titel || 'Dateien wählen', properties: ['openFile', ...(arg.mehrere === false ? [] : ['multiSelections'])], filters: [{ name: 'Dateien', extensions: ext }] });
+    if (r.canceled) return null;
+    const out = [];
+    for (const p of r.filePaths.slice(0, 60)) {
+      const e2 = path.extname(p).slice(1).toLowerCase(); if (!ext.includes(e2)) continue;
+      try { const st = fs.statSync(p); if (st.size > 200 * 1024 * 1024) { out.push({ name: path.basename(p), fehler: 'zu gross' }); continue; }
+        if (e2 === 'pdf') { const b = fs.readFileSync(p); out.push({ name: path.basename(p), art: 'pdf', daten: new Uint8Array(b) }); dkErlaubt.add(p); continue; }
+        if (['png', 'jpg', 'jpeg'].includes(e2)) { const b = fs.readFileSync(p); const ok = await dkBildOk(b, e2 === 'png' ? 'image/png' : 'image/jpeg'); out.push(ok ? { name: path.basename(p), art: e2 === 'png' ? 'png' : 'jpg', daten: new Uint8Array(b) } : { name: path.basename(p), fehler: 'Lumen hat dieses Bild nicht übernommen.' }); continue; }
+        const z = await dkZuPdf(p); out.push(z.fehler ? { name: path.basename(p), fehler: z.fehler } : { name: path.basename(p), art: 'pdf', daten: new Uint8Array(z.pdf) });
+      } catch { out.push({ name: path.basename(p), fehler: 'nicht lesbar' }); }
+    }
+    return out;
+  }
+  if (cmd === 'bildPruefen' && typeof arg === 'string') {
+    const m = /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(arg); if (!m || arg.length > 4e6) return false;
+    return !(await dkBildOk(Buffer.from(m[1], 'base64'), 'image/jpeg'));
+  }
+  if (cmd === 'entwurf' && arg && typeof arg.key === 'string') {
+    // Ungesicherte Änderungen (Markierungen, Text, Unterschrift …) bleiben in Lumen, bis sie in die PDF geschrieben werden
+    let j = ''; try { j = JSON.stringify(arg.objekte || []); } catch {}
+    if (j.length > 12e6) return { fehler: 'Zu viele Änderungen für einen Entwurf.' };
+    if (j === '[]') delete d.entwurf[arg.key]; else d.entwurf[arg.key] = JSON.parse(j);
+    if (arg.altWeg) delete d.notizen[arg.key];
+    dkSave(); return true;
+  }
+  if (cmd === 'unterschriften') {
+    if (Array.isArray(arg)) d.unterschriften = arg.filter(u => typeof u === 'string' && /^data:image\/png;base64,[A-Za-z0-9+/=]+$/.test(u) && u.length < 2e6).slice(0, 4);
+    dkSave(); return d.unterschriften || [];
+  }
+  if (cmd === 'bildLaden') {
+    // Foto einer Unterschrift oder ein Bild für die Seite
+    const r = await dialog.showOpenDialog(dkWin, { title: 'Bild wählen', properties: ['openFile'], filters: [{ name: 'Bilder', extensions: ['png', 'jpg', 'jpeg'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    try { const p = r.filePaths[0], b = fs.readFileSync(p); if (b.length > 25 * 1024 * 1024) return { fehler: 'Das Bild ist zu gross.' };
+      const type = /\.png$/i.test(p) ? 'image/png' : 'image/jpeg';
+      if (!(await dkBildOk(b, type))) return { fehler: 'Lumen hat dieses Bild nicht übernommen.' };
+      return { url: `data:${type};base64,` + b.toString('base64') };
+    } catch { return { fehler: 'Das Bild konnte nicht gelesen werden.' }; }
+  }
   return null;
 });
+// Word, RTF, ODT, Text, Markdown, HTML -> PDF, ganz auf dem Mac (macOS-Werkzeug textutil + Electron-Druck, ohne Internet)
+async function dkZuPdf(p) {
+  const ext = path.extname(p).slice(1).toLowerCase(); let html = '';
+  const esc = t => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+  if (ext === 'txt' || ext === 'md') { const t = fs.readFileSync(p, 'utf8'); html = `<pre style="white-space:pre-wrap;font:12pt/1.5 -apple-system,Helvetica,sans-serif">${esc(t)}</pre>`; }
+  else if (process.platform !== 'darwin') return { fehler: 'Word-Dateien lassen sich nur auf dem Mac umwandeln.' };
+  else { const out = await new Promise(res => require('child_process').execFile('/usr/bin/textutil', ['-convert', 'html', '-stdout', '-noload', '-nostore', p], { timeout: 60000, maxBuffer: 1 << 27 }, (er, o) => res(er ? null : o)));
+    if (!out) return { fehler: 'Diese Datei konnte nicht umgewandelt werden.' }; html = String(out); }
+  // Nichts von aussen nachladen: Skripte, eingebettete Objekte und fremde Adressen entfernen
+  html = html.replace(/<script[\s\S]*?<\/script>/gi, '').replace(/<(iframe|object|embed|link|meta)[^>]*>/gi, '').replace(/\s(src|href)\s*=\s*("|')(?!data:image\/(png|jpeg);base64,)[^"']*\2/gi, '');
+  const text = html.replace(/<style[\s\S]*?<\/style>/gi, '').replace(/<[^>]+>/g, ' ');
+  if (textfilter.bad(text.slice(0, 200000), true)) return { fehler: 'Diese Datei enthält Inhalte, die Lumen nicht umwandelt.' };
+  const pw = new BrowserWindow({ show: false, webPreferences: { javascript: false, sandbox: true, partition: 'lumen-pdfdruck' } });
+  pw.webContents.session.webRequest.onBeforeRequest((det, cb) => cb({ cancel: !/^(data|about):/.test(det.url) }));
+  try { await pw.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(/<html/i.test(html) ? html : `<!doctype html><meta charset="utf-8"><body>${html}</body>`).toString('base64'));
+    const pdf = await pw.webContents.printToPDF({ pageSize: 'A4', margins: { marginType: 'default' }, printBackground: true }); return { pdf };
+  } catch { return { fehler: 'Diese Datei konnte nicht umgewandelt werden.' }; } finally { pw.destroy(); }
+}
 // ---------- Mail in Lumen (IMAP/SMTP, Passwort verschlüsselt, Bilder geprüft, Werbung getrennt) ----------
 let mailLib = null; const mailM = () => mailLib || (mailLib = require('./lib/mail-bundle.js'));
 const textfilter = require('./lib/textfilter');

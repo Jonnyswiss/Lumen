@@ -26,7 +26,7 @@ const WORTE = {
   statistik: 'zahlen fortschritt auswertung', kalender: 'termine kirchenjahr datum feiertag', mail: 'email e-mail post posteingang nachricht schreiben',
   aufgaben: 'todo to-do erinnerung liste', notizen: 'notiz notizbuch notes notion checkliste idee aufschreiben ordner', haushalt: 'geld budget ausgaben einnahmen finanzen konto haushalt sparen lohn rechnung kosten abo', karte: 'maps google navi navigation route ort', wetter: 'regen temperatur sonne',
   nachrichten: 'news srf zeitung', whatsapp: 'chat messenger', telegram: 'chat messenger', threema: 'chat messenger', zoom: 'video treffen meeting anruf',
-  dokumente: 'pdf lesen datei', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
+  dokumente: 'pdf lesen datei bearbeiten unterschreiben unterschrift formular ausfüllen word umwandeln konvertieren zusammenfügen schwärzen', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
   timer: 'wecker stoppuhr alarm lernzeit', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
   profil: 'adresse zahlung kreditkarte autofill formular', sicherung: 'backup umzug neuer mac sichern', darstellung: 'hintergrund bild schrift farbe stil warm ruhig abendmodus uhr aussehen',
   werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update', zuhause: 'wlan router fernseher tv konsole playstation xbox switch gäste heimnetz dns familienfilter',
