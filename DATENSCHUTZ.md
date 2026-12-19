@@ -31,12 +31,13 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 
 | Daten | Speicherung |
 |---|---|
-| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). |
+| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein anderes Konto auf dem Gerät oder eine Kopie der Festplatte kann es nicht lesen. Zusätzlich empfehlen wir, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). Ob sie eingeschaltet ist, prüft Lumen nur auf dem Gerät. |
 | Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen. |
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
+| Unbekannte Browser, VPN und Proxy | Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
 | Abgleich zwischen Geräten (nur wenn eingeschaltet) | Der Schlüssel für den Abgleich liegt **verschlüsselt** im Schlüsselbund-Speicher deines Geräts. Daneben merkt sich Lumen nur Prüfwerte (Hashes) des letzten Abgleichs, aus denen sich der Inhalt nicht zurückrechnen lässt |
 
@@ -59,6 +60,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Mail | die Mail-Anbieter der Adressen, die du eingerichtet hast (z. B. iCloud, Gmail; mehrere möglich) | was dein Anbieter ohnehin weiss. Die Mailliste (Absender, Betreff, erste Zeile) merkt sich Lumen nur auf deinem Gerät, damit sie sofort erscheint. Bilder einer Mail holt Lumen erst beim Öffnen aus dem Internet, um sie zu prüfen; **Zählpixel**, mit denen Absender das Öffnen verfolgen, lädt Lumen **nicht** |
 | WhatsApp, Telegram, Threema | die Web-Versionen dieser Dienste | was diese Dienste bei jeder Web-Anmeldung erfahren |
 | Eigene Web-Apps (z. B. Instagram, Notion, Microsoft 365) | die Web-App, die du oder deine Vertrauensperson hinzufügt | was diese Dienste bei jeder Web-Anmeldung erfahren. Beim Hinzufügen holt Lumen einmal das Symbol direkt von dieser Seite (bei Microsoft 365 vom Microsoft-Server res.cdn.office.net). Welche Web-Apps du hast, merkt sich Lumen nur auf deinem Gerät |
+| Schutz fürs ganze Zuhause (nur wenn eingeschaltet) | der Familienfilter, den ihr im Router eintragt (CleanBrowsing oder Cloudflare für Familien), und euer Router | Der Filterdienst erfährt von den Geräten in eurem WLAN, welche Adressen sie aufrufen; das richtet ihr im Router selbst ein, nicht Lumen. Lumen stellt für die Prüfung (alle drei Stunden) nur gewöhnliche Adressanfragen an die Namensserver eures Netzes, fragt die Anmeldeseite des Routers im eigenen Netz ab, um sein Modell zu erkennen, und merkt sich das Ergebnis (ob der Filter wirkt, Router-Adresse) nur auf deinem Gerät |
 | Abgleich zwischen Geräten (nur wenn du ihn einschaltest) | Apple iCloud Drive, in deinem eigenen iCloud-Konto (unter Windows über «iCloud für Windows») | nur **Ende-zu-Ende-verschlüsselte** Dateien (siehe Abschnitt 5); Apple sieht, dass es Lumen-Dateien gibt, wie gross sie sind und wann sie sich ändern, aber nicht den Inhalt |
 | Älterer Tagebuch-Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
 
@@ -80,7 +82,7 @@ Den Abgleich schaltest du selbst ein (Einstellungen → Abgleich zwischen Gerät
 
 Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Texte.
 
-- Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
+- Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde, ob der Filter im Heim-WLAN einmal nicht wirkte). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
 - Bei einer **Bitte um Freigabe** schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.
 - **Freigabe-Codes** werden auf beiden Geräten ohne Internet berechnet.
 
