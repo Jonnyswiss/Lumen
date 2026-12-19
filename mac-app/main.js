@@ -530,7 +530,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); layout(); inner.view.webContents.focus(); return inner.shim; }
@@ -590,7 +590,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -1434,8 +1434,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -2696,6 +2696,124 @@ ipcMain.handle('notizen', async (e, cmd, arg) => {
       await pw.loadURL('data:text/html;charset=utf-8;base64,' + Buffer.from(nzExportHtml(n)).toString('base64'));
       fs.writeFileSync(r.filePath, await pw.webContents.printToPDF({ pageSize: 'A4', margins: { marginType: 'default' } })); pw.destroy(); return true;
     } catch { return false; }
+  }
+  return null;
+});
+// ---------- Haushaltsbuch (1.90): Einnahmen, Ausgaben, Budgets, Sparziele; verschlüsselt in haushalt.json ----------
+const hbLib = require('./lib/haushalt');
+let hbFile = null, hb = null, hbVerschl = false, hbFehler = false, hbT = null, hbImport = null;
+const hbLoad = () => {
+  if (hb) return hb; hbFile = path.join(app.getPath('userData'), 'haushalt.json');
+  const r = tagebuchDatei.lesen(hbFile, safeStorage);
+  hbVerschl = r.verschluesselt; hbFehler = r.fehler; // Datei verschlüsselt, aber nicht lesbar: nie überschreiben
+  hb = hbLib.bereinigen(r.daten);
+  if (r.daten && !r.verschluesselt && tagebuchDatei.verfuegbar(safeStorage)) hbSave(true);
+  return hb;
+};
+const hbSave = (sofort) => {
+  clearTimeout(hbT); if (hbFehler) return;
+  const w = () => { try { hbVerschl = tagebuchDatei.schreiben(hbFile, hb, safeStorage, hbVerschl) || hbVerschl; } catch (err) { console.error('Haushaltsbuch', err.message); } };
+  if (sofort) w(); else hbT = setTimeout(w, 300);
+};
+const hbKatIds = () => new Set(hb.kategorien.map(k => k.id));
+function hbAnsicht(ym) {
+  const a = hbLoad(); if (!/^\d{4}-\d{2}$/.test(ym || '')) ym = hbLib.tagKey(new Date()).slice(0, 7);
+  const fmt = c => (c / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return { daten: a, ym, heute: hbLib.tagKey(new Date()), monat: hbLib.monat(a, ym), jahr: hbLib.jahr(a, ym.slice(0, 4)), hinweise: hbLib.hinweise(a, ym, undefined, fmt),
+    ziele: hbLib.zielStand(a), feste: hbLib.festeKosten(a), fehler: hbFehler, farben: hbLib.FARBEN, symbole: hbLib.SYMBOLE };
+}
+ipcMain.handle('haushalt', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/haushalt')) return null;
+  const a = hbLoad();
+  if (hbFehler && cmd !== 'ansicht') return { fehler: 'Das Haushaltsbuch liess sich nicht entschlüsseln. Lumen ändert nichts daran.' };
+  const ym = arg && arg.ym;
+  if (cmd === 'ansicht') { if (!hbFehler && hbLib.faelligeBuchen(a)) hbSave(); return hbAnsicht(ym); }
+  if (cmd === 'rechnen') return hbLib.rechnen(arg);
+  if (cmd === 'vorschlag') return hbLib.vorschlag(a, arg && arg.text, arg && arg.art);
+  if (cmd === 'buchen' && arg && arg.b) {
+    const alt = arg.b.id ? a.buchungen.find(x => x.id === arg.b.id) : null;
+    const x = hbLib.buchungSauber({ ...(alt || {}), ...arg.b, id: alt ? alt.id : hbLib.id() }, hbKatIds(), new Set(a.ziele.map(z => z.id)));
+    if (!x) return { fehler: 'Bitte einen Betrag und ein gültiges Datum angeben.' };
+    if (alt) Object.keys(alt).forEach(k => delete alt[k]), Object.assign(alt, x); else a.buchungen.push(x);
+    if (x.text && x.kat !== hbLib.SPAREN) hbLib.lernen(a, x.text, x.kat);
+    if (arg.wiederholen && hbLib.RHYTHMEN.includes(arg.wiederholen) && !x.wdh) {
+      const w = hbLib.wiederkehrendSauber({ text: x.text, betrag: x.betrag, art: x.art, kat: x.kat, rhythmus: arg.wiederholen, start: x.datum, letzte: x.datum, zahlart: x.zahlart }, hbKatIds());
+      if (w) { a.wiederkehrend.push(w); x.wdh = w.id; }
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'loeschen') { a.buchungen = a.buchungen.filter(x => x.id !== arg.id); hbSave(); return hbAnsicht(ym); }
+  if (cmd === 'kategorie' && arg && arg.k) {
+    const k = arg.k, alt = a.kategorien.find(x => x.id === k.id);
+    if (k.weg && alt) {
+      if (['uebriges', 'uebriges_ein', hbLib.SPAREN].includes(alt.id)) return { fehler: 'Diese Kategorie braucht Lumen.' };
+      const ziel = alt.art === 'ein' ? 'uebriges_ein' : 'uebriges';
+      for (const b of a.buchungen) if (b.kat === alt.id) b.kat = ziel;
+      for (const w of a.wiederkehrend) if (w.kat === alt.id) w.kat = ziel;
+      a.kategorien = a.kategorien.filter(x => x !== alt);
+    } else {
+      const neu = { ...(alt || { id: hbLib.id(), art: k.art === 'ein' ? 'ein' : 'aus' }), ...(k.name != null ? { name: k.name } : {}), ...(k.sym ? { sym: k.sym } : {}), ...(k.farbe ? { farbe: k.farbe } : {}), ...(k.budget != null ? { budget: k.budget } : {}) };
+      const sauber = hbLib.bereinigen({ ...a, kategorien: [...a.kategorien.filter(x => x !== alt), neu] }).kategorien.find(x => x.id === neu.id);
+      if (alt) Object.assign(alt, sauber); else if (sauber && a.kategorien.length < 80) a.kategorien.push(sauber);
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'wiederkehrend' && arg && arg.w) {
+    const alt = a.wiederkehrend.find(x => x.id === arg.w.id);
+    if (arg.w.weg) { a.wiederkehrend = a.wiederkehrend.filter(x => x !== alt); for (const b of a.buchungen) if (b.wdh === arg.w.id) delete b.wdh; }
+    else {
+      const heute = hbLib.tagKey(new Date());
+      const w = hbLib.wiederkehrendSauber({ ...(alt || {}), ...arg.w, id: alt ? alt.id : hbLib.id(), letzte: alt ? alt.letzte : '' }, hbKatIds());
+      if (!w) return { fehler: 'Bitte Betrag und Startdatum angeben.' };
+      if (!alt && w.start <= heute && arg.w.nurKuenftig) w.letzte = heute; // bereits Bezahltes nicht doppelt
+      if (alt) Object.assign(alt, w); else a.wiederkehrend.push(w);
+      hbLib.faelligeBuchen(a);
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'ziel' && arg && arg.z) {
+    const alt = a.ziele.find(x => x.id === arg.z.id);
+    if (arg.z.weg) { a.ziele = a.ziele.filter(x => x !== alt); for (const b of a.buchungen) if (b.ziel === arg.z.id) delete b.ziel; }
+    else { const z = hbLib.bereinigen({ ...a, ziele: [{ ...(alt || {}), ...arg.z, id: alt ? alt.id : hbLib.id() }] }).ziele[0]; if (alt) Object.assign(alt, z); else if (a.ziele.length < 30) a.ziele.push(z); }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'einzahlen' && arg) {
+    const z = a.ziele.find(x => x.id === arg.ziel), betrag = Math.round(+arg.betrag);
+    if (!z || !(betrag > 0)) return { fehler: 'Bitte einen Betrag angeben.' };
+    a.buchungen.push({ id: hbLib.id(), datum: hbLib.tagKey(new Date()), betrag, art: arg.entnehmen ? 'ein' : 'aus', text: (arg.entnehmen ? 'Entnommen: ' : 'Gespart: ') + z.name, kat: hbLib.SPAREN, ziel: z.id });
+    const st = hbLib.zielStand(a).find(x => x.id === z.id); if (z.ziel && st.stand >= z.ziel && !z.erreicht) z.erreicht = Date.now(); else if (st.stand < z.ziel) z.erreicht = 0;
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'einstellung' && arg) {
+    if (hbLib.WAEHRUNGEN.includes(arg.waehrung)) a.waehrung = arg.waehrung;
+    if ('verbergen' in arg) a.verbergen = !!arg.verbergen;
+    if ('gesamtBudget' in arg) a.gesamtBudget = Math.max(0, Math.min(1e11, Math.round(+arg.gesamtBudget) || 0));
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'importWaehlen') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    const r = await dialog.showOpenDialog(w, { title: 'Kontoauszug als CSV wählen', properties: ['openFile'], filters: [{ name: 'Tabelle (CSV)', extensions: ['csv', 'txt'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    let text; try { const buf = fs.readFileSync(r.filePaths[0]); if (buf.length > 5e6) return { fehler: 'Die Datei ist zu gross.' }; text = buf.toString('utf8'); if (text.includes('\uFFFD')) text = buf.toString('latin1'); } catch { return { fehler: 'Die Datei liess sich nicht lesen.' }; }
+    const zeilen = hbLib.csvZerlegen(text), map = hbLib.csvErkennen(zeilen);
+    hbImport = { zeilen, name: path.basename(r.filePaths[0]) };
+    return { name: hbImport.name, kopf: map.kopf >= 0 ? zeilen[map.kopf] : (zeilen[0] || []).map((_, i) => 'Spalte ' + (i + 1)), beispiel: zeilen.slice(map.kopf + 1, map.kopf + 4), map, vorschau: hbLib.csvVorschau(a, zeilen, map) };
+  }
+  if (cmd === 'importSpalten' && hbImport && arg && arg.map) {
+    const m = arg.map, n = k => Number.isInteger(m[k]) ? m[k] : -1;
+    return { vorschau: hbLib.csvVorschau(a, hbImport.zeilen, { kopf: n('kopf'), datum: n('datum'), text: n('text'), betrag: n('betrag'), soll: n('soll'), haben: n('haben') }) };
+  }
+  if (cmd === 'importUebernehmen' && Array.isArray(arg && arg.liste)) {
+    const ids = hbKatIds(); let n = 0;
+    for (const r of arg.liste.slice(0, 5000)) { const x = hbLib.buchungSauber({ ...r, id: hbLib.id(), imp: r.imp }, ids); if (x) { a.buchungen.push(x); n++; if (x.text) hbLib.lernen(a, x.text, x.kat); } }
+    hbImport = null; hbSave(true); return { ...hbAnsicht(ym), importiert: n };
+  }
+  if (cmd === 'export' && arg) {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    const von = /^\d{4}(-\d{2})?$/.test(arg.von || '') ? arg.von : '0000', bis = /^\d{4}(-\d{2})?$/.test(arg.bis || '') ? arg.bis + '-99' : '9999';
+    const r = await dialog.showSaveDialog(w, { title: 'Haushaltsbuch als Tabelle sichern', defaultPath: path.join(app.getPath('documents'), 'Haushaltsbuch ' + (arg.name || von).replace(/[\/\\:*?"<>|]+/g, ' ') + '.csv'), filters: [{ name: 'Tabelle (CSV)', extensions: ['csv'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try { fs.writeFileSync(r.filePath, hbLib.csvExport(a, von, bis), { mode: 0o600 }); return true; } catch { return false; }
   }
   return null;
 });

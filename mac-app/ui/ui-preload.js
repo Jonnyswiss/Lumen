@@ -19,6 +19,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
   timer: (cmd, arg) => ipcRenderer.invoke('timer', cmd, arg),
   aufgaben: (cmd, arg) => ipcRenderer.invoke('aufgaben', cmd, arg),
   notizen: (cmd, arg) => ipcRenderer.invoke('notizen', cmd, arg),
+  haushalt: (cmd, arg) => ipcRenderer.invoke('haushalt', cmd, arg),
   side: cmd => ipcRenderer.invoke('side', cmd),
   uebersetzer: (cmd, arg) => ipcRenderer.invoke('uebersetzer', cmd, arg),
   werkzeuge: (cmd, arg) => ipcRenderer.invoke('werkzeuge', cmd, arg),
