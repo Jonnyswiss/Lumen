@@ -1,6 +1,6 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in Lumen 1.97
+## Neu in Lumen 1.98
 
 - **PDF-Text direkt bearbeiten:** Im Werkzeug Dokumente gibt es neu «Text bearbeiten». Klicke auf einen Absatz und schreib einfach, wie bei Adobe. Lumen nimmt Schrift, Grösse und Farbe aus der PDF und entfernt den alten Text beim Sichern wirklich. Fehlt ein Buchstabe in der Schrift der PDF, kommt er aus der ähnlichsten Schrift deines Macs.
 - **Auch für Scans:** Bei gescannten Seiten drückst du «Text erkennen». Die Texterkennung läuft offline auf dem Mac; dort deckt Lumen den alten Text ab und schreibt den neuen darüber.

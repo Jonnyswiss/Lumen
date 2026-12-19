@@ -3710,7 +3710,7 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (cmd === 'seite' && arg && typeof arg.pfad === 'string') { const z = d.zuletzt.find(x => x.pfad === arg.pfad); if (z) { z.seite = +arg.seite || 1; dkSave(); } return true; }
   if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
   if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
-  // ---------- Text bearbeiten (ab 1.97): Schriften des Macs als Ersatz für fehlende Zeichen ----------
+  // ---------- Text bearbeiten (ab 1.98): Schriften des Macs als Ersatz für fehlende Zeichen ----------
   // Nur Dateinamen aus den Schriftordnern des Macs; gelesen wird nur, was dort liegt. Nichts verlässt den Mac.
   if (cmd === 'schriften') {
     if (!dkSchriften) {
