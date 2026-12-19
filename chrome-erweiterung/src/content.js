@@ -239,6 +239,9 @@
   const count = (re, t) => (t.match(re) || []).length;
   // „heiss", „hot", „lust" usw. zählen nur, wenn zugleich ein sexuelles Thema da ist
   // Suche nach Hilfe: «was hilft gegen …», «loskommen von …», «Sucht überwinden»
+  const HELP_STARK = /(porno?sucht|pornografiesucht|sexsucht|porn(?:ography)? addiction|pornoabhängig\p{L}*|frei von porn\p{L}*|freiheit von porn\p{L}*|porno-?frei|porn-?free|loskommen|ausstieg|aufhören|aufhoeren|quit porn|stop porn|nofap|recovery|rückfall|keusch\p{L}*|reinheit|befrei\p{L}*|freedom from|break free|dépendance|dipendenza|addiction)/iu;
+  const HART = new RegExp('(?:^|[^\\p{L}])(xxx|hentai|nsfw|camgirl\\p{L}*|onlyfans|fansly|blowjob\\p{L}*|handjob\\p{L}*|gangbang\\p{L}*|cumshot\\p{L}*|creampie|milf|dildo\\p{L}*|pussy|titten|threesome|gruppensex|analsex|oralsex|sexvideo\\p{L}*|sexfilm\\p{L}*|sexcam\\p{L}*|nacktbild\\p{L}*|nacktvideo\\p{L}*|nudes|striptease|lapdance|fick\\p{L}*|bumsen)(?=$|[^\\p{L}])', 'giu');
+  const hartZahl = t => (t.match(HART) || []).length;
   const HELP = /(hilf\p{L}*|helfen|gegen|loskommen|los\s?werden|aufhören|aufhoeren|überwind\p{L}*|befrei\p{L}*|sucht\p{L}*|süchtig\p{L}*|abhängig\p{L}*|entzug\p{L}*|rückfall\p{L}*|ausstieg|ausweg|selbsthilfe|anonyme|therapie\p{L}*|beratung\p{L}*|keusch\p{L}*|reinheit|beichte|nofap|quit\p{L}*|stop(?:p(?:en)?)?|overcom\p{L}*|recover\p{L}*|addict\p{L}*|how to stop|break free|freedom from|aide|aiuto|arrêter|smettere|sortir de|uscire da|dépendance|dipendenza|help)/iu;
   const WEAK = /^(heiss\p{L}*|hot|lust|flirt\p{L}*|dating|im bett|nacht mit|intim\p{L}*|sinnlich\p{L}*|leidenschaftlich\p{L}*|bikini\p{L}*|unterwäsche|geil\p{L}*|chaude?s?|coquin\p{L}*|seins|amante|amants?)$/iu;
   // In Kleidergeschäften sind diese Wörter normale Warengruppen
@@ -258,6 +261,28 @@
     return sc.sex >= (strict ? 2 : 4);
   }
 
+  // Urteil über eine ganze Seite aus Text (ohne DOM, damit es getestet werden kann): true sperren, false offen, 'abschnitte' einzeln prüfen
+  // SEITENURTEIL-START
+  function seitenUrteil(head, body, q, strict) {
+    const words = Math.max(1, body.split(/\s+/).length);
+    const h = scoreText(head), b = scoreText(body);
+    const ctx = h.ctx * 2 + b.ctx;
+    const headHit = h.ex >= 1 || h.sex >= (strict ? 1 : 2);
+    // Dichte im Text: Treffer pro 400 Wörter
+    const density = (b.ex * 5 + b.sex * 2) / Math.max(1, words / 400);
+    const serious = ctx >= 4 && h.ex === 0 && b.ex <= 2;
+    if (serious) return false;
+    // Wer Hilfe sucht, soll sie finden: Seite bleibt offen, solange sie nicht selbst voller expliziter Inhalte ist
+    if (HELP.test(head + ' ' + q) && b.ex <= Math.max(8, words / 120)) return false;
+    // Hilfeseiten (z. B. «Endlich frei von Pornos», «Pornosucht überwinden») nennen das Wort oft, zeigen aber nichts Eindeutiges.
+    // Dann zählen nur harte Begriffe; das Wort «Porno» allein sperrt nicht.
+    if (HELP_STARK.test(head + ' ' + q) && hartZahl(body) <= 3 && b.ctx >= 3 && h.ex <= 3) return false;
+    if (headHit && (h.ex >= 1 || b.ex + b.sex >= 2)) return true;
+    if (density < (strict ? 6 : 10)) return false;
+    return 'abschnitte';
+  }
+  // SEITENURTEIL-ENDE
+
   // Ganze Seite prüfen: Titel, Beschreibung, Hauptüberschrift und Adresse zählen dreifach
   let textChecks = 0;
   function checkPage() {
@@ -269,20 +294,10 @@
     try { path = decodeURIComponent(path); } catch {}
     const head = [document.title, meta, h1, path.replace(/[-_/.]+/g, ' ')].join(' \n ');
     const body = (document.body.innerText || '').slice(0, 200000);
-    const words = Math.max(1, body.split(/\s+/).length);
-    const h = scoreText(head), b = scoreText(body);
     const strict = cfg.strictness === 'strict';
-    const ctx = h.ctx * 2 + b.ctx;
-    const headHit = h.ex >= 1 || h.sex >= (strict ? 1 : 2);
-    // Dichte im Text: Treffer pro 400 Wörter
-    const density = (b.ex * 5 + b.sex * 2) / Math.max(1, words / 400);
-    const serious = ctx >= 4 && h.ex === 0 && b.ex <= 2;
-    if (serious) return false;
-    // Wer Hilfe sucht, soll sie finden: Seite bleibt offen, solange sie nicht selbst voller expliziter Inhalte ist
     let q = ''; try { q = new URLSearchParams(location.search).get('q') || new URLSearchParams(location.search).get('p') || ''; } catch {}
-    if (HELP.test(head + ' ' + q) && b.ex <= Math.max(8, words / 120)) return false;
-    if (headHit && (h.ex >= 1 || b.ex + b.sex >= 2)) return true;
-    if (density < (strict ? 6 : 10)) return false;
+    const u = seitenUrteil(head, body, q, strict);
+    if (u !== 'abschnitte') return u;
     // Liegen die Treffer nur in wenigen Abschnitten (z. B. ein Teaser auf einer Startseite),
     // werden nur diese Abschnitte ausgeblendet, nicht die ganze Seite.
     checkSections(document);

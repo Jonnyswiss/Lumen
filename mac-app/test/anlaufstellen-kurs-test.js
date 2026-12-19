@@ -58,4 +58,30 @@ const streng = { enabled: true, allowlist: hosts, blocklist: [], blockKeywords: 
 for (const h of hosts) assert.strictEqual(filter.check('https://' + h + '/', streng, path.join(__dirname, '../data')), 'allow', 'gesperrt: ' + h);
 const ext = new Set(fs.readFileSync(path.join(__dirname, '../data/domains_extended.txt'), 'utf8').split('\n'));
 for (const h of hosts) assert(!ext.has(h), 'Hilfeseite in Sperrliste: ' + h);
+// Adressen: Hilfe-Namen offen, Porno-Seiten bleiben zu (ohne Erlaubt-Liste, ohne erweiterte Liste)
+const locker = { enabled: true, allowlist: [], blocklist: [], blockKeywords: true, blockDomains: true, blockExtended: false };
+const D = path.join(__dirname, '../data');
+for (const h of ['porno-frei.ch', 'pornofrei.de', 'freivonporn.de', 'nofap.com', 'pornosucht-hilfe.de']) assert.strictEqual(filter.check('https://' + h + '/', locker, D), 'allow', 'Hilfe-Adresse gesperrt: ' + h);
+for (const h of ['pornhub.com', 'freeporn.com', 'porno-frei-gratis.de', 'porno-frei-ansehen.pages.dev', 'non-stop-porn.com', 'beste-pornos.de', 'porn-free-videos.com']) assert.notStrictEqual(filter.check('https://' + h + '/', locker, D), 'allow', 'Porno-Adresse offen: ' + h);
+
+// Seitentext: Urteil aus der Chrome-Erweiterung (gleich wie im Lumen-Browser)
+const csrc = fs.readFileSync(path.join(__dirname, '../../chrome-erweiterung/src/content.js'), 'utf8');
+const teil = csrc.slice(csrc.indexOf('// ---------- Texte: Themen-Erkennung'), csrc.indexOf('// SEITENURTEIL-ENDE'));
+const seitenUrteil = new Function('let shopPage = false;\n' + teil + '\nreturn seitenUrteil;')();
+const fuell = n => Array(n).fill('Heute schreibe ich über den Alltag, die Familie, die Arbeit und kleine Schritte im Leben.').join(' ');
+const hilfe = [
+  ['Endlich frei von Pornos – Free & Strong', 'Pornos Pornos Pornos Pornos Pornos Pornos Pornos Pornos Pornos Pornos Pornografie Porno Porno. Hilfe, Glaube und Gebet. ' + fuell(5)],
+  ['Endlich frei von Pornos und Pornosucht | Free & Strong', 'Pornos versprechen viel. Viele Männer kämpfen mit Pornos. Pornosucht ist real. Porno zerstört Beziehungen. Der Kurs hilft dir, von Pornos loszukommen. Hilfe, Beratung, Glaube und Gebet begleiten dich. Studie zeigt: Porno verändert das Gehirn. ' + fuell(30)],
+  ['Pornosucht überwinden: Wege aus der Abhängigkeit', 'Wer Porno schaut, merkt oft spät die Sucht. Pornografie, Porno und Rückfall: Therapie und Beratung helfen. Hilfe für Betroffene. ' + fuell(20)],
+  ['NoFap: quit porn for good', 'Porn addiction recovery. Porn changes your brain. Many quit porn and find freedom. Research and therapy help. Recovery is possible. ' + fuell(20)],
+  ['Libre de la pornographie – sortir de la dépendance', 'La pornographie et le porno: dépendance, thérapie et prière. Prévention et aide. ' + fuell(20)]
+];
+for (const [kopf, text] of hilfe) assert.strictEqual(seitenUrteil(kopf, text, '', true), false, 'Hilfeseite gesperrt: ' + kopf);
+const porno = [
+  ['Gratis Pornos – XXX Sexvideos', 'Porno Videos xxx. Neue Sexvideos jeden Tag. MILF, Gangbang, Blowjob, Creampie. Porno gratis ansehen. ' + fuell(5)],
+  ['Pornos frei ansehen ohne Anmeldung', 'Porno, Porno, Porno. Sexfilm, Sexcam, Nacktvideo, Titten, Pussy. Jetzt geile Pornos ansehen. ' + fuell(5)],
+  ['Pornosucht? Egal – hier die besten Pornos', 'Porno xxx hentai milf blowjob gangbang cumshot creampie dildo pussy titten sexvideo sexcam onlyfans. ' + fuell(5)],
+  ['Porn recovery videos', 'xxx porn videos. Hot sex, MILF, blowjob, handjob, gangbang, creampie, threesome. Free porn. ' + fuell(5)]
+];
+for (const [kopf, text] of porno) assert.notStrictEqual(seitenUrteil(kopf, text, '', true), false, 'Porno-Seite offen: ' + kopf);
 console.log('anlaufstellen-kurs: ok,', A.stellen.length, 'Stellen');
