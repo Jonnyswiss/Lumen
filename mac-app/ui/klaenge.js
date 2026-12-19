@@ -41,13 +41,35 @@
       // weicher Akkord, der langsam anschwillt und wieder vergeht
       [261.63, 329.63, 392, 523.25].forEach((f, i) => ton(ac, z, t0 + i * 0.05, f, 'sine', 0.13, 1.6, 4.2)); return 4.6; } },
     { id: 'piepen', name: 'Klassisch piepen', spiel(ac, z, t0) {
-      for (let i = 0; i < 4; i++) ton(ac, z, t0 + i * 0.25, 880, 'square', 0.12, 0.005, 0.14); return 1.8; } }
+      for (let i = 0; i < 4; i++) ton(ac, z, t0 + i * 0.25, 880, 'square', 0.12, 0.005, 0.14); return 1.8; } },
+    // Eindringliche Töne für Tiefschläfer (Wunsch 19.12.: «vielleicht aggressiver»)
+    { id: 'rassel', name: 'Alte Weckerglocke (laut)', laut: true, spiel(ac, z, t0) {
+      // Klöppel schlägt rasend schnell auf zwei Glockenschalen, zwei Stösse mit kurzer Pause
+      for (const [a, d] of [[0, 1.6], [2.0, 1.6]]) for (let t = 0; t < d; t += 0.045) {
+        const f = (Math.round(t / 0.045) % 2) ? 2150 : 2480;
+        [[1, 0.22], [2.76, 0.08], [5.4, 0.04]].forEach(([m, l]) => ton(ac, z, t0 + a + t, f * m / 2.76 * 1.6, 'sine', l, 0.002, 0.12));
+      }
+      return 4; } },
+    { id: 'alarm', name: 'Alarm (laut)', laut: true, spiel(ac, z, t0) {
+      // schneller Wechsel zweier hoher Töne, wie ein Feueralarm
+      for (let i = 0; i < 12; i++) ton(ac, z, t0 + i * 0.16, i % 2 ? 1400 : 1050, 'square', 0.2, 0.004, 0.14); return 2.1; } },
+    { id: 'sirene', name: 'Sirene (laut)', laut: true, spiel(ac, z, t0) {
+      // auf- und abschwellender Heulton
+      const o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth';
+      for (let i = 0; i < 3; i++) { o.frequency.setValueAtTime(600, t0 + i * 1); o.frequency.linearRampToValueAtTime(1500, t0 + i * 1 + 0.5); o.frequency.linearRampToValueAtTime(600, t0 + i * 1 + 1); }
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.14, t0 + 0.05); g.gain.setValueAtTime(0.14, t0 + 2.9); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 3);
+      o.connect(g).connect(z); o.start(t0); o.stop(t0 + 3.05); return 3.2; } },
+    { id: 'dringend', name: 'Dringend piepen (laut)', laut: true, spiel(ac, z, t0) {
+      // Dreierstösse, schnell, durchdringend hoch
+      for (let b = 0; b < 3; b++) for (let i = 0; i < 3; i++) ton(ac, z, t0 + b * 0.6 + i * 0.12, 3200, 'square', 0.16, 0.003, 0.08); return 1.9; } }
   ];
   const finde = id => KLAENGE.find(k => k.id === id) || KLAENGE[0];
   // Lässt einen Ton klingen. mal = Anzahl Runden (0 = bis stopp()). Gibt { stopp } zurück.
   function spiele(id, mal) {
     const ac = new (window.AudioContext || window.webkitAudioContext)(), k = finde(id);
     const z = ac.createGain(); z.connect(ac.destination);
+    // Laute Töne: wer nicht ausschaltet, hört sie nach 30 Sekunden noch lauter (bis +60 %)
+    if (k.laut && !mal) { z.gain.setValueAtTime(1, ac.currentTime + 30); z.gain.linearRampToValueAtTime(1.6, ac.currentTime + 60); }
     let n = 0, tm = null, aus = false;
     const runde = () => { if (aus) return; const d = k.spiel(ac, z, ac.currentTime + 0.02); n++;
       if (mal && n >= mal) tm = setTimeout(stopp, d * 1000 + 400); else tm = setTimeout(runde, d * 1000); };
