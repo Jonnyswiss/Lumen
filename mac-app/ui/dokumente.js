@@ -810,7 +810,7 @@ document.addEventListener('keydown', ev => {
 });
 window.addEventListener('resize', () => { if (leiste) wahlZeigen(); });
 
-// ---------- Text bearbeiten (ab 1.96): vorhandenen Text der PDF umschreiben ----------
+// ---------- Text bearbeiten (ab 1.97): vorhandenen Text der PDF umschreiben ----------
 // Lumen liest den Inhalt der Seite selbst (W.PT), entfernt beim Sichern den alten Text wirklich und setzt den neuen
 // in der Schrift der PDF. Fehlende Zeichen kommen aus einer passenden Schrift des Macs. Gescannte Seiten: Texterkennung (ocr.js).
 let ptDoc = null, ptOffen = null;
