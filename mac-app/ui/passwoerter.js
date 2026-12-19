@@ -1,4 +1,4 @@
-// Passwörter (neu gestaltet 1.84): alphabetische Liste links, Details rechts. Die Seite geht erst nach Touch ID oder eigenem Code auf.
+// Passwörter (neu gestaltet 1.87): alphabetische Liste links, Details rechts. Die Seite geht erst nach Touch ID oder eigenem Code auf.
 const $ = id => document.getElementById(id), P = window.lumen.pw;
 let items = [], selId = null, modus = 'zeigen', editId = null;
 const msg = t => { $('msg').textContent = t; clearTimeout(msg.t); msg.t = setTimeout(() => $('msg').textContent = '', 4000); };

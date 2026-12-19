@@ -1,4 +1,4 @@
-// Touch ID und eigener Code für die privaten Bereiche (ab 1.84, 18.12.)
+// Touch ID und eigener Code für die privaten Bereiche (ab 1.87, 18.12.)
 // Schützt nur die eigenen Daten der Person (Tagebuch, Notizen, Passwörter …) vor Blicken anderer am Mac.
 // Ersetzt NIE das Passwort oder die Freigabe-Codes der Vertrauensperson: Schutz und Filter bleiben davon unberührt.
 // opt.nurMitCode (Windows, ohne Touch ID): ohne eigenen Code bleibt alles offen, damit sich niemand aussperrt.
