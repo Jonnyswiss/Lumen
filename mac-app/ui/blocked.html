@@ -1,47 +1,78 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Seite gesperrt</title><link rel="stylesheet" href="style.css">
 <style>
-body{min-height:100vh;margin:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 50%,#f2e6d0 100%);padding:30px 20px;box-sizing:border-box}
-.box{max-width:620px;width:100%;background:#fffdf9;border:1px solid #eadfcd;border-radius:24px;box-shadow:0 24px 60px rgba(120,90,40,.14);padding:34px 38px;text-align:center}
-.breath{width:96px;height:96px;margin:0 auto 18px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle,#f6d98f 0%,#e9b44c 45%,rgba(233,180,76,0) 72%);animation:br 8s ease-in-out infinite}
-.breath img{width:52px;height:52px;border-radius:13px;box-shadow:0 6px 16px rgba(38,48,79,.3)}
-@keyframes br{0%,100%{transform:scale(.88)}50%{transform:scale(1.08)}}
-h1{font:600 27px/1.25 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 8px}
-.lead{color:var(--mut);font-size:15.5px;margin:0 auto 20px;max-width:480px}
-.why,.plans{text-align:left;border-radius:14px;padding:12px 16px;margin:0 0 12px}
-.why{background:#fffaf0;border:1px solid #f1e3c6}.why b,.plans b{display:block;font-size:11px;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}
-.why b{color:var(--acc)}.why p{margin:0;font:italic 16px/1.5 Fraunces,Georgia,serif;color:var(--fg)}
-.plans{background:#26304f;color:#fff}.plans b{color:#f3c65e}.plans p{color:#fff;margin:3px 0;font:15px/1.5 Fraunces,Georgia,serif}.plans span{color:#f3d58c}
-.prayer{font:italic 15px/1.6 Fraunces,Georgia,serif;color:var(--fg);margin:16px 0 20px}
-.btns{display:flex;flex-direction:column;gap:9px}
-.btns button{padding:13px;border-radius:13px;font-size:15px;font-weight:600}
-#sos{background:#26304f;border-color:#26304f}
-.note{font-size:12px;color:var(--mut);margin-top:16px}
-.links{margin:-4px 0 18px}.links a{color:var(--acc);margin:0 6px}
-.rel{margin-top:18px;border-top:1px solid #eee3cf;padding-top:12px}
-.rel summary{cursor:pointer;color:var(--mut);font-size:13px;list-style:none}.rel summary::-webkit-details-marker{display:none}
-.rel .in{text-align:left;margin-top:12px;background:#fffaf0;border:1px solid #f1e3c6;border-radius:14px;padding:14px 16px}
-.rel p{margin:0 0 10px;font-size:13.5px;color:var(--fg)}
-.rel input{width:100%;box-sizing:border-box;margin-bottom:10px}
-.rel .row{display:flex;gap:8px}.rel .row button{flex:1;padding:10px;border-radius:11px;font-size:13.5px}
+/* Sperrseite «Bild und Ruhe»: links ein warmes Bild mit Gebet, rechts was jetzt hilft */
+html,body{height:100%}
+body{margin:0;display:grid;grid-template-columns:minmax(300px,44%) 1fr;min-height:100vh;background:#fbf4e8}
+.pic{position:relative;background:#c98f3e center/cover no-repeat;display:flex;align-items:flex-end;padding:44px 44px 40px;overflow:hidden}
+.tf-bild::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,rgba(20,24,40,0) 38%,rgba(20,24,40,.66))}
+html.anim .pic{animation:bildIn 1.2s ease both}
+@keyframes bildIn{from{opacity:0;transform:scale(1.03)}to{opacity:1;transform:none}}
+.vers{position:relative;z-index:1;max-width:440px}
+.vers p{margin:0;color:#fff;font:italic 400 25px/1.42 Fraunces,Georgia,serif;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+.side{padding:52px 64px;display:flex;flex-direction:column;overflow:auto;max-height:100vh}
+.inner{max-width:560px;width:100%;margin:auto 0}
+.tag{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:700;color:#a8781f;background:#f8ecd2;border-radius:99px;padding:6px 13px;margin-bottom:18px}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.tag .ic{width:16px;height:16px}
+h1{font:500 36px/1.15 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 12px;color:#26304f;letter-spacing:-.005em}
+.lead{color:#7a6f60;font-size:16.5px;line-height:1.55;margin:0 0 24px}
+.links{margin:-8px 0 22px;display:flex;flex-wrap:wrap;gap:8px}
+.links a{color:#a8781f;text-decoration:none;font-weight:700;font-size:14px;background:#fffdf9;border:1px solid #eadfcd;border-radius:99px;padding:7px 14px}
+.why{border-left:3px solid #e2b553;padding:2px 0 2px 18px;margin:0 0 20px}
+.why b,.plans b{display:block;font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;color:#a8781f;font-weight:700}
+.why p{margin:4px 0 0;font:italic 19px/1.45 Fraunces,Georgia,serif;color:#26304f}
+.plans{margin:0 0 26px}
+.plans p{position:relative;margin:7px 0 0;padding-left:18px;font-size:15px;line-height:1.5;color:#3b4462}
+.plans p::before{content:'';position:absolute;left:0;top:8px;width:7px;height:7px;border-radius:50%;background:#e2b553}
+.plans span{color:#a8781f;font-weight:700}
+.list{background:#fffdf9;border:1px solid #eadfcd;border-radius:18px;overflow:hidden;box-shadow:0 10px 30px rgba(120,90,40,.08)}
+.list button{display:flex;align-items:center;gap:14px;width:100%;text-align:left;padding:14px 18px;border:0;border-top:1px solid #f1e8d8;border-radius:0;background:#fffdf9;color:#26304f;font:600 15px/1.35 Nunito,sans-serif;cursor:pointer;transition:background .15s}
+.list button:hover{background:#fdf7ec}
+.list > button:first-child,.list > button.hidden + button{border-top:0}
+.list .i{width:38px;height:38px;border-radius:11px;display:grid;place-items:center;background:#fbf1dc;color:#a8781f;flex:none}
+.list .t{flex:1;min-width:0}.list .t small{display:block;font-weight:400;color:#857a6a;font-size:13px;margin-top:1px}.list .t small:empty{display:none}
+.list .chev{width:18px;height:18px;opacity:.45}
+.list button.sos{background:#26304f;color:#fff}.list button.sos:hover{background:#2e3a5f}
+.list button.sos .i{background:rgba(243,198,94,.18);color:#f3c65e}.list button.sos .t small{color:#c9cede}
+.note{font-size:12.5px;color:#9a8f7f;margin:14px 0 0}.note:empty{display:none}
+.rel{margin-top:14px}
+.rel summary{cursor:pointer;color:#a8781f;font-size:13px;font-weight:600;list-style:none;display:inline-flex;gap:7px;align-items:center}
+.rel summary .ic{width:16px;height:16px}.rel summary::-webkit-details-marker{display:none}
+.rel .in{margin-top:12px;background:#fffdf9;border:1px solid #eadfcd;border-radius:16px;padding:16px 18px}
+.rel p{margin:0 0 10px;font-size:13.5px;color:#26304f}
+.rel input{width:100%;box-sizing:border-box;margin-bottom:10px;border-radius:10px;padding:9px 11px}
+.rel .row{display:flex;gap:8px}.rel .row button{flex:1;padding:10px;border-radius:11px;font-size:13.5px;font-weight:600}
 .rel .err{color:#b0412e;margin:8px 0 0}
-.rel .frag{border-bottom:1px solid #f1e3c6;padding-bottom:12px;margin-bottom:12px}.rel .ok{color:#4f7a4a;margin:8px 0 0}
+.rel .frag{border-bottom:1px solid #f1e8d8;padding-bottom:12px;margin-bottom:12px}.rel .ok{color:#4f7a4a;margin:8px 0 0}
 .hidden{display:none!important}
+/* Kleines Fenster: Bild als Band oben */
+@media (max-width:880px){
+  body{grid-template-columns:1fr;grid-template-rows:auto 1fr}
+  .pic{min-height:200px;padding:26px 28px}.vers p{font-size:19px}
+  .side{padding:30px 26px 36px;max-height:none;overflow:visible}.inner{margin:0}h1{font-size:29px}
+}
+@media (prefers-reduced-motion:reduce){html.anim .pic{animation:none}}
 </style></head><body>
-<div class="box">
-  <div class="breath"><img src="128.png" alt=""></div>
+<div class="pic tf-bild" id="pic" role="img" aria-label="Ruhiges Bild">
+  <div class="vers">
+    <p class="nur-glaube" id="prayer">„Jesus, ich vertraue auf dich.“</p>
+    <p class="nur-ohne">Atme ein. Atme aus. Du darfst neu wählen.</p>
+  </div>
+</div>
+<main class="side"><div class="inner">
+  <div class="tag"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/></svg><span>Lumen passt auf dich auf</span></div>
   <h1 id="title">Halt. Hier geht es nicht weiter.</h1>
   <p class="lead" id="lead">Diese Seite hätte dir nicht gutgetan. Jetzt ist ein guter Moment, dich neu zu entscheiden. Atme einmal tief durch.</p>
-  <div class="links hidden" id="abendLinks"><a href="lumen://app/tagebuch.html">✎ Tagebuch</a> · <a href="lumen://app/bibel.html">📖 Bibel</a> · <a href="https://www.vaticannews.va/de/tagesevangelium.html">Tagesevangelium</a></div>
+  <div class="links hidden" id="abendLinks"><a href="lumen://app/tagebuch.html">Tagebuch</a><a href="lumen://app/bibel.html">Bibel</a><a href="https://www.vaticannews.va/de/tagesevangelium.html">Tagesevangelium</a></div>
   <div class="why hidden" id="why"><b>Dein Warum</b><p id="whyTxt"></p></div>
   <div class="plans hidden" id="plans"><b>Deine Pläne</b><div id="planList"></div></div>
-  <p class="prayer" id="prayer">„Jesus, ich vertraue auf dich.“</p>
-  <div class="btns">
-    <button id="sos">Notfall-Hilfe starten</button>
-    <button class="sec" id="diary">Ins Tagebuch schreiben, was gerade los ist</button>
-    <button class="sec" id="home">Zur Startseite</button>
+  <div class="list" id="list">
+    <button class="sos" id="sos"><span class="i"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M5.6 5.6l3.6 3.6M14.8 14.8l3.6 3.6M18.4 5.6l-3.6 3.6M9.2 14.8l-3.6 3.6"/></svg></span><span class="t"><span class="l">Notfall-Hilfe starten</span><small>Die Drang-Welle gemeinsam aussitzen</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="diary"><span class="i"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h4L19 9a2.8 2.8 0 0 0-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></svg></span><span class="t"><span class="l">Ins Tagebuch schreiben</span><small>Was ist gerade los?</small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
+    <button id="home"><span class="i"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7"/><path d="M6 10v10h12V10"/><path d="M10 20v-5h4v5"/></svg></span><span class="t"><span class="l">Zur Startseite</span><small></small></span><svg class="ic chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>
   </div>
   <p class="note" id="note"></p>
-  <details class="rel hidden" id="rel"><summary>Seite fälschlich gesperrt? Freigabe durch die Vertrauensperson</summary>
+  <details class="rel hidden" id="rel"><summary><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="15" r="4"/><path d="M11 12l8-8M16 7l2 2M14 9l2 2"/></svg><span>Seite fälschlich gesperrt? Freigabe durch die Vertrauensperson</span></summary>
     <div class="in">
       <div class="frag" id="frag">
         <p><b>Vertrauensperson fragen</b><br>Lumen macht einen Link für den Lumen Begleiter auf ihrem Handy. Sie sieht genau, um welche Seite es geht, und schickt dir einen Antwort-Code.</p>
@@ -55,6 +86,6 @@ h1{font:600 27px/1.25 Fraunces,Georgia,"Times New Roman",serif;margin:0 0 8px}
       <p class="err" id="relErr"></p>
     </div>
   </details>
-</div>
+</div></main>
 <script src="blocked.js"></script>
 <script src="look.js"></script></body></html>
