@@ -8,6 +8,7 @@ const N=[APP+'/node_modules'];
   const kopf=t.slice(a,t.indexOf('\n',a)+1); fs.writeFileSync(up,t.slice(0,a)+kopf+w+t.slice(b)); }
 await esbuild.build({entryPoints:[APP+'/build/classifier-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/classifier.js',minify:true,nodePaths:N,define:{'process.env.NODE_ENV':'"production"'},logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/content-preload-src.js'],bundle:true,format:'cjs',platform:'browser',external:['electron'],loader:{'.css':'text'},outfile:APP+'/ui/content-preload.js',logLevel:'warning'});
+await esbuild.build({entryPoints:[APP+'/build/pdfwerk-src.js'],bundle:true,format:'esm',platform:'browser',outfile:APP+'/ui/pdfwerk.js',minify:true,nodePaths:N,define:{'process.env.NODE_ENV':'"production"'},logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/qr-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/qr.js',minify:true,nodePaths:N,logLevel:'warning'});
 await esbuild.build({entryPoints:[APP+'/build/diktat-src.js'],bundle:true,format:'iife',outfile:APP+'/ui/diktat-whisper.js',minify:true,nodePaths:N,logLevel:'warning'});
 { const { diktatVorbereiten } = await import('./diktat-modell.mjs'); await diktatVorbereiten(APP); }
