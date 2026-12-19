@@ -146,4 +146,48 @@ ov = ov + '<div hidden>' + stubs + '</div>\n'
     '<link rel="stylesheet" href="ios.css"></head><body class="ov-page">\n' + ov +
     '<script src="verses.js"></script><script src="sos.js"></script><script src="bewegung.js"></script><script src="motivation.js"></script>'
     '<script src="ueberlagerung.js"></script><script src="look.js"></script>\n</body></html>\n', encoding='utf-8')
+
+# Haushaltsbuch: Logik (lib/haushalt.js) und Befehle (aus main.js) für JavaScriptCore in der iPhone-App
+def haushalt_werk():
+    m = (src.parent / 'main.js').read_text(encoding='utf-8')
+    t = m[m.index("const hbLib = require('./lib/haushalt');"):m.index("// ---------- Nachschlagen und Übersetzen")]
+    t = t.replace("const hbLib = require('./lib/haushalt');", "const hbLib = module.exports;")
+    la, lb = t.index("const hbLoad = () => {"), t.index("const hbKatIds")
+    t = t[:la] + """const hbLoad = () => {
+  if (hb) return hb;
+  const r = __lesen(); // { daten, fehler } von der iPhone-App (entschlüsselt)
+  hbFehler = !!(r && r.fehler);
+  hb = hbLib.bereinigen(r && r.daten);
+  return hb;
+};
+const hbSave = () => { if (!hbFehler) __schreiben(JSON.stringify(hb)); };
+""" + t[lb:]
+    t = t.replace("ipcMain.handle('haushalt', async (e, cmd, arg) => {\n  if (!(e.sender.getURL() || '').startsWith('lumen://app/haushalt')) return null;\n", "var HB = {};\nHB.handle = (cmd, arg) => {\n")
+    ia, ib = t.index("  if (cmd === 'importWaehlen') {"), t.index("  if (cmd === 'importSpalten'")
+    t = t[:ia] + """  if (cmd === 'importText' && arg && typeof arg.text === 'string') { // Datei hat die iPhone-App gewählt
+    if (arg.text.length > 5e6) return { fehler: 'Die Datei ist zu gross.' };
+    const zeilen = hbLib.csvZerlegen(arg.text), map = hbLib.csvErkennen(zeilen);
+    hbImport = { zeilen, name: String(arg.name || '') };
+    return { name: hbImport.name, kopf: map.kopf >= 0 ? zeilen[map.kopf] : (zeilen[0] || []).map((_, i) => 'Spalte ' + (i + 1)), beispiel: zeilen.slice(map.kopf + 1, map.kopf + 4), map, vorschau: hbLib.csvVorschau(a, zeilen, map) };
+  }
+""" + t[ib:]
+    ea = t.index("  if (cmd === 'export' && arg) {"); eb = t.index("  return null;\n});", ea)
+    t = t[:ea] + """  if (cmd === 'exportText' && arg) { // die iPhone-App sichert den Text als Datei
+    const von = /^\\d{4}(-\\d{2})?$/.test(arg.von || '') ? arg.von : '0000', bis = /^\\d{4}(-\\d{2})?$/.test(arg.bis || '') ? arg.bis + '-99' : '9999';
+    return { name: 'Haushaltsbuch ' + String(arg.name || von).replace(/[\\/\\\\:*?"<>|]+/g, ' ') + '.csv', text: hbLib.csvExport(a, von, bis) };
+  }
+  return null;
+};
+"""
+    for x in ['ipcMain', 'dialog', 'BrowserWindow', 'require(', 'safeStorage']:
+        assert x not in t, 'Haushaltsbuch: unbekannter Aufbau in main.js (' + x + ')'
+    lib = (src.parent / 'lib' / 'haushalt.js').read_text(encoding='utf-8')
+    lib = lib.replace("const crypto = require('crypto');",
+        "const crypto = { randomBytes: n => ({ toString: () => __zufall(n) }), createHash: () => { let s = ''; const h = { update: x => { s += x; return h; }, digest: () => __sha256(s) }; return h; } };")
+    assert 'require(' not in lib, 'lib/haushalt.js: unbekannter Aufbau'
+    (dst / 'haushalt-werk.js').write_text(
+        '// Haushaltsbuch am iPhone: gleiche Logik wie am Mac (lib/haushalt.js + Befehle aus main.js).\n'
+        '// Erzeugt von Werkzeuge/mac-seiten-uebernehmen.py, nicht von Hand ändern.\n'
+        'var module = { exports: {} };\n' + lib + '\n' + t, encoding='utf-8')
+haushalt_werk()
 print('Übernommen nach', dst)

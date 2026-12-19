@@ -115,6 +115,12 @@ final class FilePicker: NSObject, UIDocumentPickerDelegate {
     }
 
     /// Ordner wählen (z. B. iCloud Drive) und als Lesezeichen merken.
+    /// Tabelle (CSV) wählen, z. B. Kontoauszug fürs Haushaltsbuch
+    static func openCSV() async -> URL? {
+        let typen: [UTType] = [.commaSeparatedText, .plainText, UTType(filenameExtension: "csv") ?? .data]
+        return await present(UIDocumentPickerViewController(forOpeningContentTypes: typen, asCopy: true))?.first
+    }
+
     static func folder() async -> URL? {
         await present(UIDocumentPickerViewController(forOpeningContentTypes: [.folder]))?.first
     }

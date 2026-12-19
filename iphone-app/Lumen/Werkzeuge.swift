@@ -4,11 +4,12 @@ import Foundation
 @MainActor
 enum Werkzeuge {
     static let alle = ["tagebuch", "programm", "heute", "patron", "bibel", "statistik", "kalender", "mail", "whatsapp", "telegram", "threema", "zoom",
-                       "aufgaben", "notizen", "karte", "wetter", "nachrichten", "dokumente", "uebersetzer", "nachschlagen", "timer", "fokuszeiten",
-                       "passwoerter", "profil", "sicherung", "darstellung"]
+                       "aufgaben", "notizen", "haushalt", "rechner", "qr", "karte", "wetter", "nachrichten", "dokumente", "uebersetzer", "nachschlagen", "timer", "fokuszeiten",
+                       "passwoerter", "profil", "sicherung", "zuhause", "darstellung", "sprachassistent"]
     static let standard = ["tagebuch", "heute", "bibel", "programm", "kalender", "karte"]
-    /// Seiten, die am iPhone (noch) fehlen: Mail (Person: vorerst nur am Mac), Passwörter (iOS-Schlüsselbund), Profil, Umzug
-    static let nichtAmIPhone: Set<String> = ["mail", "passwoerter", "profil", "sicherung"]
+    /// Seiten, die es am iPhone nicht gibt: Mail (Person: vorerst nur am Mac), Passwörter (iOS-Schlüsselbund),
+    /// Umzug (Mac), Sprachassistent (iOS hört nicht im Hintergrund; dafür Siri-Kurzbefehle)
+    static var nichtAmIPhone: Set<String> = ["mail", "passwoerter", "sicherung", "sprachassistent", "rechner", "qr", "zuhause"]
 
     private static let file: URL = {
         let u = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0].appendingPathComponent("Lumen", isDirectory: true)

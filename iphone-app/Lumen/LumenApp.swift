@@ -1,7 +1,26 @@
 import SwiftUI
+import UserNotifications
+
+/// Mitteilungen (Timer, Wecker, Aufgaben) auch zeigen und hörbar machen, während Lumen offen ist,
+/// und ein Tipp auf eine Timer-Mitteilung öffnet den Timer.
+final class Mitteilungen: NSObject, UNUserNotificationCenterDelegate {
+    static let shared = Mitteilungen()
+    func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
+        [.banner, .list, .sound]
+    }
+    func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        let id = response.notification.request.identifier
+        await MainActor.run {
+            if id.hasPrefix("lumen.timer") || id.hasPrefix("lumen.wecker") { Navigation.shared.openSeite("timer") }
+            else if id.hasPrefix("lumen.aufgabe") { Navigation.shared.openSeite("aufgaben") }
+            else if id == "lumen.abend" || id == "lumen.morgen" { Navigation.shared.openJournal() }
+        }
+    }
+}
 
 @main
 struct LumenApp: App {
+    init() { UNUserNotificationCenter.current().delegate = Mitteilungen.shared }
     @StateObject private var store = AppStore.shared
     @StateObject private var nav = Navigation.shared
 
@@ -151,7 +170,7 @@ final class Navigation: ObservableObject {
                 Task { @MainActor in try? await Task.sleep(nanoseconds: 350_000_000); self.blatt = Blatt(id: name) }
                 break
             }
-            let erlaubt = ["patron", "notizen", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
+            let erlaubt = ["patron", "profil", "haushalt", "notizen", "dokumente", "uebersetzer", "nachschlagen", "werkzeuge", "datenschutz", "warum"]
             guard erlaubt.contains(name) else { break }
             Task { @MainActor in
                 try? await Task.sleep(nanoseconds: 350_000_000)   // erst das alte Blatt schliessen lassen

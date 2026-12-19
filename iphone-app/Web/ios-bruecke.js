@@ -4,7 +4,7 @@
   const listeners = {};
   // Alle Bereiche wie im Mac-Vorladeskript (ui-preload.js); unbekannte Befehle beantwortet die App mit null
   const NS = ['ui', 'calendar', 'history', 'diary', 'look', 'fokus', 'wetter', 'mail', 'karte', 'timer', 'aufgaben', 'notizen', 'side', 'uebersetzer',
-    'werkzeuge', 'nachschlagen', 'dokumente', 'programm', 'schnellsuche', 'profil', 'umzug'];
+    'werkzeuge', 'nachschlagen', 'dokumente', 'programm', 'schnellsuche', 'profil', 'umzug', 'haushalt', 'rechner', 'qr', 'abgleich', 'privat'];
   window.lumen = {
     settings: (cmd, arg) => post('settings', cmd, arg),
     status: () => post('status', 'get'),

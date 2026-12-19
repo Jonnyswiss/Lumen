@@ -575,6 +575,8 @@ private final class WeakUIHandler: NSObject, WKScriptMessageHandlerWithReply {
         }
         if kind == "diary" { return (Diary.shared.handle(cmd, arg), nil) }
         if kind == "ui" { return (Guard.shared.handleUI(cmd, arg), nil) }
+        if kind == "haushalt" { return (await Haushalt.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
+        if kind == "profil" { return (await Profil.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "notizen" { return (await Notes.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "aufgaben" { return (Tasks.handle(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }
         if kind == "dokumente" { return (await Reading.dokumente(cmd, arg, page: message.webView?.url?.lastPathComponent ?? ""), nil) }

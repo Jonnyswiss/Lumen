@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script>
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><script src="ios-bruecke.js"></script><script src="sprache.js"></script><script src="i18n.js"></script>
 <title>Mehr</title><link rel="stylesheet" href="style.css"><style>
 /* «Mehr» am iPhone: alle Werkzeuge wie in der Mac-Seitenleiste (gleiche Gruppen, Namen und Symbole aus symbole.js) */
 body{margin:0;background:var(--bg,#fbf4e8);font-family:Nunito,-apple-system,sans-serif;color:var(--fg,#26304f);padding-bottom:30px}
@@ -25,38 +25,110 @@ h1{font:600 30px Fraunces,Georgia,serif;margin:14px 20px 10px}
 .t.navy{background:#e3e6ef;color:#26304f}
 .t.terra{background:#f6e3d4;color:#b0602e}
 
+
+.kopf{display:flex;align-items:center;justify-content:space-between;margin:14px 20px 10px}
+.kopf h1{margin:0}
+.av{width:40px;height:40px;border-radius:50%;border:0;padding:0;background:linear-gradient(135deg,#e9c98f,#b7811a);color:#fff;font:700 16px Nunito,sans-serif;display:grid;place-items:center;overflow:hidden;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.av img{width:100%;height:100%;object-fit:cover}
+.grp a{float:right;text-transform:none;letter-spacing:0;color:var(--acc,#a8781f);font-weight:600;font-size:14px;cursor:pointer}
+.fav{display:grid;grid-template-columns:repeat(4,1fr);gap:14px 4px;margin:0 16px;background:#fffdf9;border:1px solid #eadfcd;border-radius:16px;padding:14px 6px}
+.fav .f{display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;text-align:center;cursor:pointer;-webkit-tap-highlight-color:transparent;line-height:1.2}
+.fav .t{width:46px;height:46px;border-radius:13px}
+.fav .leer2{grid-column:1/-1;text-align:center;color:var(--mut,#857a6a);font-size:14px;padding:6px}
+#wahlBox{margin:0 16px}
+#timer{display:none;margin:14px 16px 0;background:#26304f;color:#fff;border-radius:14px;padding:11px 16px;justify-content:space-between;align-items:center;font-size:15px;cursor:pointer}
+#timer.an{display:flex}
 </style><link rel="stylesheet" href="ios.css"></head><body>
-<h1>Mehr</h1><input id="q" type="search" placeholder="Suchen" autocomplete="off" autocorrect="off">
+<div class="kopf"><h1>Mehr</h1><button class="av" id="av" aria-label="Mein Profil"></button></div>
+<input id="q" type="search" placeholder="Suchen" autocomplete="off" autocorrect="off">
+<div id="favTeil"><div class="grp">Deine Favoriten <a id="anpassen">Anpassen</a></div><div class="fav" id="fav"></div><div id="wahlBox" hidden></div></div>
+<div id="timer"><span id="tTitel">Timer</span><b id="tRest"></b></div>
 <div id="l"></div>
-<script src="symbole.js"></script><script src="webapps.js"></script>
+<script src="symbole.js"></script><script src="webapps.js"></script><script src="leiste-wahl.js"></script>
 <script>
-const L = window.lumen, esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
-let messenger = [], fehlt = [], gruppen = [];
-const sym = k => { const w = (window.LUMEN_WEBAPPS || []).find(x => x.id === k); return w && w.icon ? `<img src="${w.icon}" alt="">` : window.lumenSvg(k, 20); };
-const row = (k, titel, sub) => `<div class="row" data-k="${esc(k)}"><div class="t ${window.LUMEN_TON[k] || 'gold'}">${sym(k)}</div><div class="x"><b>${esc(titel)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><span class="ch">›</span></div>`;
+// «Mehr» am iPhone (Aufräumen wie Mac 1.95): eigene Favoriten oben, darunter «Alle Werkzeuge» in Themen, Profilbild oben rechts
+const L = window.lumen, $ = id => document.getElementById(id), T = s => (window.t ? window.t(s) : s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
+const TABS = ['tagebuch', 'programm', 'home']; // liegen unten in der Leiste
+let messenger = [], fehlt = [], gruppen = [], fav = [], wahl = null;
+const sym = (k, n) => { const w = (window.LUMEN_WEBAPPS || []).find(x => x.id === k); return w && w.icon ? `<img src="${w.icon}" alt="">` : window.lumenSvg(k, n || 20); };
+const name = k => { const w = (window.LUMEN_WEBAPPS || []).find(x => x.id === k); return w ? w.name : (window.LUMEN_NAMEN[k] || k); };
+const row = (k, titel, sub) => `<div class="row" data-k="${esc(k)}" role="button"><div class="t ${window.LUMEN_TON[k] || 'gold'}">${sym(k)}</div><div class="x"><b>${esc(titel)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</div><span class="ch" aria-hidden="true">›</span></div>`;
 function bauen() {
-  // Tagebuch und Mein Plan sind unten in der Leiste
-  gruppen = window.lumenGruppen(messenger).map(([g, l]) => [g, l.filter(([k]) => !fehlt.includes(k) && !['tagebuch', 'programm'].includes(k)).map(([k, s]) => [k, window.LUMEN_NAMEN[k], s])]);
+  gruppen = window.lumenGruppen(messenger).map(([g, l]) => [g, l.filter(([k]) => !fehlt.includes(k) && !TABS.includes(k)).map(([k, s]) => [k, name(k), s])]);
+  // «Persönlich» gibt es am Mac nur in ⌘K und den Einstellungen; am iPhone hier, mit Face ID und Code
+  for (const g of gruppen) if (g[0] === 'Persönlich') g[1].unshift(['touchid', T('Face ID und Code'), T('Private Bereiche schützen')]);
   const wa = (window.LUMEN_WEBAPPS || []).map(w => [w.id, w.name, w.host]);
   gruppen.splice(3, 0, ['Web-Apps', [...wa, ['werkzeuge', 'Web-App hinzufügen', 'Zum Beispiel Notion oder Outlook']]]);
   gruppen.push(['Lumen', [['hilfe', 'Einführung', 'Lumen kennenlernen'], ['status', 'Status', 'Läuft alles?'], ['datenschutz', 'Datenschutz', 'Was Lumen speichert'], ['settings', 'Einstellungen', 'Schutz, Vertrauensperson, Freigaben']]]);
   zeigen();
 }
+function favZeigen() {
+  const l = fav.filter(k => !TABS.includes(k) && !fehlt.includes(k));
+  $('fav').innerHTML = l.length ? l.map(k => `<div class="f" data-k="${esc(k)}" role="button"><div class="t ${window.LUMEN_TON[k] || 'gold'}">${sym(k, 24)}</div>${esc(name(k))}</div>`).join('')
+    : `<div class="leer2">${esc(T('Tippe auf «Anpassen» und wähle, was du oft brauchst.'))}</div>`;
+}
 function zeigen() {
-  const q = document.getElementById('q').value.trim().toLowerCase();
+  const q = $('q').value.trim().toLowerCase();
+  $('favTeil').hidden = !!q;
   let h = '';
   for (const [g, l] of gruppen) {
-    const li = l.filter(([k, t, s]) => !q || (t + ' ' + (s || '')).toLowerCase().includes(q));
-    if (li.length) h += `<div class="grp">${esc(g)}</div><div class="box">${li.map(([k, t, s]) => row(k, t, s)).join('')}</div>`;
+    const li = l.filter(([k, t, s]) => !q || (t + ' ' + (s || '') + ' ' + T(t) + ' ' + T(s || '')).toLowerCase().includes(q));
+    if (li.length) h += `<div class="grp">${esc(q ? g : g)}</div><div class="box">${li.map(([k, t, s]) => row(k, t, s)).join('')}</div>`;
   }
-  document.getElementById('l').innerHTML = h || '<div class="leer">Nichts gefunden.</div>';
+  $('l').innerHTML = (q ? '' : `<div class="grp">${esc(T('Alle Werkzeuge'))}</div>`) + (h || `<div class="leer">${esc(T('Nichts gefunden.'))}</div>`);
 }
-document.getElementById('q').addEventListener('input', zeigen);
-document.getElementById('l').addEventListener('click', e => { const r = e.target.closest('.row'); if (r) L.ui('seite', r.dataset.k); });
-async function neu() { messenger = (await L.werkzeuge('messenger')) || []; fehlt = (await L.werkzeuge('amIPhone')) || []; bauen(); }
+$('q').addEventListener('input', zeigen);
+const oeffnen = e => { const r = e.target.closest('[data-k]'); if (r && !wahl) L.ui('seite', r.dataset.k); };
+$('l').addEventListener('click', oeffnen);
+$('fav').addEventListener('click', oeffnen);
+$('av').addEventListener('click', () => L.ui('seite', 'profil'));
+$('timer').addEventListener('click', () => L.ui('seite', 'timer'));
+// Favoriten wählen (gleiche Auswahl wie am Mac in der Einrichtung)
+$('anpassen').addEventListener('click', async () => {
+  if (wahl) {
+    const neu = wahl.wahl().filter(k => !TABS.includes(k));
+    fav = (await L.werkzeuge('setzen', neu)) || neu;
+    wahl = null; $('wahlBox').hidden = true; $('wahlBox').innerHTML = ''; $('fav').hidden = false; $('anpassen').textContent = T('Anpassen');
+    favZeigen(); return;
+  }
+  $('fav').hidden = true; $('wahlBox').hidden = false; $('anpassen').textContent = T('Fertig');
+  wahl = window.lumenLeisteWahl($('wahlBox'), { messenger, gewaehlt: fav.filter(k => !TABS.includes(k)) });
+  // Tagebuch und Mein Plan sind unten in der Leiste, Persönliches unter «Alle Werkzeuge»
+  for (const b of $('wahlBox').querySelectorAll('.lw-t')) if (TABS.includes(b.dataset.k) || fehlt.includes(b.dataset.k)) b.remove();
+});
+// Profilbild oder Anfangsbuchstabe
+async function profil() {
+  let bild = null, n = '';
+  try { const p = await L.profil('kopf'); if (p) { bild = p.bild || null; n = p.name || ''; } } catch {}
+  if (!n) try { const lk = await L.look('get'); n = (lk && (lk.anzeigeName || lk.name)) || ''; } catch {}
+  $('av').innerHTML = bild ? `<img src="${esc(bild)}" alt="">` : esc((n.trim()[0] || '·').toUpperCase());
+}
+// Laufender Timer oben (wie am Mac auf jedem Tab)
+let tStand = null, tTick = null;
+function timerZeigen(s) {
+  tStand = s && s.laeuft ? s.laeuft : null;
+  clearInterval(tTick);
+  if (!tStand) { $('timer').classList.remove('an'); return; }
+  const male = () => {
+    const rest = Math.max(0, Math.round((tStand.ende - Date.now()) / 1000));
+    $('tTitel').textContent = '⏱ ' + (tStand.titel || T('Timer')) + (tStand.phase === 'pause' ? ' · ' + T('Pause') : '');
+    $('tRest').textContent = Math.floor(rest / 60) + ':' + String(rest % 60).padStart(2, '0');
+    $('timer').classList.toggle('an', rest > 0);
+  };
+  male(); tTick = setInterval(male, 1000);
+}
+L.on('timer', timerZeigen);
+L.on('look-changed', profil);
+async function neu() {
+  messenger = (await L.werkzeuge('messenger')) || []; fehlt = (await L.werkzeuge('amIPhone')) || [];
+  if (!wahl) fav = (await L.werkzeuge('start')) || [];
+  bauen(); favZeigen(); profil();
+  try { timerZeigen(await L.timer('stand')); } catch {}
+}
 // Symbole für die Lumen-eigenen Einträge
-window.LUMEN_TON.hilfe = 'sonne'; window.LUMEN_TON.status = 'salbei'; window.LUMEN_TON.datenschutz = 'navy';
-const _svg = window.lumenSvg;
-window.lumenSvg = (k, n) => ({ hilfe: 'heute', status: 'fokuszeiten', datenschutz: 'passwoerter', werkzeuge: 'alle' }[k] ? _svg({ hilfe: 'heute', status: 'fokuszeiten', datenschutz: 'passwoerter', werkzeuge: 'alle' }[k], n) : _svg(k, n));
+Object.assign(window.LUMEN_TON, { hilfe: 'sonne', status: 'salbei', datenschutz: 'navy', touchid: 'gold' });
+const _svg = window.lumenSvg, ALIAS = { hilfe: 'heute', status: 'fokuszeiten', datenschutz: 'passwoerter', werkzeuge: 'alle', touchid: 'passwoerter' };
+window.lumenSvg = (k, n) => _svg(ALIAS[k] || k, n);
 neu();
 </script><script src="look.js"></script></body></html>

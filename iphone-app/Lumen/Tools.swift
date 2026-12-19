@@ -168,7 +168,7 @@ enum TimerTool {
 
     private static func save() { saveJSON(t, file) }
     private static func stand() -> [String: Any] { ["laeuft": t["laeuft"] ?? NSNull(), "wecker": t["wecker"] ?? [Any](), "jetzt": now] }
-    private static func send() { Navigation.shared.timerPage.emit("timer", stand()) }
+    private static func send() { Navigation.shared.timerPage.emit("timer", stand()); Navigation.shared.mehrPage.emit("timer", stand()) }
     private static func num(_ v: Any?) -> Double { (v as? NSNumber)?.doubleValue ?? 0 }
     private static func hm(_ ms: Double) -> String {
         let f = DateFormatter(); f.dateFormat = "HH:mm"
@@ -268,7 +268,7 @@ enum TimerTool {
     }
 
     static func handle(_ cmd: String, _ arg: Any?, page: String) -> Any? {
-        guard page == "timer.html" else { return nil }
+        guard page == "timer.html" || (page == "mehr.html" && cmd == "stand") else { return nil }
         switch cmd {
         case "stand":
             return stand()

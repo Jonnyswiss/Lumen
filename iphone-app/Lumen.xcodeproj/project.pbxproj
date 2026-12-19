@@ -301,6 +301,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Lumen;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lumen zeigt das Wetter an deinem Ort an. Der Standort wird nur dafür verwendet.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lumen braucht die Kamera, um QR-Codes zu lesen und Fotos für dein Profil oder deine Notizen aufzunehmen. Bilder bleiben auf dem iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumen braucht das Mikrofon zum Diktieren. Die Sprache wird nur auf dem iPhone erkannt.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumen wandelt deine Sprache beim Diktieren direkt auf dem iPhone in Text um.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Mit Face ID öffnest du deine privaten Bereiche wie Tagebuch und Notizen. Dein Gesicht bleibt im iPhone.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumen zeigt deine Termine im Lumen-Kalender neben dem Kirchenjahr an. Nichts davon verlässt das iPhone.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
@@ -336,6 +339,9 @@
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_KEY_CFBundleDisplayName = Lumen;
 				INFOPLIST_KEY_NSLocationWhenInUseUsageDescription = "Lumen zeigt das Wetter an deinem Ort an. Der Standort wird nur dafür verwendet.";
+				INFOPLIST_KEY_NSCameraUsageDescription = "Lumen braucht die Kamera, um QR-Codes zu lesen und Fotos für dein Profil oder deine Notizen aufzunehmen. Bilder bleiben auf dem iPhone.";
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Lumen braucht das Mikrofon zum Diktieren. Die Sprache wird nur auf dem iPhone erkannt.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Lumen wandelt deine Sprache beim Diktieren direkt auf dem iPhone in Text um.";
 				INFOPLIST_KEY_NSFaceIDUsageDescription = "Mit Face ID öffnest du deine privaten Bereiche wie Tagebuch und Notizen. Dein Gesicht bleibt im iPhone.";
 				INFOPLIST_KEY_NSCalendarsFullAccessUsageDescription = "Lumen zeigt deine Termine im Lumen-Kalender neben dem Kirchenjahr an. Nichts davon verlässt das iPhone.";
 				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;

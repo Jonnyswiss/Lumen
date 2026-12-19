@@ -190,7 +190,7 @@ enum Notes {
             if st.enabled && st.imageFilter {
                 let r = await Classifier.shared.classify(src: "", dataUrl: s)
                 guard r["ok"] as? Bool == true else { return ["ok": false, "error": "Das Bild liess sich nicht prüfen."] }
-                if let sc = r["scores"] as? [String: Any], Classifier.isBad(sc, strict: st.strict) {
+                if let sc = r["scores"] as? [String: Any], Verdict.isBad(sc, strict: st.strict) {
                     return ["ok": false, "error": "Lumen hat dieses Bild nicht eingefügt."]
                 }
             }
