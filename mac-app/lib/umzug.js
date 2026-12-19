@@ -1,20 +1,28 @@
 // Umzug und Sicherung: alle persönlichen Lumen-Daten in einer Datei, mit eigenem Passwort verschlüsselt
-// (AES-256-GCM, Schlüssel per scrypt). Passwörter, Profil und Mail-Passwort sind am Mac mit dem Schlüsselbund
+// (AES-256-GCM, Schlüssel per scrypt). Passwörter, Profil und Mail-Passwort sind am Mac mit dem Lumen-Tresor (lib/tresor.js)
 // verschlüsselt, der auf einem neuen Mac anders ist: Sie werden für die Datei entschlüsselt und dort neu verschlüsselt.
 // Filter- und Schutzeinstellungen gehören der Vertrauensperson und sind absichtlich nicht dabei.
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json'];
+const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'haushalt.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json'];
 const KDF = { N: 1 << 15, maxmem: 64 << 20 };
 
-function lesen(dir, n) { try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; } }
+const tagebuchDatei = require('./tagebuch-datei');
+function lesen(dir, n, safeStorage) {
+  if (n === 'tagebuch.json' || n === 'haushalt.json') { // verschlüsselt mit dem Schlüsselbund (lib/tagebuch-datei.js)
+    const r = tagebuchDatei.lesen(path.join(dir, n), safeStorage);
+    if (r.fehler) throw new Error(n === 'haushalt.json' ? 'Das Haushaltsbuch liess sich nicht öffnen' : 'Das Tagebuch liess sich nicht öffnen');
+    return r.daten;
+  }
+  try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; }
+}
 
 function packen(dir, safeStorage, pw) {
   const dec = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return null; } };
   const files = {};
-  for (const n of DATEIEN) { const j = lesen(dir, n); if (j != null) files[n] = j; }
+  for (const n of DATEIEN) { const j = lesen(dir, n, safeStorage); if (j != null) files[n] = j; }
   // Schlüsselbund-Geheimnisse im Klartext nur innerhalb der verschlüsselten Datei
   if (files['passwoerter.json'] && Array.isArray(files['passwoerter.json'].items)) files['passwoerter.json'] = { ...files['passwoerter.json'], items: files['passwoerter.json'].items.map(i => ({ ...i, pw: dec(i.pw), klar: true })).filter(i => i.pw != null) };
   if (files['profil.json']) { const p = files['profil.json']; files['profil.json'] = { klar: true, a: p.a ? dec(p.a) : null, z: p.z ? dec(p.z) : null }; }
@@ -42,16 +50,17 @@ function einspielen(dir, safeStorage, inhalt) {
   for (const [n, j] of Object.entries(files)) {
     if (!DATEIEN.includes(n) || j == null || typeof j !== 'object') continue;
     if (n === 'tagebuch.json') {
-      const cur = lesen(dir, n);
+      const cur = lesen(dir, n, safeStorage);
       if (cur && cur.days && Object.keys(cur.days).length) {
         for (const [k, v] of Object.entries(j.days || {})) if (!cur.days[k]) cur.days[k] = v;
         if (!cur.config || !Object.keys(cur.config).length) cur.config = j.config || {};
         cur.milestones = [...new Set([...(cur.milestones || []), ...(j.milestones || [])])];
         if (!cur.plaene && !cur.programm && (j.plaene || j.programm)) { if (j.plaene) cur.plaene = j.plaene; else cur.programm = j.programm; }
-        schreiben(n, cur); continue;
+        tagebuchDatei.schreiben(path.join(dir, n), cur, safeStorage); fertig.push(n); continue;
       }
-      schreiben(n, j); continue;
+      tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue;
     }
+    if (n === 'haushalt.json') { tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue; }
     if (n === 'passwoerter.json') { schreiben(n, { ...j, items: (j.items || []).filter(i => i.pw != null).map(({ klar, ...i }) => ({ ...i, pw: enc(i.pw) })) }); continue; }
     if (n === 'profil.json') { schreiben(n, { a: j.a ? enc(j.a) : undefined, z: j.z ? enc(j.z) : undefined, u: Date.now() }); continue; }
     if (n === 'mail.json') { schreiben(n, Array.isArray(j.konten) ? { konten: j.konten.map(k => ({ ...k, pass: enc(k.pass) })) } : j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }

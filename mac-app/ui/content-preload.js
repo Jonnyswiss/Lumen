@@ -165,7 +165,7 @@ var require_lt = __commonJS({
       "\u{1F511} Vorgeschlagen. Lumen bietet das Speichern an.",
       "Passwort in Lumen aktualisieren?",
       "Passwort in Lumen speichern?",
-      "{0}{1} \xB7 verschl\xFCsselt im Schl\xFCsselbund",
+      "{0}{1} \xB7 verschl\xFCsselt",
       "Aktualisieren",
       "Speichern",
       "Nicht jetzt",
@@ -341,7 +341,7 @@ var require_pw_src = __commonJS({
       const b = document.createElement("b");
       b.textContent = lt(o.state === "changed" ? "Passwort in Lumen aktualisieren?" : "Passwort in Lumen speichern?");
       const sm = document.createElement("small");
-      sm.textContent = lt("{0}{1} \xB7 verschl\xFCsselt im Schl\xFCsselbund", o.host, o.user ? " \xB7 " + o.user : "");
+      sm.textContent = lt("{0}{1} \xB7 verschl\xFCsselt", o.host, o.user ? " \xB7 " + o.user : "");
       const row = document.createElement("div");
       row.className = "row";
       const mk = (txt, action, p) => {

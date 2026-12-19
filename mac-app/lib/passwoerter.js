@@ -1,4 +1,4 @@
-// Eigener Passwortspeicher: Passwörter werden mit dem Schlüsselbund des Macs verschlüsselt (Electron safeStorage).
+// Eigener Passwortspeicher: Passwörter werden verschlüsselt (am Mac mit lib/tresor.js, unter Windows mit safeStorage/DPAPI).
 // Die Datei enthält nie ein Passwort im Klartext. Fremde Seiten bekommen nur Passwörter ihrer eigenen Adresse.
 const fs = require('fs');
 const path = require('path');
@@ -65,6 +65,12 @@ function create(dir, safeStorage) {
       if (pw) i.pw = enc(pw);
       if (notiz != null) i.notiz = String(notiz).slice(0, 1000);
       i.u = Date.now(); save(); return pub(i);
+    },
+    // IDs der Anmeldungen, deren Passwort auch bei einer anderen Anmeldung steht (nur Vergleich im Speicher)
+    mehrfach() {
+      const nach = new Map();
+      for (const i of load().items) { const pw = dec(i.pw); if (pw == null) continue; const h = crypto.createHash('sha256').update(pw).digest('hex'); nach.set(h, (nach.get(h) || []).concat(i.id)); }
+      return [...nach.values()].filter(v => v.length > 1).flat();
     },
     remove(id) { const d = load(); d.items = d.items.filter(x => x.id !== id); save(); return true; },
     never(host) { const d = load(), b = baseDomain(host); if (!d.never.includes(b)) d.never.push(b); save(); return true; },

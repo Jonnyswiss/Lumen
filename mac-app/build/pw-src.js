@@ -77,7 +77,7 @@ async function scan() {
 function toast(o) {
   const r = ui(); const t = document.createElement('div'); t.className = 'toast';
   const b = document.createElement('b'); b.textContent = lt(o.state === 'changed' ? 'Passwort in Lumen aktualisieren?' : 'Passwort in Lumen speichern?');
-  const sm = document.createElement('small'); sm.textContent = lt('{0}{1} · verschlüsselt im Schlüsselbund', o.host, o.user ? ' · ' + o.user : '');
+  const sm = document.createElement('small'); sm.textContent = lt('{0}{1} · verschlüsselt', o.host, o.user ? ' · ' + o.user : '');
   const row = document.createElement('div'); row.className = 'row';
   const mk = (txt, action, p) => { const x = document.createElement('button'); x.textContent = lt(txt); if (p) x.className = 'p'; x.onclick = async () => { await call('decide', { token: o.token, action }); t.remove(); }; return x; };
   row.append(mk(o.state === 'changed' ? 'Aktualisieren' : 'Speichern', 'save', true), mk('Nicht jetzt', 'later'));

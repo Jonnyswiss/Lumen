@@ -1,9 +1,17 @@
-const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen } = require('electron');
 const i18n = require('./lib/i18n'); // Lumen in vier Sprachen: übersetzt Menüs, Dialoge und Mitteilungen
 const { Notification } = i18n.einhaengen(require('electron'));
 const pwLib = require('./lib/passwoerter');
+// Mac: eigener Tresor statt Schlüsselbund, damit macOS nach Updates nicht mehr nach dem Passwort fragt (siehe lib/tresor.js).
+// Windows: Datenverschlüsselung von Windows (fragt nie nach).
+const tresorLib = require('./lib/tresor');
+let tresor = null;
+const safeStorage = process.platform === 'darwin'
+  ? ['isEncryptionAvailable', 'encryptString', 'decryptString'].reduce((o, f) => (o[f] = (...a) => (tresor || (tresor = tresorLib.create(app.getPath('userData'), { name: app.getName(), fallback: schluesselbundSpeicher })))[f](...a), o), {})
+  : schluesselbundSpeicher;
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
+const privatLib = require('./lib/privat'); // Touch ID / eigener Code für private Bereiche (1.87)
 const path = require('path');
 const { pathToFileURL } = require('url');
 const settings = require('./lib/settings');
@@ -20,6 +28,19 @@ if (app.isPackaged && ['remote-debugging-port', 'remote-debugging-pipe', 'remote
 }
 
 const UI = path.join(__dirname, 'ui');
+
+// ---------- Private Bereiche (Touch ID oder eigener Code, 1.87) ----------
+// Jeder Kanal einer Lumen-Seite gibt nichts heraus, solange ihr privater Bereich gesperrt ist.
+// So bleibt z. B. das Tagebuch zu, auch wenn die Seite auf einem Umweg geladen würde.
+let privatSt = null;
+const pv = () => privatSt || (privatSt = privatLib.create(app.getPath('userData'), { nurMitCode: process.platform !== 'darwin' }));
+{
+  const ipcHandle = ipcMain.handle.bind(ipcMain);
+  ipcMain.handle = (kanal, fn) => ipcHandle(kanal, (e, ...a) => {
+    if (kanal !== 'privat') { let u = ''; try { u = e.sender.getURL() || ''; } catch {} const seite = privatLib.seiteVon(u); if (seite && pv().gesperrt(seite)) return null; }
+    return fn(e, ...a);
+  });
+}
 const DATA = path.join(__dirname, 'data');
 const BLOCKED = 'lumen://app/blocked.html';
 const START = 'lumen://app/start.html';
@@ -541,15 +562,16 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { einstellungen: 'Einstellungen', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
-  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); layout(); inner.view.webContents.focus(); return inner.shim; }
+  const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
+  if (inner && inner.name === name && inner.view.webContents && !inner.view.webContents.isDestroyed()) { if (hash) { if (zu) inner.warte = hash; else inner.view.webContents.loadURL('lumen://app/' + name + '.html' + hash); } layout(); inner.view.webContents.focus(); return inner.shim; }
   closeInner(true);
   const view = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
   view.setBackgroundColor('#fbf4e8');
   win.contentView.addChildView(view);
-  view.webContents.loadURL('lumen://app/' + name + '.html' + (hash || ''));
+  view.webContents.loadURL(zu ? 'lumen://app/privat.html#' + name : 'lumen://app/' + name + '.html' + (hash || ''));
   view.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   const vwc = view.webContents; // nach dem Schliessen ist view.webContents nicht mehr gesetzt
   const shim = {
@@ -558,7 +580,7 @@ function innerPage(name, hash) {
     focus: () => { if (vwc && !vwc.isDestroyed()) vwc.focus(); }, show: () => layout(), close: () => { if (inner && inner.view === view) closeInner(); },
     isMinimized: () => false, restore: () => {}, on: () => {}, setMenuBarVisibility: () => {}
   };
-  inner = { name, view, shim };
+  inner = { name, view, shim, warte: zu ? (hash || '') : '' };
   layout(); view.webContents.focus();
   win.webContents.send('inner', { name, title: INNER_TITLES[name] || 'Lumen' });
   return shim;
@@ -589,7 +611,7 @@ function layout() {
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
     if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
-    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: messengerAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
@@ -601,19 +623,19 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
   if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
-  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
+  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k)) && (k !== 'zuhause' || s.zuhauseSchutz)).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
 ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
-  if (cmd === 'messenger') return messengerAn();
+  if (cmd === 'messenger') return sichtbarAn();
   if (cmd === 'webapps') return webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, stufe: dienste.stufe(w.url, s) }));
   if (cmd === 'webappPruefen') { const u = waAdresse(arg); return u ? { ...waPruefen(u), url: u } : { ok: false, leer: true }; }
   if (cmd === 'webappNeu') return webAppNeu(arg);
@@ -635,7 +657,7 @@ ipcMain.handle('side', (e, cmd) => {
 function seiteOeffnen(arg) {
   const t = active();
   if (locked || overlay) return;
-  if (arg === 'tagebuch') openDiary(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
+  if (arg === 'tagebuch') openDiary(); else if (arg === 'verlaufSeite') openHistory(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
 }
 // Webseiten zoomen: ⌘+ / ⌘− / ⌘0, Trackpad und Knopf in der Leiste. Chromium merkt sich die Stufe je Webseite.
 const ZOOM_STUFEN = [0.5, 0.67, 0.75, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2, 2.5, 3];
@@ -793,7 +815,7 @@ function newTab(url = START, hintergrund) {
   wc.on('zoom-changed', (ev, dir) => seiteZoom(dir === 'in' ? 1 : -1));
   wc.on('did-navigate', () => setTimeout(zoomMelden, 300));
   wc.setWindowOpenHandler(({ url, disposition }) => { if (messengerLink(url)) return { action: 'deny' }; if (/^https?:/.test(url)) newTab(url, disposition === 'background-tab'); return { action: 'deny' }; }); // ⌘-Klick: neuer Tab im Hintergrund
-  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
+  wc.on('will-navigate', (ev, url) => { if (url.startsWith('lumen://app/tagebuch')) { ev.preventDefault(); return openDiary(); } { const sv = privatLib.seiteVon(url); if (sv && pv().geschuetzt(sv)) { ev.preventDefault(); return seiteOeffnen(sv === 'verlauf' ? 'verlaufSeite' : sv); } } if (ev.isMainFrame !== false && messengerLink(url, wc)) return ev.preventDefault(); if (!/^(https?|lumen):/.test(url)) { ev.preventDefault(); if (/^mailto:/.test(url)) shell.openExternal(url); } });
   wc.on('will-redirect', (ev, url, inPlace, mainFrame) => { if ((ev.isMainFrame != null ? ev.isMainFrame : mainFrame) && /^https?:/.test(wc.getURL()) && messengerLink(url, wc)) ev.preventDefault(); }); // Umleitung einer Seite zu wa.me & Co.
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
@@ -999,11 +1021,11 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
   if (!palette || e.sender !== palette.webContents) return null;
   if (cmd === 'daten') {
     const t = active(), url = t ? t.view.webContents.getURL() : '';
-    return { messenger: messengerAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
+    return { messenger: sichtbarAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
       gesperrt: !!locked, glaube: glaube(), web: /^https?:/.test(url) && !inner, werbe: werbe.info(/^https?:/.test(url) ? url : '') };
   }
   if (cmd === 'verlauf') {
-    const q = String(arg || '').toLowerCase().trim(); if (q.length < 2) return [];
+    const q = String(arg || '').toLowerCase().trim(); if (q.length < 2 || pv().gesperrt('verlauf')) return []; // Verlauf ist privat und gerade zu
     const seen = new Set(), out = [];
     const h = histLoad();
     for (let i = h.length - 1; i >= 0 && out.length < 6; i--) {
@@ -1445,8 +1467,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -1464,7 +1486,7 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (cmd === 'programm') { openPage('programm'); return true; }
   if (cmd === 'karte') { openPage('karte'); return true; }
   if (cmd === 'werkzeug' && WERKZEUGE.includes(arg)) { openPage(arg); return true; }
-  if (cmd === 'seite' && (WZ_ALLE.includes(arg) || arg === 'werkzeuge' || istWebApp(arg))) { seiteOeffnen(arg); return true; }
+  if (cmd === 'seite' && (WZ_ALLE.includes(arg) || arg === 'werkzeuge' || arg === 'abgleich' || istWebApp(arg))) { seiteOeffnen(arg); return true; }
   if (cmd === 'symbole') return wzStart();
   const dd = diaryLoad(), c = dd.config || {}, x = dd.days[todayStr()] || {};
   const routine = (Array.isArray(c.routine) ? c.routine : DEFAULT_ROUTINE);
@@ -1478,12 +1500,27 @@ ipcMain.handle('startInfo', (e, cmd, arg) => {
 });
 
 // ---- Tagebuch (bleibt nur auf diesem Mac, im Benutzerordner) ----
-let diaryWin = null, diaryFile = null, diary = null;
+let diaryWin = null, diaryFile = null, diary = null, diaryVerschl = false, diaryFehler = false;
+const tagebuchDatei = require('./lib/tagebuch-datei');
+function diaryWrite() { // nie über ein Tagebuch schreiben, das sich nicht öffnen liess
+  if (!diary || diaryFehler || !diaryFile) return;
+  try { diaryVerschl = tagebuchDatei.schreiben(diaryFile, diary, safeStorage, diaryVerschl) || diaryVerschl; } catch (e) { console.error('Tagebuch', e.message); }
+}
 function diaryLoad() {
   if (diary) return diary;
   diaryFile = path.join(app.getPath('userData'), 'tagebuch.json');
-  try { diary = JSON.parse(fs.readFileSync(diaryFile, 'utf8')); } catch { diary = {}; }
+  // Verschlüsselt (lib/tagebuch-datei.js; am Mac über lib/tresor.js); unter Windows ist safeStorage vor «ready» nicht erreichbar
+  const r = tagebuchDatei.lesen(diaryFile, app.isReady() ? safeStorage : null);
+  if (r.fehler && r.verschluesselt && !app.isReady()) return { days: {}, config: { v19: true } }; // vorläufig, nicht merken
+  diaryVerschl = r.verschluesselt;
+  if (r.fehler) {
+    diaryFehler = true; diary = { days: {}, config: { v19: true } };
+    setTimeout(() => dialog.showMessageBox({ type: 'warning', message: 'Tagebuch gerade nicht lesbar', detail: 'Dein Tagebuch ist verschlüsselt und liess sich gerade nicht öffnen. Lumen hat nichts daran verändert. Bitte Lumen neu starten und, falls der Mac nach dem Schlüsselbund fragt, «Immer erlauben» wählen.' }).catch(() => {}), 1500);
+    return diary;
+  }
+  diary = r.daten && typeof r.daten === 'object' ? r.daten : {};
   if (!diary.days) diary.days = {};
+  if (!diaryVerschl && Object.keys(diary.days).length && tagebuchDatei.verfuegbar(safeStorage) && app.isReady()) setTimeout(diarySave, 0); // bisher unverschlüsselt: jetzt verschlüsseln
   // Wer Lumen schon vor 1.9 nutzte, behält die bisherigen Vorgaben als eigene Einträge
   const c0 = diary.config ||= {};
   if (!c0.v19 && !Object.keys(diary.days).length) c0.v19 = true; // neues, leeres Tagebuch
@@ -1495,7 +1532,7 @@ function diaryLoad() {
   }
   return diary;
 }
-function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; if (typeof syncSoon === 'function') syncSoon(); try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {} }
+function diarySave() { if (typeof riskCache !== 'undefined') riskCache.t = 0; if (typeof syncSoon === 'function') syncSoon(); if (typeof abBald === 'function') abBald(); diaryWrite(); }
 ipcMain.handle('diary', (e, cmd, arg) => {
   const d = diaryLoad();
   if (cmd === 'get') { flushUsage(); return d; }
@@ -1690,6 +1727,7 @@ function mergeDiary(a, b) {
 function syncSoon() { const st = syncState(); if (!st.on || syncing) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 15000); }
 function syncNow() {
   const st = syncState(); if (!st.on || syncing) return;
+  diaryLoad(); if (diaryFehler) return; // Tagebuch liess sich nicht öffnen: nichts abgleichen
   syncing = true;
   try {
     const key = Buffer.from(st.key, 'base64'), salt = Buffer.from(st.salt, 'base64');
@@ -1699,7 +1737,7 @@ function syncNow() {
       if (f.salt !== st.salt) throw new Error('Die Datei in iCloud wurde mit einem anderen Passwort erstellt. Bitte den Abgleich neu einschalten.');
       merged = mergeDiary(diaryLoad(), decryptDiary(f, key));
       diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.plaene) { diary.plaene = merged.plaene; delete diary.programm; } for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (merged[f]) diary[f] = merged[f];
-      try { fs.writeFileSync(diaryFile + '.tmp', JSON.stringify(diary)); fs.renameSync(diaryFile + '.tmp', diaryFile); } catch {}
+      diaryWrite();
     }
     fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true });
     const { sosUntil: _a, sosEntry: _b, ...shareable } = diary;
@@ -1726,6 +1764,257 @@ function syncSetup(pw) {
   return st.error ? { ok: false, error: st.error } : { ok: true, last: st.last };
 }
 
+// ---- Abgleich zwischen Geräten (1.82): Tagebuch, Notizen, Passwörter, Aufgaben, Lesezeichen, Web-Apps, Profil, Darstellung ----
+// Verschlüsselt in iCloud Drive/Lumen/Abgleich (lib/abgleich.js). Der Schutz (Filter, Passwort, Sperren, Zeiten, Freigabe-Codes)
+// und Mail-Konten werden absichtlich nie abgeglichen, damit niemand über ein anderes Gerät den Schutz lockern kann.
+const abLib = require('./lib/abgleich');
+const AB_ORDNER = path.join(ICLOUD, 'Lumen', 'Abgleich');
+const AB_TRESOR = path.join(AB_ORDNER, 'tresor.json');
+const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, lesezeichen: true, webapps: true, profil: false, darstellung: false };
+const AB_HEIKEL = ['passwoerter', 'profil'];
+let abSt = null, abKey = null, abLaeuft = false, abT = null;
+const abFile = () => path.join(app.getPath('userData'), 'abgleich-geraete.json');
+function abLaden() {
+  if (abSt) return abSt;
+  try { abSt = JSON.parse(fs.readFileSync(abFile(), 'utf8')); } catch { abSt = {}; }
+  abSt.bereiche = { ...AB_STANDARD, ...(abSt.bereiche || {}) }; abSt.basis ||= {}; abSt.stand ||= {}; abSt.fehlerB ||= {};
+  return abSt;
+}
+function abSpeichern() { try { fs.writeFileSync(abFile() + '.tmp', JSON.stringify(abSt), { mode: 0o600 }); fs.renameSync(abFile() + '.tmp', abFile()); } catch {} }
+function abSchluessel() {
+  if (abKey) return abKey;
+  const st = abLaden(); if (!st.schluessel) return null;
+  try { abKey = Buffer.from(safeStorage.decryptString(Buffer.from(st.schluessel, 'base64')), 'base64'); } catch { abKey = null; }
+  return abKey && abKey.length === 32 ? abKey : null;
+}
+const abDec = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return null; } };
+const abEnc = t => safeStorage.encryptString(String(t)).toString('base64');
+const abJson = n => { try { return JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), n), 'utf8')); } catch { return null; } };
+const abSchreibeJson = (n, j) => { const f = path.join(app.getPath('userData'), n); fs.writeFileSync(f + '.tmp', JSON.stringify(j), { mode: 0o600 }); fs.renameSync(f + '.tmp', f); };
+const abUrlOk = u => typeof u === 'string' && /^https?:\/\/[^\s]{1,2000}$/i.test(u);
+// Bilder aus Notizen und Profil kommen von einem anderen Gerät: auch hier durch den Bildfilter
+async function abBildOk(url) {
+  const m = /^data:(image\/(png|jpeg|webp|gif));base64,([A-Za-z0-9+/=]+)$/.exec(url || '');
+  if (!m || url.length > 6e6) return false;
+  if (s.enabled === false || s.imageFilter === false) return true;
+  try { const r = await classifyBytes(Buffer.from(m[3], 'base64'), m[1]); return !!r.ok && verdictOf(r.scores) !== 'bad'; } catch { return false; }
+}
+function diaryUebernehmen(m) {
+  diaryLoad();
+  diary.days = m.days || {}; diary.config = m.config || diary.config; diary.milestones = m.milestones || [];
+  if (m.plaene) { diary.plaene = m.plaene; delete diary.programm; }
+  for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (m[f]) diary[f] = m[f];
+  diarySave(); if (diaryWin && !diaryWin.isDestroyed()) broadcastDiary();
+}
+const AB = {
+  tagebuch: {
+    lesen() {
+      const d = diaryLoad();
+      // Verschlüsseltes Tagebuch (lib/tagebuch-datei.js), das sich nicht öffnen liess: nichts abgleichen
+      if (typeof diaryFehler !== 'undefined' && diaryFehler) throw new Error('Das Tagebuch liess sich auf diesem Mac nicht öffnen.');
+      const { sosUntil: _a, sosEntry: _b, ...rest } = d; return JSON.parse(JSON.stringify(rest));
+    },
+    zusammen(key, l, f) { return { obj: mergeDiary(l, f), basis: {} }; },
+    schreiben: m => diaryUebernehmen(m)
+  },
+  notizen: {
+    lesen() { if (nz) nzSave(true); const a = nzLoad(); return { ordner: a.ordner, notizen: a.notizen }; },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const o = abLib.dreiWege(key, l.ordner, f.ordner, b.o, x => x && x.id, { fernZuerst });
+      const n = abLib.dreiWege(key, l.notizen, f.notizen, b.n, x => x && x.id, { fernZuerst,
+        zeit: x => x.geaendert || x.erstellt || 0,
+        // Gleiche Kopie auf jedem Gerät (ID aus dem Inhalt), damit sie nicht doppelt entsteht
+        kopie: x => x.geloescht ? null : { ...x, id: x.id + '-k' + abLib.pruefwert(key, x).replace(/[^a-z0-9]/gi, '').slice(0, 6).toLowerCase(), titel: ((x.titel || 'Notiz') + ' (Fassung von anderem Gerät)').slice(0, 200), pin: false }
+      });
+      return { obj: { ordner: o.liste, notizen: n.liste }, basis: { o: o.basis, n: n.basis } };
+    },
+    async pruefen(m, l) {
+      const alt = new Map((l.notizen || []).map(x => [x.id, abLib.stabil(x)]));
+      const ordnerIds = new Set((m.ordner || []).map(o => o.id));
+      m.ordner = (m.ordner || []).filter(o => o && typeof o.id === 'string' && typeof o.name === 'string').slice(0, 60).map(o => ({ id: o.id.slice(0, 40), name: o.name.slice(0, 40), farbe: NZ_FARBEN.includes(o.farbe) ? o.farbe : NZ_FARBEN[0] }));
+      const out = [];
+      for (const n of m.notizen || []) {
+        if (!n || typeof n.id !== 'string') continue;
+        if (alt.get(n.id) === abLib.stabil(n)) { out.push(n); continue; } // unverändert von hier
+        let html = String(n.html || '');
+        for (const mm of [...html.matchAll(/src="(data:image[^"]+)"/g)]) {
+          const u = mm[1]; if (nzBilder.has(nzBildHash(u))) continue;
+          if (await abBildOk(u)) nzBilder.add(nzBildHash(u)); // sonst entfernt nzHtml das Bild
+        }
+        out.push({ id: n.id.slice(0, 60), erstellt: +n.erstellt || Date.now(), geaendert: +n.geaendert || 0, titel: String(n.titel || '').replace(/[\r\n]+/g, ' ').slice(0, 200), html: nzHtml(html), ordner: ordnerIds.has(n.ordner) ? n.ordner : '', pin: !!n.pin, geloescht: +n.geloescht || 0 });
+      }
+      m.notizen = out;
+    },
+    schreiben(m) { const a = nzLoad(); a.ordner = m.ordner; a.notizen = m.notizen; nzSave(true); }
+  },
+  passwoerter: {
+    lesen() {
+      const d = abJson('passwoerter.json') || {}; const items = [];
+      for (const i of d.items || []) { const pw = abDec(i.pw); if (pw == null) throw new Error('Passwörter liessen sich nicht entschlüsseln.'); items.push({ ...i, pw }); }
+      return { items, never: d.never || [] };
+    },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const id = i => i && typeof i.host === 'string' ? i.host.toLowerCase().replace(/^www\./, '') + '\n' + String(i.user || '') : null;
+      const it = abLib.dreiWege(key, l.items, f.items, b.i, id, { zeit: i => i.u || i.t || 0, fernZuerst });
+      const nv = abLib.dreiWege(key, l.never, f.never, b.n, x => typeof x === 'string' ? x : null, { fernZuerst });
+      return { obj: { items: it.liste, never: nv.liste }, basis: { i: it.basis, n: nv.basis } };
+    },
+    schreiben(m) {
+      const d = abJson('passwoerter.json') || {};
+      const items = m.items.filter(i => i && typeof i.pw === 'string' && typeof i.host === 'string').map(i => ({ id: String(i.id || nzId()), host: i.host.slice(0, 200), user: String(i.user || '').slice(0, 200), pw: abEnc(i.pw), notiz: String(i.notiz || '').slice(0, 500), t: +i.t || Date.now(), u: +i.u || +i.t || Date.now() }));
+      abSchreibeJson('passwoerter.json', { ...d, items, never: m.never.filter(x => typeof x === 'string').slice(0, 500) }); pwStore = null;
+    }
+  },
+  aufgaben: {
+    lesen() { return { liste: agLoad().liste }; },
+    zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.id, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
+    schreiben(m) { const a = agLoad(); a.liste = m.liste.map(agClean).filter(Boolean); agSave(); }
+  },
+  lesezeichen: {
+    lesen() { if (!bookmarks) loadBookmarks(); return { liste: bookmarks }; },
+    zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.url, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
+    schreiben(m) { bookmarks = m.liste.filter(x => x && abUrlOk(x.url)).slice(0, 500).map(x => ({ url: x.url, title: String(x.title || x.url).slice(0, 120) })); saveBookmarks(); sendTabs(); }
+  },
+  webapps: {
+    lesen() { return { liste: webAppsLaden() }; },
+    zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.id, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
+    schreiben(m, l) {
+      const hier = new Set(l.liste.map(w => w.id));
+      // Neue Web-Apps vom anderen Gerät durchlaufen dieselbe Prüfung wie beim Hinzufügen hier
+      const liste = m.liste.filter(w => w && /^w_[a-z0-9_]{1,60}$/.test(w.id) && typeof w.url === 'string' && /^https:\/\/[^\s]+$/.test(w.url) && typeof w.host === 'string' && (hier.has(w.id) || (waPruefen(w.url).ok && !Object.values(WEBAPPS).some(W => W.ok(w.url)))))
+        .slice(0, 30).map(w => ({ ...w, name: waName(w.name), icon: WA_ICON.test(w.icon || '') ? w.icon : '', ton: WA_TOENE.includes(w.ton) ? w.ton : 'navy' }));
+      webAppsSpeichern(liste); waGeaendert();
+    }
+  },
+  profil: {
+    lesen() {
+      const d = abJson('profil.json') || {}, o = {};
+      for (const k of ['a', 'z', 'f']) if (d[k]) { const t = abDec(d[k]); if (t == null) throw new Error('Das Profil liess sich nicht entschlüsseln.'); o[k] = JSON.parse(t); }
+      return o;
+    },
+    zusammen(key, l, f, b, fernZuerst) { return abLib.dreiWegeObjekt(key, l, f, b, fernZuerst); },
+    async pruefen(m, l) { if (m.f && abLib.stabil(m.f) !== abLib.stabil(l.f) && !(await abBildOk(m.f.url))) m.f = l.f; },
+    schreiben(m) {
+      const d = abJson('profil.json') || {}, out = { ...d };
+      for (const k of ['a', 'z', 'f']) { if (m[k] && typeof m[k] === 'object') out[k] = abEnc(JSON.stringify(m[k])); else delete out[k]; }
+      out.u = Date.now(); abSchreibeJson('profil.json', out); pfStore = null;
+    }
+  },
+  darstellung: {
+    lesen() { return { ...lookLoad() }; },
+    zusammen(key, l, f, b, fernZuerst) { return abLib.dreiWegeObjekt(key, l, f, b, fernZuerst); },
+    schreiben(m) { lookCache = lookPruefen({ ...lookLoad() }, m); try { abSchreibeJson('darstellung.json', lookCache); } catch {} lookBroadcast(); }
+  }
+};
+const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', profil: 'profil', tagebuch: 'programm' };
+function abMelden(geaendert) {
+  for (const w of require('electron').webContents.getAllWebContents()) {
+    if (w.isDestroyed()) continue; const u = w.getURL() || '';
+    if (u.startsWith('lumen://app/')) w.send('abgleich', { geaendert });
+  }
+}
+let abLadeVersuch = {};
+function abHerunterladen(bereich, datei = path.join(AB_ORDNER, bereich + abLib.ENDUNG)) { // ausgelagerte iCloud-Datei holen (macOS lädt sie dann im Hintergrund)
+  if (process.platform !== 'darwin' || Date.now() - (abLadeVersuch[bereich] || 0) < 60000) return;
+  abLadeVersuch[bereich] = Date.now();
+  try { require('child_process').execFile('/usr/bin/brctl', ['download', datei], { timeout: 20000 }, () => {}); } catch {}
+}
+const abBereich = (name, key, st, erzwingen) => abLib.bereichAbgleichen({ ordner: AB_ORDNER, name, A: AB[name], key, st, erzwingen, herunterladen: abHerunterladen });
+async function abJetzt(erzwingen) {
+  const st = abLaden(); if (!st.an || abLaeuft) return { ok: false };
+  const key = abSchluessel();
+  if (!key) { st.fehler = 'Der Schlüssel für den Abgleich fehlt auf diesem Mac. Bitte den Abgleich mit deinem Satz neu verbinden.'; abSpeichern(); return { ok: false, error: st.fehler }; }
+  if (!fs.existsSync(ICLOUD)) { st.fehler = 'iCloud Drive ist auf diesem Mac nicht erreichbar.'; abSpeichern(); return { ok: false, error: st.fehler }; }
+  abLaeuft = true; const geaendert = [];
+  try {
+    let meta = null; try { meta = JSON.parse(fs.readFileSync(AB_TRESOR, 'utf8')); } catch {}
+    if (meta && meta.id !== st.tresor) throw Object.assign(new Error(), { code: 'TRESOR' });
+    if (!meta && fs.existsSync(path.join(AB_ORDNER, '.tresor.json.icloud'))) { abHerunterladen('tresor', AB_TRESOR); return { ok: false }; }
+    if (!meta && st.zuletzt) { // auf einem anderen Gerät ausgeschaltet und gelöscht: hier nichts wieder hochladen
+      abKey = null; abSt = { bereiche: st.bereiche, fehler: 'Der Abgleich wurde auf einem anderen Gerät beendet und in iCloud gelöscht. Deine Daten auf diesem Mac sind noch da.' }; abSpeichern(); return { ok: false, error: abSt.fehler };
+    }
+    if (!meta) abLib.schreibenSicher(AB_TRESOR, JSON.stringify(st.verpackt));
+    st.fehlerB = {};
+    for (const name of abLib.BEREICHE) {
+      if (!st.bereiche[name]) continue;
+      try { if (await abBereich(name, key, st, erzwingen)) geaendert.push(name); }
+      catch (err) {
+        if (err.code === 'TRESOR') throw err;
+        st.fehlerB[name] = /authenticate|Unsupported state/i.test(err.message) ? 'Datei in iCloud liess sich nicht öffnen.' : err.message.slice(0, 160);
+      }
+    }
+    st.fehler = ''; st.zuletzt = Date.now();
+  } catch (err) {
+    st.fehler = err.code === 'TRESOR' ? 'In iCloud wurde der Abgleich neu eingerichtet. Bitte hier mit dem neuen Satz neu verbinden.' : (err.message || 'Abgleich fehlgeschlagen.');
+  } finally { abLaeuft = false; abSpeichern(); }
+  if (geaendert.length) abMelden(geaendert);
+  return { ok: !st.fehler, geaendert, error: st.fehler };
+}
+function abBald() { if (!abLaden().an) return; clearTimeout(abT); abT = setTimeout(() => abJetzt(false).catch(() => {}), 20000); }
+function abStatus() {
+  const st = abLaden(), alt = syncState();
+  return { an: !!st.an, icloud: fs.existsSync(ICLOUD), bereiche: st.bereiche, zuletzt: st.zuletzt || 0, fehler: st.fehler || '', fehlerB: st.fehlerB || {}, laeuft: abLaeuft, tresorDa: fs.existsSync(AB_TRESOR), alt: !!alt.on, verschluesselung: safeStorage.isEncryptionAvailable() };
+}
+async function abBestaetigen(wc, wofuer) {
+  try { if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) { await systemPreferences.promptTouchID(wofuer); return true; } } catch { return false; }
+  const w = BrowserWindow.fromWebContents(wc) || win;
+  const r = await dialog.showMessageBox(w, { type: 'question', buttons: ['Bestätigen', 'Abbrechen'], defaultId: 0, cancelId: 1, message: 'Bitte bestätigen', detail: 'Lumen möchte ' + wofuer + '.' });
+  return r.response === 0;
+}
+ipcMain.handle('abgleich', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/abgleich')) return null;
+  const st = abLaden();
+  if (cmd === 'status') return abStatus();
+  if (cmd === 'einrichten') {
+    const satz = String((arg && arg.satz) || '');
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Die Verschlüsselung des Macs ist gerade nicht verfügbar.' };
+    if (!fs.existsSync(ICLOUD)) return { ok: false, error: 'iCloud Drive ist auf diesem Mac nicht eingeschaltet (Systemeinstellungen → Apple-Account → iCloud → iCloud Drive).' };
+    let meta = null; try { meta = JSON.parse(fs.readFileSync(AB_TRESOR, 'utf8')); } catch {}
+    if (!meta && fs.existsSync(path.join(AB_ORDNER, '.tresor.json.icloud'))) { try { require('child_process').execFileSync('/usr/bin/brctl', ['download', AB_TRESOR], { timeout: 15000 }); } catch {} try { meta = JSON.parse(fs.readFileSync(AB_TRESOR, 'utf8')); } catch { return { ok: false, error: 'iCloud lädt den Abgleich gerade noch. Bitte in einer Minute nochmals versuchen.' }; } }
+    let key, neu = false;
+    if (meta) { try { key = abLib.tresorOeffnen(meta, satz); } catch { return { ok: false, error: 'Der Satz passt nicht. Bitte genau denselben Satz wie auf dem anderen Gerät eingeben.' }; } }
+    else {
+      if (satz.length < 10 || !/[a-zäöü]/i.test(satz)) return { ok: false, error: 'Der Satz braucht mindestens 10 Zeichen mit Buchstaben, z. B. vier Wörter.' };
+      if (!arg || arg.wiederholung !== satz) return { ok: false, error: 'Die beiden Eingaben sind nicht gleich.' };
+      const t = abLib.tresorNeu(satz); key = t.key; meta = t.meta; neu = true;
+      try { abLib.schreibenSicher(AB_TRESOR, JSON.stringify(meta)); } catch (err) { return { ok: false, error: 'Konnte nicht in iCloud schreiben: ' + err.message }; }
+    }
+    abKey = key; Object.assign(st, { an: true, tresor: meta.id, verpackt: meta, schluessel: abEnc(key.toString('base64')), basis: {}, stand: {}, fehler: '' });
+    abSpeichern();
+    const r = await abJetzt(true);
+    return { ok: r.ok, neu, error: r.error, geaendert: r.geaendert };
+  }
+  if (cmd === 'jetzt') return abJetzt(true);
+  if (cmd === 'bereich' && arg && abLib.BEREICHE.includes(arg.name)) {
+    const an = !!arg.an;
+    if (an && AB_HEIKEL.includes(arg.name) && !(await abBestaetigen(e.sender, arg.name === 'profil' ? 'Mein Profil mit deinen anderen Geräten abgleichen' : 'deine Passwörter mit deinen anderen Geräten abgleichen'))) return abStatus();
+    st.bereiche[arg.name] = an; if (an) { delete st.stand[arg.name]; } abSpeichern();
+    if (an) abJetzt(false).catch(() => {});
+    return abStatus();
+  }
+  if (cmd === 'satz') {
+    const neu = String((arg && arg.neu) || ''), key = abSchluessel();
+    if (!st.an || !key) return { ok: false, error: 'Der Abgleich ist nicht eingeschaltet.' };
+    if (neu.length < 10 || !/[a-zäöü]/i.test(neu)) return { ok: false, error: 'Der neue Satz braucht mindestens 10 Zeichen mit Buchstaben.' };
+    if (arg.wiederholung !== neu) return { ok: false, error: 'Die beiden Eingaben sind nicht gleich.' };
+    if (!(await abBestaetigen(e.sender, 'den Satz für den Abgleich ändern'))) return { ok: false, error: 'Nicht bestätigt.' };
+    const meta = abLib.tresorVerpacken(key, st.tresor, neu);
+    try { abLib.schreibenSicher(AB_TRESOR, JSON.stringify(meta)); } catch (err) { return { ok: false, error: 'Konnte nicht in iCloud schreiben: ' + err.message }; }
+    st.verpackt = meta; abSpeichern();
+    return { ok: true };
+  }
+  if (cmd === 'aus') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    const q = await dialog.showMessageBox(w, { type: 'question', buttons: ['Nur auf diesem Mac ausschalten', 'Ausschalten und Daten in iCloud löschen', 'Abbrechen'], defaultId: 0, cancelId: 2, message: 'Abgleich ausschalten?', detail: 'Deine Daten auf diesem Mac bleiben in jedem Fall erhalten. Wenn du die Daten in iCloud löschst, hört der Abgleich auch auf deinen anderen Geräten auf.' });
+    if (q.response === 2) return abStatus();
+    if (q.response === 1) { try { for (const n of fs.readdirSync(AB_ORDNER)) if (n.endsWith(abLib.ENDUNG) || n === 'tresor.json' || n.endsWith('.icloud')) fs.unlinkSync(path.join(AB_ORDNER, n)); } catch {} }
+    abKey = null; abSt = { bereiche: st.bereiche }; abSpeichern(); abSt = null;
+    return abStatus();
+  }
+  if (cmd === 'altAus') { syncState({ on: false }); return abStatus(); }
+  return null;
+});
+
 // ---- Statusseite ----
 let latestCache = { t: 0, v: null };
 async function latestVersion() {
@@ -1749,8 +2038,60 @@ ipcMain.handle('status', async e => {
     blockDomains: !!s.blockDomains, blockExtended: !!s.blockExtended, listDate, hasPin: !!s.pinHash,
     protected: settings.isProtected(), daemon: settings.daemonInstalled(), alive: watcherAlive(), lastBeat: u.updated || 0, hosts,
     defaultBrowser: mac ? app.isDefaultProtocolClient('https') : plattform.WIN ? await istStandardWin() : null,
+    zuhause: s.zuhauseSchutz ? { letzte: zuhauseLaden().letzte || null } : null,
     sync: { on: !!st.on, last: st.last || 0, error: st.error || '' }, lastBackup: (diaryLoad().config || {}).lastBackup || ''
   };
+});
+// ---------- Schutz fürs ganze Zuhause (Familienfilter im Router, gewählt 19.12.) ----------
+// Lumen prüft nur, ob das Heimnetz Adressen über einen Familienfilter auflöst, und zeigt die Anleitung.
+// Ein- und ausschalten in den Einstellungen (Filter), mit dem Passwort der Vertrauensperson.
+const zuhause = require('./lib/zuhause');
+const zuhauseFile = () => path.join(app.getPath('userData'), 'zuhause.json');
+function zuhauseLaden() { try { return JSON.parse(fs.readFileSync(zuhauseFile(), 'utf8')) || {}; } catch { return {}; } }
+function zuhauseSpeichern(z) { try { fs.writeFileSync(zuhauseFile(), JSON.stringify(z)); } catch {} }
+function sichtbarAn() { return s.zuhauseSchutz ? [...messengerAn(), 'zuhause'] : messengerAn(); }
+let zuhauseLaeuft = null;
+async function zuhausePruefen(vonHand) {
+  if (zuhauseLaeuft) return zuhauseLaeuft;
+  zuhauseLaeuft = (async () => {
+    const p = await zuhause.pruefen({ fetchFn: u => net.fetch(u, { redirect: 'follow' }) });
+    const u = zuhause.urteil(p), z = zuhauseLaden();
+    const kurz = { urteil: u, zeit: p.zeit, gateway: p.gateway, routerTyp: p.routerTyp, safe: !!(p.router && p.router.safe), yt: !!(p.router && p.router.yt), luecken: p.luecken.length };
+    // Das Heimnetz merkt sich Lumen am Router, sobald der Filter dort einmal wirkt
+    if (u === 'ok' || u === 'teil') z.heim = p.gateway;
+    const daheim = p.gateway && z.heim === p.gateway;
+    if (!vonHand && daheim && z.letzte && z.letzte.urteil === 'ok' && (u === 'nein' || u === 'teil')) {
+      countDay('zuhauseAus');
+      if (Notification.isSupported()) { const n = new Notification({ title: 'Filter im WLAN wirkt nicht mehr', body: 'Lumen hat geprüft: Fernseher und andere Geräte im Heimnetz sind gerade nicht geschützt.' }); n.on('click', () => { if (!locked && !overlay) openPage('zuhause'); }); n.show(); }
+    }
+    if (daheim || vonHand) z.letzte = kurz;
+    zuhauseSpeichern(z);
+    return { ...p, urteil: u, daheim, heim: z.heim || '' };
+  })();
+  try { return await zuhauseLaeuft; } finally { zuhauseLaeuft = null; }
+}
+setInterval(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 3 * 3600000);
+setTimeout(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 90000);
+ipcMain.handle('zuhause', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/zuhause')) return null;
+  if (!s.zuhauseSchutz) return { aus: true };
+  const z = zuhauseLaden();
+  if (cmd === 'info') return { dienste: zuhause.DIENSTE, dienst: z.dienst || 'cleanbrowsing', router: z.router || '', letzte: z.letzte || null, plattform: process.platform };
+  if (cmd === 'pruefen') return zuhausePruefen(true);
+  if (cmd === 'wahl' && arg && typeof arg === 'object') {
+    if (arg.dienst in zuhause.DIENSTE) z.dienst = arg.dienst;
+    if (typeof arg.router === 'string' && /^[a-z]{0,12}$/.test(arg.router)) z.router = arg.router;
+    zuhauseSpeichern(z); return true;
+  }
+  if (cmd === 'kopieren' && typeof arg === 'string' && arg.length < 200) { clipboard.writeText(arg); return true; }
+  if (cmd === 'router') {
+    const gw = (await zuhausePruefen(true).catch(() => ({}))).gateway || '';
+    const ziel = z.router === 'fritzbox' ? 'http://fritz.box/' : zuhause.privatIp(gw) ? 'http://' + gw + '/' : '';
+    if (!ziel || locked || overlay) return false;
+    closeInner(); newTab(ziel); return true;
+  }
+  if (cmd === 'webseite' && typeof arg === 'string' && zuhause.DIENSTE[arg]) { closeInner(); if (!locked && !overlay) newTab(zuhause.DIENSTE[arg].seite); return true; }
+  return null;
 });
 const pageWins = {};
 // Karte: Person wollte Google Maps direkt in der Karten-Seite statt der eigenen Karte (17.12.).
@@ -2072,7 +2413,7 @@ function nachrMenu() {
     { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
-function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
+function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; if (name === 'zuhause' && !s.zuhauseSchutz) return openSettings('s-filter'); pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
 // Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
 let einfuehrungZurueck = false;
 function einfuehrungOeffne(k) {
@@ -2240,13 +2581,72 @@ function fzTick() {
   if (win && !win.isDestroyed()) win.webContents.send('fokuszeit', z ? { titel: z.titel, bis: z.bis } : null);
 }
 
-// ---------- Eigener Passwortspeicher (verschlüsselt mit dem Schlüsselbund) ----------
+// ---------- Private Bereiche entsperren (Touch ID, eigener Code oder Passwort des Mac-Kontos) ----------
+// Nur für die eigenen Daten der Person. Schutz und Filter, Schutz aufheben und Sperren brauchen weiter
+// das Passwort oder einen Freigabe-Code der Vertrauensperson; daran ändert nichts hier etwas.
+const touchIdDa = () => { try { return process.platform === 'darwin' && systemPreferences.canPromptTouchID(); } catch { return false; } };
+let pvTimer = null;
+function privatGeoeffnet() {
+  pv().oeffnen();
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed() && privatLib.seiteVon(inner.view.webContents.getURL()) === 'privat')
+    inner.view.webContents.loadURL('lumen://app/' + inner.name + '.html' + (inner.warte || ''));
+  clearInterval(pvTimer);
+  pvTimer = setInterval(() => { // nach 5 Minuten ohne Benutzung wieder zu
+    let idle = 0; try { idle = require('electron').powerMonitor.getSystemIdleTime(); } catch {}
+    if (idle >= pv().leerlaufGrenze) privatSperren();
+  }, 20000);
+}
+function privatSperren() {
+  clearInterval(pvTimer); pvTimer = null;
+  if (!pv().istOffen()) return;
+  pv().schliessen();
+  // eine offene private Seite sofort zudecken
+  if (inner && inner.view.webContents && !inner.view.webContents.isDestroyed() && pv().geschuetzt(inner.name)) { inner.warte = ''; inner.view.webContents.loadURL('lumen://app/privat.html#' + inner.name + '~'); } // ~ = nicht von selbst nach Touch ID fragen
+  for (const t of tabs) { try { const sv = privatLib.seiteVon(t.view.webContents.getURL()); if (sv && pv().geschuetzt(sv)) t.view.webContents.loadURL(START); } catch {} }
+}
+function macPasswortPruefen(pw) { // Passwort des eigenen Mac-Benutzerkontos (für «Code vergessen?» und Macs ohne Touch ID)
+  if (process.platform !== 'darwin' || typeof pw !== 'string' || !pw || pw.length > 256) return Promise.resolve(false);
+  return new Promise(res => require('child_process').execFile('/usr/bin/dscl', ['/Local/Default', '-authonly', os.userInfo().username, pw], { timeout: 15000 }, err => res(!err)));
+}
+ipcMain.handle('privat', async (e, cmd, arg) => {
+  const seite = privatLib.seiteVon(e.sender.getURL() || '');
+  if (seite !== 'privat' && seite !== 'touchid') return null;
+  const P = pv();
+  if (seite === 'privat') {
+    const name = inner && inner.view.webContents === e.sender ? inner.name : '';
+    if (!name) return null;
+    if (cmd === 'info') return { name, titel: P.titel(name), touchId: touchIdDa(), hatCode: P.hatCode(), pause: P.pausiert(), auto: !(e.sender.getURL() || '').endsWith('~') };
+    if (cmd === 'touchid') {
+      if (!touchIdDa()) return { ok: false };
+      try { await systemPreferences.promptTouchID(P.titel(name) + ' öffnen'); } catch { return { ok: false }; }
+      privatGeoeffnet(); return { ok: true };
+    }
+    if (cmd === 'code') { const r = P.codePruefen(arg); if (r.ok) privatGeoeffnet(); return r; }
+    if (cmd === 'macpw') {
+      if (P.pausiert()) return { ok: false, pause: 5 };
+      if (!(await macPasswortPruefen(arg))) { P.fehlerZaehlen(); return { ok: false }; }
+      privatGeoeffnet(); return { ok: true };
+    }
+    if (cmd === 'zurueck') { closeInner(); return true; }
+    return null;
+  }
+  // Seite «Touch ID und Code»: ist selbst geschützt, solange die Sperre an ist (das prüft der Kanal-Wächter oben)
+  if (cmd === 'einst') return { ...P.einst(), touchId: touchIdDa(), offen: P.istOffen() };
+  if (cmd === 'setzen') { const war = P.einst().an, r = P.setzen(arg); if (!r.an) privatSperren(); else if (!war) privatGeoeffnet(); return { ...r, touchId: touchIdDa(), offen: P.istOffen() }; }
+  if (cmd === 'code') return P.codeSetzen(arg);
+  if (cmd === 'codeLoeschen') { P.codeLoeschen(); return true; }
+  if (cmd === 'jetztSperren') { privatSperren(); return true; }
+  return null;
+});
+
+// ---------- Eigener Passwortspeicher (verschlüsselt auf dem Gerät) ----------
 let pwStore = null;
 const pwS = () => pwStore || (pwStore = pwLib.create(app.getPath('userData'), safeStorage));
 const pwPending = new Map(); // webContents-ID -> { token, host, user, pw, state, t }
 let pwUnlockedUntil = 0, pwClipT = null;
 async function pwUnlock() {
   if (Date.now() < pwUnlockedUntil) return true;
+  if (pv().istOffen() && pv().geschuetzt('passwoerter')) return true; // die Seite wurde eben mit Touch ID oder Code geöffnet
   try {
     if (process.platform === 'darwin' && systemPreferences.canPromptTouchID()) await systemPreferences.promptTouchID('deine gespeicherten Passwörter anzeigen');
   } catch { return false; }
@@ -2327,17 +2727,20 @@ ipcMain.handle('profil', async (e, cmd, arg) => { // nur die Seite «Mein Profil
   }
   if (cmd === 'adresse' && arg) { return st.setAdresse(arg); }
   if (cmd === 'zahlungZeigen') {
-    if (Date.now() > pfOffenBis) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
+    if (Date.now() > pfOffenBis && !(pv().istOffen() && pv().geschuetzt('profil'))) { if (!(await pfBestaetigen(e.sender, 'deine Zahlungsangaben anzeigen'))) return null; pfOffenBis = Date.now() + 5 * 60000; }
     return st.zahlung();
   }
-  if (cmd === 'zahlung' && arg) { if (Date.now() > pfOffenBis) return false; return st.setZahlung(arg); }
+  if (cmd === 'zahlung' && arg) { if (Date.now() > pfOffenBis && !(pv().istOffen() && pv().geschuetzt('profil'))) return false; return st.setZahlung(arg); }
   if (cmd === 'loeschen') return st.loeschen(arg === 'zahlung' || arg === 'adresse' ? arg : 'alles');
   return null;
 });
 ipcMain.handle('passwoerter', async (e, cmd, arg) => { // nur die Seite «Passwörter»
   if (!(e.sender.getURL() || '').startsWith('lumen://app/passwoerter')) return null;
   const st = pwS();
-  if (cmd === 'list') return { ok: st.available(), items: st.list() };
+  if (cmd === 'list') { const m = new Set(st.mehrfach()); return { ok: st.available(), geschuetzt: pv().geschuetzt('passwoerter'), items: st.list().map(i => ({ ...i, mehrfach: m.has(i.id) })) }; }
+  if (cmd === 'sperren') { privatSperren(); return true; }
+  if (cmd === 'kopieren' && typeof arg === 'string' && arg.length < 300) { clipboard.writeText(arg); return true; }
+  if (cmd === 'oeffnen' && typeof arg === 'string') { const h = pwLib.hostOf('https://' + arg.replace(/^https?:\/\//, '')); if (h && !locked) { closeInner(); newTab('https://' + h); } return true; }
   if (cmd === 'gen') return pwLib.generate();
   if (cmd === 'reveal' || cmd === 'copy') {
     if (!(await pwUnlock())) return { ok: false };
@@ -2642,6 +3045,124 @@ ipcMain.handle('notizen', async (e, cmd, arg) => {
   }
   return null;
 });
+// ---------- Haushaltsbuch (1.91): Einnahmen, Ausgaben, Budgets, Sparziele; verschlüsselt in haushalt.json ----------
+const hbLib = require('./lib/haushalt');
+let hbFile = null, hb = null, hbVerschl = false, hbFehler = false, hbT = null, hbImport = null;
+const hbLoad = () => {
+  if (hb) return hb; hbFile = path.join(app.getPath('userData'), 'haushalt.json');
+  const r = tagebuchDatei.lesen(hbFile, safeStorage);
+  hbVerschl = r.verschluesselt; hbFehler = r.fehler; // Datei verschlüsselt, aber nicht lesbar: nie überschreiben
+  hb = hbLib.bereinigen(r.daten);
+  if (r.daten && !r.verschluesselt && tagebuchDatei.verfuegbar(safeStorage)) hbSave(true);
+  return hb;
+};
+const hbSave = (sofort) => {
+  clearTimeout(hbT); if (hbFehler) return;
+  const w = () => { try { hbVerschl = tagebuchDatei.schreiben(hbFile, hb, safeStorage, hbVerschl) || hbVerschl; } catch (err) { console.error('Haushaltsbuch', err.message); } };
+  if (sofort) w(); else hbT = setTimeout(w, 300);
+};
+const hbKatIds = () => new Set(hb.kategorien.map(k => k.id));
+function hbAnsicht(ym) {
+  const a = hbLoad(); if (!/^\d{4}-\d{2}$/.test(ym || '')) ym = hbLib.tagKey(new Date()).slice(0, 7);
+  const fmt = c => (c / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  return { daten: a, ym, heute: hbLib.tagKey(new Date()), monat: hbLib.monat(a, ym), jahr: hbLib.jahr(a, ym.slice(0, 4)), hinweise: hbLib.hinweise(a, ym, undefined, fmt),
+    ziele: hbLib.zielStand(a), feste: hbLib.festeKosten(a), fehler: hbFehler, farben: hbLib.FARBEN, symbole: hbLib.SYMBOLE };
+}
+ipcMain.handle('haushalt', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/haushalt')) return null;
+  const a = hbLoad();
+  if (hbFehler && cmd !== 'ansicht') return { fehler: 'Das Haushaltsbuch liess sich nicht entschlüsseln. Lumen ändert nichts daran.' };
+  const ym = arg && arg.ym;
+  if (cmd === 'ansicht') { if (!hbFehler && hbLib.faelligeBuchen(a)) hbSave(); return hbAnsicht(ym); }
+  if (cmd === 'rechnen') return hbLib.rechnen(arg);
+  if (cmd === 'vorschlag') return hbLib.vorschlag(a, arg && arg.text, arg && arg.art);
+  if (cmd === 'buchen' && arg && arg.b) {
+    const alt = arg.b.id ? a.buchungen.find(x => x.id === arg.b.id) : null;
+    const x = hbLib.buchungSauber({ ...(alt || {}), ...arg.b, id: alt ? alt.id : hbLib.id() }, hbKatIds(), new Set(a.ziele.map(z => z.id)));
+    if (!x) return { fehler: 'Bitte einen Betrag und ein gültiges Datum angeben.' };
+    if (alt) Object.keys(alt).forEach(k => delete alt[k]), Object.assign(alt, x); else a.buchungen.push(x);
+    if (x.text && x.kat !== hbLib.SPAREN) hbLib.lernen(a, x.text, x.kat);
+    if (arg.wiederholen && hbLib.RHYTHMEN.includes(arg.wiederholen) && !x.wdh) {
+      const w = hbLib.wiederkehrendSauber({ text: x.text, betrag: x.betrag, art: x.art, kat: x.kat, rhythmus: arg.wiederholen, start: x.datum, letzte: x.datum, zahlart: x.zahlart }, hbKatIds());
+      if (w) { a.wiederkehrend.push(w); x.wdh = w.id; }
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'loeschen') { a.buchungen = a.buchungen.filter(x => x.id !== arg.id); hbSave(); return hbAnsicht(ym); }
+  if (cmd === 'kategorie' && arg && arg.k) {
+    const k = arg.k, alt = a.kategorien.find(x => x.id === k.id);
+    if (k.weg && alt) {
+      if (['uebriges', 'uebriges_ein', hbLib.SPAREN].includes(alt.id)) return { fehler: 'Diese Kategorie braucht Lumen.' };
+      const ziel = alt.art === 'ein' ? 'uebriges_ein' : 'uebriges';
+      for (const b of a.buchungen) if (b.kat === alt.id) b.kat = ziel;
+      for (const w of a.wiederkehrend) if (w.kat === alt.id) w.kat = ziel;
+      a.kategorien = a.kategorien.filter(x => x !== alt);
+    } else {
+      const neu = { ...(alt || { id: hbLib.id(), art: k.art === 'ein' ? 'ein' : 'aus' }), ...(k.name != null ? { name: k.name } : {}), ...(k.sym ? { sym: k.sym } : {}), ...(k.farbe ? { farbe: k.farbe } : {}), ...(k.budget != null ? { budget: k.budget } : {}) };
+      const sauber = hbLib.bereinigen({ ...a, kategorien: [...a.kategorien.filter(x => x !== alt), neu] }).kategorien.find(x => x.id === neu.id);
+      if (alt) Object.assign(alt, sauber); else if (sauber && a.kategorien.length < 80) a.kategorien.push(sauber);
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'wiederkehrend' && arg && arg.w) {
+    const alt = a.wiederkehrend.find(x => x.id === arg.w.id);
+    if (arg.w.weg) { a.wiederkehrend = a.wiederkehrend.filter(x => x !== alt); for (const b of a.buchungen) if (b.wdh === arg.w.id) delete b.wdh; }
+    else {
+      const heute = hbLib.tagKey(new Date());
+      const w = hbLib.wiederkehrendSauber({ ...(alt || {}), ...arg.w, id: alt ? alt.id : hbLib.id(), letzte: alt ? alt.letzte : '' }, hbKatIds());
+      if (!w) return { fehler: 'Bitte Betrag und Startdatum angeben.' };
+      if (!alt && w.start <= heute && arg.w.nurKuenftig) w.letzte = heute; // bereits Bezahltes nicht doppelt
+      if (alt) Object.assign(alt, w); else a.wiederkehrend.push(w);
+      hbLib.faelligeBuchen(a);
+    }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'ziel' && arg && arg.z) {
+    const alt = a.ziele.find(x => x.id === arg.z.id);
+    if (arg.z.weg) { a.ziele = a.ziele.filter(x => x !== alt); for (const b of a.buchungen) if (b.ziel === arg.z.id) delete b.ziel; }
+    else { const z = hbLib.bereinigen({ ...a, ziele: [{ ...(alt || {}), ...arg.z, id: alt ? alt.id : hbLib.id() }] }).ziele[0]; if (alt) Object.assign(alt, z); else if (a.ziele.length < 30) a.ziele.push(z); }
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'einzahlen' && arg) {
+    const z = a.ziele.find(x => x.id === arg.ziel), betrag = Math.round(+arg.betrag);
+    if (!z || !(betrag > 0)) return { fehler: 'Bitte einen Betrag angeben.' };
+    a.buchungen.push({ id: hbLib.id(), datum: hbLib.tagKey(new Date()), betrag, art: arg.entnehmen ? 'ein' : 'aus', text: (arg.entnehmen ? 'Entnommen: ' : 'Gespart: ') + z.name, kat: hbLib.SPAREN, ziel: z.id });
+    const st = hbLib.zielStand(a).find(x => x.id === z.id); if (z.ziel && st.stand >= z.ziel && !z.erreicht) z.erreicht = Date.now(); else if (st.stand < z.ziel) z.erreicht = 0;
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'einstellung' && arg) {
+    if (hbLib.WAEHRUNGEN.includes(arg.waehrung)) a.waehrung = arg.waehrung;
+    if ('verbergen' in arg) a.verbergen = !!arg.verbergen;
+    if ('gesamtBudget' in arg) a.gesamtBudget = Math.max(0, Math.min(1e11, Math.round(+arg.gesamtBudget) || 0));
+    hbSave(); return hbAnsicht(ym);
+  }
+  if (cmd === 'importWaehlen') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    const r = await dialog.showOpenDialog(w, { title: 'Kontoauszug als CSV wählen', properties: ['openFile'], filters: [{ name: 'Tabelle (CSV)', extensions: ['csv', 'txt'] }] });
+    if (r.canceled || !r.filePaths[0]) return null;
+    let text; try { const buf = fs.readFileSync(r.filePaths[0]); if (buf.length > 5e6) return { fehler: 'Die Datei ist zu gross.' }; text = buf.toString('utf8'); if (text.includes('\uFFFD')) text = buf.toString('latin1'); } catch { return { fehler: 'Die Datei liess sich nicht lesen.' }; }
+    const zeilen = hbLib.csvZerlegen(text), map = hbLib.csvErkennen(zeilen);
+    hbImport = { zeilen, name: path.basename(r.filePaths[0]) };
+    return { name: hbImport.name, kopf: map.kopf >= 0 ? zeilen[map.kopf] : (zeilen[0] || []).map((_, i) => 'Spalte ' + (i + 1)), beispiel: zeilen.slice(map.kopf + 1, map.kopf + 4), map, vorschau: hbLib.csvVorschau(a, zeilen, map) };
+  }
+  if (cmd === 'importSpalten' && hbImport && arg && arg.map) {
+    const m = arg.map, n = k => Number.isInteger(m[k]) ? m[k] : -1;
+    return { vorschau: hbLib.csvVorschau(a, hbImport.zeilen, { kopf: n('kopf'), datum: n('datum'), text: n('text'), betrag: n('betrag'), soll: n('soll'), haben: n('haben') }) };
+  }
+  if (cmd === 'importUebernehmen' && Array.isArray(arg && arg.liste)) {
+    const ids = hbKatIds(); let n = 0;
+    for (const r of arg.liste.slice(0, 5000)) { const x = hbLib.buchungSauber({ ...r, id: hbLib.id(), imp: r.imp }, ids); if (x) { a.buchungen.push(x); n++; if (x.text) hbLib.lernen(a, x.text, x.kat); } }
+    hbImport = null; hbSave(true); return { ...hbAnsicht(ym), importiert: n };
+  }
+  if (cmd === 'export' && arg) {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    const von = /^\d{4}(-\d{2})?$/.test(arg.von || '') ? arg.von : '0000', bis = /^\d{4}(-\d{2})?$/.test(arg.bis || '') ? arg.bis + '-99' : '9999';
+    const r = await dialog.showSaveDialog(w, { title: 'Haushaltsbuch als Tabelle sichern', defaultPath: path.join(app.getPath('documents'), 'Haushaltsbuch ' + (arg.name || von).replace(/[\/\\:*?"<>|]+/g, ' ') + '.csv'), filters: [{ name: 'Tabelle (CSV)', extensions: ['csv'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try { fs.writeFileSync(r.filePath, hbLib.csvExport(a, von, bis), { mode: 0o600 }); return true; } catch { return false; }
+  }
+  return null;
+});
 // ---------- Nachschlagen und Übersetzen ----------
 let pageQ = {};
 function openPageQ(name, q) { if (locked || overlay) return; pageQ[name] = String(q || '').slice(0, 4000); openPage(name); }
@@ -2926,7 +3447,7 @@ function scheduleDiaryReminders() {
 function openSettings(abschnitt) { settingsWin = innerPage('settings', typeof abschnitt === 'string' && /^s-[a-z]+$/.test(abschnitt) ? '#' + abschnitt : ''); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -2937,7 +3458,11 @@ function normDomain(d) {
 ipcMain.handle('settings', async (e, cmd, arg) => {
   const wc = e.sender;
   switch (cmd) {
-    case 'get': return { ...publicSettings(), unlocked: isUnlocked(wc), usage: usageInfo() };
+    case 'get': return { ...publicSettings(), unlocked: isUnlocked(wc), usage: usageInfo(), erkannt: (settings.readUsage().erkannt || []).slice(0, 8), festplatte: festplatteVerschluesselt() };
+    case 'openFileVault': // harmlos: öffnet nur die Systemeinstellungen (auch im Einrichtungs-Assistenten)
+      if (process.platform === 'darwin') shell.openExternal('x-apple.systempreferences:com.apple.preference.security?FileVault');
+      else if (plattform.WIN) shell.openExternal('ms-settings:deviceencryption');
+      return { ok: true };
     case 'unlock': {
       const r = await settings.checkPinAsync(s, arg);
       const ok = r === true;
@@ -3015,6 +3540,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       if (p.strictness === 'strict' || p.strictness === 'normal') next.strictness = p.strictness;
       for (const k of LIST_KEYS) if (Array.isArray(p[k])) next[k] = [...new Set(p[k].map(normDomain).filter(Boolean))];
       if (Array.isArray(p.blockedApps)) next.blockedApps = [...new Set(p.blockedApps.map(a => String(a).trim().replace(/\.app$/i, '')).filter(Boolean))];
+      if (Array.isArray(p.appAusnahmen)) next.appAusnahmen = [...new Set(p.appAusnahmen.map(a => String(a).trim().replace(/\.(app|exe)$/i, '').slice(0, 80)).filter(Boolean))].slice(0, 50);
       if (Array.isArray(p.appLimits)) next.appLimits = p.appLimits.filter(l => l && l.app).map(l => ({ app: String(l.app).trim().replace(/\.app$/i, ''), minutes: Math.max(0, Math.round(+l.minutes || 0)) }));
       for (const k of ['focusMinutes', 'focusLongMinutes']) if (k in p) next[k] = Math.max(0, Math.min(600, Math.round(+p[k] || 0)));
       if ('browserMinutes' in p) next.browserMinutes = Math.max(0, Math.round(+p.browserMinutes || 0));
@@ -3087,6 +3613,34 @@ function lookLoad() {
   }
   return lookCache;
 }
+// Übernimmt nur gültige Werte aus arg (Darstellungsseite, Assistent, Abgleich zwischen Geräten)
+function lookPruefen(l, arg) {
+  if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
+  if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
+  if (['normal', 'gross', 'sehrgross', 'riesig', 'maximal'].includes(arg.schrift)) l.schrift = arg.schrift;
+  if ('kontrast' in arg) l.kontrast = arg.kontrast === true || arg.kontrast === 'an';
+  if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
+  if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
+  if ('anim' in arg) l.anim = !!arg.anim;
+  if ('wischen' in arg) l.wischen = !!arg.wischen;
+  if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
+  if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
+  if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;
+  if (['normal', 'kompakt', 'luftig'].includes(arg.dichte)) l.dichte = arg.dichte;
+  if ('glas' in arg) l.glas = !!arg.glas;
+  if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
+  if ('illu' in arg) l.illu = !!arg.illu;
+  if ('bildKlar' in arg) l.bildKlar = !!arg.bildKlar;
+  if ('startklang' in arg) l.startklang = !!arg.startklang;
+  if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
+  if (['warm', 'ruhig'].includes(arg.stil)) l.stil = arg.stil;
+  if (['creme', 'weiss', 'dunkel', 'system'].includes(arg.thema)) l.thema = arg.thema;
+  if (['katholisch', 'christlich', 'ohne'].includes(arg.ausrichtung)) l.ausrichtung = arg.ausrichtung;
+  if (arg.jahresheiliger && /^\d{4}$/.test(String(arg.jahresheiliger.jahr)) && /^[a-z0-9]{2,20}$/.test(arg.jahresheiliger.id || '')) l.jahresheiliger = { jahr: +arg.jahresheiliger.jahr, id: arg.jahresheiliger.id };
+  if (arg.novene && /^[a-z0-9]{2,20}$/.test(arg.novene.id || '') && /^\d{4}$/.test(String(arg.novene.jahr)) && Array.isArray(arg.novene.tage)) l.novene = { id: arg.novene.id, jahr: +arg.novene.jahr, tage: arg.novene.tage.filter(n => Number.isInteger(n) && n >= 1 && n <= 9).slice(0, 9) };
+  if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
+  return l;
+}
 ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
@@ -3094,31 +3648,7 @@ ipcMain.handle('look', (e, cmd, arg) => {
   if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}), ...(arg.sprache ? { sprache: arg.sprache } : {}) };
   if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron, ...(arg.jahresheiliger ? { jahresheiliger: arg.jahresheiliger } : {}), ...(arg.novene ? { novene: arg.novene } : {}) };
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard') || url.startsWith('lumen://app/patron'))) {
-    const l = { ...lookLoad() };
-    if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
-    if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
-    if (['normal', 'gross', 'sehrgross', 'riesig', 'maximal'].includes(arg.schrift)) l.schrift = arg.schrift;
-    if ('kontrast' in arg) l.kontrast = arg.kontrast === true || arg.kontrast === 'an';
-    if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
-    if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
-    if ('anim' in arg) l.anim = !!arg.anim;
-    if ('wischen' in arg) l.wischen = !!arg.wischen;
-    if (arg.bild === '' || LOOK_BILDER.includes(arg.bild)) l.bild = arg.bild;
-    if (['de', 'fr', 'it', 'en'].includes(arg.sprache)) l.sprache = arg.sprache;
-    if (['gold', 'salbei', 'himmelblau', 'weinrot', 'kirchenjahr'].includes(arg.farbe)) l.farbe = arg.farbe;
-    if (['normal', 'kompakt', 'luftig'].includes(arg.dichte)) l.dichte = arg.dichte;
-    if ('glas' in arg) l.glas = !!arg.glas;
-    if (Number.isFinite(+arg.glasStaerke) && arg.glasStaerke !== null && arg.glasStaerke !== '') l.glasStaerke = Math.max(0, Math.min(100, Math.round(+arg.glasStaerke)));
-    if ('illu' in arg) l.illu = !!arg.illu;
-    if ('bildKlar' in arg) l.bildKlar = !!arg.bildKlar;
-    if ('startklang' in arg) l.startklang = !!arg.startklang;
-    if ('sekunden' in arg) l.sekunden = !!arg.sekunden;
-    if (['warm', 'ruhig'].includes(arg.stil)) l.stil = arg.stil;
-    if (['creme', 'weiss', 'dunkel', 'system'].includes(arg.thema)) l.thema = arg.thema;
-    if (['katholisch', 'christlich', 'ohne'].includes(arg.ausrichtung)) l.ausrichtung = arg.ausrichtung;
-    if (arg.jahresheiliger && /^\d{4}$/.test(String(arg.jahresheiliger.jahr)) && /^[a-z0-9]{2,20}$/.test(arg.jahresheiliger.id || '')) l.jahresheiliger = { jahr: +arg.jahresheiliger.jahr, id: arg.jahresheiliger.id };
-    if (arg.novene && /^[a-z0-9]{2,20}$/.test(arg.novene.id || '') && /^\d{4}$/.test(String(arg.novene.jahr)) && Array.isArray(arg.novene.tage)) l.novene = { id: arg.novene.id, jahr: +arg.novene.jahr, tage: arg.novene.tage.filter(n => Number.isInteger(n) && n >= 1 && n <= 9).slice(0, 9) };
-    if (arg.patron === '' || /^[a-z0-9]{2,20}$/.test(arg.patron || '')) l.patron = arg.patron;
+    const l = lookPruefen({ ...lookLoad() }, arg);
     const neueSprache = l.sprache !== i18n.sprache();
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
@@ -3179,11 +3709,23 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
-    (b.allowlist || []).length > (a.allowlist || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
+  const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
+    (b.allowlist || []).length > (a.allowlist || []).length || (b.appAusnahmen || []).length > (a.appAusnahmen || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
     (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || dienste.lockerer(a, b) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
   countDay('aenderungen'); if (looser) countDay('gelockert');
+}
+// Ist die Festplatte verschlüsselt (FileVault bzw. BitLocker)? true, false oder null (unbekannt). Das Tagebuch ist zusätzlich
+// verschlüsselt (lib/tresor.js); FileVault schützt alle übrigen Daten, falls der Mac verloren geht.
+let fvCache = { t: 0, an: null };
+function festplatteVerschluesselt() {
+  if (Date.now() - fvCache.t < 60000) return fvCache.an;
+  fvCache.t = Date.now();
+  if (process.platform === 'darwin') {
+    try { const out = String(require('child_process').execFileSync('/usr/bin/fdesetup', ['status'], { timeout: 3000 })); fvCache.an = /FileVault is On/i.test(out) ? true : /FileVault is Off/i.test(out) ? false : null; } catch { fvCache.an = null; }
+  } else if (plattform.WIN) { const u = settings.readUsage(); fvCache.an = typeof u.bitlocker === 'boolean' ? u.bitlocker : null; } // vom Wächter (braucht Adminrechte)
+  else fvCache.an = null;
+  return fvCache.an;
 }
 // Wächter-Herzschlag: der Dienst schreibt alle 5 s usage.json; bleibt das aus, ist er nicht aktiv
 function watcherAlive() { const u = settings.readUsage(); return !!u.updated && Date.now() - u.updated < 3 * 60000; }
@@ -3226,7 +3768,7 @@ function weekReport(endKey = todayStr()) {
     if (x.rein === true) { r.rein++; if (x.vorher) r.vorher = (r.vorher || 0) + 1; } else if (x.rein === false) r.gefallen++; else r.offen++;
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
-    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
+    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'zuhauseAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
     r.bewegung = (r.bewegung || 0) + (x.bewegung || []).length; const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
   r.antrag = removalState();
@@ -3249,6 +3791,7 @@ function reportText(r) {
     (r.geloescht ? `ACHTUNG: Lumen wurde ${r.geloescht}-mal gelöscht und vom Wächter sofort wiederhergestellt.\n` : '') +
     (r.antraege ? `Antrag zum Entfernen von Lumen gestellt: ${r.antraege}-mal\n` : '') +
     (r.antrag && r.antrag.status === 'gesendet' ? `Offener Antrag zum Entfernen: wartet auf deine Antwort\n` : '') +
+    (r.zuhauseAus ? `Hinweis: Der Filter im Heim-WLAN wirkte bei ${r.zuhauseAus} Prüfung${r.zuhauseAus > 1 ? 'en' : ''} nicht.\n` : '') +
     (r.waechterAus ? `ACHTUNG: Der Lumen-Wächter war ${r.waechterAus} Min. nicht aktiv.\n` : settings.isProtected() ? `Lumen-Wächter: lief die ganze Zeit\n` : `Geschützter Modus: nicht eingerichtet\n`) + `\n` +
     `Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat.`;
 }
@@ -3515,6 +4058,7 @@ function buildMenu() {
       { label: 'Passwörter …', accelerator: 'Alt+CmdOrCtrl+P', click: () => openPage('passwoerter') },
       { label: 'Mein Profil …', click: () => openPage('profil') },
       { label: 'Umzug und Sicherung …', click: () => openPage('sicherung') },
+      { label: 'Abgleich zwischen Geräten …', click: () => openPage('abgleich') },
       { label: 'Mail …', accelerator: 'Alt+CmdOrCtrl+M', click: () => openPage('mail') },
       { label: 'Lumen als Standardbrowser festlegen', click: makeDefaultBrowser },
       { type: 'separator' }, { role: 'hide', label: 'Lumen ausblenden' }, { type: 'separator' },
@@ -3616,6 +4160,7 @@ function createWindow() {
 
 app.whenReady().then(() => {
   i18n.setzen(lookLoad().sprache);
+  { const pm = require('electron').powerMonitor; for (const ev of ['lock-screen', 'suspend', 'user-did-resign-active']) pm.on(ev, () => privatSperren()); } // Bildschirm gesperrt, Ruhezustand, Benutzer gewechselt
   settings.init(app.getPath('userData'));
   s = settings.load();
   ses = session.fromPartition('persist:lumen');
@@ -3641,6 +4186,7 @@ app.whenReady().then(() => {
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);
+  setInterval(() => abJetzt(false).catch(() => {}), 60000); setTimeout(() => abJetzt(false).catch(() => {}), 10000);
   setTimeout(maybeTour, 2500);
   setInterval(() => { flushUsage(); }, 5 * 60000);
   app.on('before-quit', flushUsage);
