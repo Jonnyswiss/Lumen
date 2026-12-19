@@ -1,4 +1,4 @@
-// Einstellungen für die Sperre der privaten Bereiche (1.84). Die Seite ist selbst geschützt, solange die Sperre an ist.
+// Einstellungen für die Sperre der privaten Bereiche (1.82). Die Seite ist selbst geschützt, solange die Sperre an ist.
 const $ = id => document.getElementById(id), P = (c, a) => window.lumen.privat(c, a);
 const msg = (t, gut) => { $('msg').textContent = t || ''; $('msg').className = 'msg' + (gut ? ' ok' : ' err'); };
 function zeigen(e) {
