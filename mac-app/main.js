@@ -2699,7 +2699,7 @@ ipcMain.handle('notizen', async (e, cmd, arg) => {
   }
   return null;
 });
-// ---------- Haushaltsbuch (1.90): Einnahmen, Ausgaben, Budgets, Sparziele; verschlüsselt in haushalt.json ----------
+// ---------- Haushaltsbuch (1.93): Einnahmen, Ausgaben, Budgets, Sparziele; verschlüsselt in haushalt.json ----------
 const hbLib = require('./lib/haushalt');
 let hbFile = null, hb = null, hbVerschl = false, hbFehler = false, hbT = null, hbImport = null;
 const hbLoad = () => {
