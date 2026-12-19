@@ -1,7 +1,7 @@
 # Lumen Begleiter
 
 Kleine Web-App für das Handy der Vertrauensperson (iPhone und Android). Wird über GitHub Pages veröffentlicht:
-https://jonnyswiss.github.io/Lumen/
+https://lumenapp-ch.github.io/Lumen/
 
 - Kein Server, kein Konto. Daten reisen nur im `#`-Teil von Links (Anfrage `#a=`, Bericht `#b=`, Ermutigung `#e=`,
   Antrag zum Entfernen `#x=`, Einrichtung `#k=`) und bleiben im Browser-Speicher des Handys.

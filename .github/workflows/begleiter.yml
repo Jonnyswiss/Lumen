@@ -1,4 +1,4 @@
-# Veröffentlicht den Lumen Begleiter (Ordner begleiter/) auf GitHub Pages: https://jonnyswiss.github.io/Lumen/
+# Veröffentlicht den Lumen Begleiter (Ordner begleiter/) auf GitHub Pages: https://lumenapp-ch.github.io/Lumen/
 name: Lumen Begleiter veröffentlichen
 on:
   push:

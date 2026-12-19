@@ -248,3 +248,53 @@ function setupAlternatives(send, list, chosen) {
 }
 
 k.on('risk', r => { $('risk').classList.toggle('hidden', !r); $('sosBtn').classList.toggle('pulse', !!(r && r.active)); });
+
+// ---------- Aufräumen (19.12.): «…»-Menü, Profilbild, Downloads nur während des Ladens, Timer auf jedem Tab ----------
+$('mehrBtn').onclick = () => k.ui('mehrMenu');
+$('profilBtn').onclick = () => k.ui('profilMenu');
+function profilZeigen(p) {
+  const b = $('profilBild'); if (!b || !p) return;
+  if (p.foto) { b.style.backgroundImage = `url("${p.foto}")`; b.textContent = ''; }
+  else { b.style.backgroundImage = ''; b.textContent = (String(p.name || '').trim()[0] || '').toUpperCase(); if (!b.textContent) b.innerHTML = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg>'; }
+}
+k.ui('profilbild').then(profilZeigen).catch(() => {});
+if (k.on) { k.on('profilbild', profilZeigen); k.on('look-changed', () => k.ui('profilbild').then(profilZeigen).catch(() => {})); }
+let dlBisT = null;
+if (k.on) k.on('downloads', list => {
+  const laeuft = (list || []).some(d => !d.done && (d.state === 'Lädt …' || d.freigabe));
+  const b = $('dl');
+  if (laeuft) { clearTimeout(dlBisT); dlBisT = null; b.classList.add('laedt'); }
+  else if (b.classList.contains('laedt') && !dlBisT) dlBisT = setTimeout(() => { b.classList.remove('laedt'); dlBisT = null; }, 30000); // nach dem Laden noch kurz sichtbar
+});
+// Timer: kleine Anzeige mit Restzeit, Klick öffnet den Timer
+let tmL = null, tmDiff = 0, tmI = null;
+function tmZeigen() {
+  const b = $('tmBtn');
+  if (!tmL || !tmL.ende) { b.classList.add('hidden'); clearInterval(tmI); tmI = null; return; }
+  const rest = Math.max(0, Math.round((tmL.ende - (Date.now() + tmDiff)) / 1000));
+  const mm = Math.floor(rest / 60), ss = String(rest % 60).padStart(2, '0');
+  const h = Math.floor(mm / 60), zeit = h ? `${h}:${String(mm % 60).padStart(2, '0')}:${ss}` : `${mm}:${ss}`;
+  b.textContent = '⏱ ' + zeit + (tmL.phase === 'pause' ? ' · ' + (window.t ? t('Pause') : 'Pause') : '');
+  b.classList.toggle('pause', tmL.phase === 'pause');
+  b.title = (tmL.titel || 'Timer') + ' · ' + (window.t ? t('Timer öffnen') : 'Timer öffnen');
+  b.classList.remove('hidden');
+}
+function tmSetzen(st) { tmL = st && st.laeuft; tmDiff = st && st.jetzt ? st.jetzt - Date.now() : 0; tmZeigen(); if (tmL && !tmI) tmI = setInterval(tmZeigen, 1000); }
+$('tmBtn').onclick = () => k.ui('openTimer');
+k.ui('timerStand').then(tmSetzen).catch(() => {});
+if (k.on) k.on('timer', tmSetzen);
+// Sanfter Klang (kein Glockenschlag): drei weiche Töne aufwärts; am Ende dreimal, beim Wecker fünfmal, Pause/Runde einmal
+function timerKlang(art) {
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const mal = art === 'wecker' ? 5 : art === 'ende' ? 3 : 1, toene = [523.25, 659.25, 783.99];
+    for (let r = 0; r < mal; r++) toene.forEach((f, i) => {
+      const t0 = ac.currentTime + r * 1.6 + i * 0.22, o = ac.createOscillator(), g = ac.createGain();
+      o.type = 'sine'; o.frequency.value = f;
+      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
+      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1.2);
+    });
+    setTimeout(() => ac.close().catch(() => {}), mal * 1600 + 1500);
+  } catch {}
+}
+if (k.on) k.on('timerKlang', timerKlang);

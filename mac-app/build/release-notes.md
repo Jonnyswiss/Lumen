@@ -1,6 +1,14 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 1.95
+
+- **Aufgeräumt:** Die Seitenleiste zeigt Start, deine selbst gewählten Werkzeuge und die drei zuletzt benutzten. Alles andere findest du unter «Alle Werkzeuge» (vier Themen, mit Suche). Rechtsklick auf ein Werkzeug legt es in die Seitenleiste oder auf die Startseite. Beim ersten Öffnen nach dem Update fragt Lumen einmal, was in deine Seitenleiste soll.
+- **Leiste oben:** nur noch Tagebuch, Notfall, Suche (⌘K), Glocke, «…» und Einstellungen, dazu neu dein Profilbild (öffnet Mein Profil, Passwörter, Touch ID, Statistik).
+- **Timer auf jedem Tab:** Ein laufender Timer zeigt die Restzeit oben in der Leiste. Ist die Zeit um, klingt ein sanfter Ton; Wecker klingen genauso.
+- **Einstellungen** in vier Gruppen, die Darstellung mit vier Reitern. Entfernt wurde nichts.
+
 ## Neu in Lumen 1.94
+
 
 - **Neue Adresse:** Lumen ist umgezogen und liegt jetzt unter github.com/lumenapp-ch/Lumen (Organisation «Lumen App»). Updates kommen von dort; bereits installierte Versionen finden sie automatisch.
 - **Lumen Begleiter neu verbinden:** Der Begleiter für die Vertrauensperson liegt jetzt unter lumenapp-ch.github.io/Lumen. In den Einstellungen unter «Freigabe aus der Ferne» auf «Lumen Begleiter verbinden» tippen (Passwort der Vertrauensperson nötig) und den QR-Code einmal neu mit dem Handy scannen. Der alte Begleiter funktioniert nicht mehr.

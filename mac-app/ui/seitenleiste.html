@@ -1,18 +1,38 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Seitenleiste</title><link rel="stylesheet" href="style.css">
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#fffdf9}
-body{border-right:1px solid #ecdcbc;box-sizing:border-box;display:flex;flex-direction:column;padding:10px 8px;user-select:none;overflow-y:auto}
-body.auf{box-shadow:6px 0 24px rgba(120,90,30,.14)}
+/* Aufräumen 19.12.: links nur, was man selbst gewählt hat, dazu «Zuletzt benutzt»; «Alle Werkzeuge» öffnet ein Fenster über der Seite */
+html,body{margin:0;height:100%;overflow:hidden;background:transparent!important}
+#col{position:fixed;left:0;top:0;bottom:0;width:100%;background:#fffdf9;border-right:1px solid #ecdcbc;box-sizing:border-box;display:flex;flex-direction:column;padding:10px 8px;user-select:none;overflow-y:auto;overflow-x:hidden;z-index:2}
+body.panel #col{width:200px}
+body.auf #col,body.panel #col{box-shadow:6px 0 24px rgba(120,90,30,.14)}
 .it{display:flex;align-items:center;gap:12px;width:100%;min-height:40px;padding:0 0 0 7px;border:0;border-radius:12px;background:none;color:#26304f;font:600 14px Nunito,sans-serif;cursor:pointer;margin:1px 0;white-space:nowrap;overflow:hidden;text-align:left;flex:none}
-.it .lb{opacity:0;transition:opacity .12s}body.auf .it .lb{opacity:1}
+.it .lb{opacity:0;transition:opacity .12s;overflow:hidden;text-overflow:ellipsis}body.auf .it .lb,body.panel .it .lb{opacity:1}
 .it:hover{background:#f6ead2}.it.on{background:#f3e3c2}
-.tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none}
+.tile{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;flex:none;position:relative}
 .weiss{background:#fff;box-shadow:inset 0 0 0 1px #eadfcd;overflow:hidden}.gold{background:#f7ead0;color:#a8781f}.sonne{background:#fbecc4;color:#b7811a}.rot{background:#f6e1db;color:#a9503f}.salbei{background:#e3eedf;color:#4f7a4a}.blau{background:#e0eaf3;color:#3f6690}.lila{background:#ebe3f2;color:#6c4f8e}.terra{background:#f6e3d4;color:#b0602e}.navy{background:#e3e6ef;color:#26304f}
 .lab{font:800 10.5px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:10px 0 3px 10px;white-space:nowrap;height:14px;position:relative;flex:none}
-.lab span{opacity:0;transition:opacity .12s}body.auf .lab span{opacity:1}
-.lab::before{content:'';position:absolute;left:2px;right:10px;top:7px;border-top:1px solid #ecdcbc;transition:opacity .12s}body.auf .lab::before{opacity:0}
+.lab span{opacity:0;transition:opacity .12s}body.auf .lab span,body.panel .lab span{opacity:1}
+.lab::before{content:'';position:absolute;left:2px;right:10px;top:7px;border-top:1px solid #ecdcbc;transition:opacity .12s}body.auf .lab::before,body.panel .lab::before{opacity:0}
 .sp{flex:1;min-height:8px}
-.tile{position:relative}.nz{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10px/16px Nunito,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fffdf9}
+.nz{position:absolute;top:-5px;right:-6px;min-width:16px;height:16px;padding:0 4px;box-sizing:border-box;border-radius:8px;background:#b5442e;color:#fff;font:700 10px/16px Nunito,sans-serif;font-style:normal;text-align:center;box-shadow:0 0 0 2px #fffdf9}
+.leer{font:600 12px/1.4 Nunito,sans-serif;color:#a99878;padding:4px 10px;white-space:normal;opacity:0}body.auf .leer,body.panel .leer{opacity:1}
+/* Fenster «Alle Werkzeuge» */
+#dim{position:fixed;inset:0;background:rgba(60,45,20,.18);display:none;z-index:1}
+#panel{position:fixed;left:212px;top:12px;right:24px;max-width:1080px;max-height:calc(100% - 24px);overflow:auto;box-sizing:border-box;background:#fffdf9;border:1px solid #eadfcd;border-radius:20px;box-shadow:0 20px 60px rgba(80,60,20,.22);padding:18px 20px 16px;display:none;z-index:3}
+body.panel #dim,body.panel #panel{display:block}
+#pq{width:100%;box-sizing:border-box;height:40px;border-radius:20px;background:#f8f1e4;border:1px solid #eadfcd;padding:0 16px 0 40px;font:500 14px Nunito,sans-serif;color:#26304f;outline:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' width='16' height='16' fill='none' stroke='%239a8f7a' stroke-width='2' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='m16 16 4.5 4.5'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:15px center}
+#pq:focus{border-color:#a8781f}
+#cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px 14px;margin-top:14px}
+.pcol h4{font:800 11px Nunito,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#a8781f;margin:4px 0 6px 8px}
+.pcol .it{min-height:36px;font-size:13.5px;padding-left:6px}.pcol .tile{width:26px;height:26px;border-radius:8px}
+.pcol .it .lb{opacity:1}.pcol .it .pin{margin-left:auto;margin-right:8px;color:#c9a55c;display:none}.pcol .it.inl .pin{display:block}
+#pfuss{display:flex;gap:16px;align-items:center;margin-top:12px;padding-top:10px;border-top:1px solid #efe3cc;font:600 12.5px Nunito,sans-serif;color:#9a8f7a}
+#pfuss button{border:0;background:none;color:#a8781f;font:700 12.5px Nunito,sans-serif;cursor:pointer;padding:0}
+#pfuss button:hover{text-decoration:underline}
+#pleer{display:none;color:#9a8f7a;font:600 13.5px Nunito,sans-serif;padding:18px 8px}
 </style></head><body>
-<div id="oben"></div><div class="sp"></div><div id="unten"></div>
+<nav id="col" aria-label="Seitenleiste"><div id="oben"></div><div class="sp"></div><div id="unten"></div></nav>
+<div id="dim"></div>
+<div id="panel" role="dialog" aria-label="Alle Werkzeuge"><input id="pq" placeholder="Werkzeug suchen …" autocomplete="off" aria-label="Werkzeug suchen"><div id="cols"></div><div id="pleer">Nichts gefunden. Mit ⌘K findest du auch Einstellungen und Seiten.</div>
+<div id="pfuss"><span>Rechtsklick auf ein Werkzeug: in die Seitenleiste oder auf die Startseite.</span><span style="flex:1"></span><button id="pWahl">Seitenleiste wählen …</button><button id="pSeite">Werkzeuge verwalten</button></div></div>
 <script src="symbole.js"></script><script src="webapps.js"></script><script src="seitenleiste.js"></script><script src="look.js"></script></body></html>
