@@ -565,7 +565,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', ki: 'KI-Hilfe', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', ki: 'KI-Hilfe', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -628,7 +628,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'kontakte', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -1853,8 +1853,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'ki', 'darstellung', 'zuhause', 'sprachassistent'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'sprachassistent'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'ki', 'darstellung', 'zuhause', 'sprachassistent'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'uebersetzer', 'dokumente', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'sprachassistent'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -2156,7 +2156,7 @@ function syncSetup(pw) {
 const abLib = require('./lib/abgleich');
 const AB_ORDNER = path.join(ICLOUD, 'Lumen', 'Abgleich');
 const AB_TRESOR = path.join(AB_ORDNER, 'tresor.json');
-const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, kalender: true, haushalt: false, lesezeichen: true, webapps: true, profil: false, darstellung: false };
+const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, kalender: true, haushalt: false, kontakte: true, lesezeichen: true, webapps: true, profil: false, darstellung: false };
 const AB_HEIKEL = ['passwoerter', 'profil', 'haushalt'];
 const AB_HEIKEL_TEXT = { passwoerter: 'deine Passwörter mit deinen anderen Geräten abgleichen', profil: 'Mein Profil mit deinen anderen Geräten abgleichen', haushalt: 'dein Haushaltsbuch mit deinen anderen Geräten abgleichen' };
 let abSt = null, abKey = null, abLaeuft = false, abT = null;
@@ -2272,6 +2272,33 @@ const AB = {
     zusammen: abLib.zusammenHaushalt,
     schreiben(m) { if (hbFehler) return; hb = hbLib.bereinigen(m); hbSave(true); }
   },
+  // Kontakte: die Verknüpfung mit Apple-Kontakten gilt je Mac und reist nicht mit (der andere Mac verknüpft gleiche Kontakte selbst)
+  kontakte: {
+    lesen() {
+      if (ktFehler) throw new Error('Die Kontakte liessen sich auf diesem Mac nicht öffnen.');
+      if (kt) ktSave(true); const a = ktLoad(); if (ktFehler) throw new Error('Die Kontakte liessen sich auf diesem Mac nicht öffnen.');
+      return { kontakte: a.kontakte.map(({ apple, appleT, syncT, ...k }) => k), gruppen: a.gruppen };
+    },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const k = abLib.dreiWege(key, l.kontakte, f.kontakte, b.k, x => x && x.id, { fernZuerst, zeit: x => x.geaendert || x.erstellt || 0 });
+      const g = abLib.dreiWege(key, l.gruppen, f.gruppen, b.g, x => typeof x === 'string' ? x : null, { fernZuerst });
+      return { obj: { kontakte: k.liste, gruppen: g.liste }, basis: { k: k.basis, g: g.basis } };
+    },
+    async pruefen(m) {
+      m.gruppen = (Array.isArray(m.gruppen) ? m.gruppen : []).filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 20);
+      m.kontakte = (Array.isArray(m.kontakte) ? m.kontakte : []).slice(0, 5000).map(x => ktLib.kontaktSauber({ ...x, apple: undefined }, m.gruppen)).filter(Boolean);
+    },
+    schreiben(m) {
+      const a = ktLoad(); if (ktFehler) return;
+      const alt = new Map(a.kontakte.map(k => [k.id, k])), weg = new Set(m.kontakte.map(k => k.id));
+      // Auf einem anderen Gerät gelöscht und hier mit Apple verknüpft (in beide Richtungen): auch in Apple-Kontakten löschen
+      if (a.apple.an && a.apple.modus === 'beide') for (const k of a.kontakte) if (k.apple && !weg.has(k.id)) a.apple.weg.push(k.apple);
+      a.kontakte = m.kontakte.map(k => { const o = alt.get(k.id); return o && o.apple ? { ...k, apple: o.apple, appleT: o.appleT, syncT: o.syncT } : k; });
+      a.gruppen = m.gruppen.length ? m.gruppen : a.gruppen;
+      ktSave(true); ktSenden();
+      if (a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 3000);
+    }
+  },
   lesezeichen: {
     lesen() { if (!bookmarks) loadBookmarks(); return { liste: bookmarks }; },
     zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.url, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
@@ -2308,7 +2335,7 @@ const AB = {
     schreiben(m) { lookCache = lookPruefen({ ...lookLoad() }, m); try { abSchreibeJson('darstellung.json', lookCache); } catch {} lookBroadcast(); }
   }
 };
-const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', kalender: 'kalender', haushalt: 'haushalt', profil: 'profil', tagebuch: 'programm' };
+const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', kalender: 'kalender', haushalt: 'haushalt', kontakte: 'kontakte', profil: 'profil', tagebuch: 'programm' };
 function abMelden(geaendert) {
   for (const w of require('electron').webContents.getAllWebContents()) {
     if (w.isDestroyed()) continue; const u = w.getURL() || '';
@@ -2868,11 +2895,11 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
     }
     for (const x of agLoad().liste) if (x.datum && x.datum >= arg.von && x.datum < arg.bis) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
     const x = T.laden();
-    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus };
+    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus, ...ktKalender(arg.von, arg.bis) };
   }
   if (cmd === 'speichern' && arg) { const r = T.setzen(arg); abBald(); return r; }
   if (cmd === 'loeschen' && arg) { const r = T.loeschen(String(arg.id || '')); abBald(); return r; }
-  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
+  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben', 'geburtstage']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
   if (cmd === 'appleAus' && Array.isArray(arg)) { T.einstellung('appleAus', arg.filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 50)); return true; }
   if (cmd === 'ansicht' && ['tag', 'woche', 'monat', 'liste'].includes(arg)) { T.einstellung('ansicht', arg); return true; }
   if (cmd === 'apple') return (d.config || {}).appleCal && arg && kalDatum(arg.von) && kalDatum(arg.bis) ? termineLib.appleLesen(arg.von, arg.bis) : { ok: false, off: true };
@@ -2880,6 +2907,7 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
   if (cmd === 'appleLoeschen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('loeschen', arg);
   if (cmd === 'appleZeigen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('zeigen', arg);
   if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); termineLib.cacheLeeren(); return true; }
+  if (cmd === 'kontakt' && typeof arg === 'string') { pageQ.kontakte = arg.slice(0, 40); openPage('kontakte'); return true; }
   if (cmd === 'openDay' && kalDatum(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
   return null;
 });
@@ -3242,7 +3270,7 @@ function kaName(r) {
 ipcMain.handle('karte', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/karte')) return null;
   const k = kaLoad();
-  if (cmd === 'start') { const w = wxLoad(); return { ansicht: k.ansicht || null, ort: w.ort || null, zuletzt: k.zuletzt || [], ebene: k.ebene || 'karte' }; }
+  if (cmd === 'start') { const w = wxLoad(), q = pageQ.karte || ''; pageQ.karte = ''; return { ansicht: k.ansicht || null, ort: w.ort || null, zuletzt: k.zuletzt || [], ebene: k.ebene || 'karte', q }; }
   if (cmd === 'merken' && arg) { if (arg.ansicht && kaOk(arg.ansicht)) k.ansicht = { lat: +arg.ansicht.lat, lon: +arg.ansicht.lon, z: Math.min(19, Math.max(2, +arg.ansicht.z || 12)) }; if (arg.ebene === 'luft' || arg.ebene === 'karte') k.ebene = arg.ebene; kaSave(); return true; }
   if (cmd === 'zuletzt' && arg && kaOk(arg)) { k.zuletzt = [{ name: String(arg.name || '').slice(0, 100), adresse: String(arg.adresse || '').slice(0, 160), lat: +arg.lat, lon: +arg.lon }, ...(k.zuletzt || []).filter(x => x.name !== arg.name)].slice(0, 8); kaSave(); return true; }
   if (cmd === 'vergessen') { k.zuletzt = []; kaSave(); return true; }
@@ -3569,8 +3597,138 @@ ipcMain.handle('haushalt', async (e, cmd, arg) => {
   }
   return null;
 });
-// ---------- Nachschlagen und Übersetzen ----------
 let pageQ = {};
+// ---------- Kontakte (1.96): eigenes Adressbuch mit Geburtstagen, verschlüsselt in kontakte.json ----------
+// Verknüpfung mit den Apple-Kontakten (lib/kontakte-apple.js), Android/Google über vCard-Dateien. Nichts geht an fremde Dienste.
+const ktLib = require('./lib/kontakte'), ktApple = require('./lib/kontakte-apple');
+let ktFile = null, kt = null, ktVerschl = false, ktFehler = false, ktT = null, ktLaeuft = null;
+const ktLoad = () => {
+  if (kt) return kt; ktFile = path.join(app.getPath('userData'), 'kontakte.json');
+  const r = tagebuchDatei.lesen(ktFile, safeStorage);
+  ktVerschl = r.verschluesselt; ktFehler = r.fehler; // verschlüsselt, aber nicht lesbar: nie überschreiben
+  kt = ktLib.bereinigen(r.daten);
+  if (r.daten && !r.verschluesselt && tagebuchDatei.verfuegbar(safeStorage)) ktSave(true);
+  return kt;
+};
+const ktSave = (sofort) => {
+  clearTimeout(ktT); if (ktFehler) return;
+  const w = () => { try { ktVerschl = tagebuchDatei.schreiben(ktFile, kt, safeStorage, ktVerschl) || ktVerschl; } catch (err) { console.error('Kontakte', err.message); } if (typeof abBald === 'function') abBald(); };
+  if (sofort) w(); else ktT = setTimeout(w, 300);
+};
+function ktAnsicht() {
+  const a = ktLoad(), { erinnert: _e, ...rest } = a;
+  const q = pageQ.kontakte || ''; pageQ.kontakte = '';
+  return { daten: rest, bald: ktLib.bald(a, new Date(), 8, 60), fehler: ktFehler, mac: process.platform === 'darwin', laeuft: !!ktLaeuft, oeffne: q, ar: arJetzt() };
+}
+const ktSenden = () => { for (const w of require('electron').webContents.getAllWebContents()) { if (!w.isDestroyed() && /^lumen:\/\/app\/(kontakte|kalender)/.test(w.getURL() || '')) w.send('kontakte-neu'); } };
+// Mit den Apple-Kontakten abgleichen: lesen, zusammenführen, Änderungen aus Lumen zurückschreiben
+function ktAppleAbgleich() {
+  if (ktLaeuft) return ktLaeuft;
+  const a = ktLoad(); if (!a.apple.an || ktFehler) return Promise.resolve({ ok: false });
+  ktLaeuft = (async () => {
+    const r = await ktApple.lesen();
+    if (!r.ok) { a.apple.fehler = r.error; ktSave(); return r; }
+    const { raus, stat } = ktLib.appleZusammen(a, r.kontakte);
+    if (a.apple.modus === 'beide' && stat.nachApple) {
+      const w = await ktApple.schreiben(raus);
+      if (!w.ok) { a.apple.fehler = w.error; a.apple.weg = raus.loeschen; ktSave(true); return w; }
+      const jetzt = Date.now();
+      for (const k of raus.neu.concat(raus.aendern)) { if (w.neu && w.neu[k.id]) k.apple = w.neu[k.id]; if (k.apple) { k.syncT = Math.max(jetzt, k.geaendert); k.appleT = (w.t && w.t[k.id]) || k.appleT || 0; } }
+      if (w.fehler) a.apple.fehler = w.fehler + ' Änderungen liessen sich nicht in Apple-Kontakte schreiben.';
+      else a.apple.fehler = '';
+    } else a.apple.fehler = '';
+    a.apple.zuletzt = Date.now(); ktSave(true);
+    return { ok: true, stat };
+  })().finally(() => { ktLaeuft = null; ktSenden(); });
+  return ktLaeuft;
+}
+function ktTick() {
+  if (!kt && !fs.existsSync(path.join(app.getPath('userData'), 'kontakte.json'))) return;
+  const a = ktLoad(); if (ktFehler) return;
+  if (a.apple.an && Date.now() - a.apple.zuletzt > 30 * 60000 && !ktLaeuft) ktAppleAbgleich().catch(() => {});
+  const f = ktLib.faellig(a); if (!f.length) return; ktSave();
+  if (!Notification.isSupported()) return;
+  const beten = a.erin.beten && arJetzt() !== 'ohne';
+  for (const x of f.slice(0, 5)) {
+    const title = x.art === 't' ? 'Heute hat ' + x.name + ' Geburtstag' : x.tage === 1 ? 'Morgen hat ' + x.name + ' Geburtstag' : 'In ' + x.tage + ' Tagen hat ' + x.name + ' Geburtstag';
+    const wird = x.alter ? x.vn + ' wird ' + x.alter + '. ' : '';
+    const body = x.art === 't' ? (beten ? (wird ? wird + 'Denk heute im Gebet an ' + x.vn + ' und schreib ein paar Zeilen.' : 'Denk heute im Gebet an ' + x.vn + ' und schreib ein paar Zeilen.') : (wird ? wird + 'Schreib ein paar Zeilen.' : 'Schreib ' + x.vn + ' ein paar Zeilen.')) : wird + 'Vielleicht eine Karte oder ein kleines Geschenk?';
+    const n = new Notification({ title, body }); n.on('click', () => { if (!locked && !overlay) { pageQ.kontakte = x.id; openPage('kontakte'); } }); n.show();
+  }
+}
+ipcMain.handle('kontakte', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/kontakte')) return null;
+  const a = ktLoad();
+  if (ktFehler && cmd !== 'ansicht') return { fehler: 'Die Kontakte liessen sich nicht entschlüsseln. Lumen ändert nichts daran.' };
+  if (cmd === 'ansicht') { if (a.apple.an && Date.now() - a.apple.zuletzt > 5 * 60000) ktAppleAbgleich().catch(() => {}); return ktAnsicht(); }
+  if (cmd === 'speichern' && arg && arg.k) {
+    const alt = arg.k.id ? a.kontakte.find(x => x.id === arg.k.id) : null;
+    const x = ktLib.kontaktSauber({ ...(alt || {}), ...arg.k, id: alt ? alt.id : undefined, apple: alt && alt.apple, appleT: alt && alt.appleT, syncT: alt && alt.syncT, erstellt: alt ? alt.erstellt : Date.now(), geaendert: Date.now() }, a.gruppen);
+    if (!x) return { fehler: 'Bitte mindestens einen Namen oder eine Firma eingeben.' };
+    // Alte Apple-Bezeichnungen behalten, wenn die Nummer gleich blieb
+    if (alt) for (const f of ['tel', 'mail', 'adr']) for (const y of x[f]) { const z = alt[f].find(o => o.al && (f === 'adr' ? o.strasse === y.strasse : o.w === y.w) && o.a === y.a); if (z) y.al = z.al; else delete y.al; }
+    if (alt) Object.keys(alt).forEach(k => delete alt[k]), Object.assign(alt, x); else { if (a.kontakte.length >= 5000) return { fehler: 'Lumen speichert höchstens 5000 Kontakte.' }; a.kontakte.push(x); }
+    ktSave(); if (a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 1500);
+    return { ...ktAnsicht(), id: x.id };
+  }
+  if (cmd === 'loeschen' && arg) {
+    const k = a.kontakte.find(x => x.id === arg.id); if (!k) return ktAnsicht();
+    if (k.apple && a.apple.an && a.apple.modus === 'beide') a.apple.weg.push(k.apple);
+    a.kontakte = a.kontakte.filter(x => x !== k); ktSave(true);
+    if (k.apple && a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 500);
+    return ktAnsicht();
+  }
+  if (cmd === 'gruppen' && Array.isArray(arg)) {
+    const neu = [...new Set(arg.map(g => String(g || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+    for (const k of a.kontakte) if (k.gruppe && !neu.includes(k.gruppe)) k.gruppe = '';
+    a.gruppen = neu; ktSave(); return ktAnsicht();
+  }
+  if (cmd === 'einstellung' && arg) {
+    if (arg.erin) { const e2 = arg.erin; if (typeof e2.an === 'boolean') a.erin.an = e2.an; if (ktLib.ERIN_TAGE.includes(e2.tage)) a.erin.tage = e2.tage; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e2.zeit || '')) a.erin.zeit = e2.zeit; if (typeof e2.amTag === 'boolean') a.erin.amTag = e2.amTag; if (typeof e2.beten === 'boolean') a.erin.beten = e2.beten; }
+    if (typeof arg.namenstage === 'boolean') a.namenstage = arg.namenstage;
+    ktSave(); ktSenden(); return ktAnsicht();
+  }
+  if (cmd === 'apple' && arg) {
+    if (process.platform !== 'darwin') return { fehler: 'Die Apple-Kontakte gehen nur auf dem Mac.' };
+    if (arg.modus === 'holen' || arg.modus === 'beide') a.apple.modus = arg.modus;
+    if (typeof arg.an === 'boolean') {
+      a.apple.an = arg.an; a.apple.fehler = '';
+      // Verknüpfung lösen: die Kontakte bleiben in Lumen, aber ohne Bezug zu Apple
+      if (!arg.an) { for (const k of a.kontakte) { delete k.apple; delete k.appleT; delete k.syncT; } a.apple.zuletzt = 0; a.apple.weg = []; }
+    }
+    ktSave(true);
+    if (a.apple.an) { const r = await ktAppleAbgleich(); return { ...ktAnsicht(), ergebnis: r }; }
+    return ktAnsicht();
+  }
+  if (cmd === 'appleJetzt') { const r = await ktAppleAbgleich(); return { ...ktAnsicht(), ergebnis: r }; }
+  if (cmd === 'import') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    let datei = null, text = typeof (arg && arg.text) === 'string' && arg.text.length <= 30e6 ? arg.text : null;
+    if (!text) { const r = await dialog.showOpenDialog(w, { title: 'Kontakte-Datei (.vcf) wählen', properties: ['openFile'], filters: [{ name: 'Kontakte (vCard)', extensions: ['vcf', 'vcard'] }] }); if (r.canceled || !r.filePaths[0]) return null; datei = r.filePaths[0]; }
+    if (!text) try { const buf = fs.readFileSync(datei); if (buf.length > 30e6) return { fehler: 'Die Datei ist zu gross.' }; text = buf.toString('utf8'); if (text.includes('\uFFFD')) text = buf.toString('latin1'); } catch { return { fehler: 'Die Datei liess sich nicht lesen.' }; }
+    const liste = ktLib.vcardLesen(text); if (!liste.length) return { fehler: 'In der Datei sind keine Kontakte.' };
+    const st = ktLib.hinzufuegen(a, liste); ktSave(true);
+    if (a.apple.an && a.apple.modus === 'beide' && st.neu + st.ergaenzt) setTimeout(() => ktAppleAbgleich().catch(() => {}), 1000);
+    return { ...ktAnsicht(), importiert: st };
+  }
+  if (cmd === 'export') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win, ids = Array.isArray(arg && arg.ids) ? new Set(arg.ids) : null;
+    const liste = a.kontakte.filter(k => !ids || ids.has(k.id)); if (!liste.length) return false;
+    const r = await dialog.showSaveDialog(w, { title: 'Kontakte als Datei sichern', defaultPath: path.join(app.getPath('documents'), (liste.length === 1 ? ktLib.name(liste[0]) : 'Kontakte aus Lumen').replace(/[\/\\:*?"<>|]+/g, ' ') + '.vcf'), filters: [{ name: 'Kontakte (vCard)', extensions: ['vcf'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try { fs.writeFileSync(r.filePath, ktLib.vcardSchreiben(liste), { mode: 0o600 }); return true; } catch { return false; }
+  }
+  if (cmd === 'mail' && arg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(arg.adresse || '')) { openPageQ('mail', arg.adresse); return true; }
+  if (cmd === 'anrufen' && arg && typeof arg.nummer === 'string') { const n = arg.nummer.replace(/[^\d+]/g, '').slice(0, 30); if (n.length >= 3) shell.openExternal('tel:' + n); return true; }
+  if (cmd === 'karte' && arg && typeof arg.adresse === 'string' && arg.adresse.trim()) { openPageQ('karte', arg.adresse.replace(/\s+/g, ' ').trim().slice(0, 160)); return true; }
+  if (cmd === 'kalender') { openPage('kalender'); return true; }
+  return null;
+});
+// Für Mail (Adressvorschläge) und Kalender: nur lesen, nur was nötig ist
+const ktDa = () => !ktFehler && (kt || fs.existsSync(path.join(app.getPath('userData'), 'kontakte.json')));
+function ktKalender(von, bis) { if (!ktDa()) return { geburtstage: [], namenstage: [] }; const a = ktLoad(); if (ktFehler) return { geburtstage: [], namenstage: [] }; return { geburtstage: ktLib.vorkommen(a, von, bis), namenstage: ktLib.namenstagListe(a) }; }
+const ktAdressen = () => { if (!ktDa()) return []; const out = []; for (const k of ktLoad().kontakte) for (const m of k.mail) out.push({ n: ktLib.name(k), m: m.w }); return out.slice(0, 10000); };
+// ---------- Nachschlagen und Übersetzen ----------
 function openPageQ(name, q) { if (locked || overlay) return; pageQ[name] = String(q || '').slice(0, 4000); openPage(name); }
 const TX_SPRACHEN = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', la: 'Latein', hr: 'Kroatisch', uk: 'Ukrainisch' };
 async function txStueck(text, ziel, quelle = 'auto') {
@@ -3991,6 +4149,8 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
   const strict = s.strictness === 'strict' || riskNow(0);
   const sauber = m => !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || '') + ' ' + (m.vorschau || ''), strict));
   try {
+    if (cmd === 'adressen') return ktAdressen();
+    if (cmd === 'vorlage') { const q = pageQ.mail || ''; pageQ.mail = ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q) ? q : ''; }
     if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, sym: MAIL_SYMBOLE.includes(k.sym) ? k.sym : 'buchstaben', ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
     if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
     if (cmd === 'setKonto' && arg.user && arg.pass) {
@@ -4838,7 +4998,7 @@ app.whenReady().then(() => {
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
-  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
+  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} try { ktTick(); } catch (err) { console.error('Kontakte', err.message); } }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);
