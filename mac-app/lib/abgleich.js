@@ -10,7 +10,7 @@ const crypto = require('crypto');
 
 const KDF = { N: 1 << 15, r: 8, p: 1, maxmem: 64 << 20 };
 const ENDUNG = '.lumen';
-const BEREICHE = ['tagebuch', 'notizen', 'passwoerter', 'aufgaben', 'lesezeichen', 'webapps', 'profil', 'darstellung', 'dateitresor'];
+const BEREICHE = ['tagebuch', 'notizen', 'passwoerter', 'aufgaben', 'kalender', 'haushalt', 'lesezeichen', 'webapps', 'profil', 'darstellung', 'dateitresor'];
 
 const b64 = b => Buffer.from(b).toString('base64');
 const unb64 = s => Buffer.from(String(s || ''), 'base64');
@@ -125,6 +125,24 @@ function dreiWegeObjekt(key, lokal, fern, basis, fernZuerst) {
 
 function gleich(a, b) { return stabil(a) === stabil(b); }
 
+// Eigene Termine des Kalenders: je Termin, bei gleichzeitiger Änderung gilt die neuere
+function zusammenTermine(key, l, f, b, fernZuerst) {
+  const r = dreiWege(key, l.termine, f.termine, b, x => x && x.id, { fernZuerst, zeit: x => x.geaendert || 0 });
+  return { obj: { termine: r.liste }, basis: r.basis };
+}
+// Haushaltsbuch: Buchungen, Kategorien, Daueraufträge und Sparziele je Eintrag, die übrigen Werte einzeln
+function zusammenHaushalt(key, l, f, b, fernZuerst) {
+  b = b || {};
+  const teil = n => dreiWege(key, l[n], f[n], b[n], x => x && x.id, { fernZuerst });
+  const bu = teil('buchungen'), ka = teil('kategorien'), wi = teil('wiederkehrend'), zi = teil('ziele');
+  const werte = x => ({ waehrung: x.waehrung, verbergen: x.verbergen, gesamtBudget: x.gesamtBudget, lernen: x.lernen });
+  const ei = dreiWegeObjekt(key, werte(l), werte(f), b.e, fernZuerst);
+  // Daueraufträge, die zwei Geräte vor dem Abgleich je selbst gebucht haben (ältere Buchungen mit zufälliger ID): nur einmal behalten
+  const gesehen = new Set();
+  const buchungen = bu.liste.filter(x => { if (!x || !x.wdh) return true; const k = x.wdh + '|' + x.datum; if (gesehen.has(k)) return false; gesehen.add(k); return true; });
+  return { obj: { v: 1, ...ei.obj, kategorien: ka.liste, buchungen, wiederkehrend: wi.liste, ziele: zi.liste }, basis: { buchungen: bu.basis, kategorien: ka.basis, wiederkehrend: wi.basis, ziele: zi.basis, e: ei.basis } };
+}
+
 // Einen Bereich abgleichen. A = { lesen(), zusammen(key, lokal, fern, basis, fernZuerst) -> { obj, basis }, pruefen?(m, lokal), schreiben(m, lokal) }
 // st = { tresor, basis: {}, stand: {} } (wird angepasst). Gibt true zurück, wenn sich hier etwas geändert hat.
 function mtime(f) { try { return fs.statSync(f).mtimeMs; } catch { return 0; } }
@@ -154,4 +172,4 @@ async function bereichAbgleichen({ ordner, name, A, key, st, erzwingen, herunter
   return geaendert;
 }
 
-module.exports = { bereichAbgleichen, BEREICHE, ENDUNG, KDF, tresorNeu, tresorVerpacken, tresorOeffnen, verschluesseln, entschluesseln, dateienVon, schreibenSicher, dreiWege, dreiWegeObjekt, pruefwert, stabil, gleich };
+module.exports = { zusammenTermine, zusammenHaushalt, bereichAbgleichen, BEREICHE, ENDUNG, KDF, tresorNeu, tresorVerpacken, tresorOeffnen, verschluesseln, entschluesseln, dateienVon, schreibenSicher, dreiWege, dreiWegeObjekt, pruefwert, stabil, gleich };

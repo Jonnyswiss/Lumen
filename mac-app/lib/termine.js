@@ -12,7 +12,8 @@ const key = d => d.getFullYear() + '-' + p2(d.getMonth() + 1) + '-' + p2(d.getDa
 const lokal = d => key(d) + 'T' + p2(d.getHours()) + ':' + p2(d.getMinutes());
 const neueId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
 
-function bereinigen(x) {
+// behalten: Zeitpunkt der letzten Änderung übernehmen (beim Laden und beim Abgleich), sonst ist es eine neue Änderung
+function bereinigen(x, behalten) {
   if (!x || typeof x.t !== 'string' || !x.t.trim() || !istDatum(x.datum)) return null;
   const ganz = !!x.ganz, bisDatum = istDatum(x.bisDatum) && x.bisDatum >= x.datum ? x.bisDatum : x.datum;
   let von = ganz ? '' : (istZeit(x.von) ? x.von : '09:00'), bis = ganz ? '' : (istZeit(x.bis) ? x.bis : '');
@@ -21,7 +22,7 @@ function bereinigen(x) {
     id: /^[a-z0-9]{4,24}$/.test(x.id || '') ? x.id : neueId(), t: x.t.trim().slice(0, 200), ganz, datum: x.datum, bisDatum, von, bis,
     wdh: WDH.includes(x.wdh) ? x.wdh : '', wdhBis: istDatum(x.wdhBis) && x.wdhBis >= x.datum ? x.wdhBis : '',
     erin: ERIN.includes(x.erin) ? x.erin : null, farbe: FARBEN.includes(x.farbe) ? x.farbe : 'gold',
-    ort: String(x.ort || '').trim().slice(0, 200), notiz: String(x.notiz || '').trim().slice(0, 2000), geaendert: Date.now()
+    ort: String(x.ort || '').trim().slice(0, 200), notiz: String(x.notiz || '').trim().slice(0, 2000), geaendert: behalten && +x.geaendert > 0 && +x.geaendert < 1e14 ? +x.geaendert : Date.now()
   };
 }
 
@@ -29,7 +30,7 @@ class Termine {
   constructor(dir) { this.datei = path.join(dir, 'termine.json'); this.d = null; }
   laden() {
     if (this.d) return this.d;
-    try { const j = JSON.parse(fs.readFileSync(this.datei, 'utf8')); this.d = { termine: (j.termine || []).map(bereinigen).filter(Boolean), ebenen: j.ebenen || {}, appleAus: Array.isArray(j.appleAus) ? j.appleAus.filter(s => typeof s === 'string').slice(0, 50) : [], ansicht: j.ansicht || 'monat', erinnert: j.erinnert || {} }; }
+    try { const j = JSON.parse(fs.readFileSync(this.datei, 'utf8')); this.d = { termine: (j.termine || []).map(x => bereinigen(x, true)).filter(Boolean), ebenen: j.ebenen || {}, appleAus: Array.isArray(j.appleAus) ? j.appleAus.filter(s => typeof s === 'string').slice(0, 50) : [], ansicht: j.ansicht || 'monat', erinnert: j.erinnert || {} }; }
     catch { this.d = { termine: [], ebenen: {}, appleAus: [], ansicht: 'monat', erinnert: {} }; }
     return this.d;
   }

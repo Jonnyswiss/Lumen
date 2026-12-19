@@ -1,6 +1,10 @@
 // Lumen – Karte des Sprachassistenten: zeigt, was gehört wurde und was Lumen getan hat; liest Texte mit der Mac-Stimme vor.
 (() => {
   const $ = id => document.getElementById(id), L = window.lumen, K = window.lumenAssistent;
+  // Sprache von Lumen: Texte, die die Karte selbst bildet, über das Wörterbuch (i18n.js); {0} … werden eingesetzt
+  const LANG = window.LUMEN_LANG || 'de', LOC = window.LUMEN_LOCALE || 'de-CH', DE = LANG === 'de';
+  const Q = LANG === 'en' ? ['“', '”'] : ['«', '»'], zitat = x => Q[0] + x + Q[1];
+  const tr = s => (window.t ? window.t(s) : s), tf = (s, ...a) => { let r = tr(s); a.forEach((x, i) => { r = r.split('{' + i + '}').join(String(x)); }); return r; };
   const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
   let konfig = { vorlesen: true, ton: true, stimme: '', tempo: 1 }, ar = 'katholisch', zuT = null, maus = false, zustand = '';
   const zu = () => { stillsein(); L.assistent('zu'); };
@@ -33,7 +37,10 @@
   let sprichtGerade = false, saetze = [], satzI = 0, pausiert = false, lesenAktiv = false;
   function stimme() {
     const v = speechSynthesis.getVoices();
-    return v.find(x => x.name === konfig.stimme) || v.find(x => /^de-CH/i.test(x.lang)) || v.find(x => /^de-DE/i.test(x.lang) && /anna|helena|petra|markus|yannick/i.test(x.name)) || v.find(x => /^de/i.test(x.lang)) || null;
+    const eigene = v.find(x => x.name === konfig.stimme && x.lang.slice(0, 2).toLowerCase() === LANG);
+    if (eigene) return eigene;
+    if (!DE) return v.find(x => new RegExp('^' + LANG + '-CH', 'i').test(x.lang)) || v.find(x => new RegExp('^' + LANG, 'i').test(x.lang) && x.localService) || v.find(x => new RegExp('^' + LANG, 'i').test(x.lang)) || null;
+    return v.find(x => /^de-CH/i.test(x.lang)) || v.find(x => /^de-DE/i.test(x.lang) && /anna|helena|petra|markus|yannick/i.test(x.name)) || v.find(x => /^de/i.test(x.lang)) || null;
   }
   function stillsein() { sprichtGerade = false; lesenAktiv = false; saetze = []; try { speechSynthesis.cancel(); } catch {} document.body.classList.remove('spricht'); L.assistent('spricht', false); }
   function sprich(text, fertig) {
@@ -43,7 +50,7 @@
   function weiter(fertig) {
     if (satzI >= saetze.length) { sprichtGerade = false; document.body.classList.remove('spricht'); L.assistent('spricht', false); if (fertig) fertig(); return; }
     const s = saetze[satzI], u = new SpeechSynthesisUtterance(s.t.replace(/«|»|„|“/g, ''));
-    const v = stimme(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'de-CH';
+    const v = stimme(); if (v) { u.voice = v; u.lang = v.lang; } else u.lang = LOC;
     u.rate = konfig.tempo || 1; u.pitch = 1;
     u.onstart = () => { sprichtGerade = true; document.body.classList.add('spricht'); L.assistent('spricht', true); if (s.span) { document.querySelectorAll('#lText span.jetzt').forEach(x => x.classList.remove('jetzt')); s.span.classList.add('jetzt'); s.span.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } };
     u.onend = () => { if (!saetze.length || pausiert) return; satzI++; weiter(fertig); };
@@ -57,16 +64,17 @@
   function hoert(m) {
     stillsein(); clearTimeout(zuT); document.body.classList.remove('lesen'); offen(); zustandSetzen('hoert'); klang(true);
     $('gesagt').innerHTML = '<b>Hey Lumen</b>'; $('satz').className = 'satz leise'; $('satz').textContent = 'Ich höre zu …'; $('ergebnis').textContent = '';
-    const h = $('hint'); h.textContent = ''; for (const b of ['«Timer 10 Minuten»', '«Öffne den Kalender»', ar === 'katholisch' ? '«Lies mir das Evangelium vor»' : '«Lies mir den Tagesvers vor»', '«Wie viel sind 15 % von 80?»']) h.append(el('span', '', b));
+    const h = $('hint'); h.textContent = ''; const bsp = DE ? ['«Timer 10 Minuten»', '«Öffne den Kalender»', ar === 'katholisch' ? '«Lies mir das Evangelium vor»' : '«Lies mir den Tagesvers vor»', '«Wie viel sind 15 % von 80?»'] : [1, 0, 8, 7].map(i => K.beispiele(LANG)[i][1]);
+    for (const b of bsp) h.append(el('span', '', b));
     if (m && m.taste) $('gesagt').innerHTML = '<b>Sprachassistent</b>';
   }
-  function denkt(m) { offen(); zustandSetzen('denkt'); $('satz').className = 'satz leise'; $('satz').textContent = m && m.gesagt ? '«' + m.gesagt + '»' : 'Einen Moment …'; $('hint').textContent = ''; pegel(0); }
+  function denkt(m) { offen(); zustandSetzen('denkt'); $('satz').className = 'satz leise'; $('satz').textContent = m && m.gesagt ? zitat(m.gesagt) : 'Einen Moment …'; $('hint').textContent = ''; pegel(0); }
   function pegel(p) { const o = $('orb'); o.style.setProperty('--ring', (1 + p * 0.25).toFixed(3)); o.style.setProperty('--glanz', (50 + p * 50).toFixed(0) + 'px'); o.style.setProperty('--glanz2', (14 + p * 16).toFixed(0) + 'px'); }
   // Ergebnis-Karte: { titel, text, art: 'ok'|'info'|'warn', gross, knoepfe:[{t,a,p}], sprich, liste }
   function zeige(gesagt, e) {
     offen(); document.body.classList.remove('lesen'); zustandSetzen('fertig'); pegel(0);
     $('gesagt').innerHTML = '<b>Hey Lumen</b>'; $('gesagt').append(gesagt ? ' du hast gesagt:' : '');
-    $('satz').className = 'satz' + (gesagt ? '' : ' leise'); $('satz').textContent = gesagt ? '«' + gesagt + '»' : '';
+    $('satz').className = 'satz' + (gesagt ? '' : ' leise'); $('satz').textContent = gesagt ? zitat(gesagt) : '';
     const box = el('div', 'erg ' + (e.art || 'ok')), ic = el('span', 'ok'); ic.innerHTML = e.art === 'ok' || !e.art ? ICON_OK : ICON_I;
     const tx = el('div', 'tx'); if (e.gross) tx.append(el('div', 'gross', e.gross)); if (e.titel) tx.append(el('b', '', e.titel)); if (e.text) tx.append(el('small', '', e.text));
     box.append(ic, tx);
@@ -97,28 +105,28 @@
     return { quelle: cit, text: teile.join(' ') };
   }
   async function vorlesen(gesagt, was) {
-    const d = new Date(), kj = window.lumenJahr ? lumenJahr(d, ar) : null, tag = d.toLocaleDateString('de-CH', { weekday: 'long' }) + (kj ? ' · ' + kj.zeit : '');
+    const d = new Date(), kj = window.lumenJahr ? lumenJahr(d, ar) : null, tag = d.toLocaleDateString(LOC, { weekday: 'long' }) + (kj ? ' · ' + tr(kj.zeit) : '');
     let lab = '', text = '', quelle = '', titel = 'Ich lese vor …', einleitung = '';
     if (was === 'vers') { const w = window.lumenWord ? lumenWord(d) : null; if (w) { lab = { katholisch: 'Wort für heute', christlich: 'Bibelwort für heute', ohne: 'Weisheit für heute' }[ar]; text = w.text; quelle = w.ref; } }
     else if (was === 'heiliger') {
       const h = (window.LUMEN_HEILIGE || {})[(d.getMonth() + 1) + '-' + d.getDate()];
-      if (h && ar === 'katholisch') { lab = 'Heilige des Tages'; text = h[1]; quelle = h[0]; einleitung = 'Heute feiern wir: ' + h[0] + '. '; }
+      if (h && ar === 'katholisch') { lab = 'Heilige des Tages'; text = h[1]; quelle = h[0]; einleitung = tf('Heute feiern wir: {0}.', h[0]) + ' '; }
       else return zeige(gesagt, { art: 'info', titel: ar === 'katholisch' ? 'Für heute ist kein Heiliger eingetragen' : 'Heilige des Tages zeigt Lumen in der Ausrichtung «Katholisch»', text: 'Du findest Tagesinhalte auf der Seite «Heute».', knoepfe: [{ t: 'Heute öffnen', a: 'oeffnen:heute' }] });
     } else if (was === 'impuls' || (ar === 'ohne' && was !== 'kirchenjahr')) {
-      const g = window.lumenGedanke ? lumenGedanke(d) : null; if (g) { lab = 'Gedanke für heute · ' + g.titel; text = g.zitat + ' ' + g.text + (g.frage ? ' Frage für heute: ' + g.frage : ''); quelle = g.ref; }
+      const g = window.lumenGedanke ? lumenGedanke(d) : null; if (g) { lab = tf('Gedanke für heute · {0}', g.titel); text = g.zitat + ' ' + g.text + (g.frage ? ' ' + tf('Frage für heute: {0}', g.frage) : ''); quelle = g.ref; }
     } else if (was === 'kirchenjahr') {
       if (!kj) return zeige(gesagt, { art: 'info', titel: 'Das Kirchenjahr ist gerade nicht verfügbar' });
-      const t = [kj.fest && kj.fest !== 'Sonntag' ? kj.fest : null, kj.zeit, ar === 'katholisch' && kj.farbe ? 'Liturgische Farbe: ' + kj.farbe : null, kj.fasten].filter(Boolean).join('. ');
-      return zeige(gesagt, { art: 'info', titel: kj.fest && kj.fest !== 'Sonntag' ? kj.fest : kj.zeit, text: t, sprich: t + '.' });
+      const t = [kj.fest && kj.fest !== 'Sonntag' ? tr(kj.fest) : null, tr(kj.zeit), ar === 'katholisch' && kj.farbe ? tf('Liturgische Farbe: {0}', tr(kj.farbe)) : null, kj.fasten ? tr(kj.fasten) : null].filter(Boolean).join('. ');
+      return zeige(gesagt, { art: 'info', titel: tr(kj.fest && kj.fest !== 'Sonntag' ? kj.fest : kj.zeit), text: t, sprich: t + '.' });
     } else {
       const lab2 = was === 'evangelium' ? 'ev' : was === 'psalm' ? 'ps' : 'l1';
-      try { const b = await bibelText(lab2); if (b && b.text) { lab = ({ ev: 'Evangelium', ps: ar === 'katholisch' ? 'Antwortpsalm' : 'Psalm', l1: ar === 'katholisch' ? 'Erste Lesung' : 'Lesung' })[lab2] + ' · ' + tag; text = b.text; quelle = b.quelle; einleitung = (lab2 === 'ev' ? 'Aus dem Evangelium, ' : '') + quelle.replace(/(\d+),(\d+)/, '$1, Vers $2').replace(/-/g, ' bis ') + '. '; } } catch {}
+      try { const b = await bibelText(lab2); if (b && b.text) { lab = ({ ev: 'Evangelium', ps: ar === 'katholisch' ? 'Antwortpsalm' : 'Psalm', l1: ar === 'katholisch' ? 'Erste Lesung' : 'Lesung' })[lab2] + ' · ' + tag; text = b.text; quelle = b.quelle; einleitung = DE ? (lab2 === 'ev' ? 'Aus dem Evangelium, ' : '') + quelle.replace(/(\d+),(\d+)/, '$1, Vers $2').replace(/-/g, ' bis ') + '. ' : (window.lumenStelle ? lumenStelle(quelle) : quelle) + '. '; } } catch {}
       if (!text) return zeige(gesagt, { art: 'info', titel: 'Für heute ist dieser Text nicht eingebaut', text: 'Ein Update von Lumen bringt neue Jahre mit. Die Seite «Heute» zeigt, was es gibt.', knoepfe: [{ t: 'Heute öffnen', a: 'oeffnen:heute' }] });
     }
     if (!text) return zeige(gesagt, { art: 'info', titel: 'Dazu habe ich heute nichts gefunden' });
     // Fenster füllen und Satz für Satz vorlesen (der gelesene Satz ist markiert)
     stillsein(); clearTimeout(zuT); document.body.classList.add('lesen'); offen(); zustandSetzen('fertig');
-    $('lGesagt').textContent = gesagt ? '«' + gesagt + '»' : ''; $('lTitel').textContent = konfig.vorlesen ? titel : 'Zum Lesen';
+    $('lGesagt').textContent = gesagt ? zitat(gesagt) : ''; $('lTitel').textContent = konfig.vorlesen ? titel : 'Zum Lesen';
     $('lLab').textContent = lab; $('lQuelle').textContent = quelle; const t = $('lText'); t.textContent = '';
     saetze = [];
     if (einleitung) saetze.push({ t: einleitung });
@@ -136,22 +144,25 @@
   $('lZu').onclick = zu;
 
   // ---------- Was die Karte selbst beantwortet (ohne Daten von Lumen) ----------
-  const zahl = x => (Math.round(x * 1e6) / 1e6).toLocaleString('de-CH', { maximumFractionDigits: 6 });
+  const zahl = x => (Math.round(x * 1e6) / 1e6).toLocaleString(LOC, { maximumFractionDigits: 6 });
   function selbst(gesagt, b) {
     const d = new Date();
-    if (b.art === 'uhrzeit') { const z = d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }); return zeige(gesagt, { art: 'info', gross: z + ' Uhr', sprich: 'Es ist ' + d.getHours() + ' Uhr ' + (d.getMinutes() ? d.getMinutes() : '') + '.' }); }
+    if (b.art === 'uhrzeit') {
+      const z = d.toLocaleTimeString(LOC, { hour: '2-digit', minute: '2-digit' });
+      return zeige(gesagt, { art: 'info', gross: DE ? z + ' Uhr' : z, sprich: DE ? 'Es ist ' + d.getHours() + ' Uhr ' + (d.getMinutes() ? d.getMinutes() : '') + '.' : tf('Es ist {0}.', z) });
+    }
     if (b.art === 'datum') {
-      const t = d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), kj = window.lumenJahr ? lumenJahr(d, ar) : null;
+      const t = d.toLocaleDateString(LOC, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }), kj = window.lumenJahr ? lumenJahr(d, ar) : null;
       const kw = (() => { const x = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = x.getUTCDay() || 7; x.setUTCDate(x.getUTCDate() + 4 - n); const y = new Date(Date.UTC(x.getUTCFullYear(), 0, 1)); return Math.ceil(((x - y) / 864e5 + 1) / 7); })();
-      return zeige(gesagt, { art: 'info', titel: 'Heute ist ' + t, text: 'Kalenderwoche ' + kw + (kj && ar !== 'ohne' ? ' · ' + kj.zeit : ''), sprich: 'Heute ist ' + t + '.' });
+      return zeige(gesagt, { art: 'info', titel: tf('Heute ist {0}', t), text: tf('Kalenderwoche {0}', kw) + (kj && ar !== 'ohne' ? ' · ' + tr(kj.zeit) : ''), sprich: tf('Heute ist {0}', t) + '.' });
     }
     if (b.art === 'rechnen') {
       let r = null; try { r = window.lumenRechnen(b.ausdruck); } catch {}
       if (r == null || !Number.isFinite(r)) return zeige(gesagt, { art: 'info', titel: 'Das konnte ich nicht ausrechnen', text: 'Sag es zum Beispiel so: «Wie viel sind 15 Prozent von 80?»', knoepfe: [{ t: 'Rechner öffnen', a: 'oeffnen:rechner' }] });
-      return zeige(gesagt, { art: 'info', gross: '= ' + zahl(r), text: b.ausdruck.replace(/\*/g, '×').replace(/\//g, '÷'), sprich: 'Das gibt ' + zahl(r).replace(/’/g, '') + '.', knoepfe: [{ t: 'Im Rechner', a: 'rechner:' + b.ausdruck }] });
+      return zeige(gesagt, { art: 'info', gross: '= ' + zahl(r), text: b.ausdruck.replace(/\*/g, '×').replace(/\//g, '÷'), sprich: tf('Das gibt {0}.', zahl(r).replace(/[’\u202f\u00a0]/g, '')), knoepfe: [{ t: 'Im Rechner', a: 'rechner:' + b.ausdruck }] });
     }
     if (b.art === 'vorlesen') return vorlesen(gesagt, b.was);
-    if (b.art === 'hilfe') return zeige(gesagt, { art: 'info', titel: 'Das kannst du sagen', text: 'Immer zuerst «Hey Lumen», dann zum Beispiel:', liste: K.BEISPIELE, knoepfe: [{ t: 'Alle Einstellungen', a: 'oeffnen:sprachassistent' }] });
+    if (b.art === 'hilfe') return zeige(gesagt, { art: 'info', titel: 'Das kannst du sagen', text: 'Immer zuerst «Hey Lumen», dann zum Beispiel:', liste: K.beispiele(LANG), knoepfe: [{ t: 'Alle Einstellungen', a: 'oeffnen:sprachassistent' }] });
     if (b.art === 'unbekannt') return zeige(gesagt, { art: 'info', titel: 'Das habe ich nicht verstanden', text: 'Ich kenne feste Befehle wie «Timer 10 Minuten» oder «Öffne den Kalender». Sag «Was kannst du?» für alle.', knoepfe: [{ t: 'Nochmals sprechen', a: 'nochmal', p: true }, { t: 'Was kannst du?', a: 'hilfe' }] });
     zu();
   }

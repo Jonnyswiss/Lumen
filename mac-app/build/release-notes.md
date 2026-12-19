@@ -1,5 +1,17 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in der nächsten Version (Nummer wird beim Herausgeben gesetzt)
+
+- **Dateitresor:** ein verschlüsselter Ordner für Ausweis, Versicherungen, Verträge und Zeugnisse, geschützt mit Touch ID oder deinem Code. Mit Kategorien, Suche (auch im Text gescannter Briefe) und Ablaufdatum: Lumen erinnert dich 30, 60 oder 90 Tage vorher, auf Wunsch auch im Kalender. Abgleich mit deinen anderen Geräten nur, wenn du ihn einzeln einschaltest.
+- **Dokumente scannen:** mit der Kamera des Mac oder dem iPhone als Kamera. Lumen findet die Blattränder, richtet die Seite gerade und erkennt den Text ganz auf dem Gerät. Daraus wird ein durchsuchbares PDF, im Dateitresor oder in «Dokumente».
+- Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 1.96
+
+- **Kalender und Haushaltsbuch im Abgleich:** Deine eigenen Termine gleichen sich jetzt zwischen deinen Geräten ab, verschlüsselt wie Tagebuch und Notizen. Das Haushaltsbuch kannst du unter Einstellungen → Abgleich zwischen Geräten mit Touch ID dazunehmen. Daueraufträge werden dabei nie doppelt gebucht.
+- **«Hey Lumen» in vier Sprachen:** Der Sprachassistent versteht jetzt auch Französisch, Italienisch und Englisch, je nach Sprache von Lumen. Antworten und Stimme kommen in derselben Sprache.
+- Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 1.95
 
 - **Aufgeräumt:** Die Seitenleiste zeigt Start, deine selbst gewählten Werkzeuge und die drei zuletzt benutzten. Alles andere findest du unter «Alle Werkzeuge» (vier Themen, mit Suche). Rechtsklick auf ein Werkzeug legt es in die Seitenleiste oder auf die Startseite. Beim ersten Öffnen nach dem Update fragt Lumen einmal, was in deine Seitenleiste soll.

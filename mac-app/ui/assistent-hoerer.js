@@ -20,8 +20,9 @@
     }).catch(e => { whisperP = null; throw e; }));
   }
   // Hinweis-Satz vorweg: Whisper kennt «Lumen» sonst nicht und schreibt «Heilungen» oder «Hallo»
-  const HINWEIS = 'Hey Lumen, öffne den Kalender. Hey Lumen, Timer fünf Minuten.';
-  async function erkennen(pcm, max) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, 'german', HINWEIS, max || 60) || '').trim(); }
+  // Sprache von Lumen (Deutsch, Französisch, Italienisch, Englisch): Whisper hört in dieser Sprache
+  const [SPRACHE, HINWEIS] = K.HINWEISE[window.LUMEN_LANG] || K.HINWEISE.de;
+  async function erkennen(pcm, max) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, SPRACHE, HINWEIS, max || 60) || '').trim(); }
 
   async function micAn() {
     if (strom) return true;
