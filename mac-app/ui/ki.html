@@ -1,0 +1,120 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen – Lumi</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 40px}.wrap{max-width:1040px;margin:0 auto}
+h1{font:600 30px Fraunces,Georgia,serif;margin:0 0 6px}.unter-t{font:600 15px Nunito,sans-serif;color:#857a6a;margin-left:6px}.small{font-size:13px;color:var(--mut)}
+.kopf{display:flex;align-items:flex-start;gap:12px;flex-wrap:wrap}.kopf .l{flex:1;min-width:280px}
+.pill{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;color:#4f7a4a;background:#e8f0e3;border-radius:99px;padding:4px 11px;margin:0 6px 4px 0}
+.pill.aus{color:#857a6a;background:#f1e8d8}
+.mbtn{background:#fff;color:#26304f;border:1px solid var(--bd);border-radius:12px;padding:8px 12px;font-weight:700;font-size:13px;display:flex;align-items:center;gap:7px}
+.mbtn svg,.chip svg,.ib svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.chips{display:flex;gap:8px;flex-wrap:wrap;margin:18px 0 14px}
+.chip{display:flex;align-items:center;gap:8px;border:1px solid var(--bd);background:var(--card);border-radius:14px;padding:9px 14px;font-weight:700;font-size:14px;color:#26304f}
+.chip.on{border-color:#a8781f;background:#fbf0da;color:#7a5512}
+.hidden{display:none!important}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:16px 20px;margin:0 0 14px}
+.card h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 8px;color:#26304f}
+ul.gut{margin:4px 0 0;padding-left:18px;line-height:1.7;color:#26304f}
+/* Einrichten */
+.modelle{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:14px 0}
+.mod{border:1.5px solid var(--bd);border-radius:16px;padding:14px 16px;background:var(--card);text-align:left;color:#26304f;font:inherit;cursor:pointer;display:flex;flex-direction:column;gap:4px}
+.mod.on{border-color:#a8781f;background:#fffaf0}.mod:disabled{opacity:.55;cursor:default}
+.mod b{font:600 18px Fraunces,Georgia,serif}.mod .z{font-size:12.5px;color:#857a6a}.mod .w{font-size:12.5px;color:#a33b2b}
+.badge{display:inline-block;font-size:11.5px;color:#4f7a4a;background:#e8f0e3;border-radius:99px;padding:2px 8px;margin-left:6px;font-family:Nunito,sans-serif;font-weight:700;vertical-align:2px}
+.bar{height:8px;background:#efe5d3;border-radius:9px;overflow:hidden;margin:10px 0 6px}.bar i{display:block;height:100%;width:0;background:#a8781f;transition:width .4s}
+.reihe{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.fehler{color:#a33b2b;font-size:13.5px;margin-top:8px}
+/* Gespräch */
+.verlauf{display:flex;flex-direction:column;gap:12px;min-height:200px;max-height:calc(100vh - 360px);overflow:auto;padding:4px 2px 8px}
+.b{max-width:82%;border-radius:18px;padding:11px 15px;font:15.5px/1.6 Nunito,sans-serif;overflow-wrap:anywhere}
+.b.ich{align-self:flex-end;background:#26304f;color:#f7f1e6;border-bottom-right-radius:6px;white-space:pre-wrap}
+.b.ki{align-self:flex-start;background:var(--card);border:1px solid var(--bd);border-bottom-left-radius:6px;color:#26304f}
+.b.ki p{margin:0 0 8px;color:inherit}.b.ki p:last-child{margin:0}.b.ki ul{margin:4px 0 8px;padding-left:20px}.b.ki h4{margin:6px 0 4px;font:700 15px Nunito,sans-serif}
+.b.ki sup a{color:#a8781f;text-decoration:none;font-weight:800;cursor:pointer}
+.zust{font-size:13px;color:#857a6a;display:flex;align-items:center;gap:8px}
+.punkte i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#a8781f;margin-right:3px;animation:pk 1.2s infinite}.punkte i:nth-child(2){animation-delay:.2s}.punkte i:nth-child(3){animation-delay:.4s}
+@keyframes pk{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.cursor{display:inline-block;width:7px;height:15px;background:#a8781f;vertical-align:-2px;border-radius:2px;margin-left:2px;animation:pk 1s infinite}
+.quellen{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.quellen button{font-size:12px;padding:4px 9px;border-radius:99px;background:#f6ecd9;color:#7a5512;border:0;font-weight:700}
+.aktion{display:flex;gap:6px;margin-top:8px}.aktion button{font-size:12.5px;padding:4px 10px;border-radius:9px;background:#fff;color:#a8781f;border:1px solid var(--bd)}
+.hinweis{font-size:12px;color:#857a6a;margin-top:6px}
+.krise{border:1px solid #d9b46a;background:#fff6e3;border-radius:14px;padding:10px 14px;font-size:14px;color:#26304f;margin-bottom:8px}
+.leer{border:1px dashed var(--bd);border-radius:18px;padding:22px;text-align:center;color:#857a6a}
+.leer .bsp{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:12px}.leer .bsp button{background:#fff;color:#26304f;border:1px solid var(--bd);border-radius:12px;font-size:13.5px}
+.eingabe{display:flex;gap:10px;align-items:flex-end;margin-top:10px;background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:10px 10px 10px 14px}
+.eingabe textarea{border:0;flex:1;min-height:26px;max-height:180px;resize:none;font:15.5px/1.5 Nunito,sans-serif;padding:4px 0;background:transparent;outline:none}
+.unter{display:flex;gap:14px;align-items:center;margin-top:8px;font-size:13px;color:#857a6a;flex-wrap:wrap}
+.unter label{display:flex;gap:6px;align-items:center;cursor:pointer}
+.link{background:none;border:0;color:#a8781f;padding:0;font-weight:700;font-size:13px}
+/* Aufgaben */
+.opt{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}.opt select,.opt input{width:auto}.opt input{min-width:260px}
+.felder{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.feld{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;min-height:330px}
+.feld h4{margin:0 0 8px;font:700 12px Nunito,sans-serif;color:#857a6a;text-transform:uppercase;letter-spacing:.06em}
+.feld textarea:focus{outline:none!important;box-shadow:none!important}.feld textarea{flex:1;border:0;resize:none;font:15.5px/1.6 Nunito,sans-serif;background:transparent;outline:none;padding:0;min-height:240px}
+.feld.aus{background:#fffaf0}.feld .out{flex:1;font:15.5px/1.6 Nunito,sans-serif;white-space:pre-wrap;overflow:auto;max-height:52vh;color:#26304f}
+.feld .knoepfe{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+/* Modell-Einstellungen */
+.mliste .m{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--bd)}.mliste .m:first-child{border-top:0}
+.mliste .m .n{flex:1}.mliste .m small{display:block;color:#857a6a}
+@media (max-width:760px){.felder,.modelle{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<div class="kopf"><div class="l"><h1>Lumi <span class="unter-t">deine KI-Hilfe</span></h1>
+  <div id="pills"><span class="pill">● Läuft auf deinem Mac</span><span class="pill" id="pNetz">Schaut im Internet nach</span><span class="pill">Vom Lumen-Filter geprüft</span></div></div>
+  <button class="mbtn hidden" id="mBtn" title="KI-Modell wählen"><svg viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2"/><path d="M9.5 3v4M14.5 3v4M9.5 17v4M14.5 17v4M3 9.5h4M3 14.5h4M17 9.5h4M17 14.5h4"/></svg><span id="mName">Modell</span></button></div>
+
+<!-- Nicht möglich -->
+<div id="vNein" class="card hidden" style="margin-top:16px"><h2>Lumi braucht einen Mac mit Apple-Chip</h2><p class="small" style="font-size:14px">Das KI-Modell rechnet direkt auf deinem Gerät. Das geht schnell genug nur mit einem Apple-Chip (M1 oder neuer). Auf diesem Gerät steht Lumi darum nicht zur Verfügung.</p></div>
+
+<!-- Einrichten -->
+<div id="vEin" class="hidden" style="margin-top:14px">
+  <p class="small" style="font-size:14.5px">Lumi ist deine eigene KI-Hilfe. Sie wird einmal heruntergeladen und läuft danach ganz auf deinem Mac. Deine Fragen und Texte gehen an niemanden. Wähle, wie stark sie sein soll: Je stärker, desto klüger, aber desto mehr Platz und Arbeitsspeicher braucht sie.</p>
+  <div class="modelle" id="modelle"></div>
+  <div class="card"><h2>Gut zu wissen</h2><ul class="gut">
+    <li>Du kannst mit Lumi sprechen und nachfragen. Sie ist eine Hilfe für Wissen, Texte und Alltag, aber kein Therapeut und kein Ersatz für Menschen.</li>
+    <li>Sie antwortet sachlich, ihr Massstab in Glaubens- und Moralfragen ist die Lehre der katholischen Kirche.</li>
+    <li>Sie kann sich irren. Wichtiges, auch bei Bibel und Heiligen, bitte selbst prüfen.</li>
+    <li>Für Aktuelles schaut sie im Internet nach (DuckDuckGo, ohne Konto). Nur Seiten, die der Lumen-Filter durchlässt, liest sie. Das lässt sich ausschalten.</li>
+    <li>Alle Antworten laufen durch den Lumen-Filter.</li>
+  </ul></div>
+  <div class="card hidden" id="dl"><b id="dlT">Wird heruntergeladen …</b> <span class="small">von Hugging Face, einmalig</span><div class="bar"><i id="dlBar"></i></div><span class="small" id="dlInfo"></span></div>
+  <div class="reihe"><button id="laden">Herunterladen und einschalten</button><button class="sec hidden" id="abbr">Abbrechen</button><span class="small" id="platz"></span></div>
+  <div class="fehler" id="eF"></div>
+</div>
+
+<!-- Arbeiten -->
+<div id="vArb" class="hidden">
+  <div class="chips" id="chips">
+    <button class="chip on" data-m="gespraech"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10H9l-5 4z"/></svg>Gespräch</button>
+    <button class="chip" data-m="verbessern"><svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13 7l4 4"/></svg>Text verbessern</button>
+    <button class="chip" data-m="zusammenfassen"><svg viewBox="0 0 24 24"><path d="M5 6h14M5 11h14M5 16h8"/></svg>Zusammenfassen</button>
+    <button class="chip" data-m="uebersetzen"><svg viewBox="0 0 24 24"><path d="M4 5h8M8 3v2M6 5c0 4 3 7 6 8M10 5c0 3-3 7-6 8"/><path d="M13 21l4-9 4 9M14.5 18h5"/></svg>Übersetzen</button>
+    <button class="chip nur-glaube" data-m="bibel"><svg viewBox="0 0 24 24"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg>Bibelstelle erklären</button>
+  </div>
+
+  <div id="gGespraech">
+    <div class="verlauf" id="verlauf" translate="no"></div>
+    <div class="eingabe"><textarea id="frage" rows="1" placeholder="Frag Lumi etwas oder bitte um Hilfe …"></textarea><button id="senden">Senden</button><button class="sec hidden" id="stopp">Stopp</button></div>
+    <div class="unter"><label><input type="checkbox" id="web"> Im Internet nachschauen</label><button class="link" id="neu">Neues Gespräch</button><span>Das Gespräch wird nicht gespeichert.</span></div>
+  </div>
+
+  <div id="gAufgabe" class="hidden">
+    <div class="opt" id="optVerb"><span class="small">Ton:</span><select id="ton"><option value="freundlich">Freundlich</option><option value="foermlich">Förmlich</option><option value="locker">Locker</option><option value="kuerzer">Kürzer</option></select></div>
+    <div class="opt hidden" id="optZus"><span class="small">Länge:</span><select id="laenge"><option value="punkte">Fünf Stichpunkte</option><option value="kurz">Zwei, drei Sätze</option><option value="lang">Ausführlich</option></select></div>
+    <div class="opt hidden" id="optUeb"><span class="small">Übersetzen ins:</span><select id="ziel"></select></div>
+    <div class="opt hidden" id="optBib"><input type="text" id="stelle" placeholder="z. B. Joh 3,16 oder Psalm 23"><button id="bibLos">Erklären</button></div>
+    <div class="felder">
+      <div class="feld" id="feldEin"><h4>Dein Text</h4><textarea id="ein" placeholder="Text eingeben oder einfügen"></textarea><div class="knoepfe"><button id="los">Los</button><button class="sec hidden" id="stopp2">Stopp</button></div></div>
+      <div class="feld aus" id="feldAus"><h4 id="ausT">Ergebnis</h4><div class="out" id="aus" translate="no"></div><div class="hinweis" id="ausH"></div>
+        <div class="knoepfe hidden" id="ausK"><button id="kop">Kopieren</button><button class="sec hidden" id="ers">Im Text ersetzen</button><button class="sec" id="notiz">In Notizen</button><button class="sec" id="nochmal">Nochmals</button></div></div>
+    </div>
+  </div>
+  <p class="hinweis" style="margin-top:14px">Lumi kann Fehler machen. Wichtiges bitte selbst prüfen. Was du hier eingibst, bleibt auf deinem Mac.</p>
+</div>
+
+<!-- Modell wählen -->
+<div id="vMod" class="card hidden" style="margin-top:16px"><h2>KI-Modell</h2><p class="small" id="ram" translate="no"></p>
+  <div class="mliste" id="mliste"></div>
+  <div class="reihe" style="margin-top:10px"><label class="small" style="display:flex;gap:6px;align-items:center"><input type="checkbox" id="webStd"> Im Gespräch standardmässig im Internet nachschauen</label></div>
+  <div class="reihe" style="margin-top:12px"><button class="sec" id="modZu">Fertig</button></div></div>
+</div>
+<script src="ki.js"></script><script src="look.js"></script></body></html>

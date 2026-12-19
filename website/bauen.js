@@ -30,7 +30,7 @@ function seite({ titel, beschreibung, seite: id }, inhalt) {
 <link rel="stylesheet" href="site.css">
 ${id === 'start' ? `<script>
 // Lumen-Begleiter-Links und Home-Bildschirm-Symbole von früher (Begleiter lag bis Dez. 2026 hier) weiterleiten
-if (/^#([kabex]=|heute$|berichte$|ermutigen$|hilfe$|einrichten$)/.test(location.hash)) location.replace('begleiter/' + location.hash);
+if (/^#([kabexm]=|heute$|berichte$|ermutigen$|hilfe$|einrichten$)/.test(location.hash)) location.replace('begleiter/' + location.hash);
 </script>` : ''}
 </head>
 <body>

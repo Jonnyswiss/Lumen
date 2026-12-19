@@ -53,3 +53,4 @@ details p,details li{font-size:15px}details ul{padding-left:20px;margin:6px 0 4p
 .lock input{text-align:center;font-size:26px;letter-spacing:.3em;margin-top:14px}
 .err{color:var(--bad);font-size:14.5px;margin-top:8px}
 @media (prefers-color-scheme:dark){}
+.personen{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.personen .chip{margin:0;text-decoration:none}

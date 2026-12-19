@@ -9,7 +9,7 @@ const VERSION = JSON.parse(fs.readFileSync(path.join(APP, 'package.json'), 'utf8
 const out = await packager({ dir: APP, out: OUT, platform: 'win32', arch: 'x64', overwrite: true, asar: false,
   name: 'Lumen', executableName: 'Lumen', appVersion: VERSION, buildVersion: VERSION, appCopyright: 'Lumen',
   icon: path.join(APP, 'build', 'Lumen.ico'), prune: true,
-  ignore: [/^[\/\\]build($|[\/\\])/, /^[\/\\]node_modules($|[\/\\])/, /^[\/\\]out($|[\/\\])/], electronVersion: '45.8.1',
+  ignore: [/^[\/\\]build($|[\/\\])/, /^[\/\\]node_modules($|[\/\\])/, /^[\/\\]out($|[\/\\])/, /^[\/\\]ki-motor($|[\/\\])/], electronVersion: '45.8.1',
   win32metadata: { CompanyName: 'Lumen', ProductName: 'Lumen', FileDescription: 'Lumen', OriginalFilename: 'Lumen.exe', InternalName: 'Lumen' } });
 // Sicherheit wie am Mac: keine Steuerung über NODE_OPTIONS oder --inspect; «Als Node laufen» bleibt für den Wächter an
 for (const dir of out) {

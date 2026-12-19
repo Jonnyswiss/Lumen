@@ -39,16 +39,25 @@ async function mitOrdner(a, folder, fn) {
 async function folders(a) {
   const c = await verbindung(a);
   const l = await c.list();
-  return l.map(f => ({ path: f.path, name: f.name, special: f.specialUse || '' }));
+  return l.map(f => ({ path: f.path, name: f.name, special: f.specialUse || '', waehlbar: !(f.flags && (f.flags.has('\\Noselect') || f.flags.has('\\NonExistent'))) }));
+}
+const SONDER_NAMEN = /^(inbox|sent|gesendet|sent messages|sent items|sent mail|gesendete objekte|trash|papierkorb|deleted messages|deleted items|gelöschte objekte|drafts|entwürfe|entwurf|junk|spam|junk-e-mail|archive|all mail|alle nachrichten|notes|notizen|outbox|postausgang|\[gmail\]|\[google mail\])$/i;
+// Eigene Ordner eines Kontos (ohne Posteingang und Sonderordner), für «Weitere Ordner» (Wunsch 19.12.)
+async function eigeneOrdner(a) {
+  const l = await folders(a);
+  return l.filter(f => f.waehlbar && !f.special && !SONDER_NAMEN.test(f.name) && !/^inbox$/i.test(f.path))
+    .map(f => ({ path: f.path, name: f.name })).sort((x, y) => x.path.localeCompare(y.path, 'de')).slice(0, 80);
 }
 // Sondernamen (Gesendet, Papierkorb) je Konto merken
 const sonder = new Map();
 async function ordnerFuer(a, art) {
   if (art === 'INBOX' || !art) return 'INBOX';
+  if (String(art).startsWith('o:')) { const p = String(art).slice(2); return (await eigeneOrdner(a)).some(f => f.path === p) ? p : null; }
   const key = a.id || a.user;
   if (!sonder.has(key)) {
     const l = await folders(a), m = {};
-    for (const f of l) { if (f.special === '\\Sent') m.sent = f.path; if (f.special === '\\Trash') m.trash = f.path; if (f.special === '\\Junk') m.junk = f.path; }
+    for (const f of l) { if (f.special === '\\Sent') m.sent = f.path; if (f.special === '\\Trash') m.trash = f.path; if (f.special === '\\Junk') m.junk = f.path; if (f.special === '\\Drafts') m.drafts = f.path; }
+    if (!m.drafts) { const f = l.find(f => /^(drafts|entwürfe|entwurf)$/i.test(f.name)); if (f) m.drafts = f.path; }
     if (!m.sent) { const f = l.find(f => /^(sent|gesendet|sent messages|sent items|gesendete objekte)$/i.test(f.name)); if (f) m.sent = f.path; }
     if (!m.trash) { const f = l.find(f => /^(trash|papierkorb|deleted messages|deleted items|gelöschte objekte)$/i.test(f.name)); if (f) m.trash = f.path; }
     sonder.set(key, m);
@@ -86,7 +95,7 @@ async function get(a, folder, uid) {
     if (!m) return null;
     try { await c.messageFlagsAdd(String(uid), ['\\Seen'], { uid: true }); } catch {}
     const p = await simpleParser(m.source);
-    return { subject: p.subject || '', from: p.from ? p.from.text : '', fromAddr: p.from && p.from.value && p.from.value[0] ? p.from.value[0].address || '' : '', to: p.to ? p.to.text : '', date: p.date, html: p.html || '', text: p.text || '',
+    return { subject: p.subject || '', from: p.from ? p.from.text : '', fromAddr: p.from && p.from.value && p.from.value[0] ? p.from.value[0].address || '' : '', to: p.to ? p.to.text : '', toAddr: p.to && p.to.value ? p.to.value.map(x => x.address).filter(Boolean).join(', ') : '', date: p.date, html: p.html || '', text: p.text || '',
       messageId: p.messageId || '', references: p.references || [],
       attachments: (p.attachments || []).map(x => ({ cid: x.cid || '', type: x.contentType, name: x.filename || '', size: x.size, data: /^image\//.test(x.contentType) && x.size < 4e6 ? x.content.toString('base64') : null })) };
   });
@@ -134,4 +143,25 @@ async function send(a, m) {
   const r = await t.sendMail({ from: a.name ? `"${a.name.replace(/"/g, '')}" <${von}>` : von, to: m.to, subject: m.subject, text: m.text, inReplyTo: m.inReplyTo || undefined, references: m.references || undefined });
   return r;
 }
-module.exports = { folders, list, get, test, send, ungelesen, loeschen, ordnerFuer, schliessen };
+// Entwurf beim Anbieter im Ordner «Entwürfe» ablegen (so sieht man ihn auch auf iPhone und im Web)
+function rohNachricht(a, m) {
+  const MailComposer = require('nodemailer/lib/mail-composer');
+  const von = m.von || a.user;
+  return new MailComposer({ from: a.name ? `"${a.name.replace(/"/g, '')}" <${von}>` : von, to: m.to || undefined, subject: m.subject || '', text: m.text || '', date: new Date() }).compile().build();
+}
+async function entwurfSichern(a, m) {
+  const ordner = await ordnerFuer(a, 'drafts');
+  if (!ordner) { const e = new Error('Dieses Konto hat keinen Ordner «Entwürfe».'); e.keinOrdner = true; throw e; }
+  const roh = await rohNachricht(a, m);
+  const c = await verbindung(a);
+  await c.append(ordner, roh, ['\\Draft', '\\Seen']);
+  if (m.alt && m.alt.uid) await entwurfWeg(a, m.alt.ordner || ordner, m.alt.uid).catch(() => {});
+  return true;
+}
+// Alten Entwurf endgültig entfernen (nach dem Senden oder beim erneuten Sichern)
+async function entwurfWeg(a, folder, uid) {
+  const ordner = await ordnerFuer(a, 'drafts');
+  if (!ordner || folder !== ordner) return false; // nur im Entwürfe-Ordner, nie anderswo
+  return mitOrdner(a, folder, async c => { await c.messageDelete(String(uid), { uid: true }); return true; });
+}
+module.exports = { eigeneOrdner, entwurfSichern, entwurfWeg, folders, list, get, test, send, ungelesen, loeschen, ordnerFuer, schliessen };

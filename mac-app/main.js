@@ -1,4 +1,4 @@
-const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen, utilityProcess } = require('electron');
 const i18n = require('./lib/i18n'); // Lumen in vier Sprachen: übersetzt Menüs, Dialoge und Mitteilungen
 const { Notification } = i18n.einhaengen(require('electron'));
 const pwLib = require('./lib/passwoerter');
@@ -85,6 +85,7 @@ function serveUi(ses) {
   ses.protocol.handle('lumen', req => {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/__dl/')) return serveDl(req, u.pathname.slice(6));
+    if (u.pathname.startsWith('/__dt/')) return serveDt(u.pathname.slice(6));
     if (u.pathname === '/webapps.js') return new Response(webAppsSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     if (u.pathname === '/sprache.js') return new Response(i18n.sprachSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
@@ -246,7 +247,7 @@ function classifierJob(payload, timeout = 30000) {
     setTimeout(() => { if (jobs.has(id)) { jobs.delete(id); resolve({ ok: false, error: 'timeout' }); } }, timeout);
   });
 }
-const classifyBytes = (bytes, type) => classifierJob({ bytes, type });
+const classifyBytes = (bytes, type, prio) => classifierJob({ bytes, type, prio: !!prio });
 function verdictOf(sc) {
   if (!sc) return 'ok';
   const explicit = sc.porn + sc.hentai;
@@ -271,7 +272,7 @@ async function classify(msg) {
       type = res.headers.get('content-type') || '';
       bytes = Buffer.from(await res.arrayBuffer());
     }
-    result = await classifyBytes(bytes, type);
+    result = await classifyBytes(bytes, type, msg.src === 'video-frame'); // Videobilder zuerst
   } catch (e) {
     result = { ok: false, error: String(e.message || e) };
   }
@@ -565,7 +566,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', dateitresor: 'Dateitresor', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', ki: 'Lumi', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -594,7 +595,15 @@ function closeInner(quiet) {
   try { win.contentView.removeChildView(v); } catch {}
   // Messenger laufen im Hintergrund weiter, damit neue Nachrichten gezählt und gemeldet werden
   if (!(msgBg[name] && msgBg[name].view === v && nachrEinst().hintergrund !== false)) { try { v.webContents.close(); } catch {} if (msgBg[name] && msgBg[name].view === v) delete msgBg[name]; }
+  else bgUnterlegen(v);
   if (!quiet) { layout(); if (win && !win.isDestroyed()) win.webContents.send('inner', null); }
+}
+// Hintergrund-Messenger zuunterst ins Fenster legen (unter alle Tabs), statt sie ohne Fenster und ohne Grösse laden zu lassen
+function bgUnterlegen(v) {
+  if (!win || win.isDestroyed()) return;
+  const b = Object.values(msgBg).find(x => x.view === v); if (!b) return;
+  try { win.contentView.removeChildView(v); } catch {}
+  try { v.setVisible(false); win.contentView.addChildView(v, 0); b.unten = true; } catch { b.unten = false; }
 }
 function layout() {
   if (!win) return;
@@ -604,10 +613,17 @@ function layout() {
     inner.view.setVisible(showI);
     if (showI) inner.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
   }
+  let gedeckt = !!inner && !overlay;
   for (const t of tabs) {
     const show = t.id === activeId && !locked && !overlay && !inner;
     t.view.setVisible(show);
-    if (show) t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) });
+    if (show) { gedeckt = true; t.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); }
+  }
+  // Messenger im Hintergrund: in voller Grösse unter der offenen Seite, damit sie fertig laden und beim Öffnen sofort da sind.
+  // Sichtbar nur, solange eine Seite sie ganz verdeckt (nie bei Sperre, Übersicht oder Startanimation).
+  for (const n of Object.keys(msgBg)) {
+    const b = msgBg[n]; if (!b || (inner && inner.view === b.view) || !b.unten) continue;
+    try { b.view.setVisible(gedeckt && !locked && !overlay && !splash); b.view.setBounds({ x: SIDE_W, y: BAR_HEIGHT, width: Math.max(0, w - SIDE_W), height: Math.max(0, h - BAR_HEIGHT) }); } catch {}
   }
   if (sideView) {
     sideView.setVisible(!(locked || overlay));
@@ -628,7 +644,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'kontakte', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'dateitresor', 'uebersetzer', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -785,12 +801,17 @@ async function kontextMenue(wc, p, art) {
   const url = wc.getURL(), web = /^https?:/.test(url), items = [], sep = () => items.push({ type: 'separator' });
   const sel = String(p.selectionText || '').trim().slice(0, 4000), selK = kmText(sel);
   const darf = !locked && !overlay;
-  if (p.isEditable) { items.push(...bearbeitenPunkte(p, wc)); sep(); }
+  if (p.isEditable) {
+    items.push(...bearbeitenPunkte(p, wc)); sep();
+    // KI-Hilfe: markierten Text verbessern und auf Wunsch gleich im Feld ersetzen
+    if (sel && darf && kiBereit()) { const k = (modus, o) => () => kiOeffnen(modus, sel, o, wc); items.push({ label: 'Lumi', submenu: [{ label: 'Verbessern', click: k('verbessern', { ton: 'freundlich' }) }, { label: 'Förmlicher', click: k('verbessern', { ton: 'foermlich' }) }, { label: 'Kürzer machen', click: k('verbessern', { ton: 'kuerzer' }) }, { label: 'Übersetzen …', click: k('uebersetzen') }] }); sep(); }
+  }
   if (sel && !p.isEditable) {
     items.push({ label: 'Kopieren', role: 'copy' }); sep();
     const kurz = selK.length > 28 ? selK.slice(0, 26) + '…' : selK;
     if (darf && selK.split(' ').length <= 4) items.push({ label: `«${kurz}» nachschlagen`, click: () => openPageQ('nachschlagen', selK) });
     if (darf) items.push({ label: 'Auswahl übersetzen', click: () => openPageQ('uebersetzer', selK) });
+    if (darf && kiBereit()) items.push({ label: 'Lumi', submenu: [{ label: 'Erklären', click: () => kiOeffnen('gespraech', i18n.t('Erkläre mir bitte einfach:') + ' ' + sel) }, { label: 'Zusammenfassen', click: () => kiOeffnen('zusammenfassen', sel) }, { label: 'Übersetzen', click: () => kiOeffnen('uebersetzen', sel) }] });
     if (darf && selK.length <= 200 && !(s.enabled && suchfilter.bad(selK))) items.push({ label: 'Mit Google suchen (gefiltert)', click: () => newTab('https://www.google.com/search?safe=active&q=' + encodeURIComponent(selK)) });
     items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } } : { label: 'Vorlesen', click: () => kmVorlesen(wc, sel) });
     sep();
@@ -841,6 +862,7 @@ async function kontextMenue(wc, p, art) {
           { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(readerJs()).catch(() => {}) });
         sep();
         items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, i18n.sprache()) });
+        if (darf && kiBereit()) items.push({ label: 'Seite von Lumi zusammenfassen lassen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,24000)"); } catch {} if (t.trim()) kiOeffnen('zusammenfassen', t, { titel: wc.getTitle() }); } });
       } else sep();
       items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
         : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
@@ -883,7 +905,7 @@ function newTab(url = START, hintergrund) {
   for (const evName of ['did-navigate', 'did-navigate-in-page', 'page-title-updated', 'did-start-loading', 'did-stop-loading']) wc.on(evName, sendTabs);
   wc.on('context-menu', (ev, p) => kontextMenue(wc, p, 'tab')); // Zwei-Finger-Klick
   wc.on('did-navigate', (e, u) => recordHistory(wc, u));
-  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => ermutigungPruefen(u));
+  for (const ev of ['did-navigate', 'did-navigate-in-page']) wc.on(ev, (e, u) => { ermutigungPruefen(u); meldungLinkPruefen(u); });
   wc.on('did-navigate-in-page', (e, u, main) => { if (main && s.enabled && suchfilter.badUrl(u)) return suchSperre(wc); if (main) recordHistory(wc, u); });
   wc.on('page-title-updated', (e, title) => updateHistoryTitle(wc.getURL(), title));
   wc.loadURL(url);
@@ -957,7 +979,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'navigate': closeInner(); if (t && !locked && !overlay) { const ziel = toUrl(arg); if (s.enabled && (suchfilter.badUrl(ziel) || (!/^https?:/i.test(String(arg || '').trim()) && suchfilter.bad(arg)))) suchSperre(t.view.webContents); else t.view.webContents.loadURL(ziel); } break;
     case 'back': if (inner) { innerZurueck(); break; } if (t) t.view.webContents.navigationHistory.goBack(); break;
     case 'forward': if (t) t.view.webContents.navigationHistory.goForward(); break;
-    case 'reload': if (t) t.view.webContents.reload(); break;
+    case 'reload': if (inner && webappDef(inner.name)) { const iw = inner.view.webContents; iw.__waVersuche = 0; if (iw.isCrashed() || iw.__waTimer) waNeuLaden(iw, inner.name); else iw.reload(); break; } if (t) t.view.webContents.reload(); break; // in einer Web-App lädt der Knopf die Web-App neu, nicht den Tab dahinter
     case 'newTab': closeInner(); if (!locked && !overlay) newTab(); break;
     case 'nachrichten': nachrMenu(); break;
     case 'openLink': if (typeof arg === 'string' && /^https?:\/\//.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); } break;
@@ -1163,7 +1185,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
     case 'suche': if (typeof arg.q === 'string' && arg.q.trim()) schnellNavigieren(arg.q.slice(0, 500)); break;
     case 'tab': if (tabs.some(x => x.id === arg.id)) { closeInner(); activate(arg.id); } break;
     case 'bibel': closeInner(); if (!locked && typeof arg.ref === 'string' && /^[\w%.-]+(\/\d{1,3}){0,2}$/.test(arg.ref)) { const u = 'lumen://app/bibel.html#' + arg.ref; if (t) t.view.webContents.loadURL(u); else newTab(u); } break;
-    case 'q': if (['nachschlagen', 'uebersetzer', 'rechner', 'qr'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
+    case 'q': if (['nachschlagen', 'uebersetzer', 'rechner', 'qr', 'ki'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
     case 'aktion':
       if (arg.k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
       else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } }
@@ -1283,11 +1305,23 @@ const asT = (s, ...a) => { let r = i18n.t(s); a.forEach((x, i) => { r = r.split(
 const asSprechZeit = t => i18n.sprache() === 'de' ? t.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) : t;
 const asSeite = k => i18n.t(assistentKern.NAMEN[k] || k);
 const AS_TAGE = { de: ['Heute', 'Morgen', 'Übermorgen'], fr: ['Aujourd’hui', 'Demain', 'Après-demain'], it: ['Oggi', 'Domani', 'Dopodomani'], en: ['Today', 'Tomorrow', 'The day after tomorrow'] };
+// Sieht der Satz wie eine Wissensfrage aus? (für die KI-Hilfe)
+const asIstFrage = t => /\?\s*$/.test(t) || /^(wer|was|wie|wann|wo|warum|wieso|weshalb|welche[rsmn]?|erkläre?|erzähl|qui|que|quoi|comment|quand|où|pourquoi|quel(le)?s?|chi|che|cosa|come|quando|dove|perché|quale|who|what|how|when|where|why|which|explain|tell me)\b/i.test(String(t).trim());
 async function asBefehl(text) {
   asTasteEnde();
-  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()), gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
+  const b = assistentKern.verstehen(text, new Date(), i18n.sprache()); let gesagt = String(text).replace(/[.。]+$/, '').trim().slice(0, 200);
   if (b.art === 'leer') { if (asOffen) asAnKarte({ zustand: 'nichts' }); return; }
   if (b.art === 'stopp') return asSchliessen();
+  // KI-Hilfe (falls eingeschaltet): Wissensfragen, die kein fester Befehl sind, beantwortet das eigene Modell
+  // «Hey Lumen, frag Lumi …» geht immer an Lumi (Whisper schreibt den Namen manchmal «Lumie» oder «Lumy»)
+  const anLumi = /^(?:frag(?:e)?|demande à|chiedi a|ask)\s+lum(?:i|ie|y)[,:.]?\s+(.+)$/i.exec(gesagt) || /^lum(?:i|ie|y)[,:]\s*(.+)$/i.exec(gesagt);
+  if (anLumi || ((b.art === 'unbekannt' || (b.art === 'q' && b.seite === 'nachschlagen')) && asIstFrage(gesagt))) if (kiBereit() && !locked && !overlay) {
+    if (anLumi) gesagt = anLumi[1];
+    asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: asT('Ich überlege …'), text: asT('Lumi sucht auf deinem Mac eine Antwort.') } });
+    const r = await ki().kurzeAntwort(gesagt);
+    if (r.fehler) return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'warn', titel: asT('Das hat nicht geklappt'), text: r.fehler } });
+    return asZeigen({ zustand: 'ergebnis', gesagt, antwort: { art: 'info', titel: 'Lumi', text: r.text + (r.gefiltert ? '' : '\n' + asT('KI-Antwort, kann Fehler enthalten')), sprich: r.text, knoepfe: [{ t: asT('Bei Lumi weiterfragen'), a: 'oeffnen:ki', p: true }] } });
+  }
   if (AS_SELBST.includes(b.art)) return asZeigen({ zustand: 'selbst', gesagt, befehl: b });
   let antwort;
   try { antwort = await asAusfuehren(b); } catch (err) { antwort = { art: 'warn', titel: asT('Das hat nicht geklappt'), text: String((err && err.message) || '') }; }
@@ -1838,8 +1872,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause', 'sprachassistent'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr', 'sprachassistent'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'dateitresor', 'nachschlagen', 'ki', 'darstellung', 'zuhause', 'sprachassistent'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'uebersetzer', 'dokumente', 'dateitresor', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'sprachassistent'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -1981,7 +2015,7 @@ ipcMain.handle('umzug', async (e, cmd, pw) => {
     let inhalt; try { inhalt = umzugLib.oeffnen(JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), pw); } catch { return { ok: false, error: 'Die Datei liess sich nicht öffnen. Stimmt das Passwort?' }; }
     const q = await dialog.showMessageBox(w, { type: 'question', buttons: ['Übernehmen und neu starten', 'Abbrechen'], defaultId: 0, cancelId: 1, message: 'Daten übernehmen?', detail: 'Tagebuch-Tage werden ergänzt. Profil, Passwörter, Lesezeichen, Aufgaben und Darstellung werden durch die Sicherung ersetzt. Lumen startet danach neu.' });
     if (q.response !== 0) return { ok: false };
-    try { umzugLib.einspielen(dir, safeStorage, inhalt); } catch (err) { return { ok: false, error: 'Fehler beim Übernehmen: ' + err.message }; }
+    try { umzugLib.einspielen(dir, safeStorage, inhalt); dtObj = null; dtKalenderAlle(); } catch (err) { return { ok: false, error: 'Fehler beim Übernehmen: ' + err.message }; }
     setTimeout(() => { app.relaunch(); app.exit(0); }, 800);
     return { ok: true };
   }
@@ -2141,9 +2175,9 @@ function syncSetup(pw) {
 const abLib = require('./lib/abgleich');
 const AB_ORDNER = path.join(ICLOUD, 'Lumen', 'Abgleich');
 const AB_TRESOR = path.join(AB_ORDNER, 'tresor.json');
-const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, kalender: true, haushalt: false, lesezeichen: true, webapps: true, profil: false, darstellung: false };
-const AB_HEIKEL = ['passwoerter', 'profil', 'haushalt'];
-const AB_HEIKEL_TEXT = { passwoerter: 'deine Passwörter mit deinen anderen Geräten abgleichen', profil: 'Mein Profil mit deinen anderen Geräten abgleichen', haushalt: 'dein Haushaltsbuch mit deinen anderen Geräten abgleichen' };
+const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, kalender: true, haushalt: false, kontakte: true, lesezeichen: true, webapps: true, profil: false, darstellung: false, dateitresor: false };
+const AB_HEIKEL = ['passwoerter', 'profil', 'haushalt', 'dateitresor'];
+const AB_HEIKEL_TEXT = { passwoerter: 'deine Passwörter mit deinen anderen Geräten abgleichen', profil: 'Mein Profil mit deinen anderen Geräten abgleichen', haushalt: 'dein Haushaltsbuch mit deinen anderen Geräten abgleichen', dateitresor: 'den Dateitresor mit deinen anderen Geräten abgleichen' };
 let abSt = null, abKey = null, abLaeuft = false, abT = null;
 const abFile = () => path.join(app.getPath('userData'), 'abgleich-geraete.json');
 function abLaden() {
@@ -2257,6 +2291,33 @@ const AB = {
     zusammen: abLib.zusammenHaushalt,
     schreiben(m) { if (hbFehler) return; hb = hbLib.bereinigen(m); hbSave(true); }
   },
+  // Kontakte: die Verknüpfung mit Apple-Kontakten gilt je Mac und reist nicht mit (der andere Mac verknüpft gleiche Kontakte selbst)
+  kontakte: {
+    lesen() {
+      if (ktFehler) throw new Error('Die Kontakte liessen sich auf diesem Mac nicht öffnen.');
+      if (kt) ktSave(true); const a = ktLoad(); if (ktFehler) throw new Error('Die Kontakte liessen sich auf diesem Mac nicht öffnen.');
+      return { kontakte: a.kontakte.map(({ apple, appleT, syncT, ...k }) => k), gruppen: a.gruppen };
+    },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const k = abLib.dreiWege(key, l.kontakte, f.kontakte, b.k, x => x && x.id, { fernZuerst, zeit: x => x.geaendert || x.erstellt || 0 });
+      const g = abLib.dreiWege(key, l.gruppen, f.gruppen, b.g, x => typeof x === 'string' ? x : null, { fernZuerst });
+      return { obj: { kontakte: k.liste, gruppen: g.liste }, basis: { k: k.basis, g: g.basis } };
+    },
+    async pruefen(m) {
+      m.gruppen = (Array.isArray(m.gruppen) ? m.gruppen : []).filter(x => typeof x === 'string').map(x => x.slice(0, 40)).slice(0, 20);
+      m.kontakte = (Array.isArray(m.kontakte) ? m.kontakte : []).slice(0, 5000).map(x => ktLib.kontaktSauber({ ...x, apple: undefined }, m.gruppen)).filter(Boolean);
+    },
+    schreiben(m) {
+      const a = ktLoad(); if (ktFehler) return;
+      const alt = new Map(a.kontakte.map(k => [k.id, k])), weg = new Set(m.kontakte.map(k => k.id));
+      // Auf einem anderen Gerät gelöscht und hier mit Apple verknüpft (in beide Richtungen): auch in Apple-Kontakten löschen
+      if (a.apple.an && a.apple.modus === 'beide') for (const k of a.kontakte) if (k.apple && !weg.has(k.id)) a.apple.weg.push(k.apple);
+      a.kontakte = m.kontakte.map(k => { const o = alt.get(k.id); return o && o.apple ? { ...k, apple: o.apple, appleT: o.appleT, syncT: o.syncT } : k; });
+      a.gruppen = m.gruppen.length ? m.gruppen : a.gruppen;
+      ktSave(true); ktSenden();
+      if (a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 3000);
+    }
+  },
   lesezeichen: {
     lesen() { if (!bookmarks) loadBookmarks(); return { liste: bookmarks }; },
     zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.url, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
@@ -2287,13 +2348,38 @@ const AB = {
       out.u = Date.now(); abSchreibeJson('profil.json', out); pfStore = null;
     }
   },
+  // Dateitresor (1.96): Liste wie die anderen Bereiche; die Dateien selbst liegen einzeln verschlüsselt in Abgleich/dateitresor/
+  dateitresor: {
+    lesen() {
+      const a = dt().daten(), docs = a.dokumente.filter(d => !d.nurHier);
+      for (const d of docs) { dtFernAblegen(d.fid, 'd'); if (d.vid) dtFernAblegen(d.vid, 'v'); }
+      return { kategorien: a.kategorien, dokumente: docs };
+    },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const k = abLib.dreiWege(key, l.kategorien, f.kategorien, b.k, x => x && x.id, { fernZuerst });
+      const d = abLib.dreiWege(key, l.dokumente, f.dokumente, b.d, x => x && x.id, { fernZuerst, zeit: x => x.geaendert || 0 });
+      return { obj: { kategorien: k.liste, dokumente: d.liste }, basis: { k: k.basis, d: d.basis } };
+    },
+    async pruefen(m) { // Dateien vom anderen Gerät holen; Vorschaubilder durch den Bildfilter (Seiten prüft die Seite beim Zeigen)
+      for (const d of m.dokumente || []) {
+        if (!d || typeof d.fid !== 'string') continue;
+        if (!dt().hatDatei(d.fid)) { const b = dtFernHolen(d.fid, 'd'); if (b) dt().rohSchreiben(d.fid, b, 'd'); }
+        if (d.vid && !dt().hatVorschau(d.vid)) { const b = dtFernHolen(d.vid, 'v'); if (b && await dtBildOk(b, 'jpg')) dt().rohSchreiben(d.vid, b, 'v'); }
+      }
+    },
+    schreiben(m) {
+      const hier = dt().daten().dokumente.filter(d => d.nurHier);
+      dt().uebernehmen({ kategorien: m.kategorien, dokumente: [...m.dokumente.filter(d => !hier.some(h => h.id === d.id)), ...hier] });
+      dtKalenderAlle(); dtFernAufraeumen(m);
+    }
+  },
   darstellung: {
     lesen() { return { ...lookLoad() }; },
     zusammen(key, l, f, b, fernZuerst) { return abLib.dreiWegeObjekt(key, l, f, b, fernZuerst); },
     schreiben(m) { lookCache = lookPruefen({ ...lookLoad() }, m); try { abSchreibeJson('darstellung.json', lookCache); } catch {} lookBroadcast(); }
   }
 };
-const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', kalender: 'kalender', haushalt: 'haushalt', profil: 'profil', tagebuch: 'programm' };
+const AB_SEITEN = { dateitresor: 'dateitresor', notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', kalender: 'kalender', haushalt: 'haushalt', kontakte: 'kontakte', profil: 'profil', tagebuch: 'programm' };
 function abMelden(geaendert) {
   for (const w of require('electron').webContents.getAllWebContents()) {
     if (w.isDestroyed()) continue; const u = w.getURL() || '';
@@ -2305,6 +2391,26 @@ function abHerunterladen(bereich, datei = path.join(AB_ORDNER, bereich + abLib.E
   if (process.platform !== 'darwin' || Date.now() - (abLadeVersuch[bereich] || 0) < 60000) return;
   abLadeVersuch[bereich] = Date.now();
   try { require('child_process').execFile('/usr/bin/brctl', ['download', datei], { timeout: 20000 }, () => {}); } catch {}
+}
+// Einzelne Dateien des Dateitresors im Abgleich-Ordner: mit dem Abgleich-Schlüssel verschlüsselt, Name = zufällige Datei-ID
+const DT_FERN = path.join(AB_ORDNER, 'dateitresor');
+const dtFernDatei = (fid, art) => path.join(DT_FERN, (art === 'v' ? 'v-' : 'd-') + fid + '.bin');
+const dtFernAad = (fid, art) => 'lumen-dateitresor:' + abLaden().tresor + ':' + art + ':' + fid;
+function dtFernAblegen(fid, art) {
+  const f = dtFernDatei(fid, art); if (fs.existsSync(f) || fs.existsSync(path.join(DT_FERN, '.' + path.basename(f) + '.icloud'))) return;
+  const key = abSchluessel(); if (!key) return;
+  try { abLib.schreibenSicher(f, dtLib.zu(key, dt().rohLesen(fid, art), dtFernAad(fid, art))); } catch (err) { console.error('Dateitresor-Abgleich', err.message); }
+}
+function dtFernHolen(fid, art) {
+  const f = dtFernDatei(fid, art), key = abSchluessel(); if (!key) return null;
+  if (!fs.existsSync(f)) { if (fs.existsSync(path.join(DT_FERN, '.' + path.basename(f) + '.icloud'))) abHerunterladen('dt-' + fid, f); return null; }
+  try { return dtLib.auf(key, fs.readFileSync(f), dtFernAad(fid, art)); } catch { return null; }
+}
+function dtFernAufraeumen(m) { // Dateien, die keine Liste mehr braucht, nach einem Tag entfernen (Zeit für andere Geräte, die gerade hochladen)
+  try {
+    const benutzt = new Set((m.dokumente || []).flatMap(d => ['d-' + d.fid + '.bin', 'v-' + d.vid + '.bin']));
+    for (const n of fs.readdirSync(DT_FERN)) if (/^[dv]-[a-f0-9]{24}\.bin$/.test(n) && !benutzt.has(n)) { const f = path.join(DT_FERN, n); if (Date.now() - fs.statSync(f).mtimeMs > 864e5) fs.unlinkSync(f); }
+  } catch {}
 }
 const abBereich = (name, key, st, erzwingen) => abLib.bereichAbgleichen({ ordner: AB_ORDNER, name, A: AB[name], key, st, erzwingen, herunterladen: abHerunterladen });
 async function abJetzt(erzwingen) {
@@ -2653,16 +2759,36 @@ function kartePage(name = 'karte') {
   closeInner(true);
   const bg = msgBg[name];
   if (bg && !bg.view.webContents.isDestroyed()) { // läuft schon im Hintergrund
-    win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
-    layout(); bg.view.webContents.focus(); win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+    bg.unten = false; bg.view.setVisible(true); win.contentView.addChildView(bg.view); inner = { name, view: bg.view, shim: bg.shim };
+    layout(); bg.view.webContents.focus(); waInnerMelden(); nachrGesehen(name);
+    waWiederbeleben(bg.view.webContents, name); // lief im Hintergrund ins Leere (z. B. noch kein Netz beim Mac-Start): jetzt sofort neu laden
     return bg.shim;
   }
   const { view, shim } = webappView(name);
   win.contentView.addChildView(view);
   inner = { name, view, shim };
   layout(); view.webContents.focus();
-  win.webContents.send('inner', { name, title: W.titel, tab: true }); nachrGesehen(name);
+  waInnerMelden(); nachrGesehen(name);
   return shim;
+}
+// Oben im Tab: Name der Web-App, mit Sanduhr solange sie lädt (vorher war nur eine leere Fläche zu sehen)
+function waInnerMelden() {
+  if (!inner || !win || win.isDestroyed()) return;
+  const W = webappDef(inner.name); if (!W) return;
+  const wc = inner.view.webContents;
+  win.webContents.send('inner', { name: inner.name, title: W.titel, tab: true, laedt: !!(wc && !wc.isDestroyed() && (wc.isLoading() || wc.__waTimer)) });
+}
+// Web-App lädt nicht (kein Netz, Absturz der Seite): selbst nochmals versuchen, statt leer stehen zu bleiben (Fehler 19.12.)
+function waNeuLaden(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  const W = webappDef(name); if (!W) return;
+  clearTimeout(vwc.__waTimer); vwc.__waTimer = null;
+  const u = vwc.getURL();
+  vwc.loadURL(/^https:/.test(u) && W.ok(u) ? u : W.url).catch(() => {});
+}
+function waWiederbeleben(vwc, name) {
+  if (!vwc || vwc.isDestroyed()) return;
+  if (vwc.__waTimer || vwc.isCrashed() || !/^https:/.test(vwc.getURL() || '')) { vwc.__waVersuche = 0; waNeuLaden(vwc, name); }
 }
 function webappView(name) {
   const W = webappDef(name);
@@ -2675,7 +2801,23 @@ function webappView(name) {
   vwc.on('will-navigate', (ev, url) => { if (W.ok(url)) return; ev.preventDefault(); if (/^https?:/.test(url)) { closeInner(); newTab(url); } });
   if (name === 'telegram') { vwc.on('did-navigate-in-page', (ev, url) => telegramPruefen(vwc, url)); vwc.on('did-navigate', (ev, url) => telegramPruefen(vwc, url)); }
   if (NACHR_QUELLEN.includes(name)) nachrHaken(name, vwc);
-  vwc.loadURL(W.url);
+  const istInnen = () => !!(inner && inner.view === view);
+  vwc.on('did-start-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-stop-loading', () => { if (istInnen()) waInnerMelden(); });
+  vwc.on('did-finish-load', () => { if (vwc.__waTimer) return; vwc.__waVersuche = 0; if (istInnen()) waInnerMelden(); }); // nach einem Fehler meldet auch die Fehlerseite «fertig»
+  vwc.on('did-fail-load', (ev, code, text, url, isMain) => {
+    // Nur Netzfehler (kein Netz, Zeitüberschreitung, Verbindung weg) nochmals versuchen; eine Sperre von Lumen (-20) bleibt eine Sperre
+    if (!isMain || !((code <= -100 && code > -200) || [-7, -21, -324].includes(code))) return;
+    const n = vwc.__waVersuche = (vwc.__waVersuche || 0) + 1;
+    clearTimeout(vwc.__waTimer);
+    vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), Math.min(30000, 1500 * 2 ** Math.min(n - 1, 5))); // 1.5 s, 3 s, 6 s … höchstens alle 30 s
+  });
+  vwc.on('render-process-gone', (ev, d) => {
+    if (d && d.reason === 'clean-exit') return;
+    clearTimeout(vwc.__waTimer); vwc.__waTimer = setTimeout(() => waNeuLaden(vwc, name), 1000);
+  });
+  vwc.once('destroyed', () => clearTimeout(vwc.__waTimer));
+  vwc.loadURL(W.url).catch(() => {}); // Fehler fängt did-fail-load ab
   const shim = {
     webContents: vwc,
     isDestroyed: () => !vwc || vwc.isDestroyed() || !inner || inner.view !== view,
@@ -2750,10 +2892,10 @@ function nachrHintergrund() {
   for (const n of NACHR_QUELLEN) {
     const soll = s.setupDone && messengerAn().includes(n) && nachrEinst().hintergrund !== false;
     const bg = msgBg[n];
-    if (soll && !bg) webappView(n);
-    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { bg.view.webContents.close(); } catch {} }
+    if (soll && !bg) { const v = webappView(n).view; bgUnterlegen(v); }
+    else if (!soll && bg && !(inner && inner.name === n)) { delete msgBg[n]; try { win.contentView.removeChildView(bg.view); } catch {} try { bg.view.webContents.close(); } catch {} }
   }
-  nachrSenden();
+  layout(); nachrSenden();
 }
 // Mail: ungelesene im Posteingang zählen (ohne Werbung und ohne Unangemessenes); neue melden
 const mailBekannt = new Set(); let mailErsteRunde = true, mailLaeuft = false;
@@ -2853,11 +2995,11 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
     }
     for (const x of agLoad().liste) if (x.datum && x.datum >= arg.von && x.datum < arg.bis) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
     const x = T.laden();
-    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus };
+    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus, ...ktKalender(arg.von, arg.bis) };
   }
   if (cmd === 'speichern' && arg) { const r = T.setzen(arg); abBald(); return r; }
   if (cmd === 'loeschen' && arg) { const r = T.loeschen(String(arg.id || '')); abBald(); return r; }
-  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
+  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben', 'geburtstage']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
   if (cmd === 'appleAus' && Array.isArray(arg)) { T.einstellung('appleAus', arg.filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 50)); return true; }
   if (cmd === 'ansicht' && ['tag', 'woche', 'monat', 'liste'].includes(arg)) { T.einstellung('ansicht', arg); return true; }
   if (cmd === 'apple') return (d.config || {}).appleCal && arg && kalDatum(arg.von) && kalDatum(arg.bis) ? termineLib.appleLesen(arg.von, arg.bis) : { ok: false, off: true };
@@ -2865,6 +3007,7 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
   if (cmd === 'appleLoeschen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('loeschen', arg);
   if (cmd === 'appleZeigen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('zeigen', arg);
   if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); termineLib.cacheLeeren(); return true; }
+  if (cmd === 'kontakt' && typeof arg === 'string') { pageQ.kontakte = arg.slice(0, 40); openPage('kontakte'); return true; }
   if (cmd === 'openDay' && kalDatum(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
   return null;
 });
@@ -3227,7 +3370,7 @@ function kaName(r) {
 ipcMain.handle('karte', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/karte')) return null;
   const k = kaLoad();
-  if (cmd === 'start') { const w = wxLoad(); return { ansicht: k.ansicht || null, ort: w.ort || null, zuletzt: k.zuletzt || [], ebene: k.ebene || 'karte' }; }
+  if (cmd === 'start') { const w = wxLoad(), q = pageQ.karte || ''; pageQ.karte = ''; return { ansicht: k.ansicht || null, ort: w.ort || null, zuletzt: k.zuletzt || [], ebene: k.ebene || 'karte', q }; }
   if (cmd === 'merken' && arg) { if (arg.ansicht && kaOk(arg.ansicht)) k.ansicht = { lat: +arg.ansicht.lat, lon: +arg.ansicht.lon, z: Math.min(19, Math.max(2, +arg.ansicht.z || 12)) }; if (arg.ebene === 'luft' || arg.ebene === 'karte') k.ebene = arg.ebene; kaSave(); return true; }
   if (cmd === 'zuletzt' && arg && kaOk(arg)) { k.zuletzt = [{ name: String(arg.name || '').slice(0, 100), adresse: String(arg.adresse || '').slice(0, 160), lat: +arg.lat, lon: +arg.lon }, ...(k.zuletzt || []).filter(x => x.name !== arg.name)].slice(0, 8); kaSave(); return true; }
   if (cmd === 'vergessen') { k.zuletzt = []; kaSave(); return true; }
@@ -3273,7 +3416,7 @@ const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send
 function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
 // Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
 function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
-function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
+function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => { tmKlang('stopp'); openPage('timer'); }); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
   l.start = Date.now(); l.ende = l.start + min * 60000;
@@ -3554,8 +3697,138 @@ ipcMain.handle('haushalt', async (e, cmd, arg) => {
   }
   return null;
 });
-// ---------- Nachschlagen und Übersetzen ----------
 let pageQ = {};
+// ---------- Kontakte (1.96): eigenes Adressbuch mit Geburtstagen, verschlüsselt in kontakte.json ----------
+// Verknüpfung mit den Apple-Kontakten (lib/kontakte-apple.js), Android/Google über vCard-Dateien. Nichts geht an fremde Dienste.
+const ktLib = require('./lib/kontakte'), ktApple = require('./lib/kontakte-apple');
+let ktFile = null, kt = null, ktVerschl = false, ktFehler = false, ktT = null, ktLaeuft = null;
+const ktLoad = () => {
+  if (kt) return kt; ktFile = path.join(app.getPath('userData'), 'kontakte.json');
+  const r = tagebuchDatei.lesen(ktFile, safeStorage);
+  ktVerschl = r.verschluesselt; ktFehler = r.fehler; // verschlüsselt, aber nicht lesbar: nie überschreiben
+  kt = ktLib.bereinigen(r.daten);
+  if (r.daten && !r.verschluesselt && tagebuchDatei.verfuegbar(safeStorage)) ktSave(true);
+  return kt;
+};
+const ktSave = (sofort) => {
+  clearTimeout(ktT); if (ktFehler) return;
+  const w = () => { try { ktVerschl = tagebuchDatei.schreiben(ktFile, kt, safeStorage, ktVerschl) || ktVerschl; } catch (err) { console.error('Kontakte', err.message); } if (typeof abBald === 'function') abBald(); };
+  if (sofort) w(); else ktT = setTimeout(w, 300);
+};
+function ktAnsicht() {
+  const a = ktLoad(), { erinnert: _e, ...rest } = a;
+  const q = pageQ.kontakte || ''; pageQ.kontakte = '';
+  return { daten: rest, bald: ktLib.bald(a, new Date(), 8, 60), fehler: ktFehler, mac: process.platform === 'darwin', laeuft: !!ktLaeuft, oeffne: q, ar: arJetzt() };
+}
+const ktSenden = () => { for (const w of require('electron').webContents.getAllWebContents()) { if (!w.isDestroyed() && /^lumen:\/\/app\/(kontakte|kalender)/.test(w.getURL() || '')) w.send('kontakte-neu'); } };
+// Mit den Apple-Kontakten abgleichen: lesen, zusammenführen, Änderungen aus Lumen zurückschreiben
+function ktAppleAbgleich() {
+  if (ktLaeuft) return ktLaeuft;
+  const a = ktLoad(); if (!a.apple.an || ktFehler) return Promise.resolve({ ok: false });
+  ktLaeuft = (async () => {
+    const r = await ktApple.lesen();
+    if (!r.ok) { a.apple.fehler = r.error; ktSave(); return r; }
+    const { raus, stat } = ktLib.appleZusammen(a, r.kontakte);
+    if (a.apple.modus === 'beide' && stat.nachApple) {
+      const w = await ktApple.schreiben(raus);
+      if (!w.ok) { a.apple.fehler = w.error; a.apple.weg = raus.loeschen; ktSave(true); return w; }
+      const jetzt = Date.now();
+      for (const k of raus.neu.concat(raus.aendern)) { if (w.neu && w.neu[k.id]) k.apple = w.neu[k.id]; if (k.apple) { k.syncT = Math.max(jetzt, k.geaendert); k.appleT = (w.t && w.t[k.id]) || k.appleT || 0; } }
+      if (w.fehler) a.apple.fehler = w.fehler + ' Änderungen liessen sich nicht in Apple-Kontakte schreiben.';
+      else a.apple.fehler = '';
+    } else a.apple.fehler = '';
+    a.apple.zuletzt = Date.now(); ktSave(true);
+    return { ok: true, stat };
+  })().finally(() => { ktLaeuft = null; ktSenden(); });
+  return ktLaeuft;
+}
+function ktTick() {
+  if (!kt && !fs.existsSync(path.join(app.getPath('userData'), 'kontakte.json'))) return;
+  const a = ktLoad(); if (ktFehler) return;
+  if (a.apple.an && Date.now() - a.apple.zuletzt > 30 * 60000 && !ktLaeuft) ktAppleAbgleich().catch(() => {});
+  const f = ktLib.faellig(a); if (!f.length) return; ktSave();
+  if (!Notification.isSupported()) return;
+  const beten = a.erin.beten && arJetzt() !== 'ohne';
+  for (const x of f.slice(0, 5)) {
+    const title = x.art === 't' ? 'Heute hat ' + x.name + ' Geburtstag' : x.tage === 1 ? 'Morgen hat ' + x.name + ' Geburtstag' : 'In ' + x.tage + ' Tagen hat ' + x.name + ' Geburtstag';
+    const wird = x.alter ? x.vn + ' wird ' + x.alter + '. ' : '';
+    const body = x.art === 't' ? (beten ? (wird ? wird + 'Denk heute im Gebet an ' + x.vn + ' und schreib ein paar Zeilen.' : 'Denk heute im Gebet an ' + x.vn + ' und schreib ein paar Zeilen.') : (wird ? wird + 'Schreib ein paar Zeilen.' : 'Schreib ' + x.vn + ' ein paar Zeilen.')) : wird + 'Vielleicht eine Karte oder ein kleines Geschenk?';
+    const n = new Notification({ title, body }); n.on('click', () => { if (!locked && !overlay) { pageQ.kontakte = x.id; openPage('kontakte'); } }); n.show();
+  }
+}
+ipcMain.handle('kontakte', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/kontakte')) return null;
+  const a = ktLoad();
+  if (ktFehler && cmd !== 'ansicht') return { fehler: 'Die Kontakte liessen sich nicht entschlüsseln. Lumen ändert nichts daran.' };
+  if (cmd === 'ansicht') { if (a.apple.an && Date.now() - a.apple.zuletzt > 5 * 60000) ktAppleAbgleich().catch(() => {}); return ktAnsicht(); }
+  if (cmd === 'speichern' && arg && arg.k) {
+    const alt = arg.k.id ? a.kontakte.find(x => x.id === arg.k.id) : null;
+    const x = ktLib.kontaktSauber({ ...(alt || {}), ...arg.k, id: alt ? alt.id : undefined, apple: alt && alt.apple, appleT: alt && alt.appleT, syncT: alt && alt.syncT, erstellt: alt ? alt.erstellt : Date.now(), geaendert: Date.now() }, a.gruppen);
+    if (!x) return { fehler: 'Bitte mindestens einen Namen oder eine Firma eingeben.' };
+    // Alte Apple-Bezeichnungen behalten, wenn die Nummer gleich blieb
+    if (alt) for (const f of ['tel', 'mail', 'adr']) for (const y of x[f]) { const z = alt[f].find(o => o.al && (f === 'adr' ? o.strasse === y.strasse : o.w === y.w) && o.a === y.a); if (z) y.al = z.al; else delete y.al; }
+    if (alt) Object.keys(alt).forEach(k => delete alt[k]), Object.assign(alt, x); else { if (a.kontakte.length >= 5000) return { fehler: 'Lumen speichert höchstens 5000 Kontakte.' }; a.kontakte.push(x); }
+    ktSave(); if (a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 1500);
+    return { ...ktAnsicht(), id: x.id };
+  }
+  if (cmd === 'loeschen' && arg) {
+    const k = a.kontakte.find(x => x.id === arg.id); if (!k) return ktAnsicht();
+    if (k.apple && a.apple.an && a.apple.modus === 'beide') a.apple.weg.push(k.apple);
+    a.kontakte = a.kontakte.filter(x => x !== k); ktSave(true);
+    if (k.apple && a.apple.an && a.apple.modus === 'beide') setTimeout(() => ktAppleAbgleich().catch(() => {}), 500);
+    return ktAnsicht();
+  }
+  if (cmd === 'gruppen' && Array.isArray(arg)) {
+    const neu = [...new Set(arg.map(g => String(g || '').replace(/[\r\n]+/g, ' ').trim().slice(0, 40)).filter(Boolean))].slice(0, 20);
+    for (const k of a.kontakte) if (k.gruppe && !neu.includes(k.gruppe)) k.gruppe = '';
+    a.gruppen = neu; ktSave(); return ktAnsicht();
+  }
+  if (cmd === 'einstellung' && arg) {
+    if (arg.erin) { const e2 = arg.erin; if (typeof e2.an === 'boolean') a.erin.an = e2.an; if (ktLib.ERIN_TAGE.includes(e2.tage)) a.erin.tage = e2.tage; if (/^([01]\d|2[0-3]):[0-5]\d$/.test(e2.zeit || '')) a.erin.zeit = e2.zeit; if (typeof e2.amTag === 'boolean') a.erin.amTag = e2.amTag; if (typeof e2.beten === 'boolean') a.erin.beten = e2.beten; }
+    if (typeof arg.namenstage === 'boolean') a.namenstage = arg.namenstage;
+    ktSave(); ktSenden(); return ktAnsicht();
+  }
+  if (cmd === 'apple' && arg) {
+    if (process.platform !== 'darwin') return { fehler: 'Die Apple-Kontakte gehen nur auf dem Mac.' };
+    if (arg.modus === 'holen' || arg.modus === 'beide') a.apple.modus = arg.modus;
+    if (typeof arg.an === 'boolean') {
+      a.apple.an = arg.an; a.apple.fehler = '';
+      // Verknüpfung lösen: die Kontakte bleiben in Lumen, aber ohne Bezug zu Apple
+      if (!arg.an) { for (const k of a.kontakte) { delete k.apple; delete k.appleT; delete k.syncT; } a.apple.zuletzt = 0; a.apple.weg = []; }
+    }
+    ktSave(true);
+    if (a.apple.an) { const r = await ktAppleAbgleich(); return { ...ktAnsicht(), ergebnis: r }; }
+    return ktAnsicht();
+  }
+  if (cmd === 'appleJetzt') { const r = await ktAppleAbgleich(); return { ...ktAnsicht(), ergebnis: r }; }
+  if (cmd === 'import') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win;
+    let datei = null, text = typeof (arg && arg.text) === 'string' && arg.text.length <= 30e6 ? arg.text : null;
+    if (!text) { const r = await dialog.showOpenDialog(w, { title: 'Kontakte-Datei (.vcf) wählen', properties: ['openFile'], filters: [{ name: 'Kontakte (vCard)', extensions: ['vcf', 'vcard'] }] }); if (r.canceled || !r.filePaths[0]) return null; datei = r.filePaths[0]; }
+    if (!text) try { const buf = fs.readFileSync(datei); if (buf.length > 30e6) return { fehler: 'Die Datei ist zu gross.' }; text = buf.toString('utf8'); if (text.includes('\uFFFD')) text = buf.toString('latin1'); } catch { return { fehler: 'Die Datei liess sich nicht lesen.' }; }
+    const liste = ktLib.vcardLesen(text); if (!liste.length) return { fehler: 'In der Datei sind keine Kontakte.' };
+    const st = ktLib.hinzufuegen(a, liste); ktSave(true);
+    if (a.apple.an && a.apple.modus === 'beide' && st.neu + st.ergaenzt) setTimeout(() => ktAppleAbgleich().catch(() => {}), 1000);
+    return { ...ktAnsicht(), importiert: st };
+  }
+  if (cmd === 'export') {
+    const w = BrowserWindow.fromWebContents(e.sender) || win, ids = Array.isArray(arg && arg.ids) ? new Set(arg.ids) : null;
+    const liste = a.kontakte.filter(k => !ids || ids.has(k.id)); if (!liste.length) return false;
+    const r = await dialog.showSaveDialog(w, { title: 'Kontakte als Datei sichern', defaultPath: path.join(app.getPath('documents'), (liste.length === 1 ? ktLib.name(liste[0]) : 'Kontakte aus Lumen').replace(/[\/\\:*?"<>|]+/g, ' ') + '.vcf'), filters: [{ name: 'Kontakte (vCard)', extensions: ['vcf'] }] });
+    if (r.canceled || !r.filePath) return false;
+    try { fs.writeFileSync(r.filePath, ktLib.vcardSchreiben(liste), { mode: 0o600 }); return true; } catch { return false; }
+  }
+  if (cmd === 'mail' && arg && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(arg.adresse || '')) { openPageQ('mail', arg.adresse); return true; }
+  if (cmd === 'anrufen' && arg && typeof arg.nummer === 'string') { const n = arg.nummer.replace(/[^\d+]/g, '').slice(0, 30); if (n.length >= 3) shell.openExternal('tel:' + n); return true; }
+  if (cmd === 'karte' && arg && typeof arg.adresse === 'string' && arg.adresse.trim()) { openPageQ('karte', arg.adresse.replace(/\s+/g, ' ').trim().slice(0, 160)); return true; }
+  if (cmd === 'kalender') { openPage('kalender'); return true; }
+  return null;
+});
+// Für Mail (Adressvorschläge) und Kalender: nur lesen, nur was nötig ist
+const ktDa = () => !ktFehler && (kt || fs.existsSync(path.join(app.getPath('userData'), 'kontakte.json')));
+function ktKalender(von, bis) { if (!ktDa()) return { geburtstage: [], namenstage: [] }; const a = ktLoad(); if (ktFehler) return { geburtstage: [], namenstage: [] }; return { geburtstage: ktLib.vorkommen(a, von, bis), namenstage: ktLib.namenstagListe(a) }; }
+const ktAdressen = () => { if (!ktDa()) return []; const out = []; for (const k of ktLoad().kontakte) for (const m of k.mail) out.push({ n: ktLib.name(k), m: m.w }); return out.slice(0, 10000); };
+// ---------- Nachschlagen und Übersetzen ----------
 function openPageQ(name, q) { if (locked || overlay) return; pageQ[name] = String(q || '').slice(0, 4000); openPage(name); }
 const TX_SPRACHEN = { de: 'Deutsch', en: 'Englisch', fr: 'Französisch', it: 'Italienisch', es: 'Spanisch', pt: 'Portugiesisch', nl: 'Niederländisch', pl: 'Polnisch', la: 'Latein', hr: 'Kroatisch', uk: 'Ukrainisch' };
 async function txStueck(text, ziel, quelle = 'auto') {
@@ -3658,6 +3931,72 @@ ipcMain.handle('diktat', async (e, cmd) => {
   if (cmd === 'mikrofon') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('microphone'); } catch { return true; } }
   return null;
 });
+// ---------- KI-Hilfe (1.98): eigenes KI-Modell, läuft ganz auf dem Mac (lib/ki.js, ki-motor/) ----------
+let kiObj = null, kiQuelle = null;
+function ki() {
+  if (kiObj) return kiObj;
+  kiObj = require('./lib/ki').erstellen({
+    app, net, utilityProcess, textfilter, motorDir: path.join(__dirname, 'ki-motor'),
+    urlOk: u => { try { return !(s.enabled !== false && (filter.check(u, effS(), DATA) === 'block' || suchfilter.badUrl(u))); } catch { return false; } },
+    sprache: () => i18n.sprache(), ausrichtung: () => arJetzt()
+  });
+  kiObj.hoeren(m => kiAnSeiten({ ...m, art: m.typ, typ: 'download' }));
+  return kiObj;
+}
+const kiBereit = () => { try { return ki().bereit(); } catch { return false; } };
+function kiAnSeiten(m) { for (const w of webContents.getAllWebContents()) if ((w.getURL() || '').startsWith('lumen://app/ki.html') && !w.isDestroyed()) w.send('ki', m); }
+function kiOeffnen(modus, text, optionen, quelle) {
+  if (locked || overlay) return;
+  pageQ.ki = JSON.stringify({ modus, text: String(text || '').slice(0, 24000), optionen: optionen || {}, ersetzen: !!quelle });
+  kiQuelle = quelle && !quelle.isDestroyed() ? quelle : null;
+  openPage('ki');
+}
+// Bibelstelle aus der eingebauten Bibel holen, damit die KI den echten Wortlaut erklärt und keine Verse erfindet
+function kiBibel(stelle) {
+  const r = kmBibelRef(String(stelle || '').replace(/^\s*psalm(en)?\b/i, 'Ps').replace(/\s*[-–]\s*(\d{1,3})\s*$/, '')); if (!r) return null;
+  const [buch, kap, vers] = decodeURIComponent(r.ref).split('/');
+  const b = (kmBibel || []).find(x => x[2] === buch); if (!b) return null;
+  const bis = +((/[-–]\s*(\d{1,3})\s*$/.exec(stelle) || [])[1] || 0);
+  const L = i18n.sprache(), datei = d => path.join(__dirname, 'ui', 'bibel', ...(d ? [d] : []), b[0] + '.json');
+  let buchDaten = null; for (const d of [L !== 'de' ? L : '', '']) { try { buchDaten = JSON.parse(fs.readFileSync(datei(d), 'utf8')); break; } catch {} }
+  const kd = (buchDaten || []).find(k => k[0] === +kap); if (!kd) return null;
+  const von = +vers || 1, ende = +vers ? Math.max(bis, von) : Math.min(kd[1].length, 40);
+  const verse = kd[1].filter(v => v[0] >= von && v[0] <= ende).map(v => v[0] + ' ' + v[1]);
+  return verse.length ? { text: verse.join('\n').slice(0, 6000), quelle: (({ de: 'Allioli', fr: 'Crampon', it: 'Martini', en: 'Douay-Rheims' })[L] || 'Allioli') + ', ' + r.titel + (bis && +vers ? '–' + bis : '') + (b[2] === 'Ps' && L === 'de' ? ' (Psalmen nach der Zählung der Vulgata, oft eins tiefer als in heutigen Bibeln)' : '') } : null;
+}
+ipcMain.handle('ki', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/ki.html')) return null;
+  const K = ki();
+  if (cmd === 'start') { let q = null; try { q = pageQ.ki ? JSON.parse(pageQ.ki) : null; } catch {} pageQ.ki = ''; try { K.vorwaermen(); } catch {} return { q, stand: K.stand() }; }
+  if (cmd === 'stand') return K.stand();
+  if (cmd === 'laden' && typeof arg === 'string') return K.herunterladen(arg);
+  if (cmd === 'abbrechen') return K.abbrechen();
+  if (cmd === 'loeschen' && typeof arg === 'string') return K.loeschen(arg);
+  if (cmd === 'waehlen' && typeof arg === 'string') return K.waehlen(arg);
+  if (cmd === 'setzen' && arg && typeof arg === 'object') return K.setzen(arg);
+  if (cmd === 'fragen' && arg && typeof arg.id === 'string') {
+    const wc = e.sender, verlauf = Array.isArray(arg.verlauf) ? arg.verlauf.slice(-20) : [];
+    const optionen = { ...(arg.optionen && typeof arg.optionen === 'object' ? arg.optionen : {}), bibelHolen: kiBibel };
+    K.fragen({ id: arg.id.slice(0, 40), modus: String(arg.modus || 'gespraech'), verlauf, text: String(arg.text || ''), optionen, web: typeof arg.web === 'boolean' ? arg.web : undefined },
+      m => { if (!wc.isDestroyed()) wc.send('ki', { ...m, id: arg.id }); });
+    return true;
+  }
+  if (cmd === 'stoppen' && typeof arg === 'string') return K.stoppen(arg);
+  if (cmd === 'link' && typeof arg === 'string' && /^https?:\/\//.test(arg)) { closeInner(); newTab(arg); return true; }
+  if (cmd === 'kopieren' && typeof arg === 'string') { clipboard.writeText(arg.slice(0, 100000)); return true; }
+  if (cmd === 'ersetzen' && typeof arg === 'string') {
+    const q = kiQuelle; kiQuelle = null;
+    if (!q || q.isDestroyed()) { clipboard.writeText(arg); return { kopiert: true }; }
+    closeInner(); q.focus(); setTimeout(() => { if (!q.isDestroyed()) q.insertText(arg.slice(0, 100000)); }, 150); return true;
+  }
+  if (cmd === 'notiz' && typeof arg === 'string' && arg.trim()) {
+    const a = nzLoad(), esc = x => x.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+    const titel = i18n.t('Von Lumi') + ' · ' + new Date().toLocaleDateString(i18n.sprache() + '-CH');
+    a.notizen.push({ id: nzId(), erstellt: Date.now(), geaendert: Date.now(), titel, html: arg.slice(0, 50000).split(/\n{2,}/).map(p => '<p>' + esc(p).replace(/\n/g, '<br>') + '</p>').join(''), ordner: '', pin: false });
+    nzSave(true); return true;
+  }
+  return null;
+});
 ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/nachschlagen')) return null;
   if (cmd === 'start') { const q = pageQ.nachschlagen || ''; pageQ.nachschlagen = ''; return { q }; }
@@ -3693,6 +4032,7 @@ function dkDownloads() {
   try { for (const n of fs.readdirSync(dir)) if (DK_EXT.test(n)) { const p = path.join(dir, n); try { const st = fs.statSync(p); if (st.isFile()) out.push({ pfad: p, name: n, zeit: st.mtimeMs, groesse: st.size }); } catch {} } } catch {}
   out = out.sort((a, b) => b.zeit - a.zeit).slice(0, 40); for (const x of out) dkErlaubt.add(x.pfad); return out;
 }
+let dkSchriften = null;
 ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/dokumente')) return null;
   const d = dkLoad();
@@ -3708,7 +4048,21 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (cmd === 'notizen' && arg && typeof arg.key === 'string' && Array.isArray(arg.liste)) { d.notizen[arg.key] = arg.liste.slice(0, 2000).map(n => ({ id: String(n.id), seite: +n.seite || 1, rects: (n.rects || []).slice(0, 60).map(r => r.map(Number)), text: String(n.text || '').slice(0, 2000), notiz: String(n.notiz || '').slice(0, 4000), farbe: ['gelb', 'gruen', 'blau', 'rosa'].includes(n.farbe) ? n.farbe : 'gelb', zeit: +n.zeit || Date.now() })); dkSave(); return true; }
   if (cmd === 'seite' && arg && typeof arg.pfad === 'string') { const z = d.zuletzt.find(x => x.pfad === arg.pfad); if (z) { z.seite = +arg.seite || 1; dkSave(); } return true; }
   if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
+  if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } } // Scannen (1.96)
   if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
+  // ---------- Text bearbeiten (ab 1.98): Schriften des Macs als Ersatz für fehlende Zeichen ----------
+  // Nur Dateinamen aus den Schriftordnern des Macs; gelesen wird nur, was dort liegt. Nichts verlässt den Mac.
+  if (cmd === 'schriften') {
+    if (!dkSchriften) {
+      const ordner = process.platform === 'win32' ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts')] : ['/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts', path.join(app.getPath('home'), 'Library', 'Fonts')];
+      dkSchriften = [];
+      for (const o of ordner) { try { for (const f of fs.readdirSync(o)) if (/\.(ttf|otf|ttc)$/i.test(f)) dkSchriften.push(path.join(o, f)); } catch {} }
+    }
+    return dkSchriften.map(f => ({ pfad: f, name: path.basename(f) }));
+  }
+  if (cmd === 'schriftLesen' && typeof arg === 'string' && dkSchriften && dkSchriften.includes(arg)) {
+    try { const st = fs.statSync(arg); if (st.size > 60 * 1024 * 1024) return null; return new Uint8Array(fs.readFileSync(arg)); } catch { return null; }
+  }
   // ---------- PDF-Bearbeiter (ab 1.89): Speichern, Dateien holen, Umwandeln, Unterschrift ----------
   const dkWin = BrowserWindow.fromWebContents(e.sender) || win;
   const dkName = n => String(n || 'Dokument').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 120) || 'Dokument';
@@ -3789,6 +4143,157 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
   }
   return null;
 });
+// ---------- Dateitresor (1.96): wichtige Dokumente verschlüsselt, mit Ablaufdaten und durchsuchbarem Text ----------
+// Daten: userData/dateitresor (lib/dateitresor.js), Schlüssel über den Lumen-Tresor. Privater Bereich (Touch ID / Code).
+// Die Seite spricht nur über lumen.dateitresor(cmd, arg); Dateien kommen über kurzlebige Adressen lumen://app/__dt/<token>,
+// damit dieselbe Seite auch am iPhone läuft (dort bedient die App dieselben Befehle).
+const dtLib = require('./lib/dateitresor');
+let dtObj = null; const dtTokens = new Map(); // token → { buf, typ, bis }
+const dt = () => dtObj || (dtObj = dtLib.create(app.getPath('userData'), { safeStorage }));
+const DT_MIME = { pdf: 'application/pdf', png: 'image/png', jpg: 'image/jpeg' };
+function serveDt(token) {
+  const t = dtTokens.get(token); dtTokens.delete(token);
+  if (!t || t.bis < Date.now() || pv().gesperrt('dateitresor')) return new Response('', { status: 404 });
+  return new Response(t.buf, { headers: { 'Content-Type': DT_MIME[t.typ] || 'application/octet-stream', 'Cache-Control': 'no-store' } });
+}
+function dtToken(buf, typ) {
+  for (const [k, v] of dtTokens) if (v.bis < Date.now()) dtTokens.delete(k);
+  const token = require('crypto').randomBytes(16).toString('hex'); dtTokens.set(token, { buf, typ, bis: Date.now() + 120000 });
+  return 'lumen://app/__dt/' + token;
+}
+// Daten von der Seite: Uint8Array (Mac) oder data-URL (iPhone)
+function dtBytes(x, max = dtLib.MAX_DATEI) {
+  let b = null;
+  if (x instanceof Uint8Array) b = Buffer.from(x);
+  else if (typeof x === 'string') { const m = /^data:[a-z\/+.-]+;base64,([A-Za-z0-9+/=]+)$/.exec(x); if (m) b = Buffer.from(m[1], 'base64'); }
+  return b && b.length && b.length <= max ? b : null;
+}
+const dtTypVon = buf => buf[0] === 0x25 && buf[1] === 0x50 && buf[2] === 0x44 && buf[3] === 0x46 ? 'pdf' : buf[0] === 0x89 && buf[1] === 0x50 ? 'png' : buf[0] === 0xff && buf[1] === 0xd8 ? 'jpg' : '';
+async function dtBildOk(buf, typ) {
+  if (!s || s.enabled === false || s.imageFilter === false) return true;
+  try { const r = await classifyBytes(buf, DT_MIME[typ] || 'image/jpeg'); return !!(r.ok && verdictOf(r.scores) !== 'bad'); } catch { return false; }
+}
+// Ablaufdatum auch im Lumen-Kalender (eigener ganztägiger Termin, nur auf diesem Gerät)
+function dtKalender(d, weg) {
+  try {
+    const l = dt().lokal(), alt = l.termine[d.id];
+    if (!weg && d.kalender && d.ablauf) {
+      const r = termine().setzen({ id: alt, t: i18n.t(d.titel + ' läuft ab'), datum: d.ablauf, ganz: true, erin: null, farbe: 'wein', notiz: 'Dateitresor' });
+      if (r.ok && r.id !== alt) { l.termine[d.id] = r.id; dt().lokalSpeichern(); }
+    } else if (alt) { termine().loeschen(alt); delete l.termine[d.id]; dt().lokalSpeichern(); }
+  } catch {}
+}
+function dtKalenderAlle() { try { const a = dt().daten(); const ids = new Set(a.dokumente.map(d => d.id)); for (const d of a.dokumente) dtKalender(d); for (const id of Object.keys(a.lokal.termine)) if (!ids.has(id)) dtKalender({ id }, true); } catch {} }
+// Erinnerungen an ablaufende Dokumente (stündlich geprüft)
+let dtTickZuletzt = 0;
+function dtTick() {
+  if (Date.now() - dtTickZuletzt < 3600000) return; dtTickZuletzt = Date.now();
+  if (!fs.existsSync(path.join(app.getPath('userData'), 'dateitresor', 'index.bin')) || dt().fehler()) return;
+  for (const m of dt().meldungen()) {
+    if (!Notification.isSupported()) break;
+    const body = m.tage === 0 ? 'Läuft heute ab.' : m.tage === 1 ? 'Läuft morgen ab.' : 'Läuft in ' + m.tage + ' Tagen ab.';
+    const n = new Notification({ title: m.titel, body });
+    n.on('click', () => { if (!locked && !overlay) openPageQ('dateitresor', m.id); }); n.show();
+  }
+}
+ipcMain.handle('dateitresor', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/dateitresor')) return null;
+  const T = dt(), f = T.fehler();
+  const w = BrowserWindow.fromWebContents(e.sender) || win;
+  if (cmd === 'faehig') return { scanner: 'web', ocr: 'web', export: true, kalender: true, plattform: process.platform === 'darwin' ? 'mac' : 'win' };
+  if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } }
+  if (f) return { fehler: f };
+  const geaendert = () => { if (abLaden().an && abLaden().bereiche.dateitresor) abBald(); };
+  if (cmd === 'ansicht') { const q = pageQ.dateitresor; pageQ.dateitresor = ''; return { ...T.ansicht(), oeffne: q || null, abgleich: !!(abLaden().an && abLaden().bereiche.dateitresor) }; }
+  if (cmd === 'suchen' && arg) return T.suchen(String(arg.q || '').slice(0, 200), arg.katNamen && typeof arg.katNamen === 'object' ? arg.katNamen : {});
+  if (cmd === 'vorschauen' && Array.isArray(arg)) {
+    const out = {};
+    for (const id of arg.slice(0, 200)) { if (typeof id !== 'string') continue; const b = T.vorschau(id); if (b) out[id] = 'data:image/jpeg;base64,' + b.toString('base64'); }
+    return out;
+  }
+  if (cmd === 'datei' && typeof arg === 'string') {
+    const doc = T.daten().dokumente.find(x => x.id === arg); if (!doc) return null;
+    if (!T.hatDatei(doc.fid)) { // kam per Abgleich, Datei noch nicht hier: aus dem Abgleich-Ordner holen
+      const b = abLaden().an ? dtFernHolen(doc.fid, 'd') : null;
+      if (!b) return { fehler: 'Diese Datei wird noch von deinem anderen Gerät geladen. Bitte später nochmals versuchen.' };
+      T.rohSchreiben(doc.fid, b, 'd');
+    }
+    try { const r = T.datei(arg); if (!r) return null; return { url: dtToken(r.buf, r.doc.typ), typ: r.doc.typ, name: r.doc.name || r.doc.titel, text: r.doc.text }; }
+    catch { return { fehler: 'Diese Datei liess sich nicht öffnen.' }; }
+  }
+  if (cmd === 'waehlen') {
+    const r = await dialog.showOpenDialog(w, { title: 'Dateien für den Dateitresor wählen', properties: ['openFile', 'multiSelections'], filters: [{ name: 'PDF und Bilder', extensions: ['pdf', 'png', 'jpg', 'jpeg'] }] });
+    if (r.canceled) return [];
+    const out = [];
+    for (const p of r.filePaths.slice(0, 40)) out.push(await dtDateiLesen(p));
+    return out;
+  }
+  if (cmd === 'hereinlegen' && Array.isArray(arg)) { // Dateien, die auf die Seite gezogen wurden (Pfade über webUtils im Preload)
+    const out = [];
+    for (const p of arg.slice(0, 40)) if (typeof p === 'string' && path.isAbsolute(p)) out.push(await dtDateiLesen(p));
+    return out;
+  }
+  if (cmd === 'bildPruefen' && typeof arg === 'string') { // true = Bild ist nicht in Ordnung
+    const b = dtBytes(arg, 8e6); if (!b) return true;
+    return !(await dtBildOk(b, dtTypVon(b) || 'jpg'));
+  }
+  if (cmd === 'hinzufuegen' && arg) {
+    const buf = dtBytes(arg.daten); if (!buf) return { fehler: 'Die Datei ist leer oder zu gross.' };
+    const typ = dtTypVon(buf); if (!typ) return { fehler: 'Der Tresor nimmt PDFs und Bilder (PNG, JPEG).' };
+    if (typ !== 'pdf' && !arg.geprueft && !(await dtBildOk(buf, typ))) return { fehler: 'Lumen hat dieses Bild nicht übernommen.' };
+    const vorschau = dtBytes(arg.vorschau, 2e6);
+    if (vorschau && !(await dtBildOk(vorschau, 'jpg'))) return { fehler: 'Lumen hat diese Datei nicht übernommen.' };
+    try {
+      const d = T.hinzufuegen({ ...arg, typ, daten: buf, vorschau });
+      dtKalender(d); geaendert(); return { ok: true, id: d.id, ansicht: T.ansicht() };
+    } catch (err) { return { fehler: err.message }; }
+  }
+  if (cmd === 'aendern' && arg && typeof arg.id === 'string') {
+    const d = T.aendern(arg.id, arg.felder || {}); if (!d) return { fehler: 'Das Dokument gibt es nicht mehr.' };
+    dtKalender(d); geaendert(); return { ok: true, ansicht: T.ansicht() };
+  }
+  if (cmd === 'inhalt' && arg && typeof arg.id === 'string') {
+    const buf = dtBytes(arg.daten), typ = buf && dtTypVon(buf); if (!typ) return { fehler: 'Die Datei ist leer oder zu gross.' };
+    if (typ !== 'pdf' && !(await dtBildOk(buf, typ))) return { fehler: 'Lumen hat dieses Bild nicht übernommen.' };
+    try { const d = T.inhaltErsetzen(arg.id, buf, dtBytes(arg.vorschau, 2e6), typ); if (!d) return { fehler: 'Das Dokument gibt es nicht mehr.' }; if (arg.felder) T.aendern(arg.id, arg.felder); geaendert(); return { ok: true, ansicht: T.ansicht() }; }
+    catch (err) { return { fehler: err.message }; }
+  }
+  if (cmd === 'loeschen' && typeof arg === 'string') {
+    const d = T.daten().dokumente.find(x => x.id === arg); if (!d) return { ok: true, ansicht: T.ansicht() };
+    const r = await dialog.showMessageBox(w, { type: 'warning', buttons: ['Löschen', 'Abbrechen'], defaultId: 1, cancelId: 1, message: '«' + d.titel + '» aus dem Dateitresor löschen?', detail: 'Die verschlüsselte Datei wird von diesem Mac entfernt' + (abLaden().an && abLaden().bereiche.dateitresor && !d.nurHier ? ' und beim nächsten Abgleich auch von deinen anderen Geräten.' : '.') });
+    if (r.response !== 0) return { ok: false };
+    dtKalender(d, true); T.loeschen(arg); geaendert(); return { ok: true, ansicht: T.ansicht() };
+  }
+  if (cmd === 'kategorie' && arg) { const ok = T.kategorie(arg); if (ok) geaendert(); return { ok, ansicht: T.ansicht() }; }
+  if (cmd === 'erledigt' && typeof arg === 'string') { T.erledigt(arg); return { ok: true, ansicht: T.ansicht() }; }
+  if (cmd === 'exportieren' && typeof arg === 'string') {
+    let r0; try { r0 = T.datei(arg); } catch { return { fehler: 'Diese Datei liess sich nicht öffnen.' }; } if (!r0) return null;
+    const name = (r0.doc.titel || 'Dokument').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 120) + '.' + r0.doc.typ;
+    const r = await dialog.showSaveDialog(w, { title: 'Unverschlüsselte Kopie sichern', defaultPath: path.join(app.getPath('documents'), name), filters: [{ name: r0.doc.typ.toUpperCase(), extensions: [r0.doc.typ] }] });
+    if (r.canceled || !r.filePath) return null;
+    try { fs.writeFileSync(r.filePath, r0.buf, { mode: 0o600 }); return { ok: true, pfad: r.filePath }; } catch { return { fehler: 'Die Datei konnte nicht gesichert werden.' }; }
+  }
+  if (cmd === 'inDokumente' && arg) { // Scan als normales PDF in einem Ordner nach Wahl sichern und in «Dokumente» öffnen
+    const buf = dtBytes(arg.daten); if (!buf || dtTypVon(buf) !== 'pdf') return { fehler: 'Die Datei ist leer oder zu gross.' };
+    const name = String(arg.name || 'Scan').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 120) || 'Scan';
+    const r = await dialog.showSaveDialog(w, { title: 'Scan als PDF sichern', defaultPath: path.join(app.getPath('documents'), name + '.pdf'), filters: [{ name: 'PDF', extensions: ['pdf'] }] });
+    if (r.canceled || !r.filePath) return null;
+    try { fs.writeFileSync(r.filePath, buf); dkLoad(); dkErlaubt.add(r.filePath); if (arg.oeffnen) setTimeout(() => openPageQ('dokumente', r.filePath), 50); return { ok: true, pfad: r.filePath }; }
+    catch { return { fehler: 'Die Datei konnte nicht gesichert werden.' }; }
+  }
+  return null;
+});
+async function dtDateiLesen(p) {
+  const name = path.basename(p);
+  try {
+    const st = fs.statSync(p); if (!st.isFile()) return { name, fehler: 'Keine Datei.' };
+    if (st.size > dtLib.MAX_DATEI) return { name, fehler: 'Die Datei ist zu gross.' };
+    const buf = fs.readFileSync(p), typ = dtTypVon(buf);
+    if (!typ) return { name, fehler: 'Der Tresor nimmt PDFs und Bilder (PNG, JPEG).' };
+    if (typ !== 'pdf' && !(await dtBildOk(buf, typ))) return { name, fehler: 'Lumen hat dieses Bild nicht übernommen.' };
+    return { name, typ, daten: new Uint8Array(buf), geprueft: typ !== 'pdf' };
+  } catch { return { name, fehler: 'Die Datei liess sich nicht lesen.' }; }
+}
 // Word, RTF, ODT, Text, Markdown, HTML -> PDF, ganz auf dem Mac (macOS-Werkzeug textutil + Electron-Druck, ohne Internet)
 async function dkZuPdf(p) {
   const ext = path.extname(p).slice(1).toLowerCase(); let html = '';
@@ -3819,7 +4324,8 @@ const MAIL_PRESETS = {
   'bluewin.ch': ['imaps.bluewin.ch', 993, 'smtpauths.bluewin.ch', 465], 'yahoo.com': ['imap.mail.yahoo.com', 993, 'smtp.mail.yahoo.com', 465] };
 // Mehrere Konten (Wunsch 18.12.): mail.json = { konten: [{ id, name, user, imapUser, imapHost, imapPort, smtpHost, smtpPort, farbe, pass (verschlüsselt) }] }
 let mailFile = null, mailAcc = null;
-const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f'];
+const MAIL_FARBEN = ['#3f6690', '#4f7a4a', '#b0602e', '#6c4f8e', '#a9503f', '#a8781f', '#2f7f86', '#c0567e'];
+const MAIL_SYMBOLE = ['buchstaben', 'brief', 'haus', 'arbeit', 'familie', 'kirche', 'verein', 'stern'];
 function mailLoad() {
   if (mailAcc !== null) return mailAcc;
   mailFile = path.join(app.getPath('userData'), 'mail.json');
@@ -3895,7 +4401,9 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
   const strict = s.strictness === 'strict' || riskNow(0);
   const sauber = m => !(s.enabled !== false && textfilter.bad((m.subject || '') + ' ' + (m.from.name || '') + ' ' + (m.vorschau || ''), strict));
   try {
-    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
+    if (cmd === 'adressen') return ktAdressen();
+    if (cmd === 'vorlage') { const q = pageQ.mail || ''; pageQ.mail = ''; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(q) ? q : ''; }
+    if (cmd === 'konten') return mailLoad().konten.map(k => ({ id: k.id, user: k.user, aliase: k.aliase || [], name: k.name || '', titel: mailKurz(k), farbe: k.farbe, sym: MAIL_SYMBOLE.includes(k.sym) ? k.sym : 'buchstaben', ok: !!mailKonto(k.id), ungelesen: mailProKonto[k.id] || 0 }));
     if (cmd === 'preset') { const d = String(arg.user || arg || '').split('@')[1] || ''; const p = MAIL_PRESETS[d.toLowerCase()]; return p ? { imapHost: p[0], imapPort: p[1], smtpHost: p[2], smtpPort: p[3] } : null; }
     if (cmd === 'setKonto' && arg.user && arg.pass) {
       if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Verschlüsselung nicht verfügbar.' };
@@ -3905,7 +4413,7 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       const pass = String(arg.pass).trim();
       let t; try { t = await mailM().test({ ...k, pass }); } catch (err) { return { ok: false, error: mailErr(err, k.user) }; }
       const id = alt ? alt.id : 'k' + Date.now().toString(36);
-      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
+      const neu = { ...(alt || {}), ...k, id, farbe: (alt && alt.farbe) || MAIL_FARBEN.find(f => !mailAcc.konten.some(x => x.farbe === f)) || MAIL_FARBEN[mailAcc.konten.length % MAIL_FARBEN.length], imapUser: t && t.imapUser && t.imapUser !== k.user ? t.imapUser : undefined, pass: safeStorage.encryptString(pass).toString('base64') };
       mailAcc.konten = alt ? mailAcc.konten.map(x => x.id === id ? neu : x) : [...mailAcc.konten, neu];
       mailSpeichern(); mailM().schliessen(id); setTimeout(mailPruefen, 500);
       return { ok: true, id };
@@ -3917,6 +4425,10 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       mailAcc.konten = mailAcc.konten.map(x => { if (x.id !== arg.id) return x; const l = (x.aliase || []).filter(y => y !== a); return { ...x, aliase: arg.weg ? l : (a === x.user.toLowerCase() ? l : [...l, a]) }; });
       mailSpeichern(); return { ok: true };
     }
+    // Farbe und Symbol je Konto, damit man die Konten klar unterscheidet (Wunsch 19.12.)
+    if (cmd === 'aussehen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, ...(MAIL_FARBEN.includes(arg.farbe) ? { farbe: arg.farbe } : {}), ...(MAIL_SYMBOLE.includes(arg.sym) ? { sym: arg.sym } : {}) } : x); mailSpeichern(); return true; }
+    // Eigene Ordner je Konto (für «Weitere Ordner»): { kontoId: [{ path, name }] }
+    if (cmd === 'ordner') { const out = {}; await Promise.all(mailKonten().map(async k => { try { out[k.id] = await mailM().eigeneOrdner(k); } catch { out[k.id] = []; } })); return out; }
     if (cmd === 'umbenennen' && arg.id) { mailAcc.konten = mailAcc.konten.map(x => x.id === arg.id ? { ...x, titel: String(arg.titel || '').slice(0, 40) } : x); mailSpeichern(); return true; }
     if (cmd === 'abmelden' && arg.id) {
       mailAcc.konten = mailAcc.konten.filter(x => x.id !== arg.id); mailSpeichern(); mailM().schliessen(arg.id);
@@ -3924,10 +4436,10 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
       delete mailProKonto[arg.id]; setTimeout(mailPruefen, 300); return true;
     }
     if (cmd === 'liste') {
-      // konto: id oder 'alle'; fach: 'INBOX' | 'sent' | 'trash'. cache: true = sofort die gemerkte Liste
+      // konto: id oder 'alle'; fach: 'INBOX' | 'drafts' | 'sent' | 'trash' | 'o:<Ordnerpfad>'. cache: true = sofort die gemerkte Liste
       const konten = arg.konto === 'alle' || !arg.konto ? mailKonten() : [mailKonto(arg.konto)].filter(Boolean);
       if (!konten.length) return { ok: false, error: 'Kein Mail-Konto eingerichtet.' };
-      const fach = ['sent', 'trash'].includes(arg.fach) ? arg.fach : 'INBOX';
+      const fach = ['sent', 'trash', 'drafts'].includes(arg.fach) || (typeof arg.fach === 'string' && arg.fach.startsWith('o:') && arg.konto !== 'alle' && arg.fach.length < 300) ? arg.fach : 'INBOX';
       const key = (arg.konto || 'alle') + '|' + fach;
       if (arg.cache) return { ok: true, list: (mailCacheLesen()[key] || []), cache: true };
       let gefiltert = 0; const fehler = []; let out = [];
@@ -3958,12 +4470,19 @@ ipcMain.handle('mail', async (e, cmd, arg) => {
         let h = ''; try { h = new URL(x[1]).hostname.replace(/^www\./, ''); } catch { continue; } links.push({ url: x[1], text: t || h, host: h });
       }
       for (const x of (m.html ? [] : (m.text || '').matchAll(/https?:\/\/[^\s<>"']+/g))) { if (links.length < 25 && !seen.has(x[0])) { seen.add(x[0]); let h = ''; try { h = new URL(x[0]).hostname; } catch { continue; } links.push({ url: x[0], text: h, host: h }); } }
-      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
+      return { ok: true, links, subject: m.subject, from: m.from, fromAddr: m.fromAddr, to: m.to, toAddr: m.toAddr || '', date: m.date, html: c.html, text: m.text || '', hidden: c.hidden, shown: c.shown, messageId: m.messageId, references: m.references, konto: k.id, kontoUser: k.user };
     }
     if (cmd === 'loeschen' && arg.uid) { await mailM().loeschen(k, arg.ordner || 'INBOX', arg.uid); setTimeout(mailPruefen, 1500); return { ok: true }; }
     if (cmd === 'senden' && arg.to) {
       const von = [k.user, ...(k.aliase || [])].find(x => x.toLowerCase() === String(arg.von || '').toLowerCase()) || k.user;
       await mailM().send(k, { von, to: String(arg.to).slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), inReplyTo: arg.inReplyTo, references: arg.references });
+      if (arg.entwurf && arg.entwurf.uid) mailM().entwurfWeg(k, String(arg.entwurf.ordner || ''), +arg.entwurf.uid).catch(() => {});
+      return { ok: true };
+    }
+    if (cmd === 'entwurf') {
+      const von = [k.user, ...(k.aliase || [])].find(x => x.toLowerCase() === String(arg.von || '').toLowerCase()) || k.user;
+      try { await mailM().entwurfSichern(k, { von, to: String(arg.to || '').slice(0, 500), subject: String(arg.subject || '').slice(0, 300), text: String(arg.text || '').slice(0, 200000), alt: arg.alt && arg.alt.uid ? { ordner: String(arg.alt.ordner || ''), uid: +arg.alt.uid } : null }); }
+      catch (err) { if (err && err.keinOrdner) return { ok: false, error: err.message }; throw err; }
       return { ok: true };
     }
   } catch (err) { return { ok: false, error: mailErr(err, arg && mailKonto(arg.konto) ? mailKonto(arg.konto).user : '') }; }
@@ -4253,7 +4772,10 @@ function berichtLoad() {
 }
 let berichtT = null;
 function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { try { fs.writeFileSync(berichtFile, JSON.stringify(bericht)); } catch {} }, 2000); }
-function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
+function countDay(key, n = 1) {
+  const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave();
+  if (key === 'pages') meldungAuftrag({ cmd: 'sperre' }); // der Wächter zählt und meldet erst mehrere Sperren in kurzer Zeit
+}
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
   const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
@@ -4289,6 +4811,65 @@ function removalJob(job) {
   fs.writeFileSync(path.join(dir, `${Date.now()}-${crypto.randomBytes(4).toString('hex')}.json`), JSON.stringify(job));
 }
 const REMOVAL_WAIT = 24 * 3600 * 1000;
+// ---------- Sofort-Meldungen an die Vertrauensperson (Abo, Schlüssel und Versand liegen allein beim Wächter) ----------
+const MELDUNG_STATUS = path.join(REMOVAL_DIR, 'meldung-status.json');
+function meldungBereit() { return plattform.SCHUTZ && !plattform.WIN && settings.isProtected() && settings.daemonInstalled() && fs.existsSync(path.join(REMOVAL_DIR, 'antrag')); }
+function meldungStatus() { try { return JSON.parse(fs.readFileSync(MELDUNG_STATUS, 'utf8')) || null; } catch { return null; } }
+function meldungAuftrag(job) { if (!meldungBereit()) return; try { removalJob(job); } catch {} }
+function meldungBlobAus(text) {
+  const t = String(text || '').trim();
+  const m = /#(?:.*&)?m=([A-Za-z0-9_-]{60,4000})/.exec(t);
+  if (m && (t.startsWith(begleiter.BASE) || t.startsWith('#'))) return m[1];
+  return /^[A-Za-z0-9_-]{60,4000}$/.test(t) ? t : null;
+}
+const MELDUNG_FEHLER = { falsch: 'Dieser Link passt nicht zu diesem Mac. Bitte im Begleiter neu erstellen, der mit diesem Mac verbunden ist.', keinSchluessel: 'Zuerst die Freigabe-Codes einrichten und den Begleiter damit verbinden.', keinWaechter: 'Der Lumen-Wächter antwortet gerade nicht. Bitte in einer Minute nochmals versuchen.', zuviele: 'Zu viele falsche Versuche. Bitte später nochmals.' };
+async function meldungKoppeln(blob) {
+  if (!meldungBereit()) return { ok: false, error: 'Dafür muss zuerst der geschützte Modus eingerichtet sein.' };
+  const a = await settings.waechterFrage({ cmd: 'meldung-abo', blob });
+  return a.ergebnis === 'ok' ? { ok: true, geraet: a.g || '' } : { ok: false, error: MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+}
+let meldungZuletzt = '';
+function meldungLinkPruefen(url) { // Link aus dem Begleiter in Lumen geöffnet → Handy der Vertrauensperson verbinden
+  if (!String(url).startsWith(begleiter.BASE)) return;
+  const blob = meldungBlobAus(url); if (!blob || blob === meldungZuletzt) return; meldungZuletzt = blob;
+  meldungKoppeln(blob).then(r => {
+    if (!Notification.isSupported()) return;
+    new Notification(r.ok ? { title: i18n.t('Sofort-Meldungen verbunden'), body: i18n.t('Das Handy der Vertrauensperson bekommt jetzt Sofort-Meldungen. Eine erste Meldung ist unterwegs.') }
+      : { title: i18n.t('Sofort-Meldungen nicht verbunden'), body: i18n.t(r.error) }).show();
+  });
+}
+function meldungInfo() {
+  const st = meldungStatus();
+  return { bereit: meldungBereit(), waechter: meldungBereit() && watcherAlive(), codes: fs.existsSync(settings.REMOTE_KEY), abos: (st && st.abos) || [], letzte: (st && st.letzte) || 0, schlange: (st && st.schlange) || 0, entfernt: (st && st.entfernt) || 0 };
+}
+ipcMain.handle('meldung', async (e, cmd, arg) => {
+  const wc = e.sender;
+  switch (cmd) {
+    case 'get': return meldungInfo();
+    case 'hilfe': { // Hilfe-Knopf: darf die Person selbst drücken
+      if (!meldungBereit()) return { ok: false, error: 'Sofort-Meldungen sind auf diesem Mac nicht eingerichtet.' };
+      const a = await settings.waechterFrage({ cmd: 'hilfe' });
+      return a.ergebnis === 'ok' ? { ok: true } : a.ergebnis === 'gerade' ? { ok: true, schon: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Die Vertrauensperson hat Sofort-Meldungen noch nicht eingeschaltet.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'test': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-test' });
+      return a.ergebnis === 'ok' || a.ergebnis === 'gerade' ? { ok: true } : { ok: false, error: a.ergebnis === 'keinAbo' ? 'Noch kein Handy verbunden.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+    case 'link': {
+      if (!isUnlocked(wc)) return { ok: false, error: 'Gesperrt' };
+      const blob = meldungBlobAus(arg); if (!blob) return { ok: false, error: 'Das ist kein Link aus dem Lumen Begleiter.' };
+      return meldungKoppeln(blob);
+    }
+    case 'loeschen': {
+      if (!isUnlocked(wc) || !arg) return { ok: false, error: 'Gesperrt' };
+      const a = await settings.waechterFrage({ cmd: 'meldung-loeschen', abo: String(arg.abo || '').slice(0, 20), pin: String(arg.pin || '').slice(0, 200) });
+      if (a.ergebnis !== 'ok') await new Promise(r => setTimeout(r, 1500));
+      return a.ergebnis === 'ok' ? { ok: true } : { ok: false, error: a.ergebnis === 'falsch' ? 'Das Passwort stimmt nicht.' : MELDUNG_FEHLER[a.ergebnis] || 'Nicht möglich.' };
+    }
+  }
+  return { ok: false };
+});
 function removalInfo() {
   const prot = plattform.SCHUTZ && settings.isProtected() && settings.daemonInstalled();
   const st = removalState();
@@ -4731,7 +5312,7 @@ app.whenReady().then(() => {
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
-  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
+  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} try { ktTick(); } catch (err) { console.error('Kontakte', err.message); } try { dtTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);

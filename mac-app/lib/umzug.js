@@ -6,14 +6,14 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'haushalt.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json', 'termine.json'];
+const DATEIEN = ['tagebuch.json', 'darstellung.json', 'werkzeuge.json', 'aufgaben.json', 'notizen.json', 'haushalt.json', 'bookmarks.json', 'fokuszeiten.json', 'karte.json', 'timer.json', 'wetter.json', 'uebersetzen.json', 'verlauf.json', 'bericht.json', 'mail.json', 'passwoerter.json', 'profil.json', 'privat.json', 'termine.json', 'kontakte.json'];
 const KDF = { N: 1 << 15, maxmem: 64 << 20 };
 
 const tagebuchDatei = require('./tagebuch-datei');
 function lesen(dir, n, safeStorage) {
-  if (n === 'tagebuch.json' || n === 'haushalt.json') { // verschlüsselt mit dem Schlüsselbund (lib/tagebuch-datei.js)
+  if (n === 'tagebuch.json' || n === 'haushalt.json' || n === 'kontakte.json') { // verschlüsselt mit dem Lumen-Tresor (lib/tagebuch-datei.js)
     const r = tagebuchDatei.lesen(path.join(dir, n), safeStorage);
-    if (r.fehler) throw new Error(n === 'haushalt.json' ? 'Das Haushaltsbuch liess sich nicht öffnen' : 'Das Tagebuch liess sich nicht öffnen');
+    if (r.fehler) throw new Error(n === 'haushalt.json' ? 'Das Haushaltsbuch liess sich nicht öffnen' : n === 'kontakte.json' ? 'Die Kontakte liessen sich nicht öffnen' : 'Das Tagebuch liess sich nicht öffnen');
     return r.daten;
   }
   try { return JSON.parse(fs.readFileSync(path.join(dir, n), 'utf8')); } catch { return null; }
@@ -23,6 +23,11 @@ function packen(dir, safeStorage, pw) {
   const dec = b => { try { return safeStorage.decryptString(Buffer.from(b, 'base64')); } catch { return null; } };
   const files = {};
   for (const n of DATEIEN) { const j = lesen(dir, n, safeStorage); if (j != null) files[n] = j; }
+  // Dateitresor (1.96): Dateien entschlüsselt nur innerhalb der Umzugsdatei
+  if (fs.existsSync(path.join(dir, 'dateitresor', 'index.bin'))) {
+    const T = require('./dateitresor').create(dir, { safeStorage }); if (T.fehler()) throw new Error('Der Dateitresor liess sich nicht öffnen');
+    files.dateitresor = T.paket();
+  }
   // Schlüsselbund-Geheimnisse im Klartext nur innerhalb der verschlüsselten Datei
   if (files['passwoerter.json'] && Array.isArray(files['passwoerter.json'].items)) files['passwoerter.json'] = { ...files['passwoerter.json'], items: files['passwoerter.json'].items.map(i => ({ ...i, pw: dec(i.pw), klar: true })).filter(i => i.pw != null) };
   if (files['profil.json']) { const p = files['profil.json']; files['profil.json'] = { klar: true, a: p.a ? dec(p.a) : null, z: p.z ? dec(p.z) : null }; }
@@ -48,6 +53,10 @@ function einspielen(dir, safeStorage, inhalt) {
   const files = (inhalt && inhalt.files) || {}; const fertig = [];
   const schreiben = (n, j) => { fs.writeFileSync(path.join(dir, n), JSON.stringify(j), { mode: 0o600 }); fertig.push(n); };
   for (const [n, j] of Object.entries(files)) {
+    if (n === 'dateitresor' && j && typeof j === 'object') { // dazunehmen, nichts Vorhandenes ersetzen
+      try { require('./dateitresor').create(dir, { safeStorage }).paketEinspielen(j); fertig.push(n); } catch {}
+      continue;
+    }
     if (!DATEIEN.includes(n) || j == null || typeof j !== 'object') continue;
     if (n === 'tagebuch.json') {
       const cur = lesen(dir, n, safeStorage);
@@ -61,6 +70,10 @@ function einspielen(dir, safeStorage, inhalt) {
       tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue;
     }
     if (n === 'haushalt.json') { tagebuchDatei.schreiben(path.join(dir, n), j, safeStorage); fertig.push(n); continue; }
+    if (n === 'kontakte.json') { // Verknüpfung mit Apple-Kontakten gilt nur auf dem alten Mac: auf dem neuen neu verknüpfen (Doppelte werden erkannt)
+      const k = { ...j, kontakte: (j.kontakte || []).map(({ apple, appleT, syncT, ...x }) => x), apple: { ...(j.apple || {}), an: false, zuletzt: 0, weg: [] } };
+      tagebuchDatei.schreiben(path.join(dir, n), k, safeStorage); fertig.push(n); continue;
+    }
     if (n === 'passwoerter.json') { schreiben(n, { ...j, items: (j.items || []).filter(i => i.pw != null).map(({ klar, ...i }) => ({ ...i, pw: enc(i.pw) })) }); continue; }
     if (n === 'profil.json') { schreiben(n, { a: j.a ? enc(j.a) : undefined, z: j.z ? enc(j.z) : undefined, u: Date.now() }); continue; }
     if (n === 'mail.json') { schreiben(n, Array.isArray(j.konten) ? { konten: j.konten.map(k => ({ ...k, pass: enc(k.pass) })) } : j.pass ? { ...j, pass: enc(j.pass) } : j); continue; }

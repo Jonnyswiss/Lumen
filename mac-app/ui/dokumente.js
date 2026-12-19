@@ -77,7 +77,7 @@ async function oeffnen(p) {
   if (aktSeite > 1 && seitenEl[aktSeite - 1]) setTimeout(() => seitenEl[aktSeite - 1].scrollIntoView(), 300);
 }
 async function ladeBytes(b) {
-  bytes = b instanceof Uint8Array ? b : new Uint8Array(b);
+  bytes = b instanceof Uint8Array ? b : new Uint8Array(b); ptZuruecksetzen();
   if (doc) { try { doc.destroy(); } catch {} }
   doc = await pdfjs.getDocument({ data: bytes.slice(), isEvalSupported: false }).promise;
   const S = $('seiten'); S.innerHTML = ''; seitenEl = []; masse = [];
@@ -136,6 +136,7 @@ async function seiteZeichnen(div, n) {
   objekteZeichnen(n);
   fremdeKommentare(page, ov);
   if (sucheBegriff) trefferMarkieren(div);
+  ptVorschau(n); ptZeichnen(n);
 }
 function neuZeichnen() { for (const s of seitenEl) s.dataset.z = ''; beobachten(); }
 
@@ -271,7 +272,7 @@ function nachAenderung(formNeu) {
   entwurfSichern(); statusZeigen(); knoepfe(); listeZeigen();
   for (let n = 1; n <= seitenEl.length; n++) if (seitenEl[n - 1].querySelector('.ov')) objekteZeichnen(n);
   if (formNeu) for (const s of seitenEl) { const fl = s.querySelector('.fl'); if (fl) { fl.innerHTML = ''; formularZeichnen(fl, +s.dataset.n); } }
-  wahlZeigen();
+  wahlZeigen(); ptAlleVorschauen();
 }
 function statusZeigen() {
   const s = $('status'), n = objekte.length + Object.keys(formWerte).length;
@@ -281,16 +282,17 @@ function statusZeigen() {
 
 // ---------- Werkzeuge ----------
 function setWerkzeug(w) {
-  werkzeug = w; if (w !== 'unterschrift' && w !== 'bild') opt.platzieren = null;
+  werkzeug = w; if (w !== 'unterschrift' && w !== 'bild') opt.platzieren = null; ptZu();
   for (const b of document.querySelectorAll('#leiste .w[data-w]')) { b.classList.toggle('on', b.dataset.w === w); b.setAttribute('aria-pressed', b.dataset.w === w); }
   for (const ov of document.querySelectorAll('.pg .ov')) ovAktiv(ov);
   if (w !== 'waehlen' && w !== 'markieren') { auswahl = null; wahlZeigen(); }
   panelZeigen();
+  for (let n = 1; n <= seitenEl.length; n++) if (seitenEl[n - 1].querySelector('.ov')) ptZeichnen(n);
   if (w === 'formular') { const f = document.querySelector('.fl [data-feld]'); if (f) { f.scrollIntoView({ block: 'center', behavior: 'smooth' }); f.focus(); } else if (formFelder[0]) { seitenEl[formFelder[0].seite - 1].scrollIntoView({ behavior: 'smooth' }); } }
 }
 function ovAktiv(ov) {
   const aktiv = ['text', 'notiz', 'zeichnen', 'formen', 'schwaerzen'].includes(werkzeug) || opt.platzieren;
-  ov.classList.toggle('aktiv', !!aktiv); ov.classList.toggle('text', werkzeug === 'text');
+  ov.classList.toggle('aktiv', !!aktiv); ov.classList.toggle('text', werkzeug === 'text'); ov.classList.toggle('pt', werkzeug === 'textbearbeiten');
 }
 for (const b of document.querySelectorAll('#leiste .w[data-w]')) b.onclick = () => {
   if (b.dataset.w === 'bild') return bildWaehlen();
@@ -311,7 +313,14 @@ function panelZeigen() {
   const P = $('panel'); P.innerHTML = '';
   const kopf = (t, p) => { P.append(el('h3', '', t)); if (p) P.append(el('p', '', p)); };
   const lab = t => P.append(el('div', 'lab', t));
-  if (werkzeug === 'waehlen') { kopf('Lesen und auswählen', 'Wähle Text mit der Maus aus, dann erscheinen Farben, Notiz, Kopieren und Schwärzen. Eigene Texte, Bilder und Formen kannst du anklicken und verschieben.'); }
+  if (werkzeug === 'textbearbeiten') {
+    kopf('Text bearbeiten', 'Klicke auf einen Absatz oder eine Zeile und schreib einfach. Lumen übernimmt Schrift, Grösse und Farbe aus der PDF und entfernt den alten Text beim Sichern wirklich.');
+    const n = objekte.filter(o => o.typ === 'ersatz').length;
+    if (n) P.append(el('div', 'ptzahl', n === 1 ? '1 Stelle geändert' : n + ' Stellen geändert'));
+    P.append(el('p', '', 'Fehlt ein Buchstabe in der Schrift der PDF, nimmt Lumen ihn aus der ähnlichsten Schrift auf deinem Mac. Gescannte Seiten: «Text erkennen» drücken, dann geht es ebenso, der alte Text wird dort abgedeckt.'));
+    P.append(el('p', '', 'Fertig mit ⌘↩, abbrechen mit Esc. Gesichert wird erst mit «Sichern».'));
+  }
+  else if (werkzeug === 'waehlen') { kopf('Lesen und auswählen', 'Wähle Text mit der Maus aus, dann erscheinen Farben, Notiz, Kopieren und Schwärzen. Eigene Texte, Bilder und Formen kannst du anklicken und verschieben.'); }
   else if (werkzeug === 'markieren') {
     kopf('Markieren', 'Ziehe mit der Maus über Text. Er wird sofort markiert.');
     lab('Art'); P.append(chips([['markieren', 'Markieren'], ['unterstreichen', 'Unterstreichen'], ['durchstreichen', 'Durchstreichen']], opt.markArt, v => opt.markArt = v));
@@ -624,6 +633,13 @@ async function backen(quelle, quelleDoc, objs, form) {
   const pdf = await W.PDFDocument.load(quelle, { updateMetadata: false });
   const helv = await pdf.embedFont(W.StandardFonts.Helvetica);
   const sani = zeichenFilter(helv);
+  // 0) vorhandenen Text umschreiben (vor allem anderen, auf den Originalseiten)
+  const ersatzObjs = objs.filter(o => o.typ === 'ersatz');
+  for (const n of [...new Set(ersatzObjs.map(o => o.seite))]) {
+    if (n < 1 || n > pdf.getPageCount()) continue;
+    const vp1 = (await quelleDoc.getPage(n)).getViewport({ scale: 1 });
+    await ptAnwenden(pdf, n - 1, ersatzObjs.filter(o => o.seite === n), vp1);
+  }
   // 1) Formularfelder
   if (form && Object.keys(form).length) {
     let f = null; try { f = pdf.getForm(); } catch {}
@@ -659,7 +675,7 @@ async function backen(quelle, quelleDoc, objs, form) {
   const font = async (s, fett) => { const k = s + (fett ? 'B' : ''); if (!fonts[k]) fonts[k] = await pdf.embedFont({ helv: fett ? W.StandardFonts.HelveticaBold : W.StandardFonts.Helvetica, times: fett ? W.StandardFonts.TimesRomanBold : W.StandardFonts.TimesRoman, cour: fett ? W.StandardFonts.CourierBold : W.StandardFonts.Courier }[s] || W.StandardFonts.Helvetica); return fonts[k]; };
   const bilder = new Map();
   for (const o of objs) {
-    if (o.typ === 'schwarz') continue;
+    if (o.typ === 'schwarz' || o.typ === 'ersatz') continue;
     const page = pdf.getPage(o.seite - 1); if (!page) continue;
     const pg = await quelleDoc.getPage(o.seite), vp = pg.getViewport({ scale: 1 });
     const flach = geplaettet.has(o.seite), Wp = vp.width, Hp = vp.height, R = flach ? 0 : vp.rotation;
@@ -793,6 +809,290 @@ document.addEventListener('keydown', ev => {
   if (ev.key === 'Escape') { if (auswahl) { auswahl = null; wahlZeigen(); } else if (werkzeug !== 'waehlen') setWerkzeug('waehlen'); }
 });
 window.addEventListener('resize', () => { if (leiste) wahlZeigen(); });
+
+// ---------- Text bearbeiten (ab 1.98): vorhandenen Text der PDF umschreiben ----------
+// Lumen liest den Inhalt der Seite selbst (W.PT), entfernt beim Sichern den alten Text wirklich und setzt den neuen
+// in der Schrift der PDF. Fehlende Zeichen kommen aus einer passenden Schrift des Macs. Gescannte Seiten: Texterkennung (ocr.js).
+let ptDoc = null, ptOffen = null;
+const ptSeiten = new Map(), ptBilder = new Map(), ptSchriftBytes = new Map();
+let ptSchriftListe = null, ocrMod = null;
+function ptZuruecksetzen() { ptDoc = null; ptSeiten.clear(); ptBilder.clear(); ptZu(); }
+async function ptQuelle() { if (!ptDoc) ptDoc = await W.PDFDocument.load(bytes, { updateMetadata: false, ignoreEncryption: true }); return ptDoc; }
+const ptCss = f => `rgb(${f.map(v => Math.round(clamp(v, 0, 1) * 255)).join(',')})`;
+function ptName(n) { return String(n || '').replace(/^[A-Z]{6}\+/, '').replace(/(PSMT|PS|MT)$/,'').replace(/[-,](Regular|Roman|Book)$/i, '').replace(/[-_,]/g, ' ').replace(/([a-z])([A-Z])/g, '$1 $2').trim() || 'Schrift der PDF'; }
+function ptBox(vp, x0, y0, x1, y1) {
+  const p = [vp.convertToViewportPoint(x0, y0), vp.convertToViewportPoint(x1, y1), vp.convertToViewportPoint(x0, y1), vp.convertToViewportPoint(x1, y0)];
+  const xs = p.map(q => q[0]), ys = p.map(q => q[1]);
+  return [Math.min(...xs) / vp.width, Math.min(...ys) / vp.height, (Math.max(...xs) - Math.min(...xs)) / vp.width, (Math.max(...ys) - Math.min(...ys)) / vp.height];
+}
+// Absätze einer Seite (aus dem Inhaltsstrom). Gedrehte Seiten und gedrehter Text werden nicht angeboten.
+function ptAbsaetze(n) {
+  if (ptSeiten.has(n)) return ptSeiten.get(n);
+  const p = (async () => {
+    const page = await doc.getPage(n), vp = page.getViewport({ scale: 1 });
+    try {
+      const pd = await ptQuelle(), an = W.PT.auswerten(pd.getPage(n - 1));
+      const fam = await ptFamilien(n);
+      const abs = W.PT.absaetzeBilden(an).filter(a => Math.abs(a.trm[1]) < 1e-6 && Math.abs(a.trm[2]) < 1e-6).map((a, i) => {
+        const f = an.fonts[a.font] || {}, b = vp.convertToViewportPoint(a.zeilen[0].x0, a.zeilen[0].y);
+        const generisch = f.mono ? 'Menlo,Courier,monospace' : f.serif ? '"Times New Roman",Times,serif' : 'Helvetica,Arial,sans-serif';
+        return { i, text: a.text, box: ptBox(vp, a.x0, a.y0, a.x1, a.y1), base: [b[0] / vp.width, b[1] / vp.height], gr: a.h, abst: a.abstand, farbe: ptCss(a.fill), fam: (fam(a.zeilen[0].x0, a.zeilen[0].y) ? `"${fam(a.zeilen[0].x0, a.zeilen[0].y)}",` : '') + generisch, fett: !!f.fett, kursiv: !!f.kursiv, ausr: a.ausrichtung, schrift: ptName(f.base), zeilen: a.zeilen.length };
+      });
+      return { abs, ocr: false, leer: !an.glyphen.length };
+    } catch { return { abs: [], ocr: false, leer: true, fehler: true }; }
+  })();
+  ptSeiten.set(n, p); return p;
+}
+// Name der Schrift, die pdf.js für die Anzeige geladen hat (für eine möglichst gleiche Vorschau beim Schreiben)
+async function ptFamilien(n) {
+  await seitenText(n); const tc = textCache.get(n).tc;
+  return (x, y) => { let best = null, d = 1e9; for (const it of tc.items) { if (!it.str || !it.transform) continue; const dd = Math.hypot(it.transform[4] - x, it.transform[5] - y); if (dd < d) { d = dd; best = it; } } return best && d < 30 ? best.fontName : null; };
+}
+// Farbe rund um einen Bereich (Hintergrund) und dunkelste Farbe darin (Schrift) aus dem Bild der Seite
+function ptFarben(n, [x, y, w, h]) {
+  const c = seitenEl[n - 1] && seitenEl[n - 1].querySelector('canvas'); if (!c) return { hg: [1, 1, 1], fg: [0, 0, 0] };
+  const g = c.getContext('2d', { willReadFrequently: true }), X = Math.round(x * c.width), Y = Math.round(y * c.height), Wd = Math.max(1, Math.round(w * c.width)), Hd = Math.max(1, Math.round(h * c.height));
+  const pix = []; const rand = Math.max(3, Math.round(c.width / 300));
+  const nimm = (a, b, ww, hh) => { a = clamp(a, 0, c.width - 1); b = clamp(b, 0, c.height - 1); ww = clamp(ww, 1, c.width - a); hh = clamp(hh, 1, c.height - b); const d = g.getImageData(a, b, ww, hh).data; for (let i = 0; i < d.length; i += 16) pix.push([d[i], d[i + 1], d[i + 2]]); };
+  nimm(X - rand * 2, Y - rand * 2, Wd + rand * 4, rand); nimm(X - rand * 2, Y + Hd + rand, Wd + rand * 4, rand); nimm(X - rand * 2, Y, rand, Hd); nimm(X + Wd + rand, Y, rand, Hd);
+  const med = k => pix.map(p => p[k]).sort((a, b) => a - b)[pix.length >> 1] / 255;
+  const hg = pix.length ? [med(0), med(1), med(2)] : [1, 1, 1];
+  const d = g.getImageData(X, Y, Wd, Hd).data, innen = [];
+  for (let i = 0; i < d.length; i += 4) innen.push([d[i], d[i + 1], d[i + 2], d[i] * .3 + d[i + 1] * .59 + d[i + 2] * .11]);
+  innen.sort((a, b) => a[3] - b[3]); const dunkel = innen.slice(0, Math.max(1, innen.length / 12 | 0));
+  const fg = dunkel.length ? [0, 1, 2].map(k => dunkel.reduce((s, p) => s + p[k], 0) / dunkel.length / 255) : [0, 0, 0];
+  return { hg, fg };
+}
+// Gescannte Seite: Text erkennen (offline) und zu Absätzen zusammenfassen
+async function ptErkennen(n) {
+  if (!ocrMod) ocrMod = await import('./ocr.js');
+  if (!(await ocrMod.verfuegbar())) { hinweis('Die Texterkennung fehlt in dieser Lumen-Version.'); return null; }
+  const page = await doc.getPage(n), S = 2.5, vp = page.getViewport({ scale: S }), c = el('canvas'); c.width = Math.round(vp.width); c.height = Math.round(vp.height);
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height);
+  await page.render({ canvasContext: g, viewport: vp }).promise;
+  const r = await ocrMod.erkennen(c, { minSicherheit: 40 });
+  // Zeilen an grossen Lücken teilen (Tabellenspalten), Grundlinie und Schriftgrösse aus den Wörtern schätzen
+  const teile = [];
+  for (const l of r.zeilen) {
+    let seg = [];
+    const fertig = () => { if (!seg.length) return; const x0 = Math.min(...seg.map(w => w.x)), y0 = Math.min(...seg.map(w => w.y)), x1 = Math.max(...seg.map(w => w.x + w.w)), y1 = Math.max(...seg.map(w => w.y + w.h)); const unten = seg.map(w => w.y + w.h).sort((a, b) => a - b)[seg.length >> 1]; teile.push({ t: seg.map(w => w.t).join(' '), x: x0, y: y0, w: x1 - x0, h: y1 - y0, basis: unten }); seg = []; };
+    for (const w of l.woerter) { const v = seg[seg.length - 1]; if (v && w.x - (v.x + v.w) > l.h * 2.5) fertig(); seg.push(w); }
+    fertig();
+  }
+  const z = teile.filter(l => l.t.trim()).sort((a, b) => a.y - b.y || a.x - b.x), abs = [];
+  for (const l of z) {
+    const a = abs.find(a => { const v = a.l[a.l.length - 1], gap = l.y - (v.y + v.h); return gap > -v.h * 0.3 && gap < v.h * 0.9 && Math.abs(l.h - v.h) < v.h * 0.35 && l.x < v.x + v.w && l.x + l.w > v.x; });
+    if (a) a.l.push(l); else abs.push({ l: [l] });
+  }
+  const res = abs.map((a, i) => {
+    const x0 = Math.min(...a.l.map(l => l.x)), y0 = Math.min(...a.l.map(l => l.y)), x1 = Math.max(...a.l.map(l => l.x + l.w)), y1 = Math.max(...a.l.map(l => l.y + l.h));
+    let t = ''; a.l.forEach((l, k) => { if (!k) t = l.t; else { const s = W.PT.trenner(t, l.t); t = (s ? t : t.slice(0, -1)) + s + l.t; } });
+    const ober = a.l.map(l => l.basis - l.y).sort((p, q) => p - q)[a.l.length >> 1]; // Oberlänge bis Grundlinie
+    const gr = Math.max(4, ober / S / 0.72), hz = gr * S;
+    const abstPx = a.l.length > 1 ? (a.l[a.l.length - 1].basis - a.l[0].basis) / (a.l.length - 1) : hz * 1.2;
+    const box = [x0 / c.width, y0 / c.height, (x1 - x0) / c.width, (y1 - y0) / c.height];
+    return { i, ocr: true, text: t, box, base: [x0 / c.width, a.l[0].basis / c.height], gr, abst: abstPx / S, ausr: 'links', zeilen: a.l.length, schrift: 'Helvetica', fam: 'Helvetica,Arial,sans-serif' };
+  });
+  for (const a of res) { const f = ptFarben(n, a.box); a.farbe = ptCss(f.fg); a.fgW = f.fg; a.hgW = f.hg; }
+  return res;
+}
+// Kästchen um die Absätze, wenn «Text bearbeiten» gewählt ist
+async function ptZeichnen(n) {
+  const div = seitenEl[n - 1]; const ov = div && div.querySelector('.ov'); if (!ov) return;
+  ov.querySelectorAll('.ptb,.ptleer').forEach(x => x.remove());
+  if (werkzeug !== 'textbearbeiten' || gesperrt.get(n)) return;
+  const s = await ptAbsaetze(n); if (werkzeug !== 'textbearbeiten') return;
+  ov.querySelectorAll('.ptb,.ptleer').forEach(x => x.remove());
+  for (const a of s.abs) {
+    const b = el('button', 'ptb' + (objekte.some(o => o.typ === 'ersatz' && o.seite === n && o.ai === a.i && !!o.ocr === !!a.ocr) ? ' geaendert' : ''));
+    const [x, y, w, h] = a.box; Object.assign(b.style, { left: `calc(${x * 100}% - 3px)`, top: `calc(${y * 100}% - 2px)`, width: `calc(${w * 100}% + 6px)`, height: `calc(${h * 100}% + 4px)` });
+    b.title = 'Klicken und umschreiben'; b.setAttribute('aria-label', 'Text bearbeiten: ' + a.text.slice(0, 80));
+    b.onclick = ev => { ev.stopPropagation(); ptEditor(n, a); };
+    ov.append(b);
+  }
+  if (!s.abs.length) {
+    const k = el('div', 'ptleer'); k.append(el('p', '', s.fehler ? 'Der Text dieser Seite lässt sich nicht bearbeiten.' : 'Auf dieser Seite ist der Text ein Bild, zum Beispiel ein Scan.'));
+    if (!s.fehler || s.leer) { const b = el('button', '', 'Text erkennen'); b.onclick = async ev => { ev.stopPropagation(); const r = await arbeit('Der Text wird erkannt …', () => ptErkennen(n)); if (!r) return; if (!r.length) { hinweis('Auf dieser Seite hat Lumen keinen Text gefunden.'); return; } ptSeiten.set(n, Promise.resolve({ abs: r, ocr: true })); ptZeichnen(n); hinweis('Text erkannt. Klicke auf einen Absatz, um ihn zu ändern.'); }; k.append(b); }
+    ov.append(k);
+  }
+}
+function ptZu() { if (ptOffen) { ptOffen.abbrechen(); ptOffen = null; } }
+// Der Editor: alter Text verschwindet (nur in der Ansicht), neuer Text erscheint in gleicher Schrift, Grösse und Farbe
+function ptEditor(n, a) {
+  ptZu();
+  const div = seitenEl[n - 1], ov = div.querySelector('.ov'), { W: Wp, H: Hp } = masse[n];
+  const alt = objekte.find(o => o.typ === 'ersatz' && o.seite === n && o.ai === a.i && !!o.ocr === !!a.ocr);
+  const farben = ptFarben(n, a.box);
+  let ausr = alt ? alt.ausrichtung || a.ausr : a.ausr, schrift = alt && alt.schrift || 'helv';
+  const [x, y, w, h] = a.box, pad = 3 / zoom;
+  const deck = el('div', 'ptdeck'); Object.assign(deck.style, { left: `calc(${x * 100}% - 4px)`, top: `calc(${y * 100}% - 3px)`, width: `calc(${w * 100}% + 8px)`, height: `calc(${h * 100}% + 6px)`, background: ptCss(farben.hg) });
+  const ed = el('div', 'ptedit'); ed.contentEditable = 'plaintext-only'; ed.spellcheck = true; ed.textContent = alt ? alt.text : a.text;
+  const fs = a.gr * zoom, L = Math.max(fs * 1.05, a.abst * zoom), basePx = a.base[1] * Hp * zoom;
+  const stil = () => Object.assign(ed.style, { left: (a.zeilen === 1 && ausr === 'links' ? a.base[0] : x) * 100 + '%', top: (basePx - 0.8 * fs - (L - fs) / 2) + 'px', width: a.zeilen === 1 ? 'auto' : `calc(${w * 100}% + 2px)`, minWidth: `${w * 100}%`, fontSize: fs + 'px', lineHeight: L + 'px', color: a.farbe, fontFamily: a.ocr ? (schrift === 'times' ? '"Times New Roman",Times,serif' : 'Helvetica,Arial,sans-serif') : a.fam, fontWeight: a.fett ? 700 : 400, fontStyle: a.kursiv ? 'italic' : 'normal', textAlign: { links: 'left', mitte: 'center', rechts: 'right', block: 'justify' }[ausr] || 'left' });
+  stil();
+  ov.append(deck, ed); ov.classList.add('ptoffen');
+  const bild = div.querySelector('.ptbild'); if (bild) bild.style.visibility = 'hidden';
+  // kleine Leiste über dem Absatz
+  const lst = el('div', 'wahlleiste ptleiste'); lst.setAttribute('role', 'toolbar');
+  const info = el('span', 'ptinfo'); info.append(el('b', '', a.ocr ? 'Erkannter Text' : a.schrift), document.createTextNode(` · ${Math.round(a.gr * 10) / 10} pt`)); lst.append(info);
+  const sep = () => lst.append(el('span', 'ptsep'));
+  sep();
+  const ausrKn = [];
+  for (const [k, sym, t] of [['links', '⇤', 'Linksbündig'], ['mitte', '↔', 'Zentriert'], ['rechts', '⇥', 'Rechtsbündig'], ['block', '☰', 'Blocksatz']]) {
+    const b = el('button', ausr === k ? 'on' : '', sym); b.title = t; b.setAttribute('aria-label', t); b.onmousedown = e => e.preventDefault();
+    b.onclick = () => { ausr = k; ausrKn.forEach(x => x.classList.toggle('on', x === b)); stil(); ed.focus(); }; ausrKn.push(b); lst.append(b);
+  }
+  if (a.ocr) {
+    sep(); const sk = [];
+    for (const [k, t] of [['helv', 'Ohne Serifen'], ['times', 'Mit Serifen']]) { const b = el('button', schrift === k ? 'on' : '', t); b.onmousedown = e => e.preventDefault(); b.onclick = () => { schrift = k; sk.forEach(x => x.classList.toggle('on', x === b)); stil(); ed.focus(); }; sk.push(b); lst.append(b); }
+  }
+  sep();
+  if (alt) { const o = el('button', '', 'Original'); o.title = 'Den ursprünglichen Text zurückholen'; o.onclick = () => { schliessen(); merken(); objekte = objekte.filter(x => x !== alt); nachAenderung(); }; lst.append(o); }
+  const ab = el('button', '', 'Abbrechen'); ab.onclick = () => schliessen(); lst.append(ab);
+  const ok = el('button', 'ptok', 'Fertig'); ok.onclick = () => fertig(); lst.append(ok);
+  document.body.append(lst);
+  const platz = () => { const r = deck.getBoundingClientRect(); lst.style.left = clamp(r.left, 8, innerWidth - lst.offsetWidth - 8) + 'px'; lst.style.top = (r.top > 70 ? r.top - 48 : r.bottom + 10) + 'px'; };
+  platz();
+  const aussen = ev => { if (!ed.contains(ev.target) && !lst.contains(ev.target)) fertig(); };
+  setTimeout(() => document.addEventListener('pointerdown', aussen, true), 0);
+  const scroll = () => platz(); $('feld').addEventListener('scroll', scroll);
+  ed.onkeydown = ev => { ev.stopPropagation(); if (ev.key === 'Escape') { ev.preventDefault(); schliessen(); } if (ev.key === 'Enter' && (ev.metaKey || ev.ctrlKey)) { ev.preventDefault(); fertig(); } };
+  ed.focus(); const sel = getSelection(), rg = document.createRange(); rg.selectNodeContents(ed); rg.collapse(false); sel.removeAllRanges(); sel.addRange(rg);
+  function schliessen() { document.removeEventListener('pointerdown', aussen, true); $('feld').removeEventListener('scroll', scroll); deck.remove(); ed.remove(); lst.remove(); ov.classList.remove('ptoffen'); if (bild) bild.style.visibility = ''; if (ptOffen && ptOffen.ed === ed) ptOffen = null; }
+  let laeuft = false;
+  async function fertig() {
+    if (laeuft) return; laeuft = true;
+    const text = ed.innerText.replace(/\u00a0/g, ' ').replace(/\n+$/, '').replace(/[ \t]+\n/g, '\n');
+    const gleich = text.replace(/\s+/g, ' ').trim() === a.text && ausr === a.ausr && (!a.ocr || schrift === 'helv');
+    if (!text.trim() && !a.ocr) { /* leerer Absatz: Text ganz entfernen */ }
+    if (!gleich && text.trim() && await D('pruefen', text)) { hinweis('Diesen Text schreibt Lumen nicht in die PDF.'); laeuft = false; ed.focus(); return; }
+    schliessen();
+    if (gleich) { if (alt) { merken(); objekte = objekte.filter(x => x !== alt); nachAenderung(); } return; }
+    merken();
+    const o = alt || { id: uid(), typ: 'ersatz', seite: n, ai: a.i, alt: a.text, ocr: !!a.ocr };
+    Object.assign(o, { text, ausrichtung: ausr === a.ausr ? null : ausr, box: a.box, hg: farben.hg });
+    if (a.ocr) Object.assign(o, { schrift, base: a.base, gr: a.gr, abst: a.abst, zeilen: a.zeilen, fg: a.fgW || farben.fg, hg: a.hgW || farben.hg, ausrichtung: ausr });
+    if (!alt) objekte.push(o);
+    ptMeldung = o.id; nachAenderung();
+  }
+  ptOffen = { ed, abbrechen: schliessen };
+}
+let ptMeldung = null;
+// Ersatzschrift: zuerst gleiche Schrift auf dem Mac, dann eine ähnliche, zuletzt eine Standardschrift
+function ptSchluessel(s) { return String(s || '').toLowerCase().replace(/\.(ttf|otf|ttc)$/, '').replace(/^[a-z]{6}\+/, '').replace(/(ps)?mt$/, '').replace(/[^a-z]/g, ''); }
+async function ptSchriftWaehlen(pdf, f, fehlt, cache) {
+  const fett = !!(f && f.fett), kursiv = !!(f && f.kursiv), name = f ? f.name || '' : '';
+  const k = name + '|' + fehlt; if (cache.has(k)) return cache.get(k);
+  const familie = ptSchluessel(name.split(/[-,]/)[0]);
+  if (!ptSchriftListe) { try { ptSchriftListe = (await D('schriften')) || []; } catch { ptSchriftListe = []; } }
+  const AEHNLICH = [[/calibri|carlito/, ['helveticaneue', 'arial']], [/liberationserif|timesnewroman|^times|tinos/, ['timesnewroman', 'times']], [/liberationsans|arimo|^arial|helvetica/, ['arial', 'helvetica', 'helveticaneue']], [/cambria|caladea/, ['georgia', 'timesnewroman']], [/liberationmono|cousine|couriernew|^courier/, ['couriernew', 'courier']], [/dejavusans|verdana/, ['verdana']], [/segoe|opensans|roboto|lato|sourcesans|noto ?sans/, ['helveticaneue', 'arial']], [/garamond/, ['garamond', 'georgia']]];
+  const wuensche = [familie];
+  for (const [re, l] of AEHNLICH) if (re.test(familie)) wuensche.push(...l);
+  wuensche.push(...(f && f.mono ? ['couriernew', 'menlo', 'courier'] : f && f.serif ? ['timesnewroman', 'times', 'georgia'] : ['helveticaneue', 'helvetica', 'arial']));
+  const stilPunkte = key => (/bold|fett/.test(key) === fett ? 2 : -3) + (/italic|oblique/.test(key) === kursiv ? 2 : -3) + (/(light|thin|black|condensed|narrow|medium|semibold|ultra)/.test(key) ? -2 : 0);
+  const kand = [];
+  wuensche.filter(Boolean).forEach((wu, rang) => { for (const s of ptSchriftListe) { const key = ptSchluessel(s.name); if (key.startsWith(wu)) kand.push({ s, punkte: 100 - rang * 10 + stilPunkte(key.slice(wu.length) || key) + (/\.ttc$/i.test(s.name) ? 1 : 0) }); } });
+  kand.sort((a, b) => b.punkte - a.punkte);
+  for (const { s } of kand.slice(0, 8)) {
+    try {
+      let b = ptSchriftBytes.get(s.pfad); if (!b) { b = await D('schriftLesen', s.pfad); if (!b) continue; b = new Uint8Array(b); ptSchriftBytes.set(s.pfad, b); }
+      const x = W.fontkit.create(b); let fo = x;
+      if (x.fonts) { const l = x.fonts; fo = l.map(q => ({ q, p: stilPunkte(ptSchluessel(q.postscriptName || '') + ptSchluessel(q.subfamilyName || '')) })).sort((a, b2) => b2.p - a.p)[0].q; }
+      if (![...fehlt].every(ch => fo.hasGlyphForCodePoint(ch.codePointAt(0)))) continue;
+      const ps = fo.postscriptName, teil = await ptTeilschriftOk(fo, fehlt);
+      if (!teil && x.fonts) continue; // Sammlung ohne brauchbare Teilschrift: nächste Schrift versuchen
+      pdf.registerFontkit({ create: d => { const y = W.fontkit.create(d); return y.fonts ? (y.getFont(ps) || y.fonts[0]) : y; } });
+      const font = await pdf.embedFont(b, { subset: teil }); font.lumenName = ptName(ps || s.name);
+      pdf.registerFontkit(W.fontkit);
+      cache.set(k, font); return font;
+    } catch { pdf.registerFontkit(W.fontkit); }
+  }
+  const std = f && f.mono ? (fett ? 'CourierBold' : 'Courier') : f && f.serif ? (fett && kursiv ? 'TimesRomanBoldItalic' : fett ? 'TimesRomanBold' : kursiv ? 'TimesRomanItalic' : 'TimesRoman') : (fett && kursiv ? 'HelveticaBoldOblique' : fett ? 'HelveticaBold' : kursiv ? 'HelveticaOblique' : 'Helvetica');
+  const font = await pdf.embedFont(W.StandardFonts[std]); font.lumenName = std.replace(/([a-z])([A-Z])/g, '$1 $2');
+  const san = zeichenFilter(font), wt = font.widthOfTextAtSize.bind(font), dt = null;
+  font.widthOfTextAtSize = (t, sz) => wt(san(t), sz); font.lumenSani = san; void dt;
+  cache.set(k, font); return font;
+}
+// fontkit macht bei manchen Schriften fehlerhafte Teilschriften; vorher prüfen, sonst ganze Schrift einbetten
+async function ptTeilschriftOk(fo, text) {
+  try {
+    const s = fo.createSubset(), ids = [...new Set(text)].map(ch => s.includeGlyph(fo.glyphForCodePoint(ch.codePointAt(0))));
+    const b = await new Promise((ok, nein) => { const t = []; const st = s.encodeStream(); st.on('data', d => t.push(d)); st.on('end', () => { const n = t.reduce((a, x) => a + x.length, 0), r = new Uint8Array(n); let p = 0; for (const x of t) { r.set(x, p); p += x.length; } ok(r); }); st.on('error', nein); });
+    const t = W.fontkit.create(b); return ids.every(i => t.getGlyph(i).path.commands.length > 0);
+  } catch { return false; }
+}
+// Alle Textänderungen einer Seite in ein pdf-lib-Dokument schreiben. vp: pdf.js-Ansicht der Seite (Massstab 1).
+async function ptAnwenden(pdf, index, objs, vp) {
+  const page = pdf.getPage(index); const bericht = [], cache = new Map();
+  pdf.registerFontkit(W.fontkit);
+  const normale = objs.filter(o => !o.ocr), scans = objs.filter(o => o.ocr);
+  const P = (x, y) => vp.convertToPdfPoint(x * vp.width, y * vp.height);
+  const abdecken = [];
+  if (normale.length) {
+    const an = W.PT.auswerten(page), abs = W.PT.absaetzeBilden(an);
+    const edits = [];
+    for (const o of normale) {
+      let a = abs[o.ai]; if (!a || a.text !== o.alt) a = abs.find(q => q.text === o.alt);
+      if (!a) { abdecken.push(o); continue; } // Absatz nicht mehr zu finden: zur Sicherheit abdecken
+      edits.push({ absatz: a, text: o.text, ausrichtung: o.ausrichtung || null, hg: o.hg, id: o.id });
+    }
+    if (edits.length) {
+      const r = await W.PT.seiteBearbeiten(pdf, index, edits, (f, fehlt) => ptSchriftWaehlen(pdf, f, fehlt, cache), a => (edits.find(e => e.absatz === a) || {}).hg || [1, 1, 1]);
+      r.bericht.forEach((b, i) => bericht.push({ ...b, id: edits[i] && edits[i].id, art: r.art }));
+    }
+  }
+  for (const o of [...scans, ...abdecken]) {
+    const [x, y, w, h] = o.box;
+    const ecken = [P(x, y), P(x + w, y + h)], X0 = Math.min(ecken[0][0], ecken[1][0]), X1 = Math.max(ecken[0][0], ecken[1][0]), Y0 = Math.min(ecken[0][1], ecken[1][1]), Y1 = Math.max(ecken[0][1], ecken[1][1]);
+    page.drawRectangle({ x: X0 - 1.5, y: Y0 - 1.5, width: X1 - X0 + 3, height: Y1 - Y0 + 3, color: W.rgb(...(o.hg || [1, 1, 1])), borderWidth: 0 });
+    const font = await pdf.embedFont(o.schrift === 'times' ? W.StandardFonts.TimesRoman : W.StandardFonts.Helvetica), san = zeichenFilter(font);
+    const gr = o.gr || 11, abst = o.abst || gr * 1.25, rechts = Math.max(...[P(0, 0)[0], P(1, 1)[0]]), breite = (o.zeilen === 1 ? Math.max(X1, rechts - Math.max(36, X0 - Math.min(P(0, 0)[0], P(1, 1)[0]))) : X1) - X0;
+    const zeilen = W.PT.umbrechen(san(o.text), o.ocr ? breite / gr + 0.01 : Infinity, t => font.widthOfTextAtSize(t, 1));
+    const b0 = P(o.base ? o.base[0] : x, o.base ? o.base[1] : y + h * 0.8);
+    zeilen.forEach((z, j) => {
+      const tw = font.widthOfTextAtSize(z.t, gr), aus = o.ausrichtung || 'links';
+      let xx = o.base ? b0[0] : X0, ws = 0;
+      if (aus === 'mitte') xx = (X0 + X1) / 2 - tw / 2; else if (aus === 'rechts') xx = X1 - tw;
+      else if (aus === 'block' && z.weich) { const l = (z.t.match(/ /g) || []).length; if (l) ws = (breite - tw) / l; }
+      page.drawText(z.t, { x: xx, y: b0[1] - j * abst, size: gr, font, color: W.rgb(...(o.fg || [0, 0, 0])), wordSpacing: ws || undefined });
+    });
+    bericht.push({ id: o.id, art: 'abgedeckt', ocr: !!o.ocr, laenger: !!o.ocr && zeilen.length > Math.max(1, Math.round(h * vp.height / abst)) });
+  }
+  return bericht;
+}
+// Vorschau: die Seite so zeigen, wie sie nach dem Sichern aussieht
+async function ptVorschau(n) {
+  const div = seitenEl[n - 1]; if (!div || !div.querySelector('canvas')) return;
+  const objs = objekte.filter(o => o.typ === 'ersatz' && o.seite === n);
+  const schluessel = JSON.stringify(objs.map(o => [o.ai, o.text, o.ausrichtung, o.schrift, o.ocr])) + '|' + zoom;
+  const alt = div.querySelector('.ptbild');
+  if (!objs.length) { if (alt) alt.remove(); ptBilder.delete(n); return; }
+  if (alt && alt.dataset.k === schluessel) return;
+  const meldung = ptMeldung; ptMeldung = null;
+  try {
+    const src = await ptQuelle(), d = await W.PDFDocument.create(); const [p] = await d.copyPages(src, [n - 1]); d.addPage(p);
+    const page = await doc.getPage(n), vp1 = page.getViewport({ scale: 1 });
+    const bericht = await ptAnwenden(d, 0, objs, vp1);
+    const b = await d.save(), pd = await pdfjs.getDocument({ data: b, isEvalSupported: false }).promise, pg = await pd.getPage(1);
+    const vp = pg.getViewport({ scale: zoom, rotation: page.rotate }), ratio = window.devicePixelRatio || 1;
+    const c = el('canvas', 'ptbild'); c.width = vp.width * ratio; c.height = vp.height * ratio; c.style.width = vp.width + 'px'; c.style.height = vp.height + 'px'; c.dataset.k = schluessel;
+    await pg.render({ canvasContext: c.getContext('2d'), viewport: vp, transform: ratio !== 1 ? [ratio, 0, 0, ratio, 0, 0] : null }).promise;
+    pd.destroy();
+    const jetzt = div.querySelector('.ptbild'); if (jetzt) jetzt.remove();
+    const basis = div.querySelector('canvas'); if (basis) basis.after(c);
+    if (meldung) { const m = bericht.find(x => x.id === meldung); if (m) ptHinweis(m); }
+  } catch (e) { if (meldung) hinweis('Die Vorschau liess sich nicht erstellen. Beim Sichern deckt Lumen den alten Text ab.'); }
+}
+function ptHinweis(m) {
+  const teile = [];
+  if (m.ocr) teile.push('Gescannte Seite: Lumen deckt den alten Text ab und schreibt den neuen darüber.');
+  else if (m.art === 'abgedeckt') teile.push('Diese Stelle liess sich nicht sauber aus der PDF entfernen. Lumen deckt den alten Text ab und schreibt den neuen darüber.');
+  if (m.fehlend) { const z = [...m.fehlend]; teile.push(z.length === 1 ? `Das Zeichen «${z[0]}» fehlt in der Schrift der PDF. Lumen nimmt es aus «${m.ersatzName}».` : `Die Zeichen «${z.join(' ')}» fehlen in der Schrift der PDF. Lumen nimmt sie aus «${m.ersatzName}».`); }
+  if (m.laenger) teile.push('Der Text ist länger geworden und ragt vielleicht in den Text darunter. Kürze ihn bei Bedarf.');
+  const T = window.t || (x => x);
+  if (teile.length) hinweis(teile.map(T).join(' '), 7000);
+}
+function ptAlleVorschauen() { const seiten = new Set(objekte.filter(o => o.typ === 'ersatz').map(o => o.seite)); for (const d of document.querySelectorAll('.pg .ptbild')) seiten.add(+d.closest('.pg').dataset.n); for (const n of seiten) ptVorschau(n); if (werkzeug === 'textbearbeiten') for (let n = 1; n <= seitenEl.length; n++) if (seitenEl[n - 1].querySelector('.ov')) ptZeichnen(n); }
 
 // ---------- Seiten ordnen, drehen, löschen, zusammenfügen ----------
 async function seitenOrdnen(startQuellen) {
@@ -1012,6 +1312,15 @@ async function alsWord(bilder) {
 // ---------- Startseite ----------
 $('waehlen').onclick = async () => { const p = await D('waehlen'); if (p) oeffnen(p); };
 $('kOeffnen').onclick = $('waehlen').onclick;
+// Scannen (ab 1.96): Kamera oder iPhone, Text lokal erkennen, als durchsuchbares PDF sichern und hier öffnen
+$('scannen').onclick = async () => {
+  const { scannen } = await import('./scanner.js');
+  const r = await scannen({ ziele: ['dokumente'], api: { pruefen: u => D('bildPruefen', u), kamera: () => D('kamera') } });
+  if (!r) return;
+  const x = await D('speichern', { daten: r.pdf, name: r.titel, endung: 'pdf', alsKopie: true, titel: 'Scan als PDF sichern' });
+  if (x && x.fehler) { hinweis(x.fehler); return; }
+  if (x && x.pfad) oeffnen(x.pfad);
+};
 $('kVonPdf').onclick = async () => { const p = await D('waehlen'); if (!p) return; await oeffnen(p); if (doc) $('umwandeln').click(); };
 $('kZusammen').onclick = async () => {
   const r = await D('holen', { arten: ['pdf', 'bild', 'word'], titel: 'PDFs, Bilder oder Word-Dateien wählen' }); if (!r || !r.length) return;

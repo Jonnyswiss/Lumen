@@ -7,10 +7,12 @@ const NAMEN = {
   aufgaben: ['Aufgaben', 'Liste mit Erinnerungen'],
   kalender: ['Kalender', 'Deine eigenen Termine (der Apple-Kalender gleicht sich selbst ab)'],
   haushalt: ['Haushaltsbuch', 'Buchungen, Budgets, Sparziele und Daueraufträge'],
+  kontakte: ['Kontakte', 'Adressbuch mit Geburtstagen'],
   lesezeichen: ['Lesezeichen', 'Im Lumen-Browser'],
   webapps: ['Eigene Web-Apps', 'In der Seitenleiste'],
   profil: ['Mein Profil', 'Adresse, Zahlungsangaben und Profilbild'],
-  darstellung: ['Darstellung', 'Hintergrund, Hell und Dunkel, Schrift, Uhr']
+  darstellung: ['Darstellung', 'Hintergrund, Hell und Dunkel, Schrift, Uhr'],
+  dateitresor: ['Dateitresor', 'Ausweise, Verträge und Scans (braucht Platz in iCloud)']
 };
 const wann = t => { if (!t) return 'noch nie'; const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'short', timeStyle: 'short' }); };
 const msg = (id, t, bad) => { $(id).textContent = t || ''; $(id).classList.toggle('bad', !!bad); };

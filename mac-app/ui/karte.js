@@ -156,6 +156,7 @@ async function init() {
   map.on('moveend', () => { const c = map.getCenter(); K('merken', { ansicht: { lat: c.lat, lon: c.lng, z: map.getZoom() } }); });
   map.on('contextmenu', async e => { const x = await K('wo', { lat: e.latlng.lat, lon: e.latlng.lng }); if (x) waehle(x); });
   zeigeStart(); standort(false);
+  if (s.q) { $('q').value = s.q; suche('q'); } // aus «Kontakte» geöffnet
 }
 for (const f of ['q', 'von']) $(f).addEventListener('input', () => { clearTimeout(suchT); suchT = setTimeout(() => suche(f), 450); });
 $('q').addEventListener('keydown', e => { if (e.key === 'Enter') { clearTimeout(suchT); suche('q'); } });

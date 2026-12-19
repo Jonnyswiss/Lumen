@@ -19,7 +19,7 @@ function render() {
   // Messenger, Karte und eigene Web-Apps erscheinen als eigener Tab: die Webseite daneben bleibt offen (Wunsch 18.12.)
   if (innerPage && innerPage.tab) {
     const el = document.createElement('div'); el.className = 'tab active app';
-    const label = document.createElement('span'); label.textContent = innerPage.title;
+    const label = document.createElement('span'); label.textContent = (innerPage.laedt ? '⏳ ' : '') + innerPage.title;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = innerPage.title + ' schliessen (läuft im Hintergrund weiter)';
     x.onclick = e => { e.stopPropagation(); k.ui('innerZu'); };
     el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', 'true'); el.tabIndex = 0; el.setAttribute('aria-label', innerPage.title);
@@ -28,7 +28,7 @@ function render() {
     requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
   const a = tabs.find(t => t.active);
-  if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title; return; }
+  if (innerPage) { $('back').disabled = false; $('forward').disabled = true; if (document.activeElement !== $('addr')) $('addr').value = 'Lumen · ' + innerPage.title + (innerPage.laedt ? ' · ' + (window.t ? window.t('wird geladen …') : 'wird geladen …') : ''); return; }
   if (a) {
     $('back').disabled = !a.canBack; $('forward').disabled = !a.canForward;
     if (document.activeElement !== $('addr')) $('addr').value = a.url;
@@ -155,6 +155,7 @@ function showOverlay(d) {
   if (d.mode === 'sos') {
     $('sosContact').textContent = d.contact ? `Schreib oder ruf jetzt ${d.contact} an. Ein ehrliches Wort nimmt der Versuchung die Kraft.` : 'Melde dich bei deiner Vertrauensperson. Ein ehrliches Wort nimmt der Versuchung die Kraft.';
     setupSosNote(a => k.ui('sosNote', a), d);
+    sosMeldenZeigen();
     setupAlternatives(a => k.ui('sosNote', a), d.alternativen || [], d.alternative);
     if (!$('sosWissen').childElementCount) { const m = lumenMotivation('drang', Math.floor(Math.random() * 1000)); const w = $('sosWissen'); w.innerHTML = '<div class="q">Gut zu wissen</div><b></b><p></p><small></small>'; w.querySelector('b').textContent = m.h; w.querySelector('p').textContent = m.t; w.querySelector('small').textContent = m.q; }
     if (!$('sosMove').childElementCount) lumenMoveBox($('sosMove'), m => k.ui('move', m), 'notfall');
@@ -270,6 +271,7 @@ if (k.on) k.on('downloads', list => {
 let tmL = null, tmDiff = 0, tmI = null;
 function tmZeigen() {
   const b = $('tmBtn');
+  if (tmKlingelt) return;
   if (!tmL || !tmL.ende) { b.classList.add('hidden'); clearInterval(tmI); tmI = null; return; }
   const rest = Math.max(0, Math.round((tmL.ende - (Date.now() + tmDiff)) / 1000));
   const mm = Math.floor(rest / 60), ss = String(rest % 60).padStart(2, '0');
@@ -280,21 +282,50 @@ function tmZeigen() {
   b.classList.remove('hidden');
 }
 function tmSetzen(st) { tmL = st && st.laeuft; tmDiff = st && st.jetzt ? st.jetzt - Date.now() : 0; tmZeigen(); if (tmL && !tmI) tmI = setInterval(tmZeigen, 1000); }
-$('tmBtn').onclick = () => k.ui('openTimer');
+$('tmBtn').onclick = () => { if (tmKlingelt) return tmKlingelnAus(); k.ui('openTimer'); };
 k.ui('timerStand').then(tmSetzen).catch(() => {});
 if (k.on) k.on('timer', tmSetzen);
-// Sanfter Klang (kein Glockenschlag): drei weiche Töne aufwärts; am Ende dreimal, beim Wecker fünfmal, Pause/Runde einmal
+// Sanfter Klang (kein Glockenschlag): drei weiche Töne aufwärts. Pause/Runde einmal.
+// Ende und Wecker klingen weiter, bis man oben auf «Ausschalten» klickt (Wunsch 19.12.), höchstens 10 Minuten.
+let tmKlingelt = null;
+function tmDreiklang(ac, t0) {
+  [523.25, 659.25, 783.99].forEach((f, i) => {
+    const s = t0 + i * 0.22, o = ac.createOscillator(), g = ac.createGain();
+    o.type = 'sine'; o.frequency.value = f;
+    g.gain.setValueAtTime(0.0001, s); g.gain.exponentialRampToValueAtTime(0.35, s + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, s + 1.1);
+    o.connect(g).connect(ac.destination); o.start(s); o.stop(s + 1.2);
+  });
+}
+function tmKlingelnAus() {
+  if (!tmKlingelt) return;
+  clearInterval(tmKlingelt.iv); clearTimeout(tmKlingelt.max); tmKlingelt.ac.close().catch(() => {}); tmKlingelt = null;
+  $('tmBtn').classList.remove('klingelt'); tmZeigen();
+}
 function timerKlang(art) {
   try {
+    if (art === 'stopp') return tmKlingelnAus();
     const ac = new (window.AudioContext || window.webkitAudioContext)();
-    const mal = art === 'wecker' ? 5 : art === 'ende' ? 3 : 1, toene = [523.25, 659.25, 783.99];
-    for (let r = 0; r < mal; r++) toene.forEach((f, i) => {
-      const t0 = ac.currentTime + r * 1.6 + i * 0.22, o = ac.createOscillator(), g = ac.createGain();
-      o.type = 'sine'; o.frequency.value = f;
-      g.gain.setValueAtTime(0.0001, t0); g.gain.exponentialRampToValueAtTime(0.35, t0 + 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 1.1);
-      o.connect(g).connect(ac.destination); o.start(t0); o.stop(t0 + 1.2);
-    });
-    setTimeout(() => ac.close().catch(() => {}), mal * 1600 + 1500);
+    if (art !== 'ende' && art !== 'wecker') { tmDreiklang(ac, ac.currentTime); setTimeout(() => ac.close().catch(() => {}), 3000); return; }
+    tmKlingelnAus();
+    tmDreiklang(ac, ac.currentTime);
+    tmKlingelt = { ac, iv: setInterval(() => tmDreiklang(ac, ac.currentTime), 2400), max: setTimeout(tmKlingelnAus, 10 * 60000) };
+    const b = $('tmBtn');
+    b.textContent = (art === 'wecker' ? '⏰ ' + (window.t ? t('Wecker') : 'Wecker') : '⏱ ' + (window.t ? t('Zeit ist um') : 'Zeit ist um')) + ' · ' + (window.t ? t('Ausschalten') : 'Ausschalten');
+    b.title = window.t ? t('Ton ausschalten') : 'Ton ausschalten';
+    b.classList.remove('hidden', 'pause'); b.classList.add('klingelt');
   } catch {}
 }
 if (k.on) k.on('timerKlang', timerKlang);
+
+// Hilfe-Knopf: schickt der Vertrauensperson sofort eine Meldung aufs Handy (nur wenn Sofort-Meldungen eingerichtet sind)
+async function sosMeldenZeigen() {
+  const b = $('sosMelden'); if (!b || !k.meldung) return;
+  const m = await k.meldung('get').catch(() => null);
+  b.classList.toggle('hidden', !(m && m.bereit && m.abos && m.abos.length));
+}
+$('sosMelden')?.addEventListener('click', async () => {
+  const b = $('sosMelden'); b.disabled = true; $('sosGemeldet').textContent = 'Einen Moment …';
+  const r = await k.meldung('hilfe').catch(() => null);
+  $('sosGemeldet').textContent = r && r.ok ? (r.schon ? 'Deine Vertrauensperson wurde gerade benachrichtigt.' : 'Deine Vertrauensperson weiss jetzt Bescheid. Du bist nicht allein.') : ((r && r.error) || 'Das hat nicht geklappt. Ruf sie direkt an.');
+  b.disabled = false;
+});
