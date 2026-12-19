@@ -2133,8 +2133,9 @@ function syncSetup(pw) {
 const abLib = require('./lib/abgleich');
 const AB_ORDNER = path.join(ICLOUD, 'Lumen', 'Abgleich');
 const AB_TRESOR = path.join(AB_ORDNER, 'tresor.json');
-const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, lesezeichen: true, webapps: true, profil: false, darstellung: false };
-const AB_HEIKEL = ['passwoerter', 'profil'];
+const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, kalender: true, haushalt: false, lesezeichen: true, webapps: true, profil: false, darstellung: false };
+const AB_HEIKEL = ['passwoerter', 'profil', 'haushalt'];
+const AB_HEIKEL_TEXT = { passwoerter: 'deine Passwörter mit deinen anderen Geräten abgleichen', profil: 'Mein Profil mit deinen anderen Geräten abgleichen', haushalt: 'dein Haushaltsbuch mit deinen anderen Geräten abgleichen' };
 let abSt = null, abKey = null, abLaeuft = false, abT = null;
 const abFile = () => path.join(app.getPath('userData'), 'abgleich-geraete.json');
 function abLaden() {
@@ -2233,6 +2234,21 @@ const AB = {
     zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.id, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
     schreiben(m) { const a = agLoad(); a.liste = m.liste.map(agClean).filter(Boolean); agSave(); }
   },
+  kalender: { // eigene Termine des Lumen-Kalenders (nicht der Apple-Kalender, der hat seinen eigenen Abgleich)
+    lesen() { return { termine: JSON.parse(JSON.stringify(termine().laden().termine)) }; },
+    zusammen: abLib.zusammenTermine,
+    // Termine vom anderen Gerät durchlaufen dieselbe Prüfung wie beim Speichern hier
+    schreiben(m) { const T = termine(), d = T.laden(); d.termine = (m.termine || []).map(x => termineLib.bereinigen(x, true)).filter(Boolean).slice(0, 5000); T.speichern(); }
+  },
+  haushalt: {
+    lesen() {
+      const a = hbLoad();
+      if (hbFehler) throw new Error('Das Haushaltsbuch liess sich auf diesem Mac nicht öffnen.');
+      return JSON.parse(JSON.stringify(a));
+    },
+    zusammen: abLib.zusammenHaushalt,
+    schreiben(m) { if (hbFehler) return; hb = hbLib.bereinigen(m); hbSave(true); }
+  },
   lesezeichen: {
     lesen() { if (!bookmarks) loadBookmarks(); return { liste: bookmarks }; },
     zusammen(key, l, f, b, fernZuerst) { const r = abLib.dreiWege(key, l.liste, f.liste, b, x => x && x.url, { fernZuerst }); return { obj: { liste: r.liste }, basis: r.basis }; },
@@ -2269,7 +2285,7 @@ const AB = {
     schreiben(m) { lookCache = lookPruefen({ ...lookLoad() }, m); try { abSchreibeJson('darstellung.json', lookCache); } catch {} lookBroadcast(); }
   }
 };
-const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', profil: 'profil', tagebuch: 'programm' };
+const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', kalender: 'kalender', haushalt: 'haushalt', profil: 'profil', tagebuch: 'programm' };
 function abMelden(geaendert) {
   for (const w of require('electron').webContents.getAllWebContents()) {
     if (w.isDestroyed()) continue; const u = w.getURL() || '';
@@ -2350,7 +2366,7 @@ ipcMain.handle('abgleich', async (e, cmd, arg) => {
   if (cmd === 'jetzt') return abJetzt(true);
   if (cmd === 'bereich' && arg && abLib.BEREICHE.includes(arg.name)) {
     const an = !!arg.an;
-    if (an && AB_HEIKEL.includes(arg.name) && !(await abBestaetigen(e.sender, arg.name === 'profil' ? 'Mein Profil mit deinen anderen Geräten abgleichen' : 'deine Passwörter mit deinen anderen Geräten abgleichen'))) return abStatus();
+    if (an && AB_HEIKEL.includes(arg.name) && !(await abBestaetigen(e.sender, AB_HEIKEL_TEXT[arg.name]))) return abStatus();
     st.bereiche[arg.name] = an; if (an) { delete st.stand[arg.name]; } abSpeichern();
     if (an) abJetzt(false).catch(() => {});
     return abStatus();
@@ -2831,8 +2847,8 @@ ipcMain.handle('calendar', async (e, cmd, arg) => {
     const x = T.laden();
     return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus };
   }
-  if (cmd === 'speichern' && arg) return T.setzen(arg);
-  if (cmd === 'loeschen' && arg) return T.loeschen(String(arg.id || ''));
+  if (cmd === 'speichern' && arg) { const r = T.setzen(arg); abBald(); return r; }
+  if (cmd === 'loeschen' && arg) { const r = T.loeschen(String(arg.id || '')); abBald(); return r; }
   if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
   if (cmd === 'appleAus' && Array.isArray(arg)) { T.einstellung('appleAus', arg.filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 50)); return true; }
   if (cmd === 'ansicht' && ['tag', 'woche', 'monat', 'liste'].includes(arg)) { T.einstellung('ansicht', arg); return true; }
@@ -3425,7 +3441,7 @@ const hbLoad = () => {
 };
 const hbSave = (sofort) => {
   clearTimeout(hbT); if (hbFehler) return;
-  const w = () => { try { hbVerschl = tagebuchDatei.schreiben(hbFile, hb, safeStorage, hbVerschl) || hbVerschl; } catch (err) { console.error('Haushaltsbuch', err.message); } };
+  const w = () => { try { hbVerschl = tagebuchDatei.schreiben(hbFile, hb, safeStorage, hbVerschl) || hbVerschl; } catch (err) { console.error('Haushaltsbuch', err.message); } if (typeof abBald === 'function') abBald(); };
   if (sofort) w(); else hbT = setTimeout(w, 300);
 };
 const hbKatIds = () => new Set(hb.kategorien.map(k => k.id));
