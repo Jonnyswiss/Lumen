@@ -1759,7 +1759,12 @@ function diaryUebernehmen(m) {
 }
 const AB = {
   tagebuch: {
-    lesen() { const { sosUntil: _a, sosEntry: _b, ...rest } = diaryLoad(); return JSON.parse(JSON.stringify(rest)); },
+    lesen() {
+      const d = diaryLoad();
+      // Verschlüsseltes Tagebuch (lib/tagebuch-datei.js), das sich nicht öffnen liess: nichts abgleichen
+      if (typeof diaryFehler !== 'undefined' && diaryFehler) throw new Error('Das Tagebuch liess sich auf diesem Mac nicht öffnen.');
+      const { sosUntil: _a, sosEntry: _b, ...rest } = d; return JSON.parse(JSON.stringify(rest));
+    },
     zusammen(key, l, f) { return { obj: mergeDiary(l, f), basis: {} }; },
     schreiben: m => diaryUebernehmen(m)
   },
