@@ -660,6 +660,59 @@ ytd-watch-flexy[flexy] #secondary { min-width: 0 !important; width: 0 !important
       document.addEventListener("yt-navigate-finish", () => setTimeout(pruefen, 400));
       setInterval(pruefen, 1200);
     }
+    globalThis.__lumenLiveStop = () => {
+      ipcRenderer2.send("livesperre");
+    };
+    if (/(^|\.)(twitch\.tv|kick\.com)$/.test(location.hostname) && window === window.top) {
+      const txt = (sel) => {
+        const el = document.querySelector(sel);
+        return el ? (el.textContent || "").trim() : "";
+      };
+      const meta = (n) => {
+        const el = document.querySelector(`meta[property="${n}"],meta[name="${n}"]`);
+        return el ? el.content || "" : "";
+      };
+      let gesperrt = false;
+      const pruefen = () => {
+        if (gesperrt) return;
+        const twitch = /twitch\.tv$/.test(location.hostname);
+        const katLink = twitch ? document.querySelector('a[data-a-target="stream-game-link"]') : document.querySelector('main a[href*="/category/"], #channel-content a[href*="/category/"]');
+        const kategorie = katLink ? (katLink.textContent || "").trim() + " " + (katLink.getAttribute("href") || "") : "";
+        const titel = (twitch ? txt('[data-a-target="stream-title"]') : "") || meta("og:title") || document.title;
+        const kanal = twitch ? txt('h1.tw-title, [data-a-target="stream-info-card-component"] h1') : "";
+        const text = meta("og:description") || meta("description");
+        const u = ipcRenderer2.sendSync("livepruefung", { pfad: location.pathname, kategorie, titel, kanal, text });
+        globalThis.__lumenYtStreng = u === "streng";
+        if (u === "bad") {
+          gesperrt = true;
+          document.querySelectorAll("video").forEach((v) => {
+            try {
+              v.pause();
+            } catch {
+            }
+          });
+          ipcRenderer2.send("livesperre");
+        }
+      };
+      globalThis.__lumenVideoBad = () => {
+        gesperrt = true;
+        document.querySelectorAll("video").forEach((v) => {
+          try {
+            v.pause();
+          } catch {
+          }
+        });
+        ipcRenderer2.send("livesperre");
+      };
+      let zuletzt = location.href;
+      setInterval(() => {
+        if (location.href !== zuletzt) {
+          zuletzt = location.href;
+          gesperrt = false;
+        }
+        pruefen();
+      }, 1500);
+    }
   }
 });
 
@@ -5914,28 +5967,93 @@ var require_content2 = __commonJS({
         setState(img, r && r.ok ? verdict(r.scores) : unknownVerdict());
       }
       const videos = /* @__PURE__ */ new Set();
+      const LIVE_INTERVAL = 1200;
+      const LIVE_FREI = 3;
+      const LIVE_STOPP = 2;
+      const LIVE_FENSTER = 10 * 60 * 1e3;
+      function isLive(v) {
+        if (v.duration === Infinity) return true;
+        const h = location.hostname, p = location.pathname;
+        if (/(^|\.)youtube\.com$/.test(h)) return !!v.closest(".html5-video-player.ytp-live");
+        if (/(^|\.)twitch\.tv$/.test(h)) return !/^clips\./.test(h) && !/^\/(videos|clip)\//.test(p) && !/\/(clip|video)\//.test(p);
+        if (/(^|\.)kick\.com$/.test(h)) return !/\/(videos?|clips?)(\/|$)/.test(p);
+        return false;
+      }
+      function liveStumm(v) {
+        if (!v.muted) {
+          v.muted = true;
+          v.__kfLiveStumm = true;
+        }
+      }
+      function liveTon(v) {
+        if (v.__kfLiveStumm) {
+          v.__kfLiveStumm = false;
+          v.muted = false;
+        }
+      }
+      function liveTreffer(v) {
+        setState(v, "bad");
+        liveStumm(v);
+        if (v.__kfLivePhase) return;
+        v.__kfLivePhase = true;
+        const jetzt = Date.now();
+        v.__kfLiveHits = (v.__kfLiveHits || []).filter((t) => jetzt - t < LIVE_FENSTER).concat(jetzt);
+        if (v.__kfLiveHits.length >= LIVE_STOPP || globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) liveStopp(v);
+      }
+      function liveStopp(v) {
+        v.__kfLiveStop = true;
+        try {
+          v.pause();
+        } catch {
+        }
+        if (globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) globalThis.__lumenVideoBad();
+        else if (globalThis.__lumenLiveStop) globalThis.__lumenLiveStop();
+      }
       async function sampleVideo(v, force) {
         if (!cfg.video || v.__kfBusy && !force) return;
         v.__kfBusy = true;
         try {
+          const live = isLive(v);
           let r = null;
           if (v.readyState >= 2 && v.videoWidth) {
             try {
               r = await send({ type: "classify", src: "video-frame", dataUrl: snapshot(v) });
             } catch {
-              r = v.poster ? await send({ type: "classify", src: v.poster }) : null;
               v.__kfTainted = true;
+              if (live) {
+                liveStumm(v);
+                setState(v, "bad");
+                return;
+              }
+              r = v.poster ? await send({ type: "classify", src: v.poster }) : null;
             }
           } else if (v.poster) {
             r = await send({ type: "classify", src: v.poster });
           } else return;
           if (!r || !r.ok) {
             v.__kfFail = (v.__kfFail || 0) + 1;
-            if (v.__kfFail >= 4 && !v.hasAttribute("data-kf")) setState(v, unknownVerdict());
+            if (live && v.__kfFail >= 4) {
+              liveStumm(v);
+              setState(v, "bad");
+            } else if (v.__kfFail >= 4 && !v.hasAttribute("data-kf")) setState(v, unknownVerdict());
             return;
           }
           v.__kfFail = 0;
           const vd = videoVerdict(r.scores);
+          if (live) {
+            if (vd === "bad") {
+              v.__kfOk = 0;
+              liveTreffer(v);
+              return;
+            }
+            v.__kfOk = (v.__kfOk || 0) + 1;
+            if (v.getAttribute("data-kf") !== "bad" || v.__kfOk >= LIVE_FREI) {
+              v.__kfLivePhase = false;
+              setState(v, "ok");
+              liveTon(v);
+            }
+            return;
+          }
           if (vd === "bad" && globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) {
             setState(v, "bad");
             globalThis.__lumenVideoBad();
@@ -5960,9 +6078,27 @@ var require_content2 = __commonJS({
       function trackVideo(v) {
         if (videos.has(v)) return;
         videos.add(v);
+        try {
+          v.disablePictureInPicture = true;
+        } catch {
+        }
         for (const ev of ["loadeddata", "seeked"]) v.addEventListener(ev, () => sampleVideo(v));
+        v.addEventListener("emptied", () => {
+          v.__kfLiveStop = false;
+          v.__kfLiveHits = [];
+          v.__kfLivePhase = false;
+        });
         v.addEventListener("play", async () => {
-          if (!cfg.video || v.getAttribute("data-kf") === "ok" || v.__kfHold) return;
+          if (!cfg.video || v.__kfHold) return;
+          if (v.__kfLiveStop && isLive(v)) {
+            v.pause();
+            return;
+          }
+          if (v.getAttribute("data-kf") === "ok") return;
+          if (v.getAttribute("data-kf") === "bad" && isLive(v)) {
+            liveStumm(v);
+            return;
+          }
           v.__kfHold = true;
           const wasMuted = v.muted;
           v.pause();
@@ -5977,20 +6113,27 @@ var require_content2 = __commonJS({
             v.muted = wasMuted;
             v.play().catch(() => {
             });
+          } else if (v.getAttribute("data-kf") === "bad" && isLive(v) && !v.__kfLiveStop) {
+            liveStumm(v);
+            v.play().catch(() => {
+            });
           }
         });
         sampleVideo(v);
       }
-      setInterval(() => {
+      function videoRunde(nurLive) {
         if (!cfg.video || document.hidden) return;
         for (const v of videos) {
           if (!v.isConnected) {
             videos.delete(v);
             continue;
           }
-          if (!v.paused && !v.ended) sampleVideo(v);
+          if (v.paused || v.ended) continue;
+          if (isLive(v) === nurLive) sampleVideo(v);
         }
-      }, VIDEO_INTERVAL);
+      }
+      setInterval(() => videoRunde(false), VIDEO_INTERVAL);
+      setInterval(() => videoRunde(true), LIVE_INTERVAL);
       const B = "(?:^|[^\\p{L}])";
       const E = "(?=$|[^\\p{L}])";
       const rx = (words) => new RegExp(B + "(" + words.join("|") + ")" + E, "giu");

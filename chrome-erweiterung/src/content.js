@@ -101,21 +101,69 @@
 
   // ---------- Videos ----------
   const videos = new Set();
+  // Livestreams: Was als Nächstes kommt, weiss niemand (auch kein Titel). Darum öfter prüfen, ohne Schonfrist
+  // verwischen und stumm schalten, und bei wiederholten Treffern den Stream ganz anhalten.
+  const LIVE_INTERVAL = 1200;           // ms zwischen zwei Stichproben bei Livestreams
+  const LIVE_FREI = 3;                  // saubere Stichproben, bis ein verwischter Livestream wieder frei ist
+  const LIVE_STOPP = 2;                 // so viele Treffer-Phasen …
+  const LIVE_FENSTER = 10 * 60 * 1000;  // … innerhalb von 10 Minuten halten den Stream an
+  function isLive(v) {
+    if (v.duration === Infinity) return true;
+    const h = location.hostname, p = location.pathname;
+    if (/(^|\.)youtube\.com$/.test(h)) return !!v.closest('.html5-video-player.ytp-live');
+    if (/(^|\.)twitch\.tv$/.test(h)) return !/^clips\./.test(h) && !/^\/(videos|clip)\//.test(p) && !/\/(clip|video)\//.test(p);
+    if (/(^|\.)kick\.com$/.test(h)) return !/\/(videos?|clips?)(\/|$)/.test(p);
+    return false;
+  }
+  function liveStumm(v) { if (!v.muted) { v.muted = true; v.__kfLiveStumm = true; } }
+  function liveTon(v) { if (v.__kfLiveStumm) { v.__kfLiveStumm = false; v.muted = false; } }
+  function liveTreffer(v) {
+    setState(v, 'bad');
+    liveStumm(v);
+    if (v.__kfLivePhase) return;          // gleiche Treffer-Phase, nur einmal zählen
+    v.__kfLivePhase = true;
+    const jetzt = Date.now();
+    v.__kfLiveHits = (v.__kfLiveHits || []).filter(t => jetzt - t < LIVE_FENSTER).concat(jetzt);
+    if (v.__kfLiveHits.length >= LIVE_STOPP || (globalThis.__lumenYtStreng && globalThis.__lumenVideoBad)) liveStopp(v);
+  }
+  function liveStopp(v) {
+    v.__kfLiveStop = true;
+    try { v.pause(); } catch {}
+    if (globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) globalThis.__lumenVideoBad();
+    else if (globalThis.__lumenLiveStop) globalThis.__lumenLiveStop();
+  }
   async function sampleVideo(v, force) {
     if (!cfg.video || (v.__kfBusy && !force)) return;
     v.__kfBusy = true;
     try {
+      const live = isLive(v);
       let r = null;
       if (v.readyState >= 2 && v.videoWidth) {
         try { r = await send({ type: 'classify', src: 'video-frame', dataUrl: snapshot(v) }); }
-        catch { r = v.poster ? await send({ type: 'classify', src: v.poster }) : null; v.__kfTainted = true; }
+        catch {
+          v.__kfTainted = true;
+          // Ein fremder Livestream, dessen Bild sich nicht lesen lässt: Das Vorschaubild sagt nichts über das, was gerade läuft
+          if (live) { liveStumm(v); setState(v, 'bad'); return; }
+          r = v.poster ? await send({ type: 'classify', src: v.poster }) : null;
+        }
       } else if (v.poster) {
         r = await send({ type: 'classify', src: v.poster });
       } else return;
       // Technischer Fehler bei der Prüfung: nochmals versuchen statt das Video zu verwischen
-      if (!r || !r.ok) { v.__kfFail = (v.__kfFail || 0) + 1; if (v.__kfFail >= 4 && !v.hasAttribute('data-kf')) setState(v, unknownVerdict()); return; }
+      if (!r || !r.ok) {
+        v.__kfFail = (v.__kfFail || 0) + 1;
+        if (live && v.__kfFail >= 4) { liveStumm(v); setState(v, 'bad'); }
+        else if (v.__kfFail >= 4 && !v.hasAttribute('data-kf')) setState(v, unknownVerdict());
+        return;
+      }
       v.__kfFail = 0;
       const vd = videoVerdict(r.scores);
+      if (live) {
+        if (vd === 'bad') { v.__kfOk = 0; liveTreffer(v); return; }
+        v.__kfOk = (v.__kfOk || 0) + 1;
+        if (v.getAttribute('data-kf') !== 'bad' || v.__kfOk >= LIVE_FREI) { v.__kfLivePhase = false; setState(v, 'ok'); liveTon(v); }
+        return;
+      }
       if (vd === 'bad' && globalThis.__lumenYtStreng && globalThis.__lumenVideoBad) { setState(v, 'bad'); globalThis.__lumenVideoBad(); return; }
       // Ein laufendes, freigegebenes Video wird erst nach zwei auffälligen Bildern hintereinander verwischt
       if (vd === 'bad' && v.getAttribute('data-kf') === 'ok' && !v.__kfBad) { v.__kfBad = 1; return; }
@@ -131,10 +179,17 @@
   function trackVideo(v) {
     if (videos.has(v)) return;
     videos.add(v);
+    // Bild-im-Bild würde weiterlaufen, während die Seite verborgen ist und nicht mehr geprüft wird
+    try { v.disablePictureInPicture = true; } catch {}
     for (const ev of ['loadeddata', 'seeked']) v.addEventListener(ev, () => sampleVideo(v));
+    v.addEventListener('emptied', () => { v.__kfLiveStop = false; v.__kfLiveHits = []; v.__kfLivePhase = false; });
     // Wiedergabe erst freigeben, wenn das Bild geprüft und unbedenklich ist
     v.addEventListener('play', async () => {
-      if (!cfg.video || v.getAttribute('data-kf') === 'ok' || v.__kfHold) return;
+      if (!cfg.video || v.__kfHold) return;
+      if (v.__kfLiveStop && isLive(v)) { v.pause(); return; }
+      if (v.getAttribute('data-kf') === 'ok') return;
+      // Verwischter Livestream: darf verwischt und stumm weiterlaufen, bis wieder saubere Bilder kommen
+      if (v.getAttribute('data-kf') === 'bad' && isLive(v)) { liveStumm(v); return; }
       v.__kfHold = true;
       const wasMuted = v.muted;
       v.pause();
@@ -143,16 +198,20 @@
       if (v.getAttribute('data-kf') !== 'ok' && v.getAttribute('data-kf') !== 'bad') await sampleVideo(v, true);
       v.__kfHold = false;
       if (v.getAttribute('data-kf') === 'ok') { v.muted = wasMuted; v.play().catch(() => {}); }
+      else if (v.getAttribute('data-kf') === 'bad' && isLive(v) && !v.__kfLiveStop) { liveStumm(v); v.play().catch(() => {}); }
     });
     sampleVideo(v);
   }
-  setInterval(() => {
+  function videoRunde(nurLive) {
     if (!cfg.video || document.hidden) return;
     for (const v of videos) {
       if (!v.isConnected) { videos.delete(v); continue; }
-      if (!v.paused && !v.ended) sampleVideo(v);
+      if (v.paused || v.ended) continue;
+      if (isLive(v) === nurLive) sampleVideo(v);
     }
-  }, VIDEO_INTERVAL);
+  }
+  setInterval(() => videoRunde(false), VIDEO_INTERVAL);
+  setInterval(() => videoRunde(true), LIVE_INTERVAL);
 
 
   // ---------- Texte: Themen-Erkennung ----------

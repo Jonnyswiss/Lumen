@@ -448,7 +448,7 @@ function renderMoments() {
   for (const e of sp) {
     const el = document.createElement('div'); el.className = 'moment';
     const h = document.createElement('div'); h.className = 'mh';
-    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">${e.art === 'suche' ? 'Gesperrt' : 'Gesperrte Seite'}</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : e.art === 'suche' ? 'gesperrte Suche' : e.art === 'video' ? 'gesperrtes Video' : e.art === 'kanal' ? 'Telegram-Kanal' : 'explizite Seite'}</span>`;
+    h.innerHTML = `<b>${e.zeit}</b><span class="tag blk">${e.art === 'suche' ? 'Gesperrt' : 'Gesperrte Seite'}</span><span class="tag">${e.art === 'text' ? 'unangemessener Text' : e.art === 'abend' ? 'Abendruhe' : e.art === 'suche' ? 'gesperrte Suche' : e.art === 'video' ? 'gesperrtes Video' : e.art === 'live' ? 'angehaltener Livestream' : e.art === 'kanal' ? 'Telegram-Kanal' : 'explizite Seite'}</span>`;
     const p = document.createElement('p'); p.className = 'fk'; p.textContent = 'Lumen hat eine Seite gesperrt. Was war in diesem Moment los? Schreib es oben unter „Welt der Gefühle“ oder drück beim nächsten Mal früher den Notfall-Knopf.';
     el.append(h, p); box.append(el);
   }

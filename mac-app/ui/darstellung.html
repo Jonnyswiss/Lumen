@@ -27,6 +27,7 @@ small.n{display:block;color:var(--mut);font-size:12px;margin-top:6px}
 .tf-mv .ic{display:flex;gap:calc(5px*var(--mg));justify-content:center;margin-top:calc(7px*var(--mg))}.tf-mv .ic i{width:15px;height:15px;border-radius:5px;background:var(--mcard);border:1px solid var(--mbd)}.tf-mv .ic i:nth-child(1){background:#f7ead0}.tf-mv .ic i:nth-child(2){background:#e3eedf}.tf-mv .ic i:nth-child(3){background:#e0eaf3}.tf-mv .ic i:nth-child(4){background:#f6e1db}
 .tf-mv.dunkel .ic i:nth-child(1){background:#3a3122}.tf-mv.dunkel .ic i:nth-child(2){background:#263226}.tf-mv.dunkel .ic i:nth-child(3){background:#232d3a}.tf-mv.dunkel .ic i:nth-child(4){background:#3b2724}
 .tf-mv.ruhig .k{border-radius:3px;box-shadow:none}.tf-mv.ruhig .k .bt{border-radius:2px;background:var(--mfg);color:var(--mbg)}.tf-mv.ruhig .k small{text-transform:none;letter-spacing:0}.tf-mv.ruhig .k span{font-family:Charter,Georgia,serif}.tf-mv.ruhig .ic i{border-radius:2px;background:var(--mcard)!important}.tf-mv.ruhig .lg{border-radius:2px}
+.tf-mv.kontrast .k,.tf-mv.kontrast .ic i{border-width:1.5px}.tf-mv.kontrast .gr,.tf-mv.kontrast .k b{font-weight:800}
 .tf-mv.abend::after{content:"";position:absolute;inset:0;background:#ff9a45;mix-blend-mode:multiply;opacity:.26;pointer-events:none}
 .tf-mv .hw{position:absolute;right:6px;bottom:5px;font-size:9px;color:var(--mmut);opacity:.9}
 @media (max-width:980px){.card.mitV{grid-template-columns:1fr}}
@@ -70,8 +71,12 @@ small.n{display:block;color:var(--mut);font-size:12px;margin-top:6px}
   <div class="seg" id="dichte"><button data-v="kompakt">Kompakt</button><button data-v="normal">Normal</button><button data-v="luftig">Luftig</button></div>
 </div>
 <div class="card"><h2>Schriftgrösse</h2>
-  <p>Gilt für Tagebuch, Bibel, Startseite und alle Lumen-Seiten.</p>
-  <div class="seg" id="schrift"><button data-v="normal">Normal</button><button data-v="gross">Gross</button><button data-v="sehrgross">Sehr gross</button></div>
+  <p>Gilt für Tagebuch, Bibel, Startseite und alle Lumen-Seiten. Webseiten vergrösserst du mit ⌘+ und ⌘−.</p>
+  <div class="seg" id="schrift"><button data-v="normal">Normal</button><button data-v="gross">Gross</button><button data-v="sehrgross">Sehr gross</button><button data-v="riesig">Riesig</button><button data-v="maximal">Maximal</button></div>
+</div>
+<div class="card"><h2>Hoher Kontrast</h2>
+  <p>Blasse Schrift und feine Linien werden dunkel und kräftig, Links unterstrichen, der Fokusrahmen dicker. Hilft bei schwachen Augen und hellem Licht.</p>
+  <div class="seg" id="kontrast"><button data-v="aus">Aus</button><button data-v="an">Ein</button></div>
 </div>
 <div class="card voll"><h2>Glas und Zeichnungen</h2>
   <label class="row"><input type="checkbox" id="glas"><span>Glas-Look<small>Karten auf der Startseite leicht durchscheinend über dem Hintergrundbild.</small></span></label>

@@ -86,3 +86,32 @@ if (/(^|\.)youtube\.com$/.test(location.hostname)) {
   document.addEventListener('yt-navigate-finish', () => setTimeout(pruefen, 400));
   setInterval(pruefen, 1200);
 }
+
+// Livestreams (Mac): Ein Stream, der wiederholt auffällige Bilder zeigt, wird angehalten und durch die Sperrseite ersetzt.
+globalThis.__lumenLiveStop = () => { ipcRenderer.send('livesperre'); };
+// Twitch und Kick: Titel und Kategorie des Streams prüfen wie bei YouTube-Videos.
+// Kategorien wie «Pools, Hot Tubs & Beaches» sperren immer, «ASMR» in der strengen Stufe.
+if (/(^|\.)(twitch\.tv|kick\.com)$/.test(location.hostname) && window === window.top) {
+  const txt = (sel) => { const el = document.querySelector(sel); return el ? (el.textContent || '').trim() : ''; };
+  const meta = (n) => { const el = document.querySelector(`meta[property="${n}"],meta[name="${n}"]`); return el ? el.content || '' : ''; };
+  let gesperrt = false;
+  const pruefen = () => {
+    if (gesperrt) return;
+    const twitch = /twitch\.tv$/.test(location.hostname);
+    const katLink = twitch ? document.querySelector('a[data-a-target="stream-game-link"]') : document.querySelector('main a[href*="/category/"], #channel-content a[href*="/category/"]');
+    const kategorie = katLink ? ((katLink.textContent || '').trim() + ' ' + (katLink.getAttribute('href') || '')) : '';
+    const titel = (twitch ? txt('[data-a-target="stream-title"]') : '') || meta('og:title') || document.title;
+    const kanal = twitch ? txt('h1.tw-title, [data-a-target="stream-info-card-component"] h1') : '';
+    const text = meta('og:description') || meta('description');
+    const u = ipcRenderer.sendSync('livepruefung', { pfad: location.pathname, kategorie, titel, kanal, text });
+    globalThis.__lumenYtStreng = u === 'streng';
+    if (u === 'bad') {
+      gesperrt = true;
+      document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} });
+      ipcRenderer.send('livesperre');
+    }
+  };
+  globalThis.__lumenVideoBad = () => { gesperrt = true; document.querySelectorAll('video').forEach((v) => { try { v.pause(); } catch {} }); ipcRenderer.send('livesperre'); };
+  let zuletzt = location.href;
+  setInterval(() => { if (location.href !== zuletzt) { zuletzt = location.href; gesperrt = false; } pruefen(); }, 1500);
+}
