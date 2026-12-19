@@ -49,7 +49,7 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
   <h1>Datenschutz und Impressum</h1>
   <div class="unter"><p>Diese Erklärung gilt für die App <strong>Lumen</strong> für Mac und Windows, die <strong>Lumen-Chrome-Erweiterung</strong>, die Web-App <strong>Lumen Begleiter</strong> und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).</p>
 </div>
-  <div class="stand">Stand: 18. Dezember 2026</div>
+  <div class="stand">Stand: 19. Dezember 2026</div>
   <nav class="reiter"><a href="#datenschutz">Datenschutzerklärung</a><a href="#impressum">Impressum</a></nav>
 </header>
 <section class="karte" id="datenschutz">
@@ -81,7 +81,7 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 </tr>
 <tr>
 <td>Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto</td>
-<td>lokal, <strong>verschlüsselt</strong> mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen.</td>
+<td>lokal, <strong>verschlüsselt</strong> auf dem Mac mit einem eigenen Schlüssel, der in einer nur für dein Benutzerkonto lesbaren Datei im Lumen-Ordner liegt (früher im Schlüsselbund von macOS, siehe unten), bzw. mit der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen.</td>
 </tr>
 <tr>
 <td>Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps</td>
@@ -104,6 +104,7 @@ code{background:#f3ead9;border-radius:5px;padding:1px 5px;font-size:12.5px;word-
 <td>Datei, die du selbst speicherst, <strong>verschlüsselt</strong> mit deinem Passwort</td>
 </tr>
 </tbody></table></div>
+<p><strong>Zum Schlüssel am Mac:</strong> Bis Version 1.85 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei <code>.tresor-schluessel</code> im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.</p>
 <p>Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.</p>
 </div></section>
 <section class="abs" id="s4"><div class="nr">4</div><div class="inh"><h3>Wann Lumen mit dem Internet spricht</h3><p>Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedingt deine <strong>IP-Adresse</strong>, die Uhrzeit und die angefragte Adresse. Das ist bei jedem Browser so. Darüber hinaus gilt:</p>

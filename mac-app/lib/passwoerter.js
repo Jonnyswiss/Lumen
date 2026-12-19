@@ -1,4 +1,4 @@
-// Eigener Passwortspeicher: Passwörter werden mit dem Schlüsselbund des Macs verschlüsselt (Electron safeStorage).
+// Eigener Passwortspeicher: Passwörter werden verschlüsselt (am Mac mit lib/tresor.js, unter Windows mit safeStorage/DPAPI).
 // Die Datei enthält nie ein Passwort im Klartext. Fremde Seiten bekommen nur Passwörter ihrer eigenen Adresse.
 const fs = require('fs');
 const path = require('path');

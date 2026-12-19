@@ -1,6 +1,6 @@
 # Datenschutzerklärung für Lumen
 
-Stand: 18. Dezember 2026
+Stand: 19. Dezember 2026
 
 Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
@@ -32,12 +32,14 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 | Daten | Speicherung |
 |---|---|
 | Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). |
-| Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen. |
+| Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto | lokal, **verschlüsselt** auf dem Mac mit einem eigenen Schlüssel, der in einer nur für dein Benutzerkonto lesbaren Datei im Lumen-Ordner liegt (früher im Schlüsselbund von macOS, siehe unten), bzw. mit der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen. |
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
+
+**Zum Schlüssel am Mac:** Bis Version 1.85 lag dieser Schlüssel im Schlüsselbund von macOS (Eintrag «Lumen Safe Storage»). Ohne Apple-Entwicklerkonto erkennt macOS Lumen nach jedem Update nicht wieder und fragte deshalb jedes Mal nach dem Passwort. Darum übernimmt Lumen den Schlüssel beim ersten Start einer neueren Version einmalig aus dem Schlüsselbund in die Datei `.tresor-schluessel` im Lumen-Ordner (nur für dein Benutzerkonto lesbar). Der Schlüssel verlässt das Gerät nicht, auch nicht beim Abgleich oder in einer Umzugsdatei. Wer an deinem Mac mit deinem Benutzerkonto angemeldet ist, könnte ihn lesen; schalte darum FileVault ein und sperre den Mac, wenn du weggehst. Bei Sicherungen (z. B. Time Machine) liegt der Schlüssel neben den Daten; verschlüssle die Sicherung, wenn sie sensible Daten enthält.
 
 Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.
 

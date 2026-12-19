@@ -1,5 +1,5 @@
 // Mein Profil: Name, Adresse, Kontakt und Zahlungsangaben für schnelles Ausfüllen.
-// Alles ist mit dem Schlüsselbund des Macs verschlüsselt (safeStorage) und verlässt das Gerät nie.
+// Alles ist verschlüsselt (am Mac lib/tresor.js, unter Windows safeStorage) und verlässt das Gerät nie.
 // Die Kartenprüfnummer (CVC) wird absichtlich nie gespeichert.
 const fs = require('fs');
 const path = require('path');
