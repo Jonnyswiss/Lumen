@@ -94,3 +94,4 @@ $('file').onchange = async () => {
   load();
 };
 load();
+window.lumen.on('abgleich', d => { if (d && (d.geaendert || []).includes('passwoerter')) load(); });

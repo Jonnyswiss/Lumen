@@ -74,8 +74,8 @@ async function render() {
   $('fvBox').classList.toggle('hidden', s.festplatte == null);
   $('fvTitel').textContent = s.festplatte ? '✓ ' + fv + ' ist eingeschaltet' : '⚠︎ ' + fv + ' ist ausgeschaltet';
   $('fvText').textContent = s.festplatte
-    ? 'Die Festplatte ist verschlüsselt. Das Tagebuch ist zusätzlich mit dem Schlüsselbund verschlüsselt.'
-    : 'Das Tagebuch ist mit dem Schlüsselbund verschlüsselt. Damit auch alle übrigen Daten sicher sind, falls das Gerät verloren geht, sollte ' + fv + ' eingeschaltet werden. Das braucht das Administrator-Passwort.';
+    ? 'Die Festplatte ist verschlüsselt. Das Tagebuch ist zusätzlich von Lumen verschlüsselt.'
+    : 'Das Tagebuch ist von Lumen verschlüsselt. Damit auch alle übrigen Daten sicher sind, falls das Gerät verloren geht, sollte ' + fv + ' eingeschaltet werden. Das braucht das Administrator-Passwort.';
   $('fvOeffnen').classList.toggle('hidden', !!s.festplatte);
   $('unprotect').classList.toggle('hidden', !prot);
 }

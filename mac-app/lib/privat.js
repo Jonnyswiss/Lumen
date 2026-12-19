@@ -8,7 +8,7 @@ const path = require('path');
 const crypto = require('crypto');
 
 const BEREICHE = [
-  ['tagebuch', 'Tagebuch'], ['notizen', 'Notizen'], ['aufgaben', 'Aufgaben'], ['passwoerter', 'Passwörter'],
+  ['tagebuch', 'Tagebuch'], ['notizen', 'Notizen'], ['haushalt', 'Haushaltsbuch'], ['aufgaben', 'Aufgaben'], ['passwoerter', 'Passwörter'],
   ['profil', 'Mein Profil'], ['mail', 'Mail'], ['statistik', 'Meine Statistik'], ['verlauf', 'Verlauf'], ['sicherung', 'Umzug und Sicherung']
 ];
 const NAMEN = new Map(BEREICHE);

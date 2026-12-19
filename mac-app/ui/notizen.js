@@ -338,3 +338,9 @@ text.addEventListener('drop', async ev => {
 
 // ---------- Start ----------
 N('liste').then(r => { D = r; const erste = gefiltert()[0]; aktiv = erste ? erste.id : null; alles(); });
+// Abgleich zwischen Geräten: Neues vom anderen Gerät übernehmen, ohne die gerade offene Notiz zu stören
+window.lumen.on('abgleich', async d => {
+  if (!d || !(d.geaendert || []).includes('notizen')) return;
+  const schreibt = saveT || document.activeElement === text || document.activeElement === titel;
+  D = await N('liste'); if (aktiv && !notiz()) aktiv = null; alles(!!schreibt && !!notiz());
+});
