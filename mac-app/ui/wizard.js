@@ -153,5 +153,10 @@ $('skip').onclick = () => {
 };
 $('back').onclick = zurueck;
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && !$('next').disabled && document.activeElement.tagName !== 'BUTTON') $('next').click(); });
-k.settings('get').then(s => { platform = s.platform; show(); });
+k.settings('get').then(s => {
+  platform = s.platform;
+  if (s.festplatte === false) { $('fvHint').classList.remove('hidden'); if (s.platform === 'win32') $('fvName').textContent = 'BitLocker'; }
+  show();
+});
+$('fvLink').onclick = e => { e.preventDefault(); k.settings('openFileVault'); };
 show();

@@ -146,6 +146,15 @@ details.mehr textarea{margin-top:4px}
       <p>In diese Apps kann Lumen nicht hineinschauen, ihre Inhalte sind von Apple verschlüsselt. Dafür hat macOS einen eigenen Altersfilter. So geht es: Bildschirmzeit öffnen → „Inhalt &amp; Datenschutz“ einschalten → „Store-Einschränkungen“: Filme und TV-Sendungen auf „ab 12“ oder strenger, „Explizite Bücher“ und „Explizite Musik, Podcasts &amp; News“ ausschalten, „Musikvideos“ ausschalten. Dann einen Bildschirmzeit-Code festlegen, den nur die Vertrauensperson kennt.</p>
       <button class="sec" id="openST">Bildschirmzeit öffnen</button>
     </div>
+    <div class="rows" style="margin-top:14px">
+    <label class="row"><input type="checkbox" id="fremdeBrowserSperren"><span>Auch unbekannte Browser sperren<small>Der Wächter erkennt Browser auch dann, wenn sie in keiner Liste stehen: an ihrem Chrome- oder Firefox-Kern oder daran, dass sie Webadressen öffnen wollen. Normale Apps wie Slack, Spotify oder Mail bleiben erlaubt.</small></span></label>
+    <label class="row"><input type="checkbox" id="vpnSperren"><span>VPN und Proxy sperren<small>VPN-Apps werden beendet, VPN-Verbindungen getrennt und eingetragene Proxys ausgeschaltet. Sonst könnten sie die Sperrliste für andere Apps umgehen.</small></span></label>
+    </div>
+    <div class="inapp" id="erkanntBox">
+      <b>Zuletzt erkannt und gesperrt</b>
+      <p id="erkanntListe">Bisher nichts.</p>
+      <label>Trotzdem erlauben (App-Name oder Name der VPN-Verbindung, einer pro Zeile, z. B. für ein Firmen-VPN)<textarea id="appAusnahmen" style="min-height:60px"></textarea></label>
+    </div>
     <details class="mehr"><summary>Als Text bearbeiten (für Apps, die nicht in der Liste stehen)</summary>
       <div class="grid" style="margin-top:8px">
         <label>Gesperrte Apps, ein Name pro Zeile wie im Ordner Programme<textarea id="blockedApps" style="min-height:130px"></textarea></label>
@@ -248,6 +257,7 @@ details.mehr textarea{margin-top:4px}
       <p id="protText"></p>
       <div style="display:flex;gap:8px"><button id="protect">Schutz einrichten</button><button id="unprotect" class="sec hidden">Schutz aufheben</button></div>
       <div id="protMsg" class="msg"></div>
+      <div class="inapp hidden" id="fvBox"><b id="fvTitel"></b><p id="fvText"></p><button class="sec hidden" id="fvOeffnen">Einstellungen öffnen</button></div>
       <div class="teil">
         <h3><span class="t navy"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="8" cy="15" r="4"/><path d="m11 12 8-8M16 7l2 2"/></svg></span>Passwort der Vertrauensperson</h3>
         <p id="pinInfo"></p>

@@ -31,12 +31,13 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 
 | Daten | Speicherung |
 |---|---|
-| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner. Schutz durch das Passwort deines Benutzerkontos; wir empfehlen, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). |
+| Tagebuch, Gewohnheiten, Wenn-Dann-Pläne, Meilensteine | lokal, als Datei im Benutzerordner, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein anderes Konto auf dem Gerät oder eine Kopie der Festplatte kann es nicht lesen. Zusätzlich empfehlen wir, die Verschlüsselung des Geräts einzuschalten (Mac: FileVault unter Systemeinstellungen → Datenschutz & Sicherheit; Windows: BitLocker oder Geräteverschlüsselung). Ob sie eingeschaltet ist, prüft Lumen nur auf dem Gerät. |
 | Gespeicherte Passwörter, «Mein Profil» (auch dein Profilbild), Zugang zum Mail-Konto | lokal, **verschlüsselt** mit dem Schlüsselbund von macOS bzw. der Datenverschlüsselung von Windows. Ein Profilbild prüft der Bildfilter auf dem Gerät, bevor Lumen es speichert; es wird verkleinert und nie hochgeladen. |
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
+| Unbekannte Browser, VPN und Proxy | Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |
 
 Du kannst alles löschen, indem du Lumen entfernst und die beiden oben genannten Ordner löschst. Den Verlauf kannst du jederzeit in der App löschen.

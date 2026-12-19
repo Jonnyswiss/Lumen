@@ -16,6 +16,7 @@ const HOSTS = '/etc/hosts';
 const BEGIN = '# >>> Lumen (automatisch, nicht bearbeiten)';
 const END = '# <<< Lumen';
 const DATA = path.join(__dirname, '..', 'data');
+const netz = require('./netzschutz');
 
 const readJson = f => { try { return JSON.parse(fs.readFileSync(f, 'utf8')); } catch { return null; } };
 const today = () => new Date().toLocaleDateString('sv-SE');
@@ -175,11 +176,19 @@ function saveUsage() {
   try { fs.writeFileSync(USAGE, JSON.stringify(usage)); fs.chmodSync(USAGE, 0o644); } catch (e) { log('usage', e.message); }
 }
 
+// Für die Einstellungen: was zuletzt als unbekannter Browser oder VPN gesperrt wurde (nur App-Namen, keine Inhalte)
+function erkannt(n) {
+  const l = (usage.erkannt || []).filter(x => x.name !== n.name);
+  l.unshift({ name: n.name, art: n.art, grund: n.grund, t: Date.now() });
+  usage.erkannt = l.slice(0, 8);
+}
+
 async function tick() {
   const s = readJson(SETTINGS);
   try { syncHosts(s); } catch (e) { log('hosts', e.message); }
   if (!s || s.enabled === false) return;
-  if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0 };
+  if (usage.date !== today()) usage = { date: today(), apps: {}, browser: 0, erkannt: usage.erkannt || [] };
+  netz.netzPruefen(s, log).then(r => { if (r && r.vpn.length) for (const v of r.vpn) erkannt({ name: v, art: 'vpn', grund: 'VPN-Verbindung getrennt' }); if (r && r.proxy) erkannt({ name: 'Proxy', art: 'proxy', grund: 'Proxy ausgeschaltet' }); }).catch(e => log('Netz', e.message));
 
   const quiet = inQuietHours(s);
   const blocked = new Set((s.blockedApps || []).map(a => a.toLowerCase()));
@@ -199,6 +208,11 @@ async function tick() {
       if (u === 'nachbessern') rechteRichten();
       else if (u === 'kopie') { kill(p, 'Lumen-Kopie ausserhalb von Programme'); continue; }
       else if (u) { kill(p, 'gesperrt (umbenannt: ' + u + ')'); continue; }
+      // Unbekannte Browser und VPN-Apps am Aufbau erkennen
+      if (key !== 'lumen' && !blocked.has(key)) {
+        const n = await netz.urteil(bp, s, { bekannt: id => !!browserNameOf(id), limitiert: new Set(limits.keys()) }).catch(() => null);
+        if (n) { kill(p, (n.art === 'vpn' ? 'VPN-App: ' : 'unbekannter Browser: ') + n.name + ' (' + n.grund + ')'); erkannt(n); continue; }
+      }
     }
 
     if (key === 'lumen') {
