@@ -1,5 +1,12 @@
-const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen } = require('electron');
 const pwLib = require('./lib/passwoerter');
+// Mac: eigener Tresor statt Schlüsselbund, damit macOS nach Updates nicht mehr nach dem Passwort fragt (siehe lib/tresor.js).
+// Windows: Datenverschlüsselung von Windows (fragt nie nach).
+const tresorLib = require('./lib/tresor');
+let tresor = null;
+const safeStorage = process.platform === 'darwin'
+  ? ['isEncryptionAvailable', 'encryptString', 'decryptString'].reduce((o, f) => (o[f] = (...a) => (tresor || (tresor = tresorLib.create(app.getPath('userData'), { name: app.getName(), fallback: schluesselbundSpeicher })))[f](...a), o), {})
+  : schluesselbundSpeicher;
 const profilLib = require('./lib/profil');
 const umzugLib = require('./lib/umzug');
 const privatLib = require('./lib/privat'); // Touch ID / eigener Code für private Bereiche (1.87)
@@ -1491,7 +1498,7 @@ function diaryWrite() { // nie über ein Tagebuch schreiben, das sich nicht öff
 function diaryLoad() {
   if (diary) return diary;
   diaryFile = path.join(app.getPath('userData'), 'tagebuch.json');
-  // Verschlüsselt mit dem Schlüsselbund (lib/tagebuch-datei.js); vor «ready» ist der Schlüsselbund nicht erreichbar
+  // Verschlüsselt (lib/tagebuch-datei.js; am Mac über lib/tresor.js); unter Windows ist safeStorage vor «ready» nicht erreichbar
   const r = tagebuchDatei.lesen(diaryFile, app.isReady() ? safeStorage : null);
   if (r.fehler && r.verschluesselt && !app.isReady()) return { days: {}, config: { v19: true } }; // vorläufig, nicht merken
   diaryVerschl = r.verschluesselt;
@@ -2621,7 +2628,7 @@ ipcMain.handle('privat', async (e, cmd, arg) => {
   return null;
 });
 
-// ---------- Eigener Passwortspeicher (verschlüsselt mit dem Schlüsselbund) ----------
+// ---------- Eigener Passwortspeicher (verschlüsselt auf dem Gerät) ----------
 let pwStore = null;
 const pwS = () => pwStore || (pwStore = pwLib.create(app.getPath('userData'), safeStorage));
 const pwPending = new Map(); // webContents-ID -> { token, host, user, pw, state, t }
@@ -3556,7 +3563,7 @@ function noteSettingsChange(a, b) {
   countDay('aenderungen'); if (looser) countDay('gelockert');
 }
 // Ist die Festplatte verschlüsselt (FileVault bzw. BitLocker)? true, false oder null (unbekannt). Das Tagebuch ist zusätzlich
-// mit dem Schlüsselbund verschlüsselt; FileVault schützt alle übrigen Daten, falls der Mac verloren geht.
+// verschlüsselt (lib/tresor.js); FileVault schützt alle übrigen Daten, falls der Mac verloren geht.
 let fvCache = { t: 0, an: null };
 function festplatteVerschluesselt() {
   if (Date.now() - fvCache.t < 60000) return fvCache.an;

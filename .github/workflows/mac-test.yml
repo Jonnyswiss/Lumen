@@ -3,7 +3,7 @@ name: Lumen-Netzschutz am Mac prüfen
 on:
   push:
     branches: ['claude/**']
-    paths: ['mac-app/lib/netzschutz.js', 'mac-app/test/**', '.github/workflows/mac-test.yml']
+    paths: ['mac-app/lib/netzschutz.js', 'mac-app/lib/tresor.js', 'mac-app/test/**', '.github/workflows/mac-test.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -16,6 +16,9 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Lumen-Tresor mit echtem Schlüsselbund
+        working-directory: mac-app
+        run: node test/tresor-test.js && node test/tresor-test.js --echt
       - name: Erkennung an nachgebauten und echten Apps
         working-directory: mac-app
         run: node test/netzschutz-test.js --echt
