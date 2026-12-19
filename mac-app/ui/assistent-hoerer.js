@@ -21,7 +21,13 @@
   }
   // Hinweis-Satz vorweg: Whisper kennt «Lumen» sonst nicht und schreibt «Heilungen» oder «Hallo»
   const HINWEIS = 'Hey Lumen, öffne den Kalender. Hey Lumen, Timer fünf Minuten.';
-  async function erkennen(pcm, max) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, 'german', HINWEIS, max || 60) || '').trim(); }
+  async function erkennen(pcm, max, hinweis) { await whisper(); return String(await window.lumenWhisper.erkennenHinweis(pcm, 'german', hinweis || HINWEIS, max || 60) || '').trim(); }
+  // Gegenprobe (19.12.): Whisper schreibt bei undeutlichem Ton manchmal den Hinweis-Satz ab («Hey Lumen, öffne den Kalender»).
+  // Darum muss das Weckwort auch mit einem kurzen Hinweis ohne Befehl erkannt werden, sonst gilt es nicht.
+  const HINWEIS_KURZ = 'Hey Lumen.';
+  const norm = x => String(x || '').toLowerCase().replace(/[^a-zäöüß0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const ABGESCHRIEBEN = ['öffne den kalender', 'timer fünf minuten'];
+  const istAbgeschrieben = (rest, gegen) => ABGESCHRIEBEN.some(a => norm(rest).includes(a) && !norm(gegen).includes(a));
 
   async function micAn() {
     if (strom) return true;
@@ -57,7 +63,7 @@
   }
   function stueck() {
     const teile = puffer, mitSprache = sprach; zuruecksetzen();
-    if (mitSprache < 0.3) return;
+    if (mitSprache < (modus === 'warte' ? 0.5 : 0.3)) return; // «Hey Lumen» dauert gut eine halbe Sekunde: kürzere Geräusche gar nicht erst prüfen
     const n = teile.reduce((a, b) => a + b.length, 0), pcm = new Float32Array(n); let o = 0; for (const t of teile) { pcm.set(t, o); o += t.length; }
     if (modus === 'befehl') { if (belegt) { liegen = pcm; return; } return befehlErkennen(pcm); }
     if (modus === 'warte') { if (belegt) liegen = pcm; else weckPruefen(pcm); } // ist die Erkennung beschäftigt, wartet das neueste Stück
@@ -71,8 +77,10 @@
       const kurz = pcm.length > RATE * 3.4 ? pcm.subarray(0, RATE * 3) : pcm;
       const t = await erkennen(kurz, 24), w = K.weckwort(t, konfig.empf);
       if (!w.gefunden || modus !== 'warte') return;
-      let rest = w.original;
-      if (kurz !== pcm) { const t2 = await erkennen(pcm, maxStuecke(pcm)), w2 = K.weckwort(t2, konfig.empf); rest = w2.gefunden ? w2.original : t2.split(/\s+/).length > t.split(/\s+/).length ? t2.replace(/^\S+\s+\S+[,.!]?\s*/, '') : rest; }
+      const t0 = await erkennen(kurz, 24, HINWEIS_KURZ), w0 = K.weckwort(t0, konfig.empf === 'tief' ? 'mittel' : konfig.empf);
+      if (!w0.gefunden || modus !== 'warte') return; // Gegenprobe ohne Befehl im Hinweis: kein «Hey Lumen» → nichts tun
+      let rest = istAbgeschrieben(w.original, t0) ? w0.original : w.original; // abgeschriebener Befehl: den aus der Gegenprobe nehmen
+      if (kurz !== pcm) { const t2 = await erkennen(pcm, maxStuecke(pcm)), w2 = K.weckwort(t2, konfig.empf); rest = w2.gefunden && !istAbgeschrieben(w2.original, t0) ? w2.original : w2.gefunden ? rest : t2.split(/\s+/).length > t.split(/\s+/).length ? t2.replace(/^\S+\s+\S+[,.!]?\s*/, '') : rest; }
       rest = rest.replace(/^[\s,.!?:;-]+/, '').trim();
       if (rest.split(/\s+/).filter(x => x.length > 1).length >= 1 && !/^(äh|ähm|hm+|ja|also)$/i.test(rest)) { melde('befehl', { text: rest }); return; }
       befehlStarten(true); // «Hey Lumen» … Pause … Befehl: was inzwischen gesprochen wurde, zählt schon als Befehl
@@ -92,6 +100,7 @@
     clearTimeout(befehlTimer); modus = 'denkt'; melde('denkt'); belegt = true;
     try {
       let t = await erkennen(pcm, maxStuecke(pcm)); const w = K.weckwort(t, konfig.empf); if (w.gefunden) t = w.original; // «Hey Lumen» nochmals gesagt
+      if (ABGESCHRIEBEN.some(a => norm(t).includes(a))) { const g = await erkennen(pcm, maxStuecke(pcm), HINWEIS_KURZ); if (istAbgeschrieben(t, g)) t = ''; } // nur abgeschriebener Hinweis, kein echter Befehl
       if (t && !/^[\s.,!?…-]*$/.test(t)) melde('befehl', { text: t }); else melde('nichts');
     } catch { melde('fehler', { text: 'erkennung' }); }
     belegt = false; befehlEnde();

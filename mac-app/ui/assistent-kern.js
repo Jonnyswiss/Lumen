@@ -33,7 +33,8 @@
     const tc = String(text || '').replace(/[„“"«»‚‘’`´]/g, '').replace(/[!?;,.:]+/g, ' ').replace(/\s+/g, ' ').trim(), t = tc.toLowerCase();
     const e = empf === 'tief' ? 0 : empf === 'hoch' ? 2 : 1;
     const muster = e === 0 ? [`^${GRUSS} ${NAME_GENAU}\\b`]
-      : e === 1 ? [`^${GRUSS} ${NAME_LOCKER}\\b`, `^${NAME_GENAU}\\b`, `^(?:\\S+ )?${GRUSS} ${NAME_GENAU}\\b`, '^h[aeiy]{1,3}l{1,2}[uüo]h?m{1,2}[eaio]n\\b']
+      // mittel (Standard): nur Gruss + Name ganz am Anfang. Ein blosses «Lumen …» oder ein Wort davor weckt nicht mehr (Fehlalarme 19.12.)
+      : e === 1 ? [`^${GRUSS} ${NAME_LOCKER}\\b`, '^h[aeiy]{1,3}l{1,2}[uüo]h?m{1,2}[eaio]n\\b']
         : [`^(?:\\S+ ){0,3}${GRUSS}? ?${NAME_LOCKER}\\b`, '^h[aeiy]{1,3}l{1,2}[uüo]h?[mn]{1,2}g?[eaio]n\\b'];
     for (const m of muster) {
       const r = new RegExp(m).exec(t);
