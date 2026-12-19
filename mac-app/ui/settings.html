@@ -246,6 +246,23 @@ details.mehr textarea{margin-top:4px}
     <button class="sec hidden" id="remoteRemove">Freigabe-Codes entfernen</button>
     <p id="remoteMsg"></p>
     </div>
+    <div class="teil" id="meldungCard">
+      <h3><span class="t terra"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/></svg></span>Sofort-Meldungen</h3>
+      <p>Lumen meldet dem Handy der Vertrauensperson sofort, wenn jemand Lumen umgehen will, wenn in kurzer Zeit mehrere Seiten gesperrt werden oder wenn du im Notfall um Hilfe bittest. Dazu einmal am Tag ein leises «Lumen läuft». In der Meldung stehen nur die Art und die Uhrzeit, nie eine Adresse. Sie geht verschlüsselt über den Mitteilungsdienst des Handys (Apple oder Google), ohne eigenen Server, und nur der Lumen Begleiter kann sie lesen.</p>
+      <p id="meldungState" style="font-weight:600"></p>
+      <ul id="meldungAbos" class="leerliste" style="margin:6px 0 10px;padding-left:18px"></ul>
+      <details id="meldungWie"><summary>So verbindet die Vertrauensperson ihr Handy</summary>
+        <ol style="padding-left:20px;margin:8px 0">
+          <li>Den Lumen Begleiter auf dem Handy auf den Home-Bildschirm legen und von dort öffnen (iPhone: iOS 16.4 oder neuer).</li>
+          <li>Im Begleiter unter «Hilfe» auf «Sofort-Meldungen einschalten» tippen und Mitteilungen erlauben.</li>
+          <li>Den Link, den der Begleiter macht, an dich schicken. Du öffnest ihn in Lumen, oder sie fügt ihn hier ein.</li>
+        </ol>
+      </details>
+      <div style="display:flex;gap:8px;margin-top:8px"><input type="text" id="meldungLink" placeholder="Link aus dem Lumen Begleiter einfügen" style="flex:1" autocomplete="off" spellcheck="false"><button class="sec" id="meldungLinkOk">Verbinden</button></div>
+      <div style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap"><button class="sec hidden" id="meldungTest">Testmeldung senden</button><button class="sec hidden" id="meldungWeg">Handys entfernen</button></div>
+      <div class="hidden" id="meldungWegBox" style="margin-top:8px"><p>Zum Entfernen das Passwort der Vertrauensperson nochmals eingeben:</p><div style="display:flex;gap:8px"><input type="password" id="meldungPin" style="flex:1" autocomplete="off"><button id="meldungWegOk">Alle entfernen</button></div></div>
+      <p id="meldungMsg"></p>
+    </div>
     </div>
   </section>
 

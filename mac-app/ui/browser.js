@@ -155,6 +155,7 @@ function showOverlay(d) {
   if (d.mode === 'sos') {
     $('sosContact').textContent = d.contact ? `Schreib oder ruf jetzt ${d.contact} an. Ein ehrliches Wort nimmt der Versuchung die Kraft.` : 'Melde dich bei deiner Vertrauensperson. Ein ehrliches Wort nimmt der Versuchung die Kraft.';
     setupSosNote(a => k.ui('sosNote', a), d);
+    sosMeldenZeigen();
     setupAlternatives(a => k.ui('sosNote', a), d.alternativen || [], d.alternative);
     if (!$('sosWissen').childElementCount) { const m = lumenMotivation('drang', Math.floor(Math.random() * 1000)); const w = $('sosWissen'); w.innerHTML = '<div class="q">Gut zu wissen</div><b></b><p></p><small></small>'; w.querySelector('b').textContent = m.h; w.querySelector('p').textContent = m.t; w.querySelector('small').textContent = m.q; }
     if (!$('sosMove').childElementCount) lumenMoveBox($('sosMove'), m => k.ui('move', m), 'notfall');
@@ -315,3 +316,16 @@ function timerKlang(art) {
   } catch {}
 }
 if (k.on) k.on('timerKlang', timerKlang);
+
+// Hilfe-Knopf: schickt der Vertrauensperson sofort eine Meldung aufs Handy (nur wenn Sofort-Meldungen eingerichtet sind)
+async function sosMeldenZeigen() {
+  const b = $('sosMelden'); if (!b || !k.meldung) return;
+  const m = await k.meldung('get').catch(() => null);
+  b.classList.toggle('hidden', !(m && m.bereit && m.abos && m.abos.length));
+}
+$('sosMelden')?.addEventListener('click', async () => {
+  const b = $('sosMelden'); b.disabled = true; $('sosGemeldet').textContent = 'Einen Moment …';
+  const r = await k.meldung('hilfe').catch(() => null);
+  $('sosGemeldet').textContent = r && r.ok ? (r.schon ? 'Deine Vertrauensperson wurde gerade benachrichtigt.' : 'Deine Vertrauensperson weiss jetzt Bescheid. Du bist nicht allein.') : ((r && r.error) || 'Das hat nicht geklappt. Ruf sie direkt an.');
+  b.disabled = false;
+});

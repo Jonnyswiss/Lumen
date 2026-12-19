@@ -11,6 +11,7 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 - Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt. Auch das **Diktieren** und der **Sprachassistent «Hey Lumen»** wandeln deine Sprache direkt auf dem Gerät in Text um; deine Stimme wird weder gesendet noch gespeichert. Die **KI-Hilfe** (ein eigenes KI-Modell zum Fragen und für Texte, nur wenn du sie einschaltest) rechnet ebenfalls ganz auf dem Mac; deine Fragen und Texte gehen an niemanden. Nur wenn sie im Internet nachschaut, gehen Suchbegriffe an DuckDuckGo.
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen, Wechselkurse im Rechner) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
+- **Sofort-Meldungen** an die Vertrauensperson (nur wenn sie sie einschaltet) gehen **Ende-zu-Ende-verschlüsselt** über den Mitteilungsdienst ihres Handys (Apple oder Google) und enthalten nur die Art der Meldung, die Uhrzeit und den Namen des Macs, nie eine Adresse oder ein Bild.
 
 ## 1. Verantwortlich
 
@@ -79,6 +80,7 @@ Bei jeder Verbindung ins Internet erfährt der angefragte Dienst technisch bedin
 | Termine in einem Apple-Kalender (nur wenn du ihn verbindest) | der Anbieter dieses Kalenders (z. B. Apple iCloud, Google), über die Kalender-App von macOS | dasselbe wie bei Terminen, die du direkt in der Kalender-App einträgst |
 | Abgleich zwischen Geräten (nur wenn du ihn einschaltest) | Apple iCloud Drive, in deinem eigenen iCloud-Konto (unter Windows über «iCloud für Windows») | nur **Ende-zu-Ende-verschlüsselte** Dateien (siehe Abschnitt 5); Apple sieht, dass es Lumen-Dateien gibt, wie gross sie sind und wann sie sich ändern, aber nicht den Inhalt |
 | Älterer Tagebuch-Abgleich mit dem iPhone | Apple iCloud Drive | nur eine **verschlüsselte** Datei; Apple kann sie nicht lesen |
+| Sofort-Meldungen an die Vertrauensperson (nur wenn sie ihr Handy verbindet) | der Mitteilungsdienst ihres Handys: Apple Push (iPhone, Safari), Google Firebase Cloud Messaging (Android, Chrome) oder Mozilla (Firefox) | nur eine **Ende-zu-Ende-verschlüsselte** Nachricht (Web-Push, RFC 8291), ihre Grösse und Uhrzeit sowie die IP-Adresse deines Macs; den Inhalt kann nur der Begleiter auf ihrem Handy lesen (siehe Abschnitt 6) |
 
 Den Standort deines Geräts fragt Lumen nur, wenn du beim Wetter oder auf der Karte «Mein Standort» wählst, und nur nach deiner Erlaubnis durch macOS bzw. Windows.
 
@@ -101,10 +103,13 @@ Die Vertrauensperson sieht **nie** dein Tagebuch, deinen Verlauf oder deine Text
 - Der **Wochenbericht** enthält nur Zahlen (z. B. wie viele Seiten gesperrt wurden, ob der Schutz gelockert wurde, ob der Filter im Heim-WLAN einmal nicht wirkte). Lumen öffnet ihn als fertige Mail in **deinem** Mail-Programm; du schickst ihn selbst ab.
 - Bei einer **Bitte um Freigabe** schickst du selbst einen Link mit der Adresse der gesperrten Seite und, wenn du willst, einem Grund.
 - **Freigabe-Codes** werden auf beiden Geräten ohne Internet berechnet.
+- **Sofort-Meldungen** (nur wenn die Vertrauensperson ihr Handy im Begleiter verbindet): Der Lumen-Wächter meldet ihr sofort, wenn jemand Lumen umgehen will (z. B. Lumen löschen, VPN, fremder Browser, Proxy, mehrmals falsches Passwort, Antrag zum Entfernen, Filter aus, Wächter gestoppt), wenn in kurzer Zeit mehrere Seiten gesperrt werden, wenn du im Notfall selbst auf «Vertrauensperson um Hilfe bitten» tippst, und einmal am Tag mit einem leisen «Lumen läuft». Eine Meldung enthält **nur** die Art, die Zahl (z. B. «3 Seiten»), die Uhrzeit, den Namen des Macs und eine Kennung der Person; **nie** eine Adresse, einen Seitentitel, ein Bild oder Tagebuchtext. Sie wird auf dem Mac verschlüsselt und direkt an den Mitteilungsdienst ihres Handys geschickt, ohne Server von Lumen. Das Abo ihres Handys liegt nur für den Wächter lesbar im Systembereich; entfernen kann man es nur mit ihrem Passwort. Schaltet sie die Mitteilungen auf dem Handy ab, entfernt Lumen das Abo und zeigt es in den Einstellungen.
 
 ## 7. Lumen Begleiter (Web-App der Vertrauensperson)
 
-Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste.
+Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser Teil wird vom Browser **nicht an den Server geschickt**. Alles, was der Begleiter speichert, bleibt im Browser des Handys der Vertrauensperson. Es gibt keine Cookies, keine Statistik und keine eingebundenen fremden Dienste. Wer mehrere Personen begleitet, hat für jede einen eigenen Schlüssel; auch das bleibt nur auf dem Handy.
+
+Schaltet die Vertrauensperson **Sofort-Meldungen** ein, erstellt der Begleiter auf ihrem Handy ein eigenes Schlüsselpaar und meldet sich beim Mitteilungsdienst ihres Handys an (Apple, Google oder Mozilla, je nach Handy und Browser). Diese Angaben schickt sie dir als Link, der mit dem gemeinsamen Freigabe-Schlüssel **verschlüsselt** ist; nur Lumen auf deinem Mac kann ihn öffnen. Ankommende Meldungen speichert der Begleiter nur auf ihrem Handy (die letzten 200).
 
 ## 8. Chrome-Erweiterung
 
