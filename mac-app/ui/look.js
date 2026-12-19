@@ -1,9 +1,11 @@
 // Darstellung für alle Lumen-Seiten: Abendmodus (Kerzenlicht), Schriftgrösse, sanfte Animationen, Hintergrundbild der Startseite
 (function () {
+  // Barrierefreiheit (19.12.): gemeinsame Hilfe für Tastatur und VoiceOver auf jeder Seite
+  if (!window.__lumenA11y && !document.getElementById('lumenA11y')) { const sc = document.createElement('script'); sc.id = 'lumenA11y'; sc.src = 'a11y.js'; (document.head || document.documentElement).append(sc); }
   const api = window.lumen && window.lumen.look ? window.lumen : window.lumenLook;
   if (!api) return;
   const page = location.pathname.split('/').pop();
-  const ZOOM = { normal: 1, gross: 1.12, sehrgross: 1.25 };
+  const ZOOM = { normal: 1, gross: 1.12, sehrgross: 1.25, riesig: 1.5, maximal: 1.75 };
   let look = null;
   const mins = hm => { const [h, m] = String(hm || '20:00').split(':').map(Number); return h * 60 + (m || 0); };
   function evening(l) {
@@ -65,7 +67,25 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
   const hslRgb = (h, s, l) => { if (!s) return [l, l, l].map(v => Math.round(v * 255)); const f = (p, q, t) => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; }; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q; return [f(p, q, h + 1 / 3), f(p, q, h), f(p, q, h - 1 / 3)].map(v => Math.round(v * 255)); };
   const NAMEN = { white: [255, 255, 255], black: [0, 0, 0] };
   // art: 'bg' Flächen, 'fg' Schrift, 'bd' Linien
+  // Hoher Kontrast (Barrierefreiheit, 19.12.): th endet auf «-k». Blasse Schrift und Linien werden kräftiger.
   function umfaerben(r, g, b, art, th) {
+    if (th.endsWith('-k')) { const base = th.slice(0, -2), [x, y, z] = base === 'creme' ? [r, g, b] : umfaerbenGrund(r, g, b, art, base); return kontrastieren(x, y, z, art, base === 'dunkel'); }
+    return umfaerbenGrund(r, g, b, art, th);
+  }
+  function kontrastieren(r, g, b, art, dunkel) {
+    const [h, s, l] = rgbHsl(r, g, b), chroma = Math.max(r, g, b) - Math.min(r, g, b);
+    if (art === 'fg') {
+      if (dunkel) { if (l > .4) return chroma < 60 ? hslRgb(h, Math.min(s, .1), Math.max(l, .93)) : hslRgb(h, s, Math.max(l, .8)); return [r, g, b]; }
+      if (l < .75) return chroma < 60 ? hslRgb(h, Math.min(s, .35), Math.min(l, .16)) : hslRgb(h, s, Math.min(l, .3));
+      return [r, g, b];
+    }
+    if (art === 'bd') {
+      if (dunkel) return l < .6 ? hslRgb(h, Math.min(s, .2), Math.max(l, .58)) : [r, g, b];
+      return l > .35 ? hslRgb(h, Math.min(s, .25), Math.min(l, .45)) : [r, g, b];
+    }
+    return [r, g, b];
+  }
+  function umfaerbenGrund(r, g, b, art, th) {
     const [h, s, l] = rgbHsl(r, g, b), chroma = Math.max(r, g, b) - Math.min(r, g, b);
     if (th === 'weiss') {
       if (art === 'fg') { if (l < .3) return [17, 17, 17]; if (chroma < 40 && l < .65) return hslRgb(0, 0, Math.max(.3, l - .08)); return [r, g, b]; }
@@ -133,8 +153,9 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
       let rules; try { rules = sh.cssRules; } catch { continue; }
       if (rules) css += regeln(rules, th);
     }
-    if (th === 'dunkel') css = `:root{color-scheme:dark}html,body{background-color:#16181d}\n` + `input,textarea,select{background-color:#20232a;color:#ece7df}` + css + `img:not([src$=".svg"]){filter:none}input::placeholder,textarea::placeholder{color:#8a857c!important}`;
-    else css = `html,body{background-color:#fff}\n` + css;
+    if (th.startsWith('dunkel')) css = `:root{color-scheme:dark}html,body{background-color:#16181d}\n` + `input,textarea,select{background-color:#20232a;color:#ece7df}` + css + `img:not([src$=".svg"]){filter:none}input::placeholder,textarea::placeholder{color:#8a857c!important}`;
+    else if (th.startsWith('weiss')) css = `html,body{background-color:#fff}\n` + css;
+    if (th.endsWith('-k')) css += `input::placeholder,textarea::placeholder{color:${th.startsWith('dunkel') ? '#cfcac2' : '#4a4a4a'}!important}`;
     return css;
   }
   // Regeln und Elemente mit «tf-» (thema-fest) behalten ihre Farben, z. B. Vorschauen in der Darstellung
@@ -178,10 +199,11 @@ body.bild .ic{color:#fff!important;font-weight:700!important;text-shadow:0 1px 3
   function inlineBald() { if (!inlinePlan) inlinePlan = requestAnimationFrame(() => { inlinePlan = 0; if (themaAktiv !== 'creme') inlineUmfaerben(document); }); }
   function themaBald() { if (!themaPlan) themaPlan = requestAnimationFrame(themaJetzt); }
   function applyThema() {
-    const neu = grundfarbe(look), vorher = themaAktiv;
+    const grund = grundfarbe(look), neu = grund + (look.kontrast ? '-k' : ''), vorher = themaAktiv;
     themaAktiv = neu;
     const h = document.documentElement;
-    for (const k of ['creme', 'weiss', 'dunkel']) h.classList.toggle('th-' + k, k === neu);
+    for (const k of ['creme', 'weiss', 'dunkel']) h.classList.toggle('th-' + k, k === grund);
+    h.classList.toggle('kontrast', !!look.kontrast);
     if (neu !== vorher) inlineZurueck();
     themaBald();
     if (!themaMo && neu !== 'creme') {

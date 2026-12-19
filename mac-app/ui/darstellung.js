@@ -4,7 +4,7 @@ const BILDER = window.LUMEN_BILDER || {};
 async function set(p) { look = await L.look('set', p) || look; render(); $('msg').textContent = 'Gespeichert ✓'; setTimeout(() => $('msg').textContent = '', 1500); }
 function seg(id, val, key) { $(id).querySelectorAll('button').forEach(b => { b.classList.toggle('on', b.dataset.v === val); b.onclick = () => set({ [key]: b.dataset.v }); }); }
 function render() {
-  seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte'); seg('stil', look.stil || 'warm', 'stil'); seg('thema', look.thema || 'creme', 'thema'); seg('ausrichtung', look.ausrichtung || 'katholisch', 'ausrichtung');
+  seg('abend', look.abend, 'abend'); seg('schrift', look.schrift, 'schrift'); seg('kontrast', look.kontrast ? 'an' : 'aus', 'kontrast'); seg('uhr', look.uhr || 'digital', 'uhr'); seg('farbe', look.farbe || 'gold', 'farbe'); seg('dichte', look.dichte || 'normal', 'dichte'); seg('stil', look.stil || 'warm', 'stil'); seg('thema', look.thema || 'creme', 'thema'); seg('ausrichtung', look.ausrichtung || 'katholisch', 'ausrichtung');
   $('arInfo').textContent = { katholisch: 'Mit Tagesheiligem, Mein Patron, Lesungen der Messe, Kirchenjahr mit Farben, Ave Maria und Rosenkranz.', christlich: 'Mit Bibellese, Bibelwort, Gebet am Morgen, Mittag und Abend und den christlichen Festen. Ohne Heilige.', ohne: 'Mit einem Gedanken für jeden Tag, Weisheiten aus der Bibel und Momenten der Stille. Weihnachten und Ostern bleiben im Kalender.' }[look.ausrichtung || 'katholisch']; $('farbe').closest('.card').classList.toggle('hidden', look.stil === 'ruhig');
   $('glas').checked = !!look.glas; $('glasStaerke').value = look.glasStaerke == null ? 50 : look.glasStaerke; $('glasWrap').style.opacity = look.glas ? 1 : .4; $('illu').checked = look.illu !== false; glasVorschau();
   $('abendAb').value = look.abendAb || '20:00'; $('abWrap').style.opacity = look.abend === 'auto' ? 1 : .4;
@@ -71,7 +71,7 @@ $('bildKlar').onchange = () => set({ bildKlar: $('bildKlar').checked });
 const MV_THEMA = { creme: ['#fbf4e8', '#fffdf9', '#26304f', '#857a6a', '#eadfcd'], weiss: ['#ffffff', '#ffffff', '#111111', '#555555', '#e3e3e3'], dunkel: ['#16181d', '#20232a', '#ece7df', '#a49c90', '#33363e'] };
 const MV_RUHIG = { creme: ['#f6f1e7', '#fbf8f1', '#22252b', '#6b655c', '#d8cfbf'] };
 const MV_FARBE = { gold: '#a8781f', salbei: '#4f7a4a', himmelblau: '#3f6f9f', weinrot: '#8e2f3c', kirchenjahr: '#6b4a8c' };
-const MV_SEGS = { thema: 'thema', stil: 'stil', farbe: 'farbe', dichte: 'dichte', schrift: 'schrift', uhr: 'uhr', abend: 'abend' };
+const MV_SEGS = { thema: 'thema', stil: 'stil', farbe: 'farbe', dichte: 'dichte', schrift: 'schrift', kontrast: 'kontrast', uhr: 'uhr', abend: 'abend' };
 const mvs = [];
 function mvZeichnen(mv, l) {
   let th = l.thema || 'creme'; const macDunkel = th === 'system' && matchMedia('(prefers-color-scheme: dark)').matches;
@@ -82,7 +82,10 @@ function mvZeichnen(mv, l) {
   if (th === 'dunkel' && !ruhig) acc = { '#a8781f': '#d9b46a' }[acc] || acc;
   const st = mv.style;
   st.setProperty('--mbg', bg); st.setProperty('--mcard', card); st.setProperty('--mfg', fg); st.setProperty('--mmut', mut); st.setProperty('--mbd', bd); st.setProperty('--macc', acc);
-  st.setProperty('--mk', { normal: 1, gross: 1.12, sehrgross: 1.25 }[l.schrift] || 1);
+  st.setProperty('--mk', { normal: 1, gross: 1.12, sehrgross: 1.25, riesig: 1.5, maximal: 1.75 }[l.schrift] || 1);
+  const kontrast = l.kontrast === true || l.kontrast === 'an';
+  mv.classList.toggle('kontrast', kontrast);
+  if (kontrast) { st.setProperty('--mmut', th === 'dunkel' ? '#ecebe8' : fg); st.setProperty('--mbd', th === 'dunkel' ? '#8a8f99' : '#6b6358'); }
   st.setProperty('--mg', { kompakt: .55, normal: 1, luftig: 1.5 }[l.dichte] || 1);
   mv.classList.toggle('dunkel', th === 'dunkel'); mv.classList.toggle('ruhig', ruhig);
   const abend = l.abend === 'immer' || (l.abend === 'auto' && mv.dataset.key === 'abend');
@@ -107,6 +110,8 @@ for (const [segId, key] of Object.entries(MV_SEGS)) {
   card.classList.add('mitV'); card.append(links, mv); mvs.push(mv);
   seg.addEventListener('mouseover', e => { const b = e.target.closest('button[data-v]'); if (b) { mv.dataset.hover = b.dataset.v; mvZeichnen(mv, { ...look, [key]: b.dataset.v }); } });
   seg.addEventListener('mouseleave', () => { delete mv.dataset.hover; mvZeichnen(mv, look); });
+  seg.addEventListener('focusin', e => { const b = e.target.closest('button[data-v]'); if (b) { mv.dataset.hover = b.dataset.v; mvZeichnen(mv, { ...look, [key]: b.dataset.v }); } });
+  seg.addEventListener('focusout', () => { delete mv.dataset.hover; mvZeichnen(mv, look); });
 }
 { const r0 = render; render = function () { r0(); mvAlle(); }; }
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', mvAlle);
