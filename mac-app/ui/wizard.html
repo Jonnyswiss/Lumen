@@ -45,6 +45,7 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 .choice.sel{border-color:#c9a254;background:linear-gradient(155deg,#fffdf9 0%,#fdf3de 100%);box-shadow:0 6px 18px rgba(168,120,31,.10)}
 .two{grid-template-columns:1fr 1fr}
 /* Messenger */
+.leisteWahl{max-height:390px;overflow:auto;padding-right:4px;margin-top:-6px}.lwZahl{font-size:12.5px;color:#857a6a;margin:8px 0 0}
 .msgs{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
 .m{display:flex;flex-direction:column;align-items:center;gap:8px;border:1.5px solid #eadfcd;border-radius:16px;padding:18px 10px 14px;background:#fffdf9;cursor:pointer;font:inherit;color:#26304f;position:relative;transition:all .2s}
 .m svg{width:30px;height:30px;color:#8a7a5c}.m b{font-size:14.5px}
@@ -177,6 +178,14 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
   <div class="hint"><span data-i="info"></span><span>Signal lässt sich nicht in Lumen öffnen. Es kann in den Einstellungen unter «Apps» erlaubt oder gesperrt werden.</span></div>
 </section>
 
+<section class="step" data-step="leiste">
+  <div class="ico" data-i="kacheln"></div>
+  <h1>Was soll in deine Seitenleiste?</h1>
+  <p class="lead">Wähle, was du oft brauchst. Alles andere findest du links unter «Alle Werkzeuge». Du kannst das jederzeit ändern.</p>
+  <div id="leisteWahl" class="leisteWahl"></div>
+  <p class="lwZahl" id="leisteZahl"></p>
+</section>
+
 <section class="step" data-step="time">
   <div class="ico" data-i="mond"></div>
   <h1>Zeiten festlegen</h1>
@@ -225,4 +234,4 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 
 <div class="nav" id="nav"><button class="zur" id="back"><span data-i="links"></span>Zurück</button><div class="rechts"><button class="spaeter hidden" id="skip">Später</button><button class="go" id="next">Einrichtung beginnen</button></div></div>
 </div>
-<script src="symbole.js"></script><script src="qr.js"></script><script src="wizard.js"></script><script src="look.js"></script></body></html>
+<script src="symbole.js"></script><script src="leiste-wahl.js"></script><script src="qr.js"></script><script src="wizard.js"></script><script src="look.js"></script></body></html>

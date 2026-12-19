@@ -5,19 +5,29 @@ const $ = id => document.getElementById(id);
 const esc = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const HAUS = '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9.5V20h13V9.5"/></svg>';
 const TAG = { schutz: '<span class="tag s">Schutzregeln</span>', freigabe: '<span class="tag f">nur mit Freigabe</span>' };
-let start = [], msg = [], wa = [];
+let start = [], msg = [], wa = [], leiste = [];
+const NADEL = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4h6l-1 5 3 3H7l3-3z"/><path d="M12 12v8"/></svg>';
+const nrm = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const tx = x => (window.t ? window.t(x) : x);
 function zeichnen() {
   $('zahl').textContent = `Auf der Startseite: ${start.length} von 10`;
-  const gr = window.lumenGruppen(msg);
-  if (!gr.some(([g]) => g === 'Meine Web-Apps')) { const i = gr.findIndex(([g]) => g === 'Messenger'); gr.splice(i >= 0 ? i + 1 : Math.min(2, gr.length), 0, ['Meine Web-Apps', []]); }
+  $('zahlL').textContent = `In der Seitenleiste: ${leiste.length}`;
+  const q = nrm($('suche').value.trim());
+  const gr = window.lumenThemen(msg).map(([g, l]) => [g, l.filter(([k, d]) => !q || [N[k], tx(N[k]), d, tx(d)].some(x => nrm(x).includes(q)))]).filter(([, l]) => l.length || !q);
+  if (!gr.some(([g]) => g === 'Meine Web-Apps')) { const i = gr.findIndex(([g]) => g === 'Mail und Chats'); gr.splice(i >= 0 ? i + 1 : Math.min(2, gr.length), 0, ['Meine Web-Apps', []]); }
   $('g').innerHTML = gr.map(([n, l]) => `<div class="grp">${n}</div><div class="grid">` + l.map(([k, d]) => {
     const on = start.includes(k), w = wa.find(x => x.id === k);
     const sub = w ? `${esc(w.host)}${TAG[w.stufe] || ''}<br><button class="weg" data-weg="${k}">Entfernen</button>` : d;
     return `<div class="card" data-k="${k}" role="button" tabindex="0"><span class="tile ${TON[k]}">${window.lumenSvg(k, 24)}</span><div><b>${esc(N[k])}</b><small>${sub}</small></div>` +
-      `<button class="star${on ? ' on' : ''}" data-f="${k}" title="${on ? 'Von der Startseite nehmen (dann in der Seitenleiste)' : 'Auf die Startseite'}">${HAUS}</button></div>`;
-  }).join('') + (n === 'Meine Web-Apps' ? '<div class="card add" id="neu" role="button" tabindex="0"><span class="tile gold" style="font:400 26px Nunito,sans-serif">+</span><div><b>Web-App hinzufügen</b><small>Jede Seite mit Web-Version</small></div></div>' : '') + '</div>').join('');
-  for (const c of document.querySelectorAll('.card[data-k]')) c.onclick = () => L.ui('seite', c.dataset.k);
-  $('neu').onclick = () => oeffnen();
+      `<button class="star${on ? ' on' : ''}" data-f="${k}" title="${on ? 'Von der Startseite nehmen' : 'Auf die Startseite'}">${HAUS}</button>` +
+      `<button class="pin${leiste.includes(k) ? ' on' : ''}" data-p="${k}" title="${leiste.includes(k) ? 'Aus der Seitenleiste nehmen' : 'In die Seitenleiste'}">${NADEL}</button></div>`;
+  }).join('') + (n === 'Meine Web-Apps' && !q ? '<div class="card add" id="neu" role="button" tabindex="0"><span class="tile gold" style="font:400 26px Nunito,sans-serif">+</span><div><b>Web-App hinzufügen</b><small>Jede Seite mit Web-Version</small></div></div>' : '') + '</div>').join('');
+  for (const c of document.querySelectorAll('.card[data-k]')) { c.onclick = () => L.ui('seite', c.dataset.k); c.oncontextmenu = e => { e.preventDefault(); L.leiste('menu', c.dataset.k); }; }
+  for (const p of document.querySelectorAll('.pin')) p.onclick = async e => {
+    e.stopPropagation(); const k = p.dataset.p;
+    leiste = await L.leiste(leiste.includes(k) ? 'weg' : 'dazu', k) || leiste; zeichnen();
+  };
+  if ($('neu')) $('neu').onclick = () => oeffnen();
   for (const b of document.querySelectorAll('.weg')) b.onclick = async e => {
     e.stopPropagation();
     if (b.dataset.sicher !== '1') { b.dataset.sicher = '1'; b.textContent = 'Wirklich entfernen?'; return; }
@@ -76,8 +86,14 @@ async function hinzu() {
 $('wOk').onclick = hinzu;
 
 window.lumenSymNeu = () => zeichnen();
-Promise.all([L.werkzeuge('start'), L.werkzeuge('messenger'), L.werkzeuge('webapps'), L.werkzeuge('beliebt')]).then(([f, m, w, b]) => {
-  start = f || []; msg = m || []; wa = w || []; zeichnen();
+$('suche').oninput = () => zeichnen();
+Promise.all([L.werkzeuge('start'), L.werkzeuge('messenger'), L.werkzeuge('webapps'), L.werkzeuge('beliebt'), L.leiste('get')]).then(([f, m, w, b, ls]) => {
+  start = f || []; msg = m || []; wa = w || []; leiste = (ls && ls.leiste) || []; zeichnen();
+  if (location.hash === '#leiste') { // «Seitenleiste wählen …»
+    const h = document.createElement('div'); h.className = 'leistehin';
+    h.textContent = tx('Tippe bei jedem Werkzeug auf die Nadel: dann steht es links in deiner Seitenleiste. Alles andere findest du unter «Alle Werkzeuge».');
+    $('msg').after(h);
+  }
   const bl = (b || []).filter(x => !x.da && !x.gruppe);
   const ms = (b || []).filter(x => x.gruppe === 'Microsoft 365' && !x.da);
   $('chips').innerHTML = bl.map((x, i) => `<button class="chip" data-i="${i}">${esc(x.name)}${TAG[x.stufe] || ''}</button>`).join('') +

@@ -41,14 +41,17 @@ window.LUMEN_TON = { zoom:'blau', whatsapp:'salbei', telegram:'blau', threema:'n
 window.lumenSvg = (k, s) => `<svg viewBox="0 0 24 24" width="${s || 20}" height="${s || 20}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${window.LUMEN_SYM[k]}</svg>`;
 // Werkzeuge nach Thema (für Seitenleiste und «Alle Werkzeuge»)
 window.LUMEN_NAMEN = { zoom: 'Zoom', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', home: 'Start', tagebuch: 'Tagebuch', heute: 'Tagesheiliger', bibel: 'Bibel', programm: 'Mein Plan', kalender: 'Kalender', mail: 'Mail', karte: 'Karte', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', nachschlagen: 'Nachschlagen', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', timer: 'Timer', sprachassistent: 'Sprachassistent', rechner: 'Rechner', qr: 'QR-Codes', wetter: 'Wetter', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', profil: 'Mein Profil', patron: 'Mein Patron', sicherung: 'Sicherung', nachrichten: 'Nachrichten', statistik: 'Statistik', settings: 'Einstellungen', alle: 'Alle Werkzeuge', darstellung: 'Darstellung', weg: 'Mein Weg', zuhause: 'Zuhause schützen' };
+// Aufräumen 19.12.: vier Themen für Werkzeuge; «Persönlich» (Einstellungs-Dinge) erscheint nur in ⌘K und den Einstellungen
 window.LUMEN_GRUPPEN = [
-  ['Mein Weg', [['tagebuch', 'Ziele, Abend, Dankbarkeit'], ['programm', 'Dein Plan für jeden Tag'], ['heute', 'Heiliger, Lesungen, Evangelium'], ['patron', 'Dein Begleiter durchs Jahr'], ['bibel', 'Allioli-Bibel'], ['statistik', 'Dein Weg in Zahlen']]],
-  ['Alltag', [['kalender', 'Termine und Kirchenjahr'], ['mail', 'Posteingang'], ['aufgaben', 'Erinnerungen'], ['notizen', 'Gedanken und Listen'], ['haushalt', 'Einnahmen und Ausgaben'], ['rechner', 'Rechnen und umrechnen'], ['qr', 'Lesen und erstellen'], ['karte', 'Orte und Wege'], ['wetter', 'Heute und morgen'], ['nachrichten', 'Ruhige Nachrichten']]],
-  ['Messenger', [['whatsapp', 'Chats mit Bildfilter'], ['telegram', 'Chats mit Bildfilter'], ['threema', 'Chats mit Bildfilter'], ['zoom', 'Videotreffen im Browser']]],
+  ['Glaube und Weg', [['tagebuch', 'Ziele, Abend, Dankbarkeit'], ['programm', 'Dein Plan für jeden Tag'], ['heute', 'Heiliger, Lesungen, Evangelium'], ['patron', 'Dein Begleiter durchs Jahr'], ['bibel', 'Allioli-Bibel'], ['statistik', 'Dein Weg in Zahlen']]],
+  ['Alltag', [['kalender', 'Termine und Kirchenjahr'], ['aufgaben', 'Erinnerungen'], ['notizen', 'Gedanken und Listen'], ['haushalt', 'Einnahmen und Ausgaben'], ['rechner', 'Rechnen und umrechnen'], ['qr', 'Lesen und erstellen'], ['karte', 'Orte und Wege'], ['wetter', 'Heute und morgen'], ['nachrichten', 'Ruhige Nachrichten']]],
+  ['Mail und Chats', [['mail', 'Posteingang'], ['whatsapp', 'Chats mit Bildfilter'], ['telegram', 'Chats mit Bildfilter'], ['threema', 'Chats mit Bildfilter'], ['zoom', 'Videotreffen im Browser']]],
   ['Lernen und Arbeiten', [['dokumente', 'PDFs lesen'], ['uebersetzer', 'Texte übersetzen'], ['nachschlagen', 'Wörter erklären'], ['timer', 'Lernzeit und Wecker'], ['sprachassistent', '«Hey Lumen» und Sprachbefehle']]],
-  ['Schutz', [['fokuszeiten', 'Ablenkung sperren'], ['passwoerter', 'Sicher gespeichert'], ['profil', 'Adresse und Zahlung'], ['sicherung', 'Umzug auf neuen Mac'], ['zuhause', 'Fernseher, Konsolen, Gäste']]],
-  ['Darstellung', [['darstellung', 'Bild und Schrift']]]
+  ['Persönlich', [['profil', 'Adresse und Zahlung'], ['passwoerter', 'Sicher gespeichert'], ['fokuszeiten', 'Ablenkung sperren'], ['sicherung', 'Umzug auf neuen Mac'], ['zuhause', 'Fernseher, Konsolen, Gäste'], ['darstellung', 'Bild und Schrift']]]
 ];
+window.LUMEN_NUR_SUCHE = ['Persönlich'];
+// Seitenleiste: was man selbst wählt (beim Einrichten oder später); Vorschlag für den Anfang
+window.LUMEN_LEISTE_STANDARD = ['tagebuch', 'programm', 'aufgaben', 'notizen', 'kalender', 'mail'];
 window.LUMEN_START_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 
 // Messenger erscheinen nur, wenn sie in den Einstellungen gewählt sind
@@ -97,9 +100,12 @@ window.lumenWebApps = l => {
   window.lumenGruppen = an => {
     const l = gr(an), w = window.LUMEN_WEBAPPS;
     if (!w.length) return l;
-    const i = l.findIndex(([g]) => g === 'Messenger'), j = i >= 0 ? i + 1 : Math.min(2, l.length);
+    const i = l.findIndex(([g]) => g === 'Mail und Chats'), j = i >= 0 ? i + 1 : Math.min(2, l.length);
     const eig = w.filter(x => x.gruppe !== 'Microsoft 365'), ms = w.filter(x => x.gruppe === 'Microsoft 365');
     const neu = []; if (eig.length) neu.push(['Meine Web-Apps', eig.map(x => [x.id, x.host])]); if (ms.length) neu.push(['Microsoft 365', ms.map(x => [x.id, x.host])]);
     return [...l.slice(0, j), ...neu, ...l.slice(j)];
   };
 })();
+
+// Nur die Werkzeug-Themen (ohne «Persönlich»): für «Alle Werkzeuge», die Seitenleiste und die Einrichtung
+window.lumenThemen = an => window.lumenGruppen(an).filter(([g]) => !window.LUMEN_NUR_SUCHE.includes(g));

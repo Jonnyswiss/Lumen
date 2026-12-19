@@ -46,7 +46,7 @@ const BLOCKED = 'lumen://app/blocked.html';
 const START = 'lumen://app/start.html';
 const BAR_HEIGHT = 112;
 const SIDE_W = 60; // schmale Seitenleiste links; beim Drüberfahren klappt sie über der Seite auf (200)
-let sideView = null, sideOpen = false, sideTop = false;
+let sideView = null, sideOpen = false, sideTop = false, sidePanel = false; // sidePanel: Fenster «Alle Werkzeuge» über der Seite
 
 protocol.registerSchemesAsPrivileged([
   { scheme: 'lumen', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } }
@@ -565,7 +565,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -611,16 +611,17 @@ function layout() {
   }
   if (sideView) {
     sideView.setVisible(!(locked || overlay));
-    sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
+    if (locked || overlay) sidePanel = false;
+    sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sidePanel ? w : sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
     if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
     if (asOffen && asView) { asView.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(asView); }
-    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), leiste: wzLeiste(), zuletzt: wzZuletzt(), panel: sidePanel, inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
   sideView = new WebContentsView({ webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false } });
-  sideView.setBackgroundColor('#fffdf9');
+  sideView.setBackgroundColor('#00000000'); // durchsichtig: das Fenster «Alle Werkzeuge» liegt über der Seite
   sideView.webContents.loadURL('lumen://app/seitenleiste.html');
   sideView.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
   sideView.webContents.on('did-finish-load', layout);
@@ -631,10 +632,61 @@ const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik'
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
-  if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
+  if (!wzCache) wzCache = wzLaden().start;
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
   return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k)) && (k !== 'zuhause' || s.zuhauseSchutz)).slice(0, 10);
 }
+// Nach dem Update auf die aufgeräumte Leiste: einmal fragen, was in die Seitenleiste soll (wer sie schon gewählt hat, wird nicht gefragt)
+function maybeLeiste() {
+  const d = wzLaden();
+  if (!s.setupDone || d.leisteGewaehlt || d.leisteGefragt || locked || overlay || !win || win.isDestroyed()) return;
+  d.leisteGefragt = true; wzSpeichern();
+  innerPage('leiste');
+}
+// Seitenleiste selbst gewählt (Aufräumen 19.12.): werkzeuge.json { start, leiste, zuletzt }. Ohne Wahl gilt ein Vorschlag, und Lumen fragt einmal.
+const WZ_PERSOENLICH = ['profil', 'passwoerter', 'fokuszeiten', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_LEISTE_STANDARD = ['tagebuch', 'programm', 'aufgaben', 'notizen', 'kalender', 'mail'];
+let wzDaten = null;
+const wzFile = () => path.join(app.getPath('userData'), 'werkzeuge.json');
+function wzLaden() { if (!wzDaten) { try { wzDaten = JSON.parse(fs.readFileSync(wzFile(), 'utf8')) || {}; } catch { wzDaten = {}; } } return wzDaten; }
+function wzSpeichern() { try { fs.writeFileSync(wzFile(), JSON.stringify({ ...wzLaden(), start: wzCache || wzLaden().start })); } catch {} }
+const wzGueltig = k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k)) && (k !== 'zuhause' || s.zuhauseSchutz);
+function wzLeiste() {
+  const d = wzLaden(), l = Array.isArray(d.leiste) ? d.leiste : [...WZ_LEISTE_STANDARD, ...messengerAn()];
+  return [...new Set(l)].filter(wzGueltig).slice(0, 12);
+}
+function wzZuletzt() { const l = wzLeiste(); return (wzLaden().zuletzt || []).filter(k => wzGueltig(k) && !l.includes(k) && !WZ_PERSOENLICH.includes(k)).slice(0, 3); }
+function wzBenutzt(k) {
+  if ((!WZ_ALLE.includes(k) && !istWebApp(k)) || WZ_PERSOENLICH.includes(k)) return; // Einstellungs-Seiten zählen nicht
+  const d = wzLaden(); const z = [k, ...(d.zuletzt || []).filter(x => x !== k)].slice(0, 8);
+  if (JSON.stringify(z) === JSON.stringify(d.zuletzt)) return;
+  d.zuletzt = z; wzSpeichern(); layout();
+}
+function wzLeisteSetzen(l) {
+  if (!Array.isArray(l)) return wzLeiste();
+  const d = wzLaden(); d.leiste = [...new Set(l.filter(k => typeof k === 'string' && (WZ_ALLE.includes(k) || istWebApp(k))))].slice(0, 12); d.leisteGewaehlt = true;
+  wzSpeichern(); layout(); return wzLeiste();
+}
+ipcMain.handle('leiste', (e, cmd, arg) => { // Seitenleiste wählen: «Alle Werkzeuge», Seitenleiste, Einrichtung, Einstellungen
+  const u = e.sender.getURL() || '';
+  if (!/^lumen:\/\/app\/(werkzeuge|seitenleiste|wizard|einstellungen|leiste)\.html/.test(u)) return null;
+  if (cmd === 'get') return { leiste: wzLeiste(), gewaehlt: !!wzLaden().leisteGewaehlt, messenger: sichtbarAn() };
+  if (cmd === 'setzen') return wzLeisteSetzen(arg);
+  if (cmd === 'dazu' && typeof arg === 'string') return wzLeisteSetzen([...wzLeiste().filter(k => k !== arg), arg]);
+  if (cmd === 'weg' && typeof arg === 'string') return wzLeisteSetzen(wzLeiste().filter(k => k !== arg));
+  if (cmd === 'menu' && typeof arg === 'string' && (WZ_ALLE.includes(arg) || istWebApp(arg))) { // Rechtsklick auf ein Werkzeug
+    const inL = wzLeiste().includes(arg), st = wzStart(), inS = st.includes(arg);
+    Menu.buildFromTemplate([
+      { label: 'Öffnen', click: () => { sidePanel = false; layout(); seiteOeffnen(arg); } },
+      { type: 'separator' },
+      { label: inL ? 'Aus der Seitenleiste nehmen' : 'In die Seitenleiste', click: () => { wzLeisteSetzen(inL ? wzLeiste().filter(k => k !== arg) : [...wzLeiste(), arg]); wzSeiteNeu(); } },
+      { label: inS ? 'Von der Startseite nehmen' : 'Auf die Startseite', enabled: inS || st.length < 10, click: () => { wzCache = inS ? st.filter(k => k !== arg) : [...st, arg]; wzSpeichern(); layout(); startNeuLaden(); wzSeiteNeu(); } }
+    ]).popup({ window: BrowserWindow.fromWebContents(e.sender) || win });
+    return true;
+  }
+  return null;
+});
+function wzSeiteNeu() { try { if (inner && inner.name === 'werkzeuge' && !inner.view.webContents.isDestroyed()) inner.view.webContents.reload(); } catch {} }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
 ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
@@ -648,19 +700,24 @@ ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (cmd === 'paket') { const r = []; for (const x of dienste.BELIEBT.filter(x => x.gruppe === arg)) r.push(await webAppNeu({ k: x.k }, true)); waGeaendert(); return { ok: r.some(x => x.ok) }; }
   if (cmd === 'setzen' && Array.isArray(arg)) {
     wzCache = [...new Set(arg.filter(k => WZ_ALLE.includes(k) || istWebApp(k)))].slice(0, 10);
-    try { fs.writeFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), JSON.stringify({ start: wzCache })); } catch {}
+    wzSpeichern();
     layout(); startNeuLaden(); return wzCache;
   }
   return null;
 });
 ipcMain.handle('side', (e, cmd) => {
   if (!sideView || e.sender !== sideView.webContents) return null;
-  if (cmd === 'auf' || cmd === 'zu') { sideOpen = cmd === 'auf'; layout(); }
+  if (cmd === 'auf' || cmd === 'zu') { sideOpen = cmd === 'auf'; if (!sideOpen) sidePanel = false; layout(); }
+  if (cmd === 'panel' || cmd === 'panelZu') { sidePanel = cmd === 'panel' && !locked && !overlay; if (sidePanel) sideView.webContents.focus(); layout(); }
   return true;
 });
 function seiteOeffnen(arg) {
   const t = active();
   if (locked || overlay) return;
+  if (sidePanel) { sidePanel = false; layout(); }
+  if (arg === 'leiste-waehlen') return innerPage('werkzeuge', '#leiste');
+  if (arg === 'darstellung-sprache') return innerPage('darstellung', '#sprache');
+  if (['tagebuch', 'bibel', 'nachrichten'].includes(arg)) wzBenutzt(arg);
   if (arg === 'tagebuch') openDiary(); else if (arg === 'verlaufSeite') openHistory(); else if (arg === 'bibel') { closeInner(); if (t) t.view.webContents.loadURL('lumen://app/bibel.html'); } else if (arg === 'nachrichten') { closeInner(); newTab('https://www.srf.ch/news'); } else if (arg === 'settings') openSettings(); else if (SEITEN.includes(arg) || istWebApp(arg)) openPage(arg); else if (arg === 'webapp-neu') innerPage('werkzeuge', '#neu');
 }
 // Webseiten zoomen: ⌘+ / ⌘− / ⌘0, Trackpad und Knopf in der Leiste. Chromium merkt sich die Stufe je Webseite.
@@ -963,10 +1020,54 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openDownload': { const d = downloads.find(x => x.id === arg); if (d && d.path) shell.openPath(d.path); break; }
     case 'zoom': seiteZoom(arg === 0 ? 0 : arg > 0 ? 1 : -1); break;
     case 'zoomMenu': zoomMenu(); break;
+    case 'mehrMenu': mehrMenu(t); break; // «…» oben rechts (Aufräumen 19.12.)
+    case 'profilMenu': profilMenu(); break;
+    case 'profilbild': return profilBild();
+    case 'timerStand': return tmStand(); // laufender Timer als kleine Anzeige oben in der Leiste, auf jedem Tab (Wunsch 19.12.)
+    case 'openTimer': openPage('timer'); break;
     case 'state': return { tabs: tabs.map(tabState), locked, usage: usageInfo(), bookmarks, overlay: overlay ? { mode: overlay, ...focusInfo(), kind: focusKind, until: sosUntil(), ...(() => { const e = sosEntry() || {}; return { gedanken: e.gedanken || '', ausloeser: e.ausloeser || [], gefuehle: e.gefuehle || [], drang: e.drang || 0 }; })() } : null };
   }
   return true;
 });
+
+// ---------- Aufräumen (19.12.): «…»-Menü und Profilbild oben rechts ----------
+// Seltener gebrauchte Knöpfe der Leiste wohnen im «…»-Menü; das Profilbild öffnet «Mein Profil» und das Persönliche.
+function mehrMenu(t) {
+  if (locked || overlay) return;
+  const url = t && !inner ? t.view.webContents.getURL() : '', web = /^https?:/.test(url);
+  const z = t ? Math.round(t.view.webContents.getZoomFactor() * 100) : 100;
+  const spaeter = f => () => setTimeout(f, 60); // zweites Menü erst, wenn das erste zu ist
+  Menu.buildFromTemplate([
+    { label: 'Lesemodus', accelerator: 'Shift+CmdOrCtrl+R', registerAccelerator: false, enabled: web, click: () => { if (t && !locked && !overlay) t.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } },
+    { label: t && bookmarks.some(b => b.url === url) ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', accelerator: 'CmdOrCtrl+D', registerAccelerator: false, enabled: web, click: () => lesezeichenUmschalten(t) },
+    { label: 'Seite übersetzen …', enabled: web, click: spaeter(() => uebersetzenMenu(t)) },
+    { label: 'Seitengrösse', enabled: web, submenu: [{ label: 'Vergrössern', click: () => seiteZoom(1) }, { label: 'Verkleinern', click: () => seiteZoom(-1) }, { label: 'Originalgrösse (100 %)', click: () => seiteZoom(0) }, { type: 'separator' }, { label: 'Jetzt: ' + z + ' %', enabled: false }] },
+    { type: 'separator' },
+    { label: 'Passwörter', accelerator: 'Alt+CmdOrCtrl+P', registerAccelerator: false, click: () => openPage('passwoerter') },
+    { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', registerAccelerator: false, click: () => openHistory() },
+    { label: 'Downloads', click: () => openDownloads() },
+    { label: 'Werbeblocker …', enabled: web, click: spaeter(() => werbeMenu(t)) }
+  ]).popup({ window: win });
+}
+function profilBild() {
+  const l = lookOut(); let foto = '';
+  try { const st = pfS(); if (st.available()) foto = st.foto() || ''; } catch {}
+  return { foto: typeof foto === 'string' && foto.startsWith('data:image/jpeg;base64,') ? foto : '', name: String(l.anzeigeName || '').slice(0, 40) };
+}
+function profilBildSenden() { try { if (win && !win.isDestroyed()) win.webContents.send('profilbild', profilBild()); } catch {} }
+function profilMenu() {
+  if (locked || overlay) return;
+  const n = profilBild().name;
+  Menu.buildFromTemplate([
+    ...(n ? [{ label: n, enabled: false }, { type: 'separator' }] : []),
+    { label: 'Mein Profil', click: () => openPage('profil') },
+    { label: 'Passwörter', click: () => openPage('passwoerter') },
+    ...(plattform.WIN ? [] : [{ label: 'Touch ID und Code', click: () => openPage('touchid') }]),
+    { label: 'Meine Statistik', click: () => openPage('statistik') },
+    { type: 'separator' },
+    { label: 'Einstellungen', click: () => seiteOeffnen('einstellungen') }
+  ]).popup({ window: win });
+}
 
 // ---------- Werbeblocker: Menü am Schild-Knopf ----------
 function werbeMenu(t) {
@@ -2675,7 +2776,7 @@ function nachrMenu() {
     { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
-function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; if (name === 'zuhause' && !s.zuhauseSchutz) return openSettings('s-filter'); pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
+function openPage(name) { wzBenutzt(name); if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; if (name === 'zuhause' && !s.zuhauseSchutz) return openSettings('s-filter'); pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
 // Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
 let einfuehrungZurueck = false;
 function einfuehrungOeffne(k) {
@@ -2697,7 +2798,7 @@ function innerZurueck() {
 function maybeTour() {
   if (!s.setupDone) return;
   const f = path.join(app.getPath('userData'), 'einfuehrung.json');
-  if (fs.existsSync(f)) return;
+  if (fs.existsSync(f)) { setTimeout(maybeLeiste, 4000); return; }
   try { fs.writeFileSync(f, JSON.stringify({ shown: Date.now() })); } catch {}
   openPage('hilfe', 'Lumen – Einführung', 760, 720);
 }
@@ -2982,12 +3083,12 @@ ipcMain.handle('profil', async (e, cmd, arg) => { // nur die Seite «Mein Profil
   const st = pfS();
   if (cmd === 'get') return { ok: st.available(), adresse: st.adresse(), zahlung: st.maskiert(), hat: st.hat(), foto: st.foto() };
   if (cmd === 'foto') { // eigenes Profilbild: bleibt auf dem Mac und geht immer durch den Bildfilter
-    if (arg === '') return st.setFoto('');
+    if (arg === '') { const ok = st.setFoto(''); profilBildSenden(); return ok; }
     const m = typeof arg === 'string' && /^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/.exec(arg);
     if (!m || arg.length > 1.5e6) return false;
     try { const r = await classifyBytes(Buffer.from(m[1], 'base64'), 'image/jpeg'); if (!r.ok || verdictOf(r.scores) === 'bad') return 'gesperrt'; }
     catch { return 'gesperrt'; }
-    return st.setFoto(arg);
+    const ok = st.setFoto(arg); profilBildSenden(); return ok;
   }
   if (cmd === 'adresse' && arg) { return st.setAdresse(arg); }
   if (cmd === 'zahlungZeigen') {
@@ -3144,8 +3245,10 @@ ipcMain.handle('karte', async (e, cmd, arg) => {
 let tmFile = null, tm = null, timerFokus = null, tmT = null;
 const tmLoad = () => { if (tm) return tm; tmFile = path.join(app.getPath('userData'), 'timer.json'); try { tm = JSON.parse(fs.readFileSync(tmFile, 'utf8')); } catch { tm = {}; } tm.wecker ||= []; return tm; };
 const tmSave = () => { try { fs.writeFileSync(tmFile, JSON.stringify(tm)); } catch {} };
-const tmSend = () => { for (const w of Object.values(pageWins)) { try { if (w && w.webContents && !w.webContents.isDestroyed()) w.webContents.send('timer', tmStand()); } catch {} } };
+const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send('timer', tmStand()); } catch {} for (const w of Object.values(pageWins)) { try { if (w && w.webContents && !w.webContents.isDestroyed()) w.webContents.send('timer', tmStand()); } catch {} } };
 function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
+// Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
+function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
 function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
@@ -3157,16 +3260,16 @@ function tmCheck() {
   const t = tmLoad(), l = t.laeuft;
   if (!l || Date.now() < l.ende) { if (l) { clearTimeout(tmT); tmT = setTimeout(tmCheck, l.ende - Date.now() + 200); } return; }
   timerFokus = null;
-  if (l.pause && l.phase === 'arbeit' && l.runde < l.runden) { l.phase = 'pause'; tmNote('Pause', `${l.titel}: ${l.pause} Minuten Pause. Steh auf, trink etwas, schau aus dem Fenster.`); tmPhase(l); }
-  else if (l.pause && l.phase === 'pause') { l.phase = 'arbeit'; l.runde++; tmNote(l.titel, `Runde ${l.runde} von ${l.runden} beginnt.`); tmPhase(l); }
-  else { tmNote(l.titel + ': Zeit ist um', l.runden > 1 ? `Alle ${l.runden} Runden geschafft. Gut gemacht!` : 'Gut gemacht!'); t.laeuft = null; if (l.sperre) diaryLog(x => { (x.lernzeit ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), min: l.arbeit * l.runden, titel: l.titel }); }); }
+  if (l.pause && l.phase === 'arbeit' && l.runde < l.runden) { l.phase = 'pause'; tmKlang('kurz'); tmNote('Pause', `${l.titel}: ${l.pause} Minuten Pause. Steh auf, trink etwas, schau aus dem Fenster.`); tmPhase(l); }
+  else if (l.pause && l.phase === 'pause') { l.phase = 'arbeit'; l.runde++; tmKlang('kurz'); tmNote(l.titel, `Runde ${l.runde} von ${l.runden} beginnt.`); tmPhase(l); }
+  else { tmKlang('ende'); tmNote(l.titel + ': Zeit ist um', l.runden > 1 ? `Alle ${l.runden} Runden geschafft. Gut gemacht!` : 'Gut gemacht!'); t.laeuft = null; if (l.sperre) diaryLog(x => { (x.lernzeit ||= []).push({ zeit: new Date().toTimeString().slice(0, 5), min: l.arbeit * l.runden, titel: l.titel }); }); }
   tmSave(); tmSend();
 }
 let weckerZuletzt = '';
 function weckerTick() {
   const t = tmLoad(), now = new Date(), hm = now.toTimeString().slice(0, 5), key = now.toDateString() + hm;
   if (weckerZuletzt === key) return;
-  for (const w of t.wecker) if (w.an && w.zeit === hm && (!w.tage.length || w.tage.includes(now.getDay()))) { weckerZuletzt = key; tmNote('⏰ ' + (w.titel || 'Wecker'), `Es ist ${hm} Uhr.`); if (!w.tage.length) { w.an = false; tmSave(); tmSend(); } }
+  for (const w of t.wecker) if (w.an && w.zeit === hm && (!w.tage.length || w.tage.includes(now.getDay()))) { weckerZuletzt = key; tmKlang('wecker'); tmNote('⏰ ' + (w.titel || 'Wecker'), `Es ist ${hm} Uhr.`); if (!w.tage.length) { w.an = false; tmSave(); tmSend(); } }
 }
 ipcMain.handle('timer', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/timer')) return null;
@@ -4537,7 +4640,7 @@ function createWindow() {
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : plattform.WIN ? 'hidden' : 'default',
     // Windows: eigene Kopfzeile wie am Mac; Minimieren/Maximieren/Schliessen oben rechts in der Tab-Zeile
     ...(plattform.WIN ? { titleBarOverlay: titelLeiste(), icon: path.join(UI, 'icon-gross.png') } : {}),
-    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false }
+    webPreferences: { preload: path.join(__dirname, 'ui', 'ui-preload.js'), sandbox: true, devTools: false, autoplayPolicy: 'no-user-gesture-required' }
   });
   try { win.setBounds(screen.getPrimaryDisplay().workArea); } catch {}
   win.maximize(); // Wunsch: gleich bildschirmfüllend öffnen (macOS-Menüleiste und Dock bleiben sichtbar)
