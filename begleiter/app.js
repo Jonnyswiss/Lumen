@@ -442,10 +442,33 @@ async function entfernen() {
   if (P.key) codeLaufen($('c'), $('cb'), $('cr'));
 }
 
+// Kurs «Gemeinsam unterwegs»: Leitfaden je Lektion (Inhalt in kurs-daten.js, gleich wie in Lumen)
+function kurs(arg) {
+  const K = window.LUMEN_KURS; if (!K) { location.hash = 'hilfe'; return; }
+  const n = Math.max(1, Math.min(K.lektionen.length, parseInt(arg, 10) || S.kursN || 1));
+  S.kursN = n; save();
+  const l = K.lektionen[n - 1];
+  app.innerHTML = `<a class="back" href="#hilfe">‹ Hilfe</a>` + kopf('Gemeinsam unterwegs', 'Leitfaden für eure Gespräche') +
+    `<p class="small">Wähle die Lektion, die gerade dran ist. ${esc(name().replace(/^./, c => c.toUpperCase()))} kann dir die Fragen auch per Mail schicken.</p>
+     <div class="kurswahl">${K.lektionen.map((x, i) => `<a href="#kurs/${i + 1}" class="${i + 1 === n ? 'on' : ''}" aria-label="Lektion ${i + 1}: ${esc(x.t)}">${i + 1}</a>`).join('')}</div>
+     <div class="card"><div class="lbl">Lektion ${n}</div><h2 class="kursh">${esc(l.t)}</h2>
+      <p>Darum geht es: ${esc(l.kurz)}</p>
+      <div class="lbl" style="margin-top:12px">Fragen, die du stellen kannst</div>
+      <ol class="kursf">${l.vp.map(f => `<li>${esc(f)}</li>`).join('')}</ol>
+      <div class="tip"><b>Für dich:</b> ${esc(l.tip)}</div>
+      <details style="margin-top:8px"><summary>Was ${esc(name())} in dieser Lektion liest</summary>${l.p.map(p => `<p>${esc(p)}</p>`).join('')}<p><b>Übung:</b> ${esc(l.u)}</p></details>
+     </div>
+     <div class="card"><div class="lbl">Wenn es ernst wird</div><p>Bei Lebensgefahr 144 (in der Schweiz) oder 112 (in ganz Europa). Wer reden muss: Die Dargebotene Hand, Telefon 143, Tag und Nacht. In Lumen gibt es unter «Anlaufstellen» weitere Stellen, auch für Deutschland, Österreich, Frankreich und Italien.</p></div>
+     <div class="nav2">${n > 1 ? `<a class="btn" href="#kurs/${n - 1}">‹ Lektion ${n - 1}</a>` : '<span></span>'}${n < K.lektionen.length ? `<a class="btn" href="#kurs/${n + 1}">Lektion ${n + 1} ›</a>` : ''}</div>`;
+}
+
 function hilfe(scrollZu) {
   const ios = /iPhone|iPad/.test(navigator.userAgent);
   app.innerHTML = kopf('Hilfe', 'gut begleiten') +
     `<div class="card">
+      <a class="btn pri" href="#kurs">Kurs «Gemeinsam unterwegs»: Leitfaden</a>
+     </div>
+     <div class="card">
       <details open><summary>Deine Rolle</summary><p>Du bist kein Aufpasser, sondern ein Freund an der Seite. ${esc(name())} hat dich selbst gewählt. Lumen gibt dir nur das in die Hand, was ${esc(name())} mit dir teilen will: Freigaben, Zahlen und eine Verbindung für gute Worte.</p></details>
       <details><summary>Wenn eine Anfrage kommt</summary><ul><li>Schau dir die Seite in Ruhe an. Im Zweifel nur für 1 Stunde erlauben.</li><li>«Immer erlauben» nur, wenn die Seite wirklich harmlos ist.</li><li>Ablehnen ist in Ordnung. Sag kurz und freundlich, warum.</li></ul></details>
       <details><summary>Wenn der Bericht einen schweren Tag zeigt</summary><ul><li>Kein Vorwurf, keine Predigt. Scham macht es schlimmer.</li><li>Frag nach dem Moment davor: müde, allein, gestresst?</li><li>Erinnere an den Neuanfang. Jeder Tag zählt neu.</li></ul></details>
@@ -498,9 +521,9 @@ function zeige() {
   const [seite, arg] = r.split('/');
   if (!S.personen.includes(P) && S.personen.length && !['neu', 'einrichten'].includes(seite)) waehle(S.aktiv); // «Weitere Person» abgebrochen
   $('tab').classList.remove('hidden');
-  document.querySelectorAll('.tab a').forEach(a => a.classList.toggle('on', a.dataset.r === (seite === 'bericht' ? 'berichte' : ['anfrage', 'entfernen', 'meldungen', 'neu'].includes(seite) ? 'heute' : seite)));
+  document.querySelectorAll('.tab a').forEach(a => a.classList.toggle('on', a.dataset.r === (seite === 'bericht' ? 'berichte' : ['anfrage', 'entfernen', 'meldungen', 'neu'].includes(seite) ? 'heute' : seite === 'kurs' ? 'hilfe' : seite)));
   clearInterval(codeTimer); window.scrollTo(0, 0);
-  ({ heute, berichte, ermutigen, hilfe: () => hilfe(arg), einrichten, fuerdich: fuerDich, entfernen, meldungen, mlink, neu: neuePerson, anfrage: () => anfrage(arg), bericht: () => bericht(arg) }[seite] || heute)();
+  ({ heute, berichte, ermutigen, hilfe: () => hilfe(arg), einrichten, fuerdich: fuerDich, entfernen, meldungen, mlink, neu: neuePerson, kurs: () => kurs(arg), anfrage: () => anfrage(arg), bericht: () => bericht(arg) }[seite] || heute)();
 }
 window.addEventListener('hashchange', () => { eingang(); zeige(); });
 eingang(); zeige();

@@ -53,4 +53,10 @@ details p,details li{font-size:15px}details ul{padding-left:20px;margin:6px 0 4p
 .lock input{text-align:center;font-size:26px;letter-spacing:.3em;margin-top:14px}
 .err{color:var(--bad);font-size:14.5px;margin-top:8px}
 @media (prefers-color-scheme:dark){}
+.kurswahl{display:flex;gap:6px;overflow-x:auto;margin:10px 0 12px;padding-bottom:4px}
+.kurswahl a{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-weight:800;font-size:14px;background:#efe6d6;color:#8f7f63;text-decoration:none}
+.kurswahl a.on{background:var(--fg);color:#fff}
+.kursh{font:600 20px Fraunces,Georgia,serif;margin:2px 0 8px}
+.kursf{padding-left:20px;margin:4px 0 0;font-size:15px;line-height:1.55}.kursf li{margin-bottom:4px}
+.nav2{display:flex;gap:10px}.nav2>*{flex:1}
 .personen{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 12px}.personen .chip{margin:0;text-decoration:none}

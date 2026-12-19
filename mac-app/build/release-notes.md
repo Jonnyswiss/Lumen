@@ -1,5 +1,14 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 2.3
+
+- **Anlaufstellen:** Echte Hilfe auf einen Blick, mit Notrufnummern, Beratung, Seelsorge, Selbsthilfegruppen und Angeboten bei Pornografie- und Sexsucht, auch christliche. Für die Schweiz, Deutschland, Österreich, Frankreich, Italien und Angebote online. Ein Tipp ruft über dein iPhone an oder öffnet Chat und Webseite. Jeder Eintrag nennt seine Quelle und das Prüfdatum.
+- **Kurs «Gemeinsam unterwegs»:** Zwölf kurze Lektionen, eine pro Woche oder im eigenen Tempo, jede mit einer Übung und Fragen fürs Gespräch mit deiner Vertrauensperson. Die Fragen schickst du ihr mit einem Klick oder druckst sie aus. Unter «Mein Plan» und «Alle Werkzeuge».
+- Alle Anlaufstellen sind im Lumen-Browser immer erreichbar, auch wenn der Filter sonst bei Wörtern wie «Porno» sperren würde.
+- In der Notfall-Hilfe führt «Mit jemandem reden» direkt zu den Anlaufstellen.
+- **Lumen Begleiter:** Unter Hilfe gibt es den Leitfaden zum Kurs mit den Fragen für jede Lektion.
+- **Wecker und Timer:** Du wählst jetzt den Ton selbst, mit Vorhören.
+
 ## Neu in Lumen 2.1
 
 - **Dateitresor:** ein verschlüsselter Ordner für Ausweis, Versicherungen, Verträge und Zeugnisse, geschützt mit Touch ID oder deinem Code. Mit Kategorien, Suche (auch im Text gescannter Briefe) und Ablaufdatum: Lumen erinnert dich 30, 60 oder 90 Tage vorher, auf Wunsch auch im Kalender. Abgleich mit deinen anderen Geräten nur, wenn du ihn einzeln einschaltest.

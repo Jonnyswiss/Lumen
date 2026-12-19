@@ -165,7 +165,7 @@ function setupFilter() {
   ses.webRequest.onBeforeRequest({ urls: ['http://*/*', 'https://*/*'] }, (d, cb) => {
     const cu = ohneUebersetzung(d.url); // übersetzte Seiten werden wie das Original geprüft
     const r = filter.check(cu, effS(), DATA);
-    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(cu)) {
+    if (s.enabled && (/^(mainFrame|subFrame)$/.test(d.resourceType) || (/^(xhr|fetch|other)$/.test(d.resourceType) && /search|suggest|complete|query|such/i.test(d.url.split('?')[0]))) && suchfilter.badUrl(cu) && !hilfeSeite(cu)) {
       if (d.resourceType === 'mainFrame') suchSperre(d.webContents);
       return cb({ cancel: true });
     }
@@ -316,10 +316,22 @@ function verifyRemoteCode(c) {
 // ---- Freigaben durch die Vertrauensperson ----
 const lastBlocked = new Map();   // webContents-ID -> zuletzt gesperrte Adresse (nur im Speicher)
 const tempAllow = new Map();     // Host -> erlaubt bis
+// Anlaufstellen (Hilfe bei Sucht, Seelsorge, Notfall) sind immer erreichbar, auch wenn Wörter wie «Porno» im Namen oder Text stehen.
+const HILFE_HOSTS = (() => {
+  try {
+    const w = {}; require('vm').runInNewContext(fs.readFileSync(path.join(__dirname, 'ui', 'anlaufstellen-daten.js'), 'utf8'), { window: w });
+    const flach = v => v && typeof v === 'object' ? Object.values(v) : [v], H = new Set();
+    for (const x of w.LUMEN_ANLAUF.stellen) for (const u of [...flach(x.web), ...flach(x.chat), ...flach(x.mail)]) {
+      try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); if (h !== 'apps.apple.com') H.add(h); } catch {}
+    }
+    return [...H];
+  } catch { return []; }
+})();
+const hilfeSeite = u => { try { const h = new URL(u).hostname.toLowerCase().replace(/^www\./, ''); return HILFE_HOSTS.some(d => h === d || h.endsWith('.' + d)); } catch { return false; } };
 function effS() {
-  const now = Date.now(), t = [];
+  const now = Date.now(), t = [...HILFE_HOSTS];
   for (const [h, until] of tempAllow) if (until > now) t.push(h); else tempAllow.delete(h);
-  return t.length ? { ...s, allowlist: [...(s.allowlist || []), ...t] } : s;
+  return { ...s, allowlist: [...(s.allowlist || []), ...t] };
 }
 function pinFehler(r) {
   if (r === 'zuviele') return 'Zu viele falsche Versuche. Bitte in 15 Minuten nochmals versuchen.';
@@ -566,7 +578,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', dateitresor: 'Dateitresor', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', ki: 'Lumi', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { anlaufstellen: 'Anlaufstellen', kurs: 'Gemeinsam unterwegs', zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', dateitresor: 'Dateitresor', sprachassistent: 'Sprachassistent', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', kontakte: 'Kontakte', ki: 'Lumi', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', leiste: 'Deine Seitenleiste', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -644,7 +656,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'kontakte', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'dateitresor', 'uebersetzer', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'kurs', 'anlaufstellen', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'kontakte', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'dateitresor', 'uebersetzer', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -1024,6 +1036,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'sosWon': if (Date.now() >= sosUntil()) { const e = sosEntry(); if (e) e.widerstanden = true; diaryLog(d => { d.siege = (d.siege || 0) + 1; }); broadcastDiary(); closeOverlay(); } break;
     case 'sosNote': return sosNote(arg);
     case 'move': return noteMove(arg);
+    case 'sosAnlauf': if (overlay === 'sos') closeOverlay(); if (!locked) openPage('anlaufstellen'); break; // Notfall: mit echten Menschen reden ist ein guter Ausweg
     case 'closeOverlay': if (overlay === 'sos' && Date.now() >= sosUntil()) closeOverlay(); break;
     case 'focusDone': {
       if (overlay !== 'focus' || !arg) break;
@@ -1803,6 +1816,39 @@ function kirchenweg(d = new Date()) {
   }
   return null;
 }
+// ---------- Anlaufstellen (2.1): Verzeichnis echter Hilfsangebote, fest eingebaut ----------
+ipcMain.handle('anlauf', (e, cmd, arg) => {
+  if (!/^lumen:\/\/app\/(anlaufstellen|kurs)\.html/.test(e.sender.getURL() || '')) return null;
+  // Anrufen über tel: (iPhone über Continuity oder FaceTime). Notrufnummern gehen auch, wenn Lumen gesperrt ist.
+  if (cmd === 'anrufen' && typeof arg === 'string') { const n = arg.replace(/[^\d+]/g, '').slice(0, 20); if (n.length >= 2) shell.openExternal('tel:' + n); return true; }
+  if (cmd === 'oeffnen' && typeof arg === 'string' && /^https:\/\/[^\s]{1,500}$/.test(arg) && !locked && !overlay) { closeInner(); newTab(arg); return true; }
+  return false;
+});
+// ---------- Kurs «Gemeinsam unterwegs» (2.1): zwölf Lektionen, eine pro Woche; Stand in dd.kurs (verschlüsselt, Abgleich) ----------
+const kursLib = require('./lib/kurs');
+function kursStand(dd) {
+  const k = dd.kurs && dd.kurs.start ? dd.kurs : null;
+  const heute = todayStr();
+  if (!k) return { aktiv: false, heute, vp: !!s.reportEmail, ar: arJetzt() };
+  return { aktiv: true, heute, start: k.start, tempo: k.tempo || 'woche', lektionen: kursLib.lektionen(k, heute), fertig: Object.keys(k.done || {}).length >= kursLib.N, vp: !!s.reportEmail, ar: arJetzt() };
+}
+ipcMain.handle('kurs', (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/kurs.html')) return null;
+  const dd = diaryLoad();
+  const fertig = () => { if (dd.kurs) dd.kurs._t = Date.now(); diarySave(); return kursStand(dd); };
+  if (cmd === 'stand') return kursStand(dd);
+  if (cmd === 'beginnen') { dd.kurs = { start: todayStr(), done: {}, tempo: arg === 'frei' ? 'frei' : 'woche' }; return fertig(); }
+  if (!dd.kurs || !dd.kurs.start) return kursStand(dd);
+  if (cmd === 'besprochen' && arg) return kursLib.besprochen(dd.kurs, arg.n, !!arg.wert, todayStr()) ? fertig() : kursStand(dd);
+  if (cmd === 'tempo') { dd.kurs.tempo = arg === 'frei' ? 'frei' : 'woche'; return fertig(); }
+  if (cmd === 'beenden') { dd.kurs = { _t: Date.now() }; diarySave(); return kursStand(dd); }
+  // Fragen an die Vertrauensperson: vorbereitete Mail im eigenen Mail-Programm, Lumen sendet nichts selbst
+  if (cmd === 'schicken' && arg && typeof arg.betreff === 'string' && typeof arg.text === 'string') {
+    shell.openExternal(`mailto:${s.reportEmail ? encodeURIComponent(s.reportEmail) : ''}?subject=${encodeURIComponent(arg.betreff.slice(0, 120))}&body=${encodeURIComponent(arg.text.slice(0, 4000))}`);
+    return true;
+  }
+  return kursStand(dd);
+});
 ipcMain.handle('programm', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/programm')) return null;
   const dd = diaryLoad(), defs = progDefs(), P = plaene(dd), k = kirchenweg();
@@ -1872,7 +1918,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'dateitresor', 'nachschlagen', 'ki', 'darstellung', 'zuhause', 'sprachassistent'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'anlaufstellen', 'kurs', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'dateitresor', 'nachschlagen', 'ki', 'darstellung', 'zuhause', 'sprachassistent'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'kontakte', 'uebersetzer', 'dokumente', 'dateitresor', 'nachschlagen', 'ki', 'timer', 'rechner', 'qr', 'sprachassistent'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -2127,6 +2173,7 @@ function mergeDiary(a, b) {
   { const pa = plaeneVon(a), pb = plaeneVon(b); out.plaene = { ...pa }; for (const [i, p] of Object.entries(pb)) if (!pa[i] || (p._t || 0) > (pa[i]._t || 0)) out.plaene[i] = p; delete out.programm; }
   for (const f of ['zeitweg', 'zeitwegAufgabe']) if (a[f] || b[f]) { out[f] = { ...(a[f] || {}) }; for (const [i, m] of Object.entries(b[f] || {})) out[f][i] = { ...(out[f][i] || {}), ...m }; }
   if (a.zeitwegAus || b.zeitwegAus) out.zeitwegAus = { ...(a.zeitwegAus || {}), ...(b.zeitwegAus || {}) };
+  if (a.kurs || b.kurs) out.kurs = ((b.kurs || {})._t || 0) > ((a.kurs || {})._t || 0) ? b.kurs : a.kurs;
   return out;
 }
 function syncSoon() { const st = syncState(); if (!st.on || syncing) return; clearTimeout(syncT); syncT = setTimeout(syncNow, 15000); }
@@ -2141,7 +2188,7 @@ function syncNow() {
       const f = JSON.parse(fs.readFileSync(SYNC_FILE, 'utf8'));
       if (f.salt !== st.salt) throw new Error('Die Datei in iCloud wurde mit einem anderen Passwort erstellt. Bitte den Abgleich neu einschalten.');
       merged = mergeDiary(diaryLoad(), decryptDiary(f, key));
-      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.plaene) { diary.plaene = merged.plaene; delete diary.programm; } for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (merged[f]) diary[f] = merged[f];
+      diary.days = merged.days; diary.config = merged.config; diary.milestones = merged.milestones; if (merged.plaene) { diary.plaene = merged.plaene; delete diary.programm; } for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus', 'kurs']) if (merged[f]) diary[f] = merged[f];
       diaryWrite();
     }
     fs.mkdirSync(path.dirname(SYNC_FILE), { recursive: true });
@@ -2209,7 +2256,7 @@ function diaryUebernehmen(m) {
   diaryLoad();
   diary.days = m.days || {}; diary.config = m.config || diary.config; diary.milestones = m.milestones || [];
   if (m.plaene) { diary.plaene = m.plaene; delete diary.programm; }
-  for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus']) if (m[f]) diary[f] = m[f];
+  for (const f of ['zeitweg', 'zeitwegAufgabe', 'zeitwegAus', 'kurs']) if (m[f]) diary[f] = m[f];
   diarySave(); if (diaryWin && !diaryWin.isDestroyed()) broadcastDiary();
 }
 const AB = {

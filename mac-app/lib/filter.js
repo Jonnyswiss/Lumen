@@ -4,6 +4,10 @@ const path = require('path');
 
 const KEYWORDS = /(porn|hentai|xxx|nsfw|xvideo|xhamster|redtube|youporn|camgirl|livejasmin|chaturbate|stripchat|bongacams|erotik|erotic|fetish|bdsm|onlyfans|fansly|seitensprung|sexkontakt|sexdate|swinger|escort)/i;
 
+// Adressen von Hilfeangeboten enthalten oft «porn», meinen aber das Gegenteil (pornofrei.ch, stoppornography.org, freivonporn.de).
+// Bekannte Pornoseiten bleiben trotzdem gesperrt, weil die Sperrlisten danach noch geprüft werden.
+const HILFE_ADRESSE = /^(porno?-?frei|freivonporn|frei-von-porn|i?stop-?porn(?:ography)?|quit-?porn|nofap|pornosucht(?:-?hilfe)?|pornografiesucht|sexsucht(?:-?hilfe)?|porn-?addiction-?help|pornrecovery)$/i;
+const hilfeAdresse = host => HILFE_ADRESSE.test(host.split('.').slice(-2)[0] || '');
 let base = null, extended = null;
 function loadList(file) {
   return new Set(fs.readFileSync(file, 'utf8').split('\n').map(s => s.trim()).filter(Boolean));
@@ -30,7 +34,7 @@ function check(urlStr, s, dataDir) {
   if (!s.enabled) return 'allow';
   if (inList(host, s.allowlist)) return 'allow';
   if (inList(host, s.blocklist)) return 'block';
-  if (s.blockKeywords && KEYWORDS.test(host)) return 'block';
+  if (s.blockKeywords && KEYWORDS.test(host) && !hilfeAdresse(host)) return 'block';
   if (s.blockDomains && lists(dataDir, s.blockExtended).some(set => inSet(host, set))) return 'block';
   if (s.safeSearch) {
     const r = safeSearch(u, host);
