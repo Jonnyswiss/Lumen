@@ -160,3 +160,11 @@ k.settings('get').then(s => {
 });
 $('fvLink').onclick = e => { e.preventDefault(); k.settings('openFileVault'); };
 show();
+
+// Sprache gleich auf der Willkommensseite wählen; Lumen lädt die Seite danach in der neuen Sprache
+(function () {
+  const box = $('sprache'); if (!box) return;
+  const markieren = l => box.querySelectorAll('button').forEach(b => b.classList.toggle('sel', b.dataset.v === l));
+  markieren(window.LUMEN_LANG || 'de');
+  box.addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (!b || b.dataset.v === (window.LUMEN_LANG || 'de')) return; markieren(b.dataset.v); k.look('set', { sprache: b.dataset.v }); });
+})();

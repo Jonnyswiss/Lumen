@@ -1,4 +1,6 @@
-const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, Notification, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen } = require('electron');
+const { app, BrowserWindow, WebContentsView, webContents, session, protocol, ipcMain, net, Menu, shell, dialog, clipboard, safeStorage: schluesselbundSpeicher, systemPreferences, screen } = require('electron');
+const i18n = require('./lib/i18n'); // Lumen in vier Sprachen: übersetzt Menüs, Dialoge und Mitteilungen
+const { Notification } = i18n.einhaengen(require('electron'));
 const pwLib = require('./lib/passwoerter');
 // Mac: eigener Tresor statt Schlüsselbund, damit macOS nach Updates nicht mehr nach dem Passwort fragt (siehe lib/tresor.js).
 // Windows: Datenverschlüsselung von Windows (fragt nie nach).
@@ -84,12 +86,13 @@ function serveUi(ses) {
     const u = new URL(req.url);
     if (u.pathname.startsWith('/__dl/')) return serveDl(req, u.pathname.slice(6));
     if (u.pathname === '/webapps.js') return new Response(webAppsSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
+    if (u.pathname === '/sprache.js') return new Response(i18n.sprachSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
     if (!file.startsWith(UI)) return new Response('Nicht gefunden', { status: 404 });
     // Diktieren: ONNX-Laufzeit braucht die richtigen Typen für .mjs und .wasm
     const typ = { '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream' }[path.extname(file)];
     if (typ) return net.fetch(pathToFileURL(file).toString()).then(r => new Response(r.body, { status: r.status, headers: { 'Content-Type': typ } }));
-    return net.fetch(pathToFileURL(file).toString());
+    return net.fetch(pathToFileURL(i18n.lokaleDatei(file)).toString());
   });
 }
 
@@ -105,6 +108,12 @@ function serveDl(req, token) {
   return new Response(Readable.toWeb(fs.createReadStream(file, { start, end })), { status, headers });
 }
 
+// Lesemodus-Skript mit den Texten in der Sprache von Lumen
+function readerJs() {
+  let js = require('./lib/reader');
+  for (const k of ['Schliessen', 'Auf dieser Seite gibt es keinen längeren Text zum Lesen.', 'ca. {0} Min. Lesezeit']) js = js.split("'" + k + "'").join(JSON.stringify(i18n.t(k)));
+  return js;
+}
 // ---------- Webseiten übersetzen (über den Übersetzungsdienst von Google, translate.goog) ----------
 const UE_SPRACHEN = [['de', 'Deutsch'], ['en', 'Englisch'], ['fr', 'Französisch'], ['it', 'Italienisch'], ['es', 'Spanisch'], ['pt', 'Portugiesisch'], ['pl', 'Polnisch'], ['hr', 'Kroatisch'], ['sq', 'Albanisch'], ['tr', 'Türkisch']];
 function ohneUebersetzung(url) {
@@ -120,7 +129,7 @@ function mitUebersetzung(url, ziel) {
     const u = new URL(ohneUebersetzung(url)); if (!/^https?:$/.test(u.protocol)) return null;
     const h = u.hostname.replace(/-/g, '--').replace(/\./g, '-');
     const t = new URL('https://' + h + '.translate.goog' + u.pathname + u.search + u.hash);
-    t.searchParams.set('_x_tr_sl', 'auto'); t.searchParams.set('_x_tr_tl', ziel); t.searchParams.set('_x_tr_hl', 'de');
+    t.searchParams.set('_x_tr_sl', 'auto'); t.searchParams.set('_x_tr_tl', ziel); t.searchParams.set('_x_tr_hl', i18n.sprache());
     return t.toString();
   } catch { return null; }
 }
@@ -133,11 +142,13 @@ function uebersetzenMenu(t) {
   if (!/^https?:/.test(url)) return;
   const items = UE_SPRACHEN.map(([c, n]) => ({ label: 'Auf ' + n + ' übersetzen', click: () => { const z = mitUebersetzung(url, c); if (z) wc.loadURL(z); } }));
   if (an) items.unshift({ label: 'Original anzeigen', click: () => { wc.__lumenOriginal = ohneUebersetzung(url); wc.loadURL(wc.__lumenOriginal); } }, { type: 'separator' });
-  items.push({ type: 'separator' }, { label: 'Fremdsprachige Seiten automatisch auf Deutsch', type: 'checkbox', checked: ueLaden() === 'de', click: m => { ueAuto = m.checked ? 'de' : ''; try { fs.writeFileSync(ueFile(), JSON.stringify({ auto: ueAuto })); } catch {} } });
+  items.push({ type: 'separator' }, { label: 'Fremdsprachige Seiten automatisch auf Deutsch', type: 'checkbox', checked: !!ueLaden() && ueLaden() === i18n.sprache(), click: m => { ueAuto = m.checked ? i18n.sprache() : ''; try { fs.writeFileSync(ueFile(), JSON.stringify({ auto: ueAuto })); } catch {} } });
   items.push({ type: 'separator' }, { label: 'Übersetzt wird mit dem Dienst von Google', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
 // Seite meldet ihre Sprache: bei «automatisch» fremdsprachige Seiten einmal übersetzen
+// Texte, die Lumen in Webseiten einblendet, in der gewählten Sprache (nur die angefragten, bekannten Texte)
+ipcMain.on('lumen-inhalt-t', (e, liste) => { e.returnValue = Array.isArray(liste) ? Object.fromEntries(liste.slice(0, 60).filter(k => typeof k === 'string').map(k => [k, i18n.t(k)])) : {}; });
 ipcMain.on('seitensprache', (e, lang) => {
   const ziel = ueLaden(); if (!ziel || typeof lang !== 'string') return;
   const l = lang.toLowerCase().slice(0, 2), url = e.sender.getURL();
@@ -769,9 +780,9 @@ async function kontextMenue(wc, p, art) {
         items.push({ label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => { const i = bookmarks.findIndex(b => b.url === url); if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (wc.getTitle() || url).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
           { label: 'Link der Seite kopieren', click: () => clipboard.writeText(url) },
           { label: 'QR-Code für diese Seite …', enabled: darf, click: () => openPageQ('qr', url) },
-          { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(require('./lib/reader')).catch(() => {}) });
+          { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(readerJs()).catch(() => {}) });
         sep();
-        items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
+        items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, i18n.sprache()) });
       } else sep();
       items.push(kmSprechen.has(wc.id) ? { label: 'Vorlesen stoppen', click: () => { kmSprechen.delete(wc.id); wc.executeJavaScript('speechSynthesis.cancel()').catch(() => {}); } }
         : { label: 'Seite vorlesen', click: async () => { let t = ''; try { t = await wc.executeJavaScript("((document.querySelector('article')||document.querySelector('main')||document.body).innerText||'').slice(0,20000)"); } catch {} kmVorlesen(wc, t); } },
@@ -913,7 +924,7 @@ ipcMain.handle('ui', (e, cmd, arg) => {
     case 'openDiary': openDiary(); break;
     case 'openHistory': openHistory(); break;
     case 'openCalendar': openPage('kalender', 'Lumen – Kalender', 1040, 820); break;
-    case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); break; }
+    case 'reader': { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(readerJs()).catch(() => {}); break; }
     case 'openStatus': openPage('status', 'Lumen – Status', 640, 760); break;
     case 'openWarum': openPage('warum'); break;
     case 'openDatenschutz': openPage('datenschutz'); break;
@@ -1052,7 +1063,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
     case 'q': if (['nachschlagen', 'uebersetzer', 'rechner', 'qr'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
     case 'aktion':
       if (arg.k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
-      else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } }
+      else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } }
       else if (arg.k === 'lesezeichen') { closeInner(); win.webContents.send('do', 'toggleBookmark'); }
       else if (arg.k === 'werbeblocker') setTimeout(() => werbeMenu(active()), 50);
       break;
@@ -1239,7 +1250,7 @@ function anfrageErstellen(wc, arg) {
   const daten = { a, z: ziel, u: kanal ? 'Telegram ' + kanal : zeig.slice(0, 90), k: ANFRAGE_ARTEN[String(arg.art || '')] || '', g: String(arg.grund || '').trim().slice(0, 200), n: begleiterName(), t: Date.now() };
   const link = begleiter.link('a', begleiter.enc(daten));
   const text = `Hallo, Lumen hat ${kanal ? 'einen Telegram-Kanal' : 'eine Seite'} gesperrt, die ich gerne öffnen möchte.${daten.g ? ' Grund: ' + daten.g : ''}\n\nBitte schau sie dir im Lumen Begleiter an und schick mir den Antwort-Code:\n${link}`;
-  if (arg.weg === 'mail') { if (s.reportEmail) shell.openExternal(`mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent('Lumen: Bitte um Freigabe')}&body=${encodeURIComponent(text)}`); else clipboard.writeText(text); }
+  if (arg.weg === 'mail') { if (s.reportEmail) shell.openExternal(`mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent(i18n.t('Lumen: Bitte um Freigabe'))}&body=${encodeURIComponent(i18n.t(text))}`); else clipboard.writeText(text); }
   else clipboard.writeText(text);
   return { ok: true, mail: arg.weg === 'mail' && !!s.reportEmail, kopiert: arg.weg !== 'mail' || !s.reportEmail };
 }
@@ -1330,14 +1341,14 @@ let wegeAr = null;
 const arJetzt = () => (lookLoad().ausrichtung || 'katholisch');
 function arUeberlagern(name, def, ar = arJetzt()) {
   if (!def || ar === 'katholisch') return def;
-  if (!wegeAr) { try { wegeAr = JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'wege-ausrichtung.json'), 'utf8')); } catch { wegeAr = {}; } }
+  if (!wegeAr) { try { wegeAr = JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'wege-ausrichtung.json')), 'utf8')); } catch { wegeAr = {}; } }
   const o = wegeAr[name] || {}, c = o.christlich || {}, x = { ...def, ...c, tage: def.tage.map((t, i) => ({ ...t, ...((c.tage || {})[i + 1] || {}) })) };
   delete x.fest;
-  if (ar === 'ohne') { Object.assign(x, { ...o.ohne, tage: x.tage }); x.tage = x.tage.map(t => ({ ...t, g: 'Nimm dir eine Minute Stille. Atme ruhig, lies das Wort von heute noch einmal und denk an deine Frage.', stille: true })); }
+  if (ar === 'ohne') { Object.assign(x, { ...o.ohne, tage: x.tage }); x.tage = x.tage.map(t => ({ ...t, g: i18n.t('Nimm dir eine Minute Stille. Atme ruhig, lies das Wort von heute noch einmal und denk an deine Frage.'), stille: true })); }
   return x;
 }
 function progDefs() {
-  if (!progCache) { try { progCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'programme.json'), 'utf8')) }; } catch { progCache = { katholisch: {} }; } }
+  if (!progCache) { try { progCache = { katholisch: JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'programme.json')), 'utf8')) }; } catch { progCache = { katholisch: {} }; } }
   const ar = arJetzt();
   if (!progCache[ar]) progCache[ar] = Object.fromEntries(Object.entries(progCache.katholisch).map(([id, d]) => [id, arUeberlagern(id, d, ar)]));
   return progCache[ar];
@@ -1369,7 +1380,7 @@ function alleProgInfos(dd) {
 // Wege durchs Kirchenjahr: starten von selbst in ihrer Zeit (Advent; Fastenzeit folgt)
 let kwCache = null;
 function kirchenweg(d = new Date()) {
-  if (!kwCache) { try { kwCache = { katholisch: JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'kirchenweg.json'), 'utf8')) }; } catch { kwCache = { katholisch: {} }; } }
+  if (!kwCache) { try { kwCache = { katholisch: JSON.parse(fs.readFileSync(i18n.lokaleDatei(path.join(__dirname, 'ui', 'kirchenweg.json')), 'utf8')) }; } catch { kwCache = { katholisch: {} }; } }
   const ar0 = arJetzt(); if (!kwCache[ar0]) kwCache[ar0] = { advent: arUeberlagern('advent', kwCache.katholisch.advent, ar0), fasten: arUeberlagern('fasten', kwCache.katholisch.fasten, ar0) };
   const KW = kwCache[ar0];
   const y = d.getFullYear(), t = new Date(y, d.getMonth(), d.getDate()), w24 = new Date(y, 11, 24).getDay();
@@ -3277,8 +3288,8 @@ ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
         else if (r && r.type === 'disambiguation') res.mehrdeutig = true;
       } catch {}
     };
-    await hol('de'); if (!res.eintraege.length) await hol('en');
-    try { const r = await wxJson(`https://de.wiktionary.org/w/api.php?action=query&format=json&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles=${encodeURIComponent(w)}`);
+    await hol(i18n.sprache()); if (!res.eintraege.length && i18n.sprache() !== 'en') await hol('en');
+    if (i18n.sprache() === 'de') try { const r = await wxJson(`https://de.wiktionary.org/w/api.php?action=query&format=json&prop=extracts&explaintext=1&exsectionformat=plain&redirects=1&titles=${encodeURIComponent(w)}`);
       const pg = Object.values((r.query || {}).pages || {})[0];
       if (pg && pg.extract) { const m = /Bedeutungen:\s*\n([\s\S]*?)\n\s*(Abkürzungen|Herkunft|Synonyme|Sinnverwandte|Gegenwörter|Beispiele):/.exec(pg.extract); const bed = (m ? m[1] : '').split('\n').map(x => x.trim()).filter(Boolean).slice(0, 6).join('\n');
         if (bed && !textfilter.bad(bed, true)) res.eintraege.unshift({ quelle: 'Wiktionary', titel: pg.title, text: bed, url: 'https://de.wiktionary.org/wiki/' + encodeURIComponent(pg.title) }); }
@@ -3623,7 +3634,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
       return pinFehler(r) ? { ok, error: pinFehler(r) } : { ok };
     }
     case 'lock': unlockedUntil.delete(wc.id); return { ok: true };
-    case 'report': { if (!isUnlocked(wc)) return { ok: false }; const r = weekReport(); const p = riskProfile(); return { ok: true, report: r, text: reportText(r), risk: describeSlots(p) }; }
+    case 'report': { if (!isUnlocked(wc)) return { ok: false }; const r = weekReport(); const p = riskProfile(); return { ok: true, report: r, text: i18n.t(reportText(r)), risk: describeSlots(p) }; }
     case 'apps': {
       if (!isUnlocked(wc)) return { ok: false };
       return { ok: true, apps: plattform.WIN ? await listWinApps() : await listMacApps() };
@@ -3661,7 +3672,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
           if (st.status === 'wartet') { removalJob({ cmd: 'senden' }); await removalWait(x => x && x.status === 'gesendet'); }
           const text = removalText(info.codes);
           if (arg === 'copy') clipboard.writeText(text);
-          else if (info.email) shell.openExternal(`mailto:${encodeURIComponent(info.email)}?subject=${encodeURIComponent('Lumen: Antrag zum Entfernen')}&body=${encodeURIComponent(text)}`);
+          else if (info.email) shell.openExternal(`mailto:${encodeURIComponent(info.email)}?subject=${encodeURIComponent(i18n.t('Lumen: Antrag zum Entfernen'))}&body=${encodeURIComponent(i18n.t(text))}`);
           else clipboard.writeText(text);
         }
         if (cmd === 'removalCode') {
@@ -3755,7 +3766,16 @@ function macVorname() {
 }
 function lookOut() { const l = lookLoad(); return { ...l, modus: (s && s.modus) || 'kampf', anzeigeName: l.name != null ? l.name : (pfS().available() && pfS().vorname()) || macVorname(), bilder: LOOK_BILDER }; }
 function lookBroadcast() { const out = lookOut(); for (const w of require('electron').webContents.getAllWebContents()) if (!w.isDestroyed() && w.getURL().startsWith('lumen://app/')) w.send('look-changed', out); return out; }
-function lookLoad() { if (!lookCache) { try { lookCache = { ...LOOK_DEFAULT, ...JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')) }; } catch { lookCache = { ...LOOK_DEFAULT }; } } return lookCache; }
+function lookLoad() {
+  if (!lookCache) {
+    let gespeichert = {};
+    try { gespeichert = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'darstellung.json'), 'utf8')); } catch {}
+    lookCache = { ...LOOK_DEFAULT, ...gespeichert };
+    // Sprache: beim ersten Start die des Systems (bestehende Installationen bleiben Deutsch)
+    if (!gespeichert.sprache) lookCache.sprache = Object.keys(gespeichert).length ? 'de' : i18n.systemSprache(app);
+  }
+  return lookCache;
+}
 // Übernimmt nur gültige Werte aus arg (Darstellungsseite, Assistent, Abgleich zwischen Geräten)
 function lookPruefen(l, arg) {
   if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
@@ -3788,16 +3808,31 @@ ipcMain.handle('look', (e, cmd, arg) => {
   const url = e.sender.getURL() || '';
   if (!url.startsWith('lumen://app/')) return null;
   if (cmd === 'get') return lookOut();
-  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}) };
+  if (cmd === 'set' && arg && url.startsWith('lumen://app/wizard')) arg = { ...(typeof arg.name === 'string' ? { name: arg.name } : {}), ...(arg.ausrichtung ? { ausrichtung: arg.ausrichtung } : {}), ...(arg.sprache ? { sprache: arg.sprache } : {}) };
   if (cmd === 'set' && arg && url.startsWith('lumen://app/patron')) arg = { patron: arg.patron, ...(arg.jahresheiliger ? { jahresheiliger: arg.jahresheiliger } : {}), ...(arg.novene ? { novene: arg.novene } : {}) };
   if (cmd === 'set' && arg && (url.startsWith('lumen://app/darstellung') || url.startsWith('lumen://app/wizard') || url.startsWith('lumen://app/patron'))) {
     const l = lookPruefen({ ...lookLoad() }, arg);
+    const neueSprache = l.sprache !== i18n.sprache();
     lookCache = l;
     try { fs.writeFileSync(path.join(app.getPath('userData'), 'darstellung.json'), JSON.stringify(l)); } catch {}
+    if (neueSprache) { spracheWechseln(l.sprache); return lookOut(); }
     return lookBroadcast();
   }
   return null;
 });
+
+// Sprache wechseln: Wörterbuch laden, Menü neu bauen, alle Lumen-Seiten neu laden
+function spracheWechseln(l) {
+  i18n.setzen(l);
+  progCache = null; wegeAr = null; kwCache = null;
+  try { buildMenu(); } catch {}
+  for (const w of require('electron').webContents.getAllWebContents()) {
+    if (w.isDestroyed()) continue;
+    const u = w.getURL();
+    if (u.startsWith('lumen://app/') && !u.startsWith('lumen://app/classifier')) w.reloadIgnoringCache();
+    else if (/^https?:/.test(u)) w.send('lumen-sprache', l);
+  }
+}
 
 function broadcast(ch, data) {
   for (const w of BrowserWindow.getAllWindows()) if (!w.isDestroyed()) w.webContents.send(ch, data);
@@ -3904,7 +3939,7 @@ function weekReport(endKey = todayStr()) {
   return r;
 }
 function reportText(r) {
-  const f = k => new Date(k + 'T12:00:00').toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
+  const f = k => new Date(k + 'T12:00:00').toLocaleDateString(i18n.locale(), { day: 'numeric', month: 'long' });
   return `Lumen-Wochenbericht vom ${f(r.from)} bis ${f(r.to)}\n\n` +
     (glaube() ? '' : `Tage in Reinheit: ${r.rein} von 7${r.vorher ? ` (davon ${r.vorher} vor Lumen nachgetragen)` : ''} (aktueller Lauf: ${r.streak} Tage)\n` +
     `Gefallen: ${r.gefallen}, nicht eingetragen: ${r.offen}\n` +
@@ -3947,8 +3982,8 @@ async function sendReport(manual = false) {
   const b = berichtLoad(); b.lastReport = todayStr(); berichtSave();
   const r = weekReport();
   let link = ''; try { link = await begleiterBerichtLink(r); } catch {}
-  const body = reportText(r) + (link ? `\n\nÜbersichtlich im Lumen Begleiter ansehen:\n${link}` : '');
-  const url = `mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent('Lumen-Wochenbericht')}&body=${encodeURIComponent(body)}`;
+  const body = i18n.t(reportText(r)) + (link ? '\n\n' + i18n.t('Übersichtlich im Lumen Begleiter ansehen:') + `\n${link}` : '');
+  const url = `mailto:${encodeURIComponent(s.reportEmail)}?subject=${encodeURIComponent(i18n.t('Lumen-Wochenbericht'))}&body=${encodeURIComponent(body)}`;
   shell.openExternal(url);
   if (!manual && Notification.isSupported()) new Notification({ title: 'Wochenbericht bereit', body: 'Die E-Mail an deine Vertrauensperson ist vorbereitet. Bitte abschicken.' }).show();
   return true;
@@ -4223,7 +4258,7 @@ function buildMenu() {
     { label: 'Lesezeichen', submenu: [
       { label: 'Lesezeichen setzen oder entfernen', accelerator: 'CmdOrCtrl+D', click: () => win && win.webContents.send('do', 'toggleBookmark') },
       { label: 'Verlauf', accelerator: 'CmdOrCtrl+Y', click: openHistory },
-      { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } },
+      { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(readerJs()).catch(() => {}); } },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
     { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Tastenkürzel und Bedienung ohne Maus', accelerator: 'CmdOrCtrl+/', click: () => { if (!locked && !overlay) pageWins.hilfe = innerPage('hilfe', '#tasten'); } }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
@@ -4287,6 +4322,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  i18n.setzen(lookLoad().sprache);
   { const pm = require('electron').powerMonitor; for (const ev of ['lock-screen', 'suspend', 'user-did-resign-active']) pm.on(ev, () => privatSperren()); } // Bildschirm gesperrt, Ruhezustand, Benutzer gewechselt
   settings.init(app.getPath('userData'));
   s = settings.load();

@@ -110,7 +110,7 @@ function waehrung() {
   const r = umrechnen(b, von, zu); $('wErg').textContent = Number.isFinite(r) ? geld(r) : '–';
   const q = $('wQuelle'); q.textContent = '';
   const eins = umrechnen(1, von, zu);
-  q.append(document.createTextNode(`1 ${von} = ${nf(eins, 4)} ${zu} · Kurse der Europäischen Zentralbank vom ${new Date(kurse.datum + 'T12:00').toLocaleDateString('de-CH')}${kurse.alt ? ' (ohne Internet: zuletzt geholte Kurse)' : ''}. Nur zur Orientierung, Banken rechnen mit eigenen Kursen.`));
+  q.append(document.createTextNode(`1 ${von} = ${nf(eins, 4)} ${zu} · Kurse der Europäischen Zentralbank vom ${new Date(kurse.datum + 'T12:00').toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'))}${kurse.alt ? ' (ohne Internet: zuletzt geholte Kurse)' : ''}. Nur zur Orientierung, Banken rechnen mit eigenen Kursen.`));
   const nb = document.createElement('button'); nb.className = 'sec'; nb.textContent = 'Kurse neu holen'; nb.onclick = () => kurseLaden(true); q.append(nb);
   const l = $('wListe'); l.textContent = '';
   const alle = Object.keys(WN).filter(c => kursVon(c) && c !== von);

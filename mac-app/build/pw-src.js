@@ -1,6 +1,7 @@
 // Passwortspeicher auf Webseiten: anbieten zu speichern, mit einem Tipp ausfüllen.
 // Läuft in der isolierten Welt des Preloads; Knöpfe liegen in einem geschlossenen Shadow-DOM.
 const { ipcRenderer } = require('electron');
+const lt = require('./lt.js');
 const call = (cmd, arg) => ipcRenderer.invoke('pw', cmd, arg).catch(() => null);
 const CSS = `
 :host{all:initial}
@@ -59,26 +60,26 @@ async function scan() {
   const r = ui(); if (chip) chip.remove();
   chip = document.createElement('button'); chip.className = 'chip'; chipFor = pw;
   if (accounts.length && !isNew) {
-    chip.textContent = '🔑 ' + (accounts.length === 1 ? 'Anmelden als ' + (accounts[0].user || 'gespeichert') : 'Gespeicherte Anmeldung wählen');
+    chip.textContent = '🔑 ' + (accounts.length === 1 ? lt('Anmelden als {0}', accounts[0].user || 'gespeichert') : lt('Gespeicherte Anmeldung wählen'));
     chip.onclick = ev => {
       ev.preventDefault(); ev.stopPropagation();
       if (accounts.length === 1) return fill(pw, accounts[0]);
       closeMenu(); menu = document.createElement('div'); menu.className = 'menu';
-      for (const a of accounts) { const b = document.createElement('button'); b.textContent = a.user || '(ohne Benutzername)'; b.onclick = () => fill(pw, a); menu.append(b); }
+      for (const a of accounts) { const b = document.createElement('button'); b.textContent = a.user || lt('(ohne Benutzername)'); b.onclick = () => fill(pw, a); menu.append(b); }
       r.append(menu); const cr = chip.getBoundingClientRect(); menu.style.top = (cr.bottom + scrollY + 4) + 'px'; menu.style.left = (cr.left + scrollX) + 'px';
     };
   } else if (isNew) {
-    chip.textContent = '🔑 Starkes Passwort vorschlagen';
-    chip.onclick = async ev => { ev.preventDefault(); ev.stopPropagation(); const g = await call('gen'); if (!g) return; for (const p of pws) setVal(p, g); chip.textContent = '🔑 Vorgeschlagen. Lumen bietet das Speichern an.'; };
+    chip.textContent = lt('🔑 Starkes Passwort vorschlagen');
+    chip.onclick = async ev => { ev.preventDefault(); ev.stopPropagation(); const g = await call('gen'); if (!g) return; for (const p of pws) setVal(p, g); chip.textContent = lt('🔑 Vorgeschlagen. Lumen bietet das Speichern an.'); };
   } else { chip.remove(); chip = null; return; }
   r.append(chip); place(chip, pw);
 }
 function toast(o) {
   const r = ui(); const t = document.createElement('div'); t.className = 'toast';
-  const b = document.createElement('b'); b.textContent = o.state === 'changed' ? 'Passwort in Lumen aktualisieren?' : 'Passwort in Lumen speichern?';
-  const sm = document.createElement('small'); sm.textContent = o.host + (o.user ? ' · ' + o.user : '') + ' · verschlüsselt';
+  const b = document.createElement('b'); b.textContent = lt(o.state === 'changed' ? 'Passwort in Lumen aktualisieren?' : 'Passwort in Lumen speichern?');
+  const sm = document.createElement('small'); sm.textContent = lt('{0}{1} · verschlüsselt', o.host, o.user ? ' · ' + o.user : '');
   const row = document.createElement('div'); row.className = 'row';
-  const mk = (txt, action, p) => { const x = document.createElement('button'); x.textContent = txt; if (p) x.className = 'p'; x.onclick = async () => { await call('decide', { token: o.token, action }); t.remove(); }; return x; };
+  const mk = (txt, action, p) => { const x = document.createElement('button'); x.textContent = lt(txt); if (p) x.className = 'p'; x.onclick = async () => { await call('decide', { token: o.token, action }); t.remove(); }; return x; };
   row.append(mk(o.state === 'changed' ? 'Aktualisieren' : 'Speichern', 'save', true), mk('Nicht jetzt', 'later'));
   if (o.state === 'new') row.append(mk('Nie für diese Seite', 'never'));
   t.append(b, sm, row); r.append(t);

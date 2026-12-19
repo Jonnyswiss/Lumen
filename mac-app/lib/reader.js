@@ -44,7 +44,7 @@ module.exports = `(() => {
   if (total < 600) { const p = document.createElement('p'); p.className = 'none'; p.textContent = 'Auf dieser Seite gibt es keinen längeren Text zum Lesen.'; art.append(p); }
   else {
     const h = document.createElement('h1'); h.textContent = title.trim(); art.append(h);
-    const src = document.createElement('div'); src.className = 'src'; src.textContent = location.hostname.replace(/^www\\./, '') + ' · ca. ' + Math.max(1, Math.round(total / 1100)) + ' Min. Lesezeit'; art.append(src);
+    const src = document.createElement('div'); src.className = 'src'; src.textContent = location.hostname.replace(/^www\\./, '') + ' · ' + 'ca. {0} Min. Lesezeit'.replace('{0}', Math.max(1, Math.round(total / 1100))); art.append(src);
     let skipFirstH1 = true;
     for (const [tag, t] of blocks) {
       if (tag === 'H1' && skipFirstH1 && t.trim() === title.trim()) { skipFirstH1 = false; continue; }

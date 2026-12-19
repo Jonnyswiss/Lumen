@@ -77,7 +77,7 @@ async function zeigeErgebnis(roh, quelle) {
 function zeigeZuletzt() {
   const z = $('zuletzt'); z.textContent = ''; $('zlKarte').classList.toggle('hidden', !zuletzt.length);
   for (const x of zuletzt) {
-    const d = deute(x.t), b = el('button'); b.append(el('span', '', d.text || (d.felder && d.felder[0] && d.felder[0][1]) || d.titel), el('small', '', d.titel + ' · ' + new Date(x.z).toLocaleDateString('de-CH')));
+    const d = deute(x.t), b = el('button'); b.append(el('span', '', d.text || (d.felder && d.felder[0] && d.felder[0][1]) || d.titel), el('small', '', d.titel + ' · ' + new Date(x.z).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'))));
     b.onclick = () => zeigeErgebnis(x.t); z.append(b);
   }
 }

@@ -348,7 +348,7 @@ function panelZeigen() {
     const foto = el('button', 'sec breit', 'Aus Foto oder Scan …'); foto.onclick = unterschriftFoto; P.append(foto);
     lab('Schnell einfügen');
     const r = el('div', 'reihe');
-    const heute = new Date().toLocaleDateString('de-CH', { day: '2-digit', month: '2-digit', year: 'numeric' });
+    const heute = new Date().toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: '2-digit', month: '2-digit', year: 'numeric' });
     for (const [label, fn] of [['Datum ' + heute, () => ({ typ: 'text', text: heute, groesse: 12 })], ['✓ Häkchen', () => ({ typ: 'form', form: 'haken', w: 14, h: 12 })], ['✗ Kreuz', () => ({ typ: 'form', form: 'kreuz', w: 11, h: 11 })], ['Initialen', null]]) {
       const b = el('button', 'chip', label);
       b.onclick = async () => {

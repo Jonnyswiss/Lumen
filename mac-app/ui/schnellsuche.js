@@ -50,6 +50,8 @@ function hl(text, q) {
   return esc(t.slice(0, i)) + '<mark>' + esc(t.slice(i, i + q.length)) + '</mark>' + esc(t.slice(i + q.length));
 }
 // Punkte: Anfang des Namens > Wortanfang > irgendwo > Suchwort > Buchstabenfolge
+// Suchwörter auch in der gewählten Sprache
+const tw = w => { w = w || ''; const x = window.t && window.LUMEN_LANG && window.LUMEN_LANG !== 'de' ? window.t(w) : ''; return x && x !== w ? w + ' ' + x : w; };
 function punkte(q, name, worte) {
   const n = norm(name), w = norm(worte || ''); q = norm(q).trim();
   if (!q) return 1;
@@ -83,7 +85,7 @@ function bibelRef(q) {
   if (!m) return null;
   const n = norm(m[1]).replace(/[\s.]/g, '');
   if (n.length < 2) return null;
-  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
+  const b = BIB.find(x => norm(x[2]).replace(/[\s.]/g, '') === n) || BIB.find(x => x[5] && norm(x[5]).replace(/[\s.]/g, '') === n) || (m[2] || n.length >= 4 ? BIB.find(x => norm(x[1]).replace(/^das(\d)?buch(der|des)?/, '$1').replace(/[\s.]/g, '').startsWith(n) || norm(x[1]).replace(/[\s.]/g, '').includes(n)) : null);
   if (!b) return null;
   const c = Math.max(1, Math.min(+(m[2] || 1), b[3])), v = +(m[3] || 0);
   return { b, c, v, ref: encodeURIComponent(b[2]) + '/' + c + (v ? '/' + v : ''), titel: b[2] + ' ' + c + (v ? ',' + v : ''), name: b[1] };
@@ -110,7 +112,7 @@ function sammeln() {
   // Bibelstelle zuerst, wenn eine Zahl dabei ist (sonst würde «Joh» nur die Seite finden)
   const r = !gesperrt && q && !urlArtig ? bibelRef(q) : null;
   if (r && /\d/.test(q)) add('Bibel', [{ art: 'bibel', ref: r.ref, ic: 'bibel', titel: r.titel, sub: r.name, vers: r }]);
-  const s = seiten().map(x => ({ ...x, p: punkte(q, x.name, (WORTE[x.k] || '') + ' ' + x.sub) })).filter(x => x.p > 0);
+  const s = seiten().map(x => ({ ...x, p: punkte(q, x.name, tw(WORTE[x.k]) + ' ' + x.sub) })).filter(x => x.p > 0);
   if (!q) {
     const vor = ['home', 'tagebuch', 'heute', 'bibel', 'kalender', 'programm'];
     add('Vorschläge', vor.map(k => s.find(x => x.k === k)).filter(Boolean).map(x => ({ art: 'seite', k: x.k, ic: x.ic || x.k, titel: x.name, sub: x.sub })));
@@ -121,7 +123,7 @@ function sammeln() {
   }
   s.sort((a, b) => b.p - a.p);
   add('Werkzeuge und Seiten', s.slice(0, 6).map(x => ({ art: 'seite', k: x.k, ic: x.ic || x.k, titel: x.name, sub: x.sub, p: x.p })));
-  const e = EINST.map(([sec, name, w]) => ({ sec, name, p: punkte(q, name, w + ' einstellungen') })).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
+  const e = EINST.map(([sec, name, w]) => ({ sec, name, p: punkte(q, name, tw(w) + ' einstellungen') })).filter(x => x.p > 0).sort((a, b) => b.p - a.p);
   const es = e.slice(0, 3).map(x => ({ art: 'einst', sec: x.sec, ic: 'settings', titel: x.name, sub: 'Schutz und Filter · mit Passwort der Vertrauensperson', p: x.p }));
   const ue = punkte(q, 'Einstellungen', 'optionen übersicht'), sf = punkte(q, 'Schutz und Filter', 'vertrauensperson passwort');
   if (ue > 0) es.unshift({ art: 'seite', k: 'einstellungen', ic: 'settings', titel: 'Einstellungen', sub: 'Übersicht aller Einstellungen', p: ue });

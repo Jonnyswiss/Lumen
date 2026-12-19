@@ -16,7 +16,7 @@ Wer in einer akuten Krise ist, wendet sich an die Dargebotene Hand (Telefon 143)
 ## Urheberrecht und Quellen
 
 - Programmcode: © Jonathan Schweizer, MIT-Lizenz.
-- Bibeltext: Allioli-Bibel (1914), gemeinfrei.
+- Bibeltext: Allioli-Bibel (1914); in den anderen Sprachen Crampon (1923), Martini (1781) und Douay-Rheims (Challoner-Ausgabe 1752), alle gemeinfrei.
 - Schriften: Fraunces und Nunito, SIL Open Font License.
 - Hintergrundbilder: Pexels (Pexels-Lizenz); Fotografen und Quellen stehen bei jedem Bild unter Darstellung.
 - Karten: © OpenStreetMap-Mitwirkende (ODbL); Luftbilder © Esri. Fahrplandaten: transport.opendata.ch.

@@ -1,6 +1,7 @@
 // «YouTube in Ruhe»: keine Empfehlungen, keine Shorts, kein Autoplay, keine Kommentare.
 // Suche, Abos und das Video selbst bleiben. Der Bild- und Videofilter läuft wie überall weiter.
 const { ipcRenderer, webFrame } = require('electron');
+const lt = require('./lt.js');
 const CSS = `
 ytd-browse[page-subtype="home"] #primary, ytd-browse[page-subtype="home"] ytd-rich-grid-renderer,
 #secondary #related, ytd-watch-next-secondary-results-renderer, #related.ytd-watch-flexy,
@@ -20,9 +21,9 @@ function homeNote() {
   if (!host) return;
   const d = document.createElement('div'); d.id = 'lumen-yt-home';
   d.style.cssText = 'max-width:560px;margin:80px auto;padding:28px 30px;border-radius:20px;background:#fffdf9;border:1px solid #eadfcd;color:#26304f;font:15px/1.55 -apple-system,Helvetica,sans-serif;text-align:center';
-  const h = document.createElement('div'); h.textContent = 'YouTube in Ruhe'; h.style.cssText = 'font:600 22px Georgia,serif;margin-bottom:8px';
-  const p = document.createElement('p'); p.textContent = 'Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder öffne deine Abos.';
-  const a = document.createElement('a'); a.href = '/feed/subscriptions'; a.textContent = 'Meine Abos öffnen'; a.style.cssText = 'display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600';
+  const h = document.createElement('div'); h.textContent = lt('YouTube in Ruhe'); h.style.cssText = 'font:600 22px Georgia,serif;margin-bottom:8px';
+  const p = document.createElement('p'); p.textContent = lt('Lumen zeigt hier keine Empfehlungen. Such oben gezielt nach einem Video oder öffne deine Abos.');
+  const a = document.createElement('a'); a.href = '/feed/subscriptions'; a.textContent = lt('Meine Abos öffnen'); a.style.cssText = 'display:inline-block;margin-top:10px;padding:9px 16px;border-radius:12px;background:#a8781f;color:#fff;text-decoration:none;font-weight:600';
   d.append(h, p, a); host.prepend(d);
 }
 function noAutoplay() {
