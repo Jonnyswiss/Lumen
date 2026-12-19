@@ -15,6 +15,8 @@ async function start() {
   document.body.classList.remove('einrichten'); $('setup').classList.add('hidden');
   for (const id of ['konten', 'listeBox', 'lesen']) $(id).classList.remove('hidden');
   if (sel.konto !== 'alle' && !konten.some(k => k.id === sel.konto)) sel = { konto: 'alle', fach: 'INBOX' };
+  if (konten.length === 1 && sel.konto === 'alle') sel = { konto: konten[0].id, fach: 'INBOX' };
+  ordnerGeholt = false;
   kontenZeigen(); laden();
 }
 // Konten klar unterscheiden (Wunsch 19.12.): jedes Konto ist eine eigene Gruppe mit Farbe und Symbol,
@@ -108,14 +110,14 @@ function zeigeListe(info) {
   if (aliasF) l = l.filter(m => String(m.an || '').toLowerCase() === aliasF);
   if (q) l = list.filter(m => (m.subject + ' ' + m.von + ' ' + m.adresse + ' ' + m.vorschau).toLowerCase().includes(q));
   const sk = kontoVon(sel.konto);
-  let h = konten.length > 1 || sel.fach !== 'INBOX' ? `<div class="lkopf" style="--kf:${esc(sel.konto === 'alle' ? 'var(--fg)' : kFarbe(sk))}">${sel.konto === 'alle' ? '<span class="stapel">' + konten.slice(0, 4).map(k => `<i style="background:${esc(kFarbe(k))}"></i>`).join('') + '</span><b>Alle Posteingänge</b>' : abzeichen(sk, 22) + `<b>${esc(sk.titel || '')}</b><span>· ${esc(aliasF || (filter === 'werbung' ? 'Werbung' : fachName(sel.fach)))}</span>`}</div>` : '', g = '';
+  let h = konten.length > 1 || sel.fach !== 'INBOX' ? `<div class="lkopf" style="--kf:${esc(sel.konto === 'alle' ? 'var(--fg)' : kFarbe(sk))}">${sel.konto === 'alle' ? '<span class="stapel">' + konten.slice(0, 4).map(k => `<i style="background:${esc(kFarbe(k))}"></i>`).join('') + '</span><b>Alle Posteingänge</b>' : abzeichen(sk, 22) + `<b>${esc(sk.titel || '')}</b><span class="fach">${esc(aliasF || (filter === 'werbung' ? 'Werbung' : fachName(sel.fach)))}</span>`}</div>` : '', g = '';
   for (const m of l) {
     const gg = gruppe(m.date); if (gg !== g) { g = gg; h += `<div class="tag">${gg}</div>`; }
     const k = kontoVon(m.konto); const name = ['sent', 'drafts'].includes(sel.fach) ? (m.an || m.von) : m.von;
     const mehr = konten.length > 1;
     h += `<div class="m${m.seen ? '' : ' ug'}${mehr ? ' mk' : ''}${cur && cur.uid === m.uid && cur.konto === m.konto ? ' an' : ''}" data-i="${list.indexOf(m)}" style="--kf:${esc(kFarbe(k))}"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div class="mi"><div class="r1"><b>${esc(name)}</b><span>${esc(zeit(m.date))}</span></div><div class="su">${esc(m.subject || '(ohne Betreff)')}</div><div class="pv">${mehr && sel.konto === 'alle' ? `<span class="chip" title="${esc(k.user || '')}">${esc(k.titel || '')}</span>` : ''}${esc(m.vorschau)}</div></div></div>`;
   }
-  if (!l.length) h += `<div class="info">${aliasF ? 'Keine Mails an diese Adresse.' : q ? 'Nichts gefunden.' : filter === 'werbung' ? 'Keine Werbung.' : filter === 'ungelesen' ? 'Alles gelesen.' : 'Keine Mails.'}</div>`;
+  if (!l.length) h += `<div class="info">${aliasF ? 'Keine Mails an diese Adresse.' : q ? 'Nichts gefunden.' : filter === 'werbung' ? 'Keine Werbung.' : filter === 'ungelesen' ? 'Alles gelesen.' : sel.fach === 'drafts' ? 'Keine Entwürfe.' : 'Keine Mails.'}</div>`;
   if (info) h += `<div class="info">${esc(info)}</div>`;
   box.innerHTML = h;
   for (const el of box.querySelectorAll('.m[data-i]')) el.onclick = () => lesen(list[+el.dataset.i], el);
@@ -152,7 +154,7 @@ async function lesen(m, el) {
   const name = String(r.from || '').replace(/<.*>/, '').replace(/"/g, '').trim() || r.fromAddr;
   const k = kontoVon(m.konto);
   box.innerHTML = `<h2>${esc(r.subject || '(ohne Betreff)')}</h2>
-    <div class="kopf"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div><b>${esc(name)}</b>${r.fromAddr && r.fromAddr !== name ? ` <span class="small" style="color:var(--mut)">&lt;${esc(r.fromAddr)}&gt;</span>` : ''}<small>${konten.length > 1 ? `<span class="chip" style="--kf:${esc(kFarbe(k))}">${esc(k.titel || r.kontoUser)} · ${esc(fachName(sel.konto === 'alle' ? 'INBOX' : sel.fach))}</span> ` : ''}${esc(new Date(r.date).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'medium', timeStyle: 'short' }))}</small></div></div>
+    <div class="kopf"><div class="av" style="background:${farbe(name)}">${esc(kuerzel(name))}</div><div><b>${esc(name)}</b>${r.fromAddr && r.fromAddr !== name ? ` <span class="small" style="color:var(--mut)">&lt;${esc(r.fromAddr)}&gt;</span>` : ''}<small>${konten.length > 1 ? `<span class="chip" style="--kf:${esc(kFarbe(k))}">${esc(k.titel || r.kontoUser)}<span class="fach">${esc(fachName(sel.konto === 'alle' ? 'INBOX' : sel.fach))}</span></span> ` : ''}${esc(new Date(r.date).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'medium', timeStyle: 'short' }))}</small></div></div>
     <div class="akt">${sel.fach === 'drafts' ? '<button id="rWeiter">✎ Weiter schreiben</button>' : ''}<button id="rAnt">↩ Antworten</button><button id="rWei">↪ Weiterleiten</button><button id="rDel">🗑 Löschen</button></div>
     <div class="pruef${r.hidden ? ' aus' : ''}">${r.hidden ? `Beim Öffnen geprüft: ${r.hidden} Bild${r.hidden > 1 ? 'er' : ''} ausgeblendet` : r.shown ? `✓ Beim Öffnen geprüft: ${r.shown} Bild${r.shown > 1 ? 'er' : ''} unbedenklich` : '✓ Beim Öffnen geprüft'}</div>`;
   const zitat = (r.text || '').split('\n').map(l => '> ' + l).join('\n');
@@ -203,7 +205,7 @@ function kontoVerwalten(id) {
 }
 function compose(o) {
   reply = o || {}; $('compose').classList.add('show'); $('cErr').textContent = '';
-  $('cTitle').textContent = o && o.inReplyTo ? 'Antworten' : o && /^Wg:/.test(o.subject || '') ? 'Weiterleiten' : 'Neue Mail';
+  $('cTitle').textContent = o && o.entwurf ? 'Entwurf' : o && o.inReplyTo ? 'Antworten' : o && /^Wg:/.test(o.subject || '') ? 'Weiterleiten' : 'Neue Mail';
   const opt = []; for (const k of konten) for (const a of [k.user, ...(k.aliase || [])]) opt.push([k.id + '|' + a, k.name ? `${k.name} <${a}>` : a]);
   $('cVon').innerHTML = opt.map(([v, t]) => `<option value="${esc(v)}">Von: ${esc(t)}</option>`).join('');
   const kid = reply.konto || (sel.konto !== 'alle' ? sel.konto : (konten[0] || {}).id), kk = kontoVon(kid);
