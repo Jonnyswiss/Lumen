@@ -3127,7 +3127,7 @@ ipcMain.handle('settings', async (e, cmd, arg) => {
 });
 
 // ---------- Darstellung (persönlich, ohne Passwort): Abendmodus, Schrift, Animationen, Startbild, Sprache ----------
-const LOOK_DEFAULT = { ausrichtung: 'katholisch', thema: 'creme', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', anim: true, bild: '', sprache: 'de', wischen: true };
+const LOOK_DEFAULT = { ausrichtung: 'katholisch', thema: 'creme', stil: 'warm', startklang: true, farbe: 'gold', dichte: 'normal', glas: false, illu: true, uhr: 'digital', abend: 'auto', abendAb: '20:00', schrift: 'normal', kontrast: false, anim: true, bild: '', sprache: 'de', wischen: true };
 const LOOK_BILDER = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, 'ui', 'bilder', 'liste.json'), 'utf8')); } catch { return []; } })();
 let lookCache = null;
 // Vorname für den Gruss: selbst eingetragen, sonst aus dem Mac-Benutzerkonto (vollständiger Name)
@@ -3154,7 +3154,8 @@ ipcMain.handle('look', (e, cmd, arg) => {
     const l = { ...lookLoad() };
     if (['auto', 'immer', 'aus'].includes(arg.abend)) l.abend = arg.abend;
     if (/^\d{1,2}:\d{2}$/.test(arg.abendAb || '')) l.abendAb = arg.abendAb;
-    if (['normal', 'gross', 'sehrgross'].includes(arg.schrift)) l.schrift = arg.schrift;
+    if (['normal', 'gross', 'sehrgross', 'riesig', 'maximal'].includes(arg.schrift)) l.schrift = arg.schrift;
+    if ('kontrast' in arg) l.kontrast = arg.kontrast === true || arg.kontrast === 'an';
     if (['digital', 'analog', 'aus'].includes(arg.uhr)) l.uhr = arg.uhr;
     if (typeof arg.name === 'string') l.name = arg.name.replace(/[<>\n\r]/g, '').trim().slice(0, 30);
     if ('anim' in arg) l.anim = !!arg.anim;
@@ -3524,6 +3525,21 @@ function checkTime() {
   } else if (win && !win.isDestroyed()) win.webContents.send('usage', u);
 }
 
+// ---------- Bedienung nur mit Tastatur (Barrierefreiheit, 19.12.) ----------
+// F6 springt wie in Safari und Chrome zwischen Leiste (Adresse), Seitenleiste und Seite.
+function bereichWechseln(r) {
+  if (!win || win.isDestroyed()) return;
+  const at = active(), seite = inner ? inner.view.webContents : (at && !locked && !overlay ? at.view.webContents : null);
+  const ziele = [['leiste', win.webContents], ...(sideView && !sideView.webContents.isDestroyed() ? [['seite-l', sideView.webContents]] : []), ...(seite ? [['seite', seite]] : [])];
+  const jetzt = ziele.findIndex(([, w]) => w.isFocused());
+  const [art, wc] = ziele[((jetzt < 0 ? (r > 0 ? -1 : 0) : jetzt) + r + ziele.length) % ziele.length];
+  wc.focus();
+  if (art === 'leiste') win.webContents.send('focus-address');
+  else if (art === 'seite-l') wc.executeJavaScript("(document.querySelector('button,a[href],[tabindex=\"0\"]')||document.body).focus()").catch(() => {});
+}
+function tabWechseln(r) { if (locked || overlay || !tabs.length) return; if (inner) closeInner(); const i = tabs.findIndex(x => x.id === activeId); activate(tabs[(i + r + tabs.length) % tabs.length].id); }
+function tabNummer(n) { if (locked || overlay || !tabs.length) return; if (inner) closeInner(); const t = n === 9 ? tabs[tabs.length - 1] : tabs[n - 1]; if (t) activate(t.id); }
+
 // ---------- Menü ----------
 function buildMenu() {
   const t = () => active();
@@ -3563,6 +3579,12 @@ function buildMenu() {
       { label: 'Vergrössern', accelerator: 'CmdOrCtrl+Shift+=', visible: false, acceleratorWorksWhenHidden: true, click: () => seiteZoom(1) },
       { label: 'Verkleinern', accelerator: 'CmdOrCtrl+-', click: () => seiteZoom(-1) },
       { label: 'Originalgrösse', accelerator: 'CmdOrCtrl+0', click: () => seiteZoom(0) },
+      { type: 'separator' },
+      { label: 'Nächster Bereich (Leiste, Seitenleiste, Seite)', accelerator: 'F6', click: () => bereichWechseln(1) },
+      { label: 'Vorheriger Bereich', accelerator: 'Shift+F6', click: () => bereichWechseln(-1) },
+      { label: 'Nächster Tab', accelerator: 'Ctrl+Tab', click: () => tabWechseln(1) },
+      { label: 'Vorheriger Tab', accelerator: 'Ctrl+Shift+Tab', click: () => tabWechseln(-1) },
+      ...[1, 2, 3, 4, 5, 6, 7, 8, 9].map(n => ({ label: 'Tab ' + n, accelerator: 'CmdOrCtrl+' + n, visible: false, acceleratorWorksWhenHidden: true, click: () => tabNummer(n) })),
       { type: 'separator' }, { role: 'togglefullscreen', label: 'Vollbild' }] },
     { label: 'Tagebuch', submenu: [
       { label: 'Tagebuch öffnen', accelerator: 'CmdOrCtrl+Alt+T', click: openDiary },
@@ -3574,7 +3596,7 @@ function buildMenu() {
       { label: 'Lesemodus', accelerator: 'CmdOrCtrl+Shift+R', click: () => { const at = active(); if (at && /^https?:/.test(at.view.webContents.getURL()) && !locked && !overlay) at.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } },
       { label: 'Downloads', accelerator: 'CmdOrCtrl+Shift+J', click: openDownloads },
       { label: 'Drucken …', accelerator: 'CmdOrCtrl+P', click: () => t() && t().view.webContents.print() }] },
-    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
+    { role: 'help', label: 'Hilfe', submenu: [{ label: 'Einführung und häufige Fragen', click: () => openPage('hilfe', 'Lumen – Einführung', 760, 720) }, { label: 'Tastenkürzel und Bedienung ohne Maus', accelerator: 'CmdOrCtrl+/', click: () => { if (!locked && !overlay) pageWins.hilfe = innerPage('hilfe', '#tasten'); } }, { label: 'Datenschutz und Impressum', click: () => openPage('datenschutz') }] },
     { role: 'window', label: 'Fenster', submenu: [{ role: 'minimize', label: 'Im Dock ablegen' }, { role: 'zoom', label: 'Zoomen' }] }
   ]));
 }
