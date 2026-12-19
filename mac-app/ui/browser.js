@@ -12,6 +12,8 @@ function render() {
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = 'Tab schliessen';
     x.onclick = e => { e.stopPropagation(); k.ui('closeTab', t.id); };
     el.onclick = () => k.ui('activate', t.id);
+    el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', String(!!(t.active && !innerPage))); el.tabIndex = 0; el.dataset.a11yKlick = '1'; el.setAttribute('aria-label', t.title || 'Neuer Tab');
+    x.setAttribute('aria-label', 'Tab ' + (t.title || '') + ' schliessen');
     el.append(label, x); box.append(el);
   }
   // Messenger, Karte und eigene Web-Apps erscheinen als eigener Tab: die Webseite daneben bleibt offen (Wunsch 18.12.)
@@ -20,6 +22,8 @@ function render() {
     const label = document.createElement('span'); label.textContent = innerPage.title;
     const x = document.createElement('button'); x.className = 'x'; x.textContent = '×'; x.title = innerPage.title + ' schliessen (läuft im Hintergrund weiter)';
     x.onclick = e => { e.stopPropagation(); k.ui('innerZu'); };
+    el.setAttribute('role', 'tab'); el.setAttribute('aria-selected', 'true'); el.tabIndex = 0; el.setAttribute('aria-label', innerPage.title);
+    x.setAttribute('aria-label', innerPage.title + ' schliessen');
     el.append(label, x); box.append(el);
     requestAnimationFrame(() => el.scrollIntoView({ block: 'nearest', inline: 'nearest' }));
   }
@@ -109,6 +113,7 @@ function renderBookmarks(list) {
     const rm = document.createElement('button'); rm.className = 'rm'; rm.textContent = '×'; rm.title = 'Lesezeichen entfernen';
     rm.onclick = e => { e.stopPropagation(); k.ui('removeBookmark', b.url); };
     el.onclick = () => k.ui('openBookmark', b.url);
+    el.tabIndex = 0; el.setAttribute('role', 'link'); el.dataset.a11yKlick = '1'; el.setAttribute('aria-label', b.title || b.url); rm.setAttribute('aria-label', 'Lesezeichen ' + (b.title || '') + ' entfernen');
     // Reihenfolge per Ziehen ändern
     el.draggable = true;
     el.ondragstart = e => { dragUrl = b.url; el.classList.add('dragging'); e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', b.url); };
