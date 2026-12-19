@@ -3034,7 +3034,7 @@ ipcMain.handle('privat', async (e, cmd, arg) => {
 // «Rückmeldung geben» (19.12.): nur eine vorbereitete Mail an Lumen, über das eigene Mail-Programm. Lumen sendet nichts selbst.
 const KONTAKT = 'kontakt.lumen@icloud.com';
 // Öffentlicher Zugangsschlüssel des Formular-Dienstes Web3Forms (leitet an KONTAKT weiter; nicht geheim). Leer = nur per Mail.
-const RUECKMELDUNG_SCHLUESSEL = '';
+const RUECKMELDUNG_SCHLUESSEL = 'c7b02241-4b90-4a6a-b662-910b9a53db4c';
 const technikText = () => `Lumen ${app.getVersion()} · ${process.platform === 'darwin' ? 'macOS ' + process.getSystemVersion() : process.platform === 'win32' ? 'Windows ' + os.release() : process.platform} · ${process.arch} · ${i18n.sprache ? i18n.sprache() : ''}`.replace(/ · $/, '');
 ipcMain.handle('rueckmeldung', async (e, cmd, arg) => {
   if (!/^lumen:\/\/app\/rueckmeldung\.html/.test(e.sender.getURL() || '')) return null;
