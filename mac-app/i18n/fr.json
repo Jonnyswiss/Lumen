@@ -4296,5 +4296,19 @@
 "🚶 {0}zu Fuss nach {1}": "🚶 {0}à pied jusqu’à {1}",
 "Zeit ist um": "Temps écoulé",
 "Ausschalten": "Arrêter",
-"Ton ausschalten": "Arrêter la sonnerie"
+"Ton ausschalten": "Arrêter la sonnerie",
+"Wie möchtest du Lumen rufen?": "Comment veux-tu appeler Lumen ?",
+"Du kannst es jederzeit ändern. Beides funktioniert gleich gut.": "Tu peux le changer à tout moment. Les deux fonctionnent aussi bien.",
+"Per Tastendruck": "Par touche",
+"⌥ Leertaste oder der Mikrofon-Knopf oben. Das Mikrofon ist nur an, während du sprichst.": "⌥ Espace ou le bouton micro en haut. Le micro n'est allumé que pendant que tu parles.",
+"Mit «Hey Lumen»": "Avec « Hey Lumen »",
+"Lumen hört mit, solange es offen ist. Deine Stimme bleibt trotzdem auf deinem Mac.": "Lumen écoute tant qu'il est ouvert. Ta voix reste quand même sur ton Mac.",
+"Der orange Punkt oben rechts ist normal.": "Le point orange en haut à droite est normal.",
+"macOS zeigt ihn bei jeder App, die auf ein Wort wartet. Nur Siri hat dafür einen eigenen Chip von Apple. Lumen erkennt deine Stimme nur auf diesem Mac, speichert nichts und sendet nichts.": "macOS l'affiche pour toute app qui attend un mot. Seul Siri dispose pour cela d'une puce Apple dédiée. Lumen reconnaît ta voix uniquement sur ce Mac, n'enregistre rien et n'envoie rien.",
+"Drück ⌥ Leertaste oder sag «Hey Lumen» und dann, was du brauchst. Nur für dich, kein Passwort nötig.": "Appuie sur ⌥ Espace ou dis « Hey Lumen », puis ce dont tu as besoin. Rien que pour toi, sans mot de passe.",
+"Zuerst ⌥ Leertaste oder «Hey Lumen». Lumen versteht auch freiere Formulierungen.": "D'abord ⌥ Espace ou « Hey Lumen ». Lumen comprend aussi des formulations plus libres.",
+"Tastenkürzel": "Raccourci clavier",
+"Geht immer, auch mit «Hey Lumen». Oder klick oben auf das Mikrofon.": "Fonctionne toujours, même avec « Hey Lumen ». Ou clique sur le micro en haut.",
+"Bereit per Tastendruck": "Prêt par touche",
+"Drück ⌥ Leertaste oder den Mikrofon-Knopf oben und sprich.": "Appuie sur ⌥ Espace ou sur le bouton micro en haut et parle."
 }

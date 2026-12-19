@@ -4280,5 +4280,19 @@
 "🚶 {0}zu Fuss nach {1}": "🚶 {0}a piedi fino a {1}",
 "Zeit ist um": "Tempo scaduto",
 "Ausschalten": "Spegni",
-"Ton ausschalten": "Spegni il suono"
+"Ton ausschalten": "Spegni il suono",
+"Wie möchtest du Lumen rufen?": "Come vuoi chiamare Lumen?",
+"Du kannst es jederzeit ändern. Beides funktioniert gleich gut.": "Puoi cambiarlo in qualsiasi momento. Funzionano bene entrambi.",
+"Per Tastendruck": "Con un tasto",
+"⌥ Leertaste oder der Mikrofon-Knopf oben. Das Mikrofon ist nur an, während du sprichst.": "⌥ Spazio o il pulsante del microfono in alto. Il microfono è acceso solo mentre parli.",
+"Mit «Hey Lumen»": "Con «Hey Lumen»",
+"Lumen hört mit, solange es offen ist. Deine Stimme bleibt trotzdem auf deinem Mac.": "Lumen ascolta finché è aperto. La tua voce resta comunque sul tuo Mac.",
+"Der orange Punkt oben rechts ist normal.": "Il punto arancione in alto a destra è normale.",
+"macOS zeigt ihn bei jeder App, die auf ein Wort wartet. Nur Siri hat dafür einen eigenen Chip von Apple. Lumen erkennt deine Stimme nur auf diesem Mac, speichert nichts und sendet nichts.": "macOS lo mostra per ogni app che attende una parola. Solo Siri ha per questo un chip Apple dedicato. Lumen riconosce la tua voce solo su questo Mac, non salva nulla e non invia nulla.",
+"Drück ⌥ Leertaste oder sag «Hey Lumen» und dann, was du brauchst. Nur für dich, kein Passwort nötig.": "Premi ⌥ Spazio o di' «Hey Lumen» e poi ciò che ti serve. Solo per te, nessuna password.",
+"Zuerst ⌥ Leertaste oder «Hey Lumen». Lumen versteht auch freiere Formulierungen.": "Prima ⌥ Spazio o «Hey Lumen». Lumen capisce anche formulazioni più libere.",
+"Tastenkürzel": "Scorciatoia da tastiera",
+"Geht immer, auch mit «Hey Lumen». Oder klick oben auf das Mikrofon.": "Funziona sempre, anche con «Hey Lumen». Oppure clicca sul microfono in alto.",
+"Bereit per Tastendruck": "Pronto con un tasto",
+"Drück ⌥ Leertaste oder den Mikrofon-Knopf oben und sprich.": "Premi ⌥ Spazio o il pulsante del microfono in alto e parla."
 }
