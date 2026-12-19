@@ -88,7 +88,7 @@ function zeigeErgebnis(p, alt) {
     ${p.router ? `<li><span>Sicheres Suchen bei Google erzwungen</span><span>${ja(p.router.safe)}</span></li><li><span>YouTube eingeschränkt</span><span>${ja(p.router.yt)}</span></li>` : ''}
     ${p.luecken && p.luecken.length ? `<li><span>Namensserver ohne Filter</span><span>${p.luecken.map(esc).join(', ')}</span></li>` : ''}
   </ul>`;
-  sum.innerHTML = `<i>${ic}</i><div>${t}<small>${k}${zeit ? ` Geprüft ${new Date(zeit).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</small>${zeilen}</div>`;
+  sum.innerHTML = `<i>${ic}</i><div>${t}<small>${k}${zeit ? ` Geprüft ${new Date(zeit).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'short', timeStyle: 'short' })}.` : ''}</small>${zeilen}</div>`;
 }
 
 async function pruefen() {

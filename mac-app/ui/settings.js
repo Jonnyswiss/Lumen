@@ -39,7 +39,7 @@ async function render() {
   $('appAusnahmen').value = (s.appAusnahmen || []).join('\n');
   const ART = { browser: 'unbekannter Browser', vpn: 'VPN', proxy: 'Proxy' };
   $('erkanntListe').textContent = (s.erkannt || []).length
-    ? s.erkannt.map(x => `${x.name} (${ART[x.art] || x.art}, ${new Date(x.t).toLocaleDateString('de-CH')} ${new Date(x.t).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' })})`).join(' · ')
+    ? s.erkannt.map(x => `${x.name} (${ART[x.art] || x.art}, ${new Date(x.t).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'))} ${new Date(x.t).toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' })})`).join(' · ')
     : 'Bisher nichts.';
   loadApps();
   remoteRender(s);
