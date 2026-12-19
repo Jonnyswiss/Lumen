@@ -37,7 +37,7 @@ function zeichneStimmen() {
   const a = aktiveStimme(); s.value = a.art === 'lumen' ? 'lumen' : a.v ? a.v.name : '';
   $('stimmeInfo').textContent = a.art === 'mac' && !/premium|enhanced|erweitert/i.test(a.v.name)
     ? T('Tipp: Schönere Mac-Stimmen lädst du in den Systemeinstellungen unter Bedienungshilfen › Gesprochene Inhalte › Systemstimme › Stimmen verwalten.')
-    : a.art === 'lumen' ? T('Die Aufnahmen sind in Lumen eingebaut. Nichts geht ins Internet.') : '';
+    : a.art === 'lumen' ? T('Die Aufnahmen sind in Lumen eingebaut. Nichts geht ins Internet.') + ' ' + T('Erzeugt mit Chatterbox (MIT-Lizenz); die deutsche Stimme folgt Thorsten-Voice (CC0).') : '';
   for (const id of ['gStimme', 'rkStimme']) if ($(id)) $(id).textContent = T('Stimme:') + ' ' + a.name;
 }
 
