@@ -132,3 +132,6 @@ button#dl.ausgelagert.laedt{display:inline-grid!important}
 #profilBtn:hover #profilBild{box-shadow:0 0 0 2px #fffdf9,0 0 0 3.5px #a8781f}
 #tmBtn{display:inline-flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums;-webkit-app-region:no-drag}
 #tmBtn.pause{background:#e3eedf;color:#4f7a4a}
+#tmBtn.klingelt{background:#a8781f;color:#fff;font-weight:600;animation:tmPuls 1.2s ease-in-out infinite}
+@keyframes tmPuls{50%{opacity:.75}}
+@media (prefers-reduced-motion:reduce){#tmBtn.klingelt{animation:none}}

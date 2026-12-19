@@ -1,12 +1,35 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in Lumen 1.99
+## Neu in Lumen 2.0
 
 - **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
 - **Geburtstage im Kalender:** Geburtstage und Namenstage deiner Kontakte erscheinen im Lumen-Kalender, und Lumen erinnert dich rechtzeitig, auf Wunsch mit einem Segenswunsch für deine Nachricht.
 - **Mit Apple und Android verknüpfen:** Apple-Kontakte gleichen sich in beide Richtungen ab (oder werden nur geholt). Kontakte von Android oder Google importierst und exportierst du als .vcf-Datei.
 - Mail schlägt die Adressen deiner Kontakte vor, «Karte» zeigt ihre Adresse, und die Kontakte gleichen sich zwischen deinen Geräten ab.
 - Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 1.99
+
+- **Eigene KI auf dem Mac:** Unter «Alle Werkzeuge › KI-Hilfe» lädst du einmal ein KI-Modell herunter (2,5 bis 18,6 GB, je nach Mac). Danach rechnet es ganz auf deinem Mac, auch ohne Internet. Deine Fragen und Texte gehen an niemanden.
+- **Gespräch und Aufgaben:** Frag und frag nach, lass Texte verbessern, zusammenfassen, übersetzen oder eine Bibelstelle erklären. Sachlich im Ton, mit katholischem Massstab, kein Therapeut.
+- **Schaut im Internet nach:** Für Aktuelles sucht sie bei DuckDuckGo und nennt die Quellen. Nur Seiten, die der Lumen-Filter durchlässt, liest sie. Abschaltbar.
+- **Überall zur Hand:** Rechtsklick auf markierten Text («KI-Hilfe › Verbessern», «Zusammenfassen»), «Seite mit KI-Hilfe zusammenfassen» im Browser und Wissensfragen an «Hey Lumen».
+- Nur für Macs mit Apple-Chip (M1 oder neuer). Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 1.98
+
+- **PDF-Text direkt bearbeiten:** Im Werkzeug Dokumente gibt es neu «Text bearbeiten». Klicke auf einen Absatz und schreib einfach, wie bei Adobe. Lumen nimmt Schrift, Grösse und Farbe aus der PDF und entfernt den alten Text beim Sichern wirklich. Fehlt ein Buchstabe in der Schrift der PDF, kommt er aus der ähnlichsten Schrift deines Macs.
+- **Auch für Scans:** Bei gescannten Seiten drückst du «Text erkennen». Die Texterkennung läuft offline auf dem Mac; dort deckt Lumen den alten Text ab und schreibt den neuen darüber.
+- Datenschutzerklärung nachgeführt.
+
+## Neu in Lumen 1.97
+
+Korrekturen aus der Prüfrunde am echten Mac:
+
+- **Timer klingelt, bis du ihn ausschaltest:** Ist die Zeit um, klingt der Ton weiter, bis du oben auf «Zeit ist um · Ausschalten» oder auf die Mitteilung klickst (höchstens 10 Minuten).
+- **«Hey Lumen» reagiert nur noch auf das Weckwort:** Lumen prüft das Weckwort jetzt doppelt und führt nichts mehr aus, was nur nach «Hey Lumen» klang.
+- **Tastendruck oder Weckwort:** Auf der Seite «Sprachassistent» wählst du selbst, ob du Lumen per ⌥ Leertaste rufst (Mikrofon nur an, während du sprichst) oder mit «Hey Lumen». Dazu eine Erklärung zum orangen Mikrofon-Punkt von macOS.
+- **Videos starten schneller:** Das erste Video auf YouTube wird jetzt vor den Vorschaubildern der Seite geprüft und startet deutlich früher. Der Schutz bleibt gleich streng.
 
 ## Neu in Lumen 1.96
 
