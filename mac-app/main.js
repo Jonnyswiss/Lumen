@@ -246,7 +246,7 @@ function classifierJob(payload, timeout = 30000) {
     setTimeout(() => { if (jobs.has(id)) { jobs.delete(id); resolve({ ok: false, error: 'timeout' }); } }, timeout);
   });
 }
-const classifyBytes = (bytes, type) => classifierJob({ bytes, type });
+const classifyBytes = (bytes, type, prio) => classifierJob({ bytes, type, prio: !!prio });
 function verdictOf(sc) {
   if (!sc) return 'ok';
   const explicit = sc.porn + sc.hentai;
@@ -271,7 +271,7 @@ async function classify(msg) {
       type = res.headers.get('content-type') || '';
       bytes = Buffer.from(await res.arrayBuffer());
     }
-    result = await classifyBytes(bytes, type);
+    result = await classifyBytes(bytes, type, msg.src === 'video-frame'); // Videobilder zuerst
   } catch (e) {
     result = { ok: false, error: String(e.message || e) };
   }
@@ -3273,7 +3273,7 @@ const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send
 function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
 // Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
 function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
-function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
+function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => { tmKlang('stopp'); openPage('timer'); }); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
   l.start = Date.now(); l.ende = l.start + min * 60000;

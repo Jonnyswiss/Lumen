@@ -1,0 +1,41 @@
+# Qualitätsrunde: prüft die veröffentlichte Lumen-App auf einem echten Mac von GitHub (Signatur, Info.plist, Kalender-Skripte, Word->HTML).
+name: Lumen-Release am Mac prüfen
+on:
+  push:
+    branches: ['claude/project-thread-and1p2']
+    paths: ['.github/workflows/mac-echt-pruefen.yml', 'mac-app/test/mac-echt/**']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Neueste Mac-App laden
+        run: |
+          sw_vers; uname -m
+          curl -sSL -o mac.zip https://github.com/lumenapp-ch/Lumen/releases/latest/download/Lumen-mac-AppleSilicon.zip
+          ditto -x -k mac.zip app
+          ls app
+      - name: Signatur
+        run: |
+          codesign --verify --deep --strict --verbose=2 app/Lumen.app && echo "Signatur: bestanden"
+          codesign -dvv app/Lumen.app 2>&1 | grep -E 'Authority|Identifier|Runtime|flags' || true
+          codesign -dr - app/Lumen.app 2>&1 || true
+          spctl -a -vv app/Lumen.app 2>&1 || echo "(nicht beglaubigt, erwartet)"
+      - name: Info.plist
+        run: |
+          for k in NSMicrophoneUsageDescription NSCameraUsageDescription NSAppleEventsUsageDescription CFBundleShortVersionString; do
+            printf '%s: ' "$k"; /usr/libexec/PlistBuddy -c "Print :$k" app/Lumen.app/Contents/Info.plist
+          done
+      - name: Diktat-Modell vorhanden
+        run: ls -la app/Lumen.app/Contents/Resources/app/ui/diktat/whisper-base/onnx app/Lumen.app/Contents/Resources/app/ui/diktat/ort
+      - name: Kalender-Skripte (JXA) übersetzen und ausprobieren
+        run: node mac-app/test/mac-echt/jxa.js
+      - name: Word -> HTML mit textutil
+        run: node mac-app/test/mac-echt/word.js
