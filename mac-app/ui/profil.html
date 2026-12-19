@@ -1,58 +1,133 @@
 <!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Mein Profil</title><link rel="stylesheet" href="style.css">
 <style>
-body{padding:24px 18px 80px}.wrap{max-width:860px;margin:0 auto}
-h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}
-h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 4px}
-.lead{font-size:14.5px;color:var(--fg)}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:4px 14px}
-.grid .w{grid-column:1/-1}
-label{display:block;font-size:13px;color:var(--mut);margin:8px 0 3px}
-input,select{width:100%;box-sizing:border-box}
-.bar{display:flex;gap:8px;align-items:center;margin-top:14px;flex-wrap:wrap}
-.small{font-size:12.5px;color:var(--mut)}
-.msg{font-size:13px;color:var(--acc);min-height:18px}
-.zeile{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid #f1e7d3;font-size:14px}.zeile:last-child{border:0}
-.zeile span{color:var(--mut)}
-.warn{background:#fff1e6;border:1px solid #efc6a8;border-radius:12px;padding:10px 14px;font-size:13.5px}
-.hidden{display:none}
+body{padding:26px 22px 110px}.wrap{max-width:980px;margin:0 auto}
+h2{font:600 17px Fraunces,Georgia,serif;margin:0;color:var(--fg)}
+.ico{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:#fbf0da;color:var(--acc);flex:none}
+.ico svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.kopf{display:flex;align-items:center;gap:11px;margin-bottom:12px}.kopf p{margin:1px 0 0;font-size:12.5px}
+/* Kopfbereich */
+.hero{position:relative;overflow:hidden;display:flex;align-items:center;gap:26px;padding:28px 30px;border-radius:20px;border:1px solid var(--bd);background:linear-gradient(120deg,#fffaf0 0%,#fbf0da 55%,#f5e2bb 100%);box-shadow:0 10px 30px rgba(120,90,40,.08);margin-bottom:18px}
+.hero::after{content:'';position:absolute;right:-60px;top:-80px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle,rgba(255,255,255,.75),rgba(255,255,255,0) 70%);pointer-events:none}
+.ava{position:relative;width:118px;height:118px;flex:none;cursor:pointer;border:0;padding:0;background:none;border-radius:50%}
+.ava .bild{width:118px;height:118px;border-radius:50%;display:grid;place-items:center;font:600 40px Fraunces,Georgia,serif;color:#fff;background:linear-gradient(145deg,#d9b46a,#a8781f);box-shadow:0 0 0 5px #fffdf9,0 0 0 6px #e9d3a6,0 12px 28px rgba(120,90,40,.25);background-size:cover;background-position:center;letter-spacing:.5px}
+.ava .cam{position:absolute;right:2px;bottom:4px;width:36px;height:36px;border-radius:50%;background:var(--card);color:var(--acc);display:grid;place-items:center;box-shadow:0 3px 10px rgba(0,0,0,.15);border:1px solid var(--bd)}
+.ava .cam svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.ava:hover .bild{filter:brightness(.96)}
+.wer{position:relative;z-index:1;min-width:0}
+.wer .gruss{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:var(--acc);font-weight:700;margin:0 0 2px}
+.wer h1{font:600 32px/1.15 Fraunces,Georgia,serif;margin:0 0 4px;color:var(--fg)}
+.wer .sub{font-size:14px;color:var(--mut);margin:0 0 12px}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;font-weight:600;padding:5px 11px;border-radius:999px;background:rgba(255,255,255,.75);border:1px solid var(--bd);color:var(--fg)}
+.chip svg{width:14px;height:14px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.chip.ok{color:#4f7a4a}.chip.offen{color:var(--mut)}
+.fotoAkt{display:flex;gap:6px;margin-top:12px}.fotoAkt button{font-size:12.5px;padding:5px 11px}
+/* Raster */
+.raster{display:grid;grid-template-columns:1.25fr 1fr;gap:18px;align-items:start}
+@media (max-width:820px){.raster{grid-template-columns:1fr}.hero{flex-direction:column;text-align:center}.chips,.fotoAkt{justify-content:center}}
+.card{padding:20px 22px;border-radius:18px;margin:0 0 18px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 14px}.grid .w{grid-column:1/-1}.grid .k{grid-template-columns:110px 1fr}
+.plz{display:grid;grid-template-columns:110px 1fr;gap:14px;grid-column:1/-1}
+label{display:block;font-size:12.5px;font-weight:600;color:var(--mut);margin:10px 0 4px}
+input{font:inherit;width:100%;box-sizing:border-box;border:1px solid var(--bd);border-radius:10px;padding:9px 11px;background:#fffdf9;color:var(--fg);transition:border-color .15s,box-shadow .15s}
+input:focus{outline:0;border-color:var(--acc);box-shadow:0 0 0 3px rgba(168,120,31,.15)}
+input::placeholder{color:#b9ad9a}
+.small{font-size:12.5px;color:var(--mut);margin:12px 0 0}
+/* Zahlungskarte */
+.tf-karte{position:relative;aspect-ratio:1.586;border-radius:16px;padding:18px 20px;color:#f6ecd9;background:linear-gradient(135deg,#2c3658 0%,#1d2440 60%,#151a30 100%);box-shadow:0 14px 30px rgba(20,25,50,.28);display:flex;flex-direction:column;justify-content:space-between;overflow:hidden}
+.tf-karte::before{content:'';position:absolute;right:-40px;top:-50px;width:200px;height:200px;border-radius:50%;background:radial-gradient(circle,rgba(233,198,117,.28),rgba(233,198,117,0) 70%)}
+.tf-karte .oben{display:flex;justify-content:space-between;align-items:center;font:600 15px Fraunces,Georgia,serif;letter-spacing:.04em}
+.tf-chip{width:38px;height:28px;border-radius:6px;background:linear-gradient(135deg,#f3d991,#c99a3e);box-shadow:inset 0 0 0 1px rgba(0,0,0,.15)}
+.tf-karte .nr{font:500 19px ui-monospace,Menlo,monospace;letter-spacing:.14em}
+.tf-karte .unten{display:flex;justify-content:space-between;font-size:11px;text-transform:uppercase;letter-spacing:.08em;opacity:.85}
+.tf-karte .unten b{display:block;font-size:13.5px;letter-spacing:.04em;text-transform:none;opacity:1;color:#fff;margin-top:1px}
+.kohne{border-radius:16px;display:flex;aspect-ratio:2.6;background:repeating-linear-gradient(135deg,#f7eedd,#f7eedd 10px,#f3e7d2 10px,#f3e7d2 20px);color:#857a6a;box-shadow:none;border:1.5px dashed #dcc9a6;align-items:center;justify-content:center;text-align:center;font-size:14px}
+.iban{display:flex;align-items:center;gap:12px;margin-top:14px;padding:12px 14px;border:1px solid var(--bd);border-radius:12px;background:#fffaf1}
+.iban .ico{width:30px;height:30px;border-radius:9px}.iban span{font-size:12px;color:var(--mut);display:block}.iban b{font:600 14px ui-monospace,Menlo,monospace;color:var(--fg);letter-spacing:.04em}
+.zKnoepfe{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
+/* Schutz */
+.schutz li{display:flex;gap:11px;align-items:flex-start;padding:8px 0;font-size:13.5px;color:var(--fg);border-top:1px solid var(--bd)}.schutz li:first-child{border:0;padding-top:2px}
+.schutz ul{list-style:none;margin:0;padding:0}.schutz .ico{width:28px;height:28px;border-radius:8px;background:#e8f0e3;color:#4f7a4a}.schutz .ico svg{width:16px;height:16px}
+.schutz small{display:block;color:var(--mut);font-size:12.5px}
+.warn{background:#fff1e6;border:1px solid #efc6a8;border-radius:12px;padding:10px 14px;font-size:13.5px;margin-bottom:14px}
+/* Speicherleiste */
+.leiste{position:fixed;left:50%;bottom:22px;transform:translate(-50%,30px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:14px;padding:10px 12px 10px 18px;border-radius:14px;background:#26304f;color:#fff;box-shadow:0 12px 30px rgba(20,25,50,.3);transition:.25s ease;font-size:13.5px;z-index:5}
+.leiste.an{transform:translate(-50%,0);opacity:1;pointer-events:auto}
+.leiste button.sec{background:transparent;border-color:rgba(255,255,255,.35);color:#fff}
+.msg{font-size:13px;color:var(--acc);min-height:0;margin:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:#4f7a4a;color:#fff;padding:9px 16px;border-radius:12px;font-size:13.5px;opacity:0;transition:.25s;pointer-events:none}.toast.an{opacity:1}
+/* Formular Zahlung */
+#zForm .grid{margin-top:4px}
 </style></head><body><div class="wrap">
-<h1>Mein Profil</h1>
-<p class="lead">Lumen füllt mit diesen Angaben Bestell- und Anmeldeformulare mit einem Tipp aus. Alles ist mit dem Schlüsselbund deines Macs verschlüsselt und bleibt auf diesem Gerät. Zahlungsangaben füllt Lumen erst nach Touch ID oder deiner Bestätigung ein.</p>
 <div class="warn hidden" id="noenc">Verschlüsselung ist auf diesem Gerät gerade nicht verfügbar. Lumen speichert deshalb kein Profil.</div>
 
-<div class="card">
-  <h2>Name und Adresse</h2>
-  <div class="grid">
-    <div><label for="given-name">Vorname</label><input id="given-name" autocomplete="off"></div>
-    <div><label for="family-name">Nachname</label><input id="family-name" autocomplete="off"></div>
-    <div class="w"><label for="street-address">Strasse und Hausnummer</label><input id="street-address" autocomplete="off"></div>
-    <div class="w"><label for="address-line2">Adresszusatz</label><input id="address-line2" autocomplete="off" placeholder="optional"></div>
-    <div><label for="postal-code">PLZ</label><input id="postal-code" autocomplete="off"></div>
-    <div><label for="address-level2">Ort</label><input id="address-level2" autocomplete="off"></div>
-    <div class="w"><label for="country">Land</label><input id="country" autocomplete="off" placeholder="Schweiz"></div>
-    <div><label for="email">E-Mail</label><input id="email" type="email" autocomplete="off"></div>
-    <div><label for="tel">Telefon</label><input id="tel" type="tel" autocomplete="off"></div>
-  </div>
-  <div class="bar"><button id="aSave">Speichern</button><span class="msg" id="aMsg"></span></div>
-  <p class="small">Dein Vorname erscheint auch in der Begrüssung auf der Startseite, ausser du hast unter Darstellung einen anderen Namen eingetragen.</p>
-</div>
-
-<div class="card">
-  <h2>Zahlung</h2>
-  <div id="zUeber"></div>
-  <div class="bar" id="zBar"><button class="sec" id="zEdit">Anzeigen und bearbeiten</button><span class="msg" id="zMsg"></span></div>
-  <div id="zForm" class="hidden">
-    <div class="grid">
-      <div><label for="kontoinhaber">Kontoinhaber</label><input id="kontoinhaber" autocomplete="off"></div>
-      <div><label for="iban">IBAN</label><input id="iban" autocomplete="off" placeholder="CH.. .... .... .... .... ."></div>
-      <div class="w"><label for="cc-name">Name auf der Karte</label><input id="cc-name" autocomplete="off"></div>
-      <div class="w"><label for="cc-number">Kartennummer</label><input id="cc-number" autocomplete="off" inputmode="numeric"></div>
-      <div><label for="cc-exp-month">Gültig bis Monat</label><input id="cc-exp-month" autocomplete="off" placeholder="MM" maxlength="2"></div>
-      <div><label for="cc-exp-year">Gültig bis Jahr</label><input id="cc-exp-year" autocomplete="off" placeholder="JJJJ" maxlength="4"></div>
+<section class="hero">
+  <button class="ava" id="ava" title="Profilbild wählen"><div class="bild" id="avaBild"></div><span class="cam"><svg viewBox="0 0 24 24"><path d="M4 8.5A1.5 1.5 0 0 1 5.5 7h2l1.5-2h6l1.5 2h2A1.5 1.5 0 0 1 20 8.5v9a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 17.5z"/><circle cx="12" cy="12.8" r="3.3"/></svg></span></button>
+  <input type="file" id="fotoDatei" accept="image/jpeg,image/png,image/heic,image/webp" class="hidden">
+  <div class="wer">
+    <p class="gruss">Mein Profil</p>
+    <h1 id="hName">Dein Name</h1>
+    <p class="sub" id="hSub">Trag deine Angaben ein, damit Lumen Formulare für dich ausfüllt.</p>
+    <div class="chips">
+      <span class="chip"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg>Verschlüsselt auf diesem Mac</span>
+      <span class="chip" id="cAdr"></span>
+      <span class="chip" id="cZahl"></span>
     </div>
-    <p class="small">Die dreistellige Prüfnummer auf der Rückseite speichert Lumen absichtlich nie. Du tippst sie bei jeder Zahlung selbst ein.</p>
-    <div class="bar"><button id="zSave">Speichern</button><button class="sec" id="zCancel">Schliessen</button><button class="sec" id="zDel">Zahlungsangaben löschen</button></div>
+    <div class="fotoAkt"><button class="sec" id="fotoWahl">Foto wählen</button><button class="sec hidden" id="fotoWeg">Foto entfernen</button><span class="msg" id="fMsg"></span></div>
+  </div>
+</section>
+
+<div class="raster">
+  <div>
+    <div class="card">
+      <div class="kopf"><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="8.5" r="3.8"/><path d="M4.5 20c.8-4 3.8-6 7.5-6s6.7 2 7.5 6"/></svg></span><div><h2>Persönlich</h2><p>Dein Vorname erscheint auch in der Begrüssung.</p></div></div>
+      <div class="grid">
+        <div><label for="given-name">Vorname</label><input id="given-name" autocomplete="off"></div>
+        <div><label for="family-name">Nachname</label><input id="family-name" autocomplete="off"></div>
+        <div><label for="email">E-Mail</label><input id="email" type="email" autocomplete="off"></div>
+        <div><label for="tel">Telefon</label><input id="tel" type="tel" autocomplete="off"></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="kopf"><span class="ico"><svg viewBox="0 0 24 24"><path d="M3.5 10.5 12 4l8.5 6.5"/><path d="M5.5 9.5V20h13V9.5"/><path d="M10 20v-5.5h4V20"/></svg></span><div><h2>Adresse</h2><p>Für Bestellungen und Lieferungen.</p></div></div>
+      <div class="grid">
+        <div class="w"><label for="street-address">Strasse und Hausnummer</label><input id="street-address" autocomplete="off"></div>
+        <div class="w"><label for="address-line2">Adresszusatz</label><input id="address-line2" autocomplete="off" placeholder="optional"></div>
+        <div class="plz"><div><label for="postal-code">PLZ</label><input id="postal-code" autocomplete="off"></div><div><label for="address-level2">Ort</label><input id="address-level2" autocomplete="off"></div></div>
+        <div class="w"><label for="country">Land</label><input id="country" autocomplete="off" placeholder="Schweiz"></div>
+      </div>
+    </div>
+  </div>
+
+  <div>
+    <div class="card">
+      <div class="kopf"><span class="ico"><svg viewBox="0 0 24 24"><rect x="3" y="5.5" width="18" height="13" rx="2.5"/><path d="M3 10h18M7 15h3"/></svg></span><div><h2>Zahlung</h2><p>Wird erst nach Touch ID eingesetzt.</p></div></div>
+      <div id="zUeber"></div>
+      <div class="zKnoepfe" id="zBar"><button class="sec" id="zEdit">Anzeigen und bearbeiten</button><span class="msg" id="zMsg"></span></div>
+      <div id="zForm" class="hidden">
+        <div class="grid">
+          <div class="w"><label for="cc-name">Name auf der Karte</label><input id="cc-name" autocomplete="off"></div>
+          <div class="w"><label for="cc-number">Kartennummer</label><input id="cc-number" autocomplete="off" inputmode="numeric"></div>
+          <div><label for="cc-exp-month">Gültig bis Monat</label><input id="cc-exp-month" autocomplete="off" placeholder="MM" maxlength="2"></div>
+          <div><label for="cc-exp-year">Jahr</label><input id="cc-exp-year" autocomplete="off" placeholder="JJJJ" maxlength="4"></div>
+          <div><label for="kontoinhaber">Kontoinhaber</label><input id="kontoinhaber" autocomplete="off"></div>
+          <div><label for="iban">IBAN</label><input id="iban" autocomplete="off" placeholder="CH.."></div>
+        </div>
+        <div class="zKnoepfe"><button id="zSave">Speichern</button><button class="sec" id="zCancel">Schliessen</button><button class="sec" id="zDel">Löschen</button></div>
+      </div>
+    </div>
+    <div class="card schutz">
+      <div class="kopf"><span class="ico"><svg viewBox="0 0 24 24"><path d="M12 3 4.5 6v5.5c0 4.4 3.2 8.2 7.5 9.5 4.3-1.3 7.5-5.1 7.5-9.5V6z"/><path d="m8.8 12 2.2 2.2 4.2-4.4"/></svg></span><div><h2>So schützt Lumen dein Profil</h2></div></div>
+      <ul>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5"/></svg></span><div>Im Schlüsselbund verschlüsselt<small>Alles bleibt auf diesem Mac, nichts geht ins Internet.</small></div></li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><path d="M8 4.8A8 8 0 0 1 20 12M4 12a8 8 0 0 1 1.5-4.7M12 8a4 4 0 0 1 4 4v1.5M8 12a4 4 0 0 1 2-3.4M12 12v3.5a4 4 0 0 1-1 2.7M8 15.5a7 7 0 0 1-.5 2.5M16 17a8 8 0 0 1-1 3"/></svg></span><div>Zahlung nur mit Touch ID<small>Oder mit deiner Bestätigung, wenn Touch ID fehlt.</small></div></li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m6 6 12 12"/></svg></span><div>Prüfnummer nie gespeichert<small>Die drei Ziffern hinten tippst du jedes Mal selbst.</small></div></li>
+        <li><span class="ico"><svg viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="2"/><path d="m4 18 5-4.5 3.5 3 3-2.5 4.5 4"/></svg></span><div>Profilbild geprüft und lokal<small>Lumen prüft dein Foto mit dem Bildfilter auf dem Mac.</small></div></li>
+      </ul>
+    </div>
   </div>
 </div>
 </div>
+<div class="leiste" id="leiste"><span>Du hast Änderungen</span><button class="sec" id="aReset">Verwerfen</button><button id="aSave">Speichern</button></div>
+<div class="toast" id="toast"></div>
 <script src="profil.js"></script><script src="look.js"></script></body></html>
