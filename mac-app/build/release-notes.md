@@ -6,6 +6,15 @@
 - **Auch für Scans:** Bei gescannten Seiten drückst du «Text erkennen». Die Texterkennung läuft offline auf dem Mac; dort deckt Lumen den alten Text ab und schreibt den neuen darüber.
 - Datenschutzerklärung nachgeführt.
 
+## Neu in Lumen 1.97
+
+Korrekturen aus der Prüfrunde am echten Mac:
+
+- **Timer klingelt, bis du ihn ausschaltest:** Ist die Zeit um, klingt der Ton weiter, bis du oben auf «Zeit ist um · Ausschalten» oder auf die Mitteilung klickst (höchstens 10 Minuten).
+- **«Hey Lumen» reagiert nur noch auf das Weckwort:** Lumen prüft das Weckwort jetzt doppelt und führt nichts mehr aus, was nur nach «Hey Lumen» klang.
+- **Tastendruck oder Weckwort:** Auf der Seite «Sprachassistent» wählst du selbst, ob du Lumen per ⌥ Leertaste rufst (Mikrofon nur an, während du sprichst) oder mit «Hey Lumen». Dazu eine Erklärung zum orangen Mikrofon-Punkt von macOS.
+- **Videos starten schneller:** Das erste Video auf YouTube wird jetzt vor den Vorschaubildern der Seite geprüft und startet deutlich früher. Der Schutz bleibt gleich streng.
+
 ## Neu in Lumen 1.96
 
 - **Kalender und Haushaltsbuch im Abgleich:** Deine eigenen Termine gleichen sich jetzt zwischen deinen Geräten ab, verschlüsselt wie Tagebuch und Notizen. Das Haushaltsbuch kannst du unter Einstellungen → Abgleich zwischen Geräten mit Touch ID dazunehmen. Daueraufträge werden dabei nie doppelt gebucht.

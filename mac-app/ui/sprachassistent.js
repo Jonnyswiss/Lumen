@@ -25,21 +25,24 @@
     speechSynthesis.speak(u);
   };
 
-  for (const id of ['an', 'vorlesen', 'ton', 'pause']) $(id).onchange = () => setzen({ [id]: $(id).checked });
+  for (const b of document.querySelectorAll('.wahl button')) b.onclick = () => setzen({ an: b.dataset.an === '1' });
+  for (const id of ['vorlesen', 'ton', 'pause']) $(id).onchange = () => setzen({ [id]: $(id).checked });
   for (const b of document.querySelectorAll('#empf button')) b.onclick = () => setzen({ empf: b.dataset.v });
   $('jetzt').onclick = () => L.assistent('jetzt');
 
   function zeigen() {
-    $('an').checked = st.an; $('vorlesen').checked = st.vorlesen; $('ton').checked = st.ton; $('pause').checked = st.pause;
+    for (const b of document.querySelectorAll('.wahl button')) b.setAttribute('aria-checked', String((b.dataset.an === '1') === !!st.an));
+    $('einst').classList.toggle('an', !!st.an); $('vorlesen').checked = st.vorlesen; $('ton').checked = st.ton; $('pause').checked = st.pause;
     for (const b of document.querySelectorAll('#empf button')) b.classList.toggle('on', b.dataset.v === st.empf);
     $('einst').classList.toggle('aus', !st.an); $('stimme').disabled = !st.vorlesen;
     const s = $('status'), k = $('stKnopf'); s.className = 'status'; k.style.display = 'none';
-    let b = 'Aus', t = 'Schalte «Auf Hey Lumen hören» ein. Mit ⌥ Leertaste geht es auch so.';
+    let b = 'Bereit per Tastendruck', t = 'Drück ⌥ Leertaste oder den Mikrofon-Knopf oben und sprich.';
     if (!st.modell) { b = 'Die Spracherkennung fehlt in dieser Version'; t = 'Ein Update von Lumen bringt sie mit.'; s.classList.add('warn'); }
     else if (st.mikrofon === 'denied' || st.mikrofon === 'restricted') { b = 'Lumen darf das Mikrofon nicht benutzen'; t = 'Erlaube es in den Systemeinstellungen › Datenschutz & Sicherheit › Mikrofon › Lumen.'; s.classList.add('warn'); if (st.mac) { k.style.display = ''; k.textContent = 'Systemeinstellungen öffnen'; k.onclick = () => L.assistent('mikrofonFreigabe'); } }
     else if (st.an && st.pausiert) { b = 'Pause'; t = 'Gerade ist Schlafenszeit, Fokus- oder Lernzeit. Danach hört Lumen wieder zu.'; }
     else if (st.an && st.hoert) { b = 'Lumen hört auf «Hey Lumen»'; t = 'Sag zum Beispiel: «Hey Lumen, Timer 10 Minuten».'; s.classList.add('an'); }
     else if (st.an) { b = 'Spracherkennung wird vorbereitet …'; t = 'Das dauert beim Start ein paar Sekunden.'; s.classList.add('laedt'); }
+    if (b === 'Bereit per Tastendruck' && st.modell) s.classList.add('an');
     $('stB').textContent = b; $('stS').textContent = t;
   }
   zeigen();
