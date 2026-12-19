@@ -2434,43 +2434,45 @@ function maybeTour() {
   openPage('hilfe', 'Lumen – Einführung', 760, 720);
 }
 
-// ---- Kalender: Kirchenjahr (im Fenster berechnet), Tagebuch-Markierungen und Apple-Kalender ----
-const calCache = new Map();
-function appleEvents(y, m) {
-  return new Promise(resolve => {
-    if (process.platform !== 'darwin') return resolve({ ok: false, error: 'Nur auf dem Mac.' });
-    const k = y + '-' + m, c = calCache.get(k);
-    if (c && Date.now() - c.t < 5 * 60000) return resolve(c.r);
-    const js = `const Cal = Application('Calendar'); const d1 = new Date(${y}, ${m - 1}, 1), d2 = new Date(${y}, ${m}, 1); const out = [];
-      for (const cal of Cal.calendars()) { try { const sp = cal.events.whose({ _and: [{ startDate: { _lessThan: d2 } }, { endDate: { _greaterThan: d1 } }] });
-        const t = sp.summary(), s = sp.startDate(), e = sp.endDate(), a = sp.alldayEvent(), n = cal.name();
-        for (let i = 0; i < t.length; i++) out.push({ t: t[i], s: s[i].toISOString(), e: e[i].toISOString(), a: a[i], c: n }); } catch (err) {} }
-      JSON.stringify(out);`;
-    require('child_process').execFile('/usr/bin/osascript', ['-l', 'JavaScript', '-e', js], { timeout: 45000, maxBuffer: 1 << 22 }, (err, out, serr) => {
-      let r;
-      if (err) r = { ok: false, error: /-1743|not allowed|nicht erlaubt/i.test(String(serr)) ? 'Lumen darf den Kalender noch nicht lesen: Systemeinstellungen → Datenschutz & Sicherheit → Automation → Lumen → Kalender einschalten.' : 'Kalender konnte nicht gelesen werden.' };
-      else { try { r = { ok: true, events: JSON.parse(out) }; } catch { r = { ok: false, error: 'Kalender konnte nicht gelesen werden.' }; } }
-      if (r.ok) calCache.set(k, { t: Date.now(), r });
-      resolve(r);
-    });
-  });
+// ---- Kalender: eigene Termine (termine.json), Kirchenjahr (im Fenster berechnet), Tagebuch-Markierungen, Aufgaben und Apple-Kalender ----
+const termineLib = require('./lib/termine');
+let termineObj = null;
+const termine = () => termineObj || (termineObj = new termineLib.Termine(app.getPath('userData')));
+function termineTick() {
+  for (const t of termine().faellig()) {
+    if (!Notification.isSupported()) break;
+    const zeit = t.ganz ? 'Ganztägig' : t.start.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' }) + ' Uhr';
+    const vor = t.erin === 1440 ? 'Morgen' : t.erin ? 'In ' + (t.erin === 60 ? '1 Stunde' : t.erin + ' Minuten') : 'Jetzt';
+    const n = new Notification({ title: t.t, body: vor + ' · ' + zeit + (t.ort ? ' · ' + t.ort : '') });
+    n.on('click', () => { if (!locked && !overlay) openPage('kalender', 'Lumen – Kalender', 1040, 820); }); n.show();
+  }
 }
+const kalDatum = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s);
 ipcMain.handle('calendar', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/kalender')) return null;
-  const d = diaryLoad();
-  if (cmd === 'month' && arg && Number.isInteger(arg.y) && Number.isInteger(arg.m)) {
-    const pre = arg.y + '-' + String(arg.m).padStart(2, '0') + '-', days = {};
-    for (const [k, x] of Object.entries(d.days)) if (k.startsWith(pre)) {
+  const d = diaryLoad(), T = termine();
+  if (cmd === 'start') { const x = T.laden(); return { ansicht: x.ansicht }; }
+  if (cmd === 'range' && arg && kalDatum(arg.von) && kalDatum(arg.bis) && arg.bis > arg.von) {
+    const days = {}, aufgaben = {};
+    for (const [k, x] of Object.entries(d.days)) if (k >= arg.von && k < arg.bis) {
       const filled = !!(x.leitsatz || x.minus || x.plus || x.gefuehle || x.notizen || x.impuls || (x.dank || []).some(Boolean) || Object.values(x.routine || {}).some(Boolean) || x.woche);
       days[k] = { eintrag: filled, notfall: (x.notfall || []).length, rein: x.rein === true ? 1 : x.rein === false ? 0 : null, woche: !!x.woche };
     }
-    const cfg = d.config || {};
-    const aufgaben = {}; for (const x of agLoad().liste) if (x.datum && x.datum.startsWith(pre)) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
-    return { days, aufgaben, milestones: d.milestones || [], apple: !!cfg.appleCal };
+    for (const x of agLoad().liste) if (x.datum && x.datum >= arg.von && x.datum < arg.bis) (aufgaben[x.datum] ||= []).push({ t: x.t, zeit: x.zeit, erledigt: x.erledigt });
+    const x = T.laden();
+    return { days, aufgaben, termine: T.vorkommen(arg.von, arg.bis, typeof arg.such === 'string' ? arg.such.slice(0, 100) : ''), apple: !!(d.config || {}).appleCal, ebenen: x.ebenen, appleAus: x.appleAus };
   }
-  if (cmd === 'apple') return (d.config || {}).appleCal ? appleEvents(arg.y, arg.m) : { ok: false, off: true };
-  if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); calCache.clear(); return true; }
-  if (cmd === 'openDay' && /^\d{4}-\d\d-\d\d$/.test(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
+  if (cmd === 'speichern' && arg) return T.setzen(arg);
+  if (cmd === 'loeschen' && arg) return T.loeschen(String(arg.id || ''));
+  if (cmd === 'ebenen' && arg && typeof arg === 'object') { const v = {}; for (const k of ['termine', 'apple', 'kirchenjahr', 'tagebuch', 'aufgaben']) v[k] = arg[k] !== false; T.einstellung('ebenen', v); return true; }
+  if (cmd === 'appleAus' && Array.isArray(arg)) { T.einstellung('appleAus', arg.filter(s => typeof s === 'string').map(s => s.slice(0, 200)).slice(0, 50)); return true; }
+  if (cmd === 'ansicht' && ['tag', 'woche', 'monat', 'liste'].includes(arg)) { T.einstellung('ansicht', arg); return true; }
+  if (cmd === 'apple') return (d.config || {}).appleCal && arg && kalDatum(arg.von) && kalDatum(arg.bis) ? termineLib.appleLesen(arg.von, arg.bis) : { ok: false, off: true };
+  if (cmd === 'appleSpeichern' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('speichern', arg);
+  if (cmd === 'appleLoeschen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('loeschen', arg);
+  if (cmd === 'appleZeigen' && arg && (d.config || {}).appleCal) return termineLib.appleSchreiben('zeigen', arg);
+  if (cmd === 'appleOn') { d.config = { ...(d.config || {}), appleCal: !!arg, _t: Date.now() }; diarySave(); termineLib.cacheLeeren(); return true; }
+  if (cmd === 'openDay' && kalDatum(arg)) { openDiary(); setTimeout(() => diaryWin && !diaryWin.isDestroyed() && diaryWin.webContents.send('do', 'goto:' + arg), 700); return true; }
   return null;
 });
 
@@ -4307,7 +4309,7 @@ app.whenReady().then(() => {
   scheduleDiaryReminders();
   setInterval(focusTick, 15000);
   setInterval(fzTick, 20000); setTimeout(fzTick, 4000);
-  setInterval(() => { try { weckerTick(); agTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
+  setInterval(() => { try { weckerTick(); agTick(); } catch {} try { termineTick(); } catch {} }, 15000); setTimeout(() => { try { const l = tmLoad().laeuft; if (l) { if (l.sperre && l.phase === 'arbeit' && Date.now() < l.ende) timerFokus = { id: 'timer-' + l.start, titel: l.titel, art: 'ablenkung', erlaubt: [], suche: true, von: '', bis: new Date(l.ende).toTimeString().slice(0, 5), an: true, tage: [] }; tmCheck(); } agTick(); } catch {} }, 3000);
   setInterval(usageTick, 30000);
   setInterval(watcherTick, 60000);
   setInterval(syncNow, 5 * 60000); setTimeout(syncNow, 8000);
