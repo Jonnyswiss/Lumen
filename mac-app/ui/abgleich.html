@@ -1,0 +1,75 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Abgleich zwischen Geräten</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:24px 18px 80px}.wrap{max-width:860px;margin:0 auto}
+h1{font:600 26px Fraunces,Georgia,serif;margin-bottom:6px}h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 6px}
+.lead{font-size:14.5px}label.f{display:block;font-size:13px;color:var(--mut);margin:10px 0 3px}input[type=password]{width:100%;box-sizing:border-box}
+.bar{display:flex;gap:8px;align-items:center;margin-top:12px;flex-wrap:wrap}.small{font-size:12.5px;color:var(--mut)}
+.msg{font-size:13.5px;color:var(--acc);min-height:18px;margin-top:8px}.msg.bad{color:var(--bad)}
+ul.p{padding-left:20px;font-size:14px;line-height:1.6;margin:6px 0}
+.status{display:flex;align-items:center;gap:10px;font-size:14.5px}.punkt{width:10px;height:10px;border-radius:50%;background:#8aa67a;flex:none}.punkt.aus{background:#c9c0b0}.punkt.bad{background:var(--bad)}
+label.row b{font-weight:600}label.row .err{display:block;color:var(--bad);font-size:12.5px}
+details summary{cursor:pointer;font-size:14px;color:var(--acc);margin-top:6px}
+.hidden{display:none!important}
+</style></head><body><div class="wrap">
+<h1>Abgleich zwischen Geräten</h1>
+<p class="lead">Halte Tagebuch, Notizen, Passwörter und mehr auf deinen Geräten gleich. Lumen legt dafür verschlüsselte Dateien in deinen iCloud-Drive-Ordner «Lumen». Es gibt keinen Lumen-Server. Apple und deine Vertrauensperson können den Inhalt nicht lesen.</p>
+
+<div class="card" id="einrichten">
+  <h2 id="eTitel">Abgleich einschalten</h2>
+  <p class="small" id="eText">Wähle einen Abgleich-Satz, zum Beispiel vier Wörter, die nur du kennst. Auf jedem weiteren Mac gibst du denselben Satz ein.</p>
+  <label class="f" for="satz">Abgleich-Satz</label><input id="satz" type="password" autocomplete="new-password">
+  <div id="wdhBox"><label class="f" for="satz2">Satz wiederholen</label><input id="satz2" type="password" autocomplete="new-password"></div>
+  <div class="bar"><button id="ein">Abgleich einschalten</button></div>
+  <p class="small">Merk dir den Satz gut. Ohne ihn kann niemand die Daten in iCloud öffnen, auch Lumen nicht. Auf deinen Geräten selbst bleiben die Daten aber immer erhalten.</p>
+  <div class="msg" id="m1"></div>
+</div>
+
+<div class="card hidden" id="aktiv">
+  <div class="status"><span class="punkt" id="punkt"></span><span id="stText">Abgleich ist an.</span></div>
+  <div class="bar"><button id="jetzt">Jetzt abgleichen</button><button class="sec" id="aus">Ausschalten …</button></div>
+  <div class="msg" id="m2"></div>
+</div>
+
+<div class="card hidden" id="bereicheBox">
+  <h2>Was abgeglichen wird</h2>
+  <div id="bereiche"></div>
+  <p class="small">Passwörter und Mein Profil schaltest du mit Touch ID ein.</p>
+</div>
+
+<div class="card hidden" id="satzBox">
+  <h2>Abgleich-Satz ändern</h2>
+  <p class="small">Deine anderen Geräte bleiben verbunden. Den neuen Satz brauchst du nur, wenn du ein weiteres Gerät dazunimmst.</p>
+  <details><summary>Neuen Satz wählen</summary>
+    <label class="f" for="neu1">Neuer Satz</label><input id="neu1" type="password" autocomplete="new-password">
+    <label class="f" for="neu2">Neuen Satz wiederholen</label><input id="neu2" type="password" autocomplete="new-password">
+    <div class="bar"><button class="sec" id="satzGo">Satz ändern</button></div>
+    <div class="msg" id="m3"></div>
+  </details>
+</div>
+
+<div class="card hidden" id="altBox">
+  <h2>Alter Tagebuch-Abgleich mit dem iPhone</h2>
+  <p class="small">Der frühere Abgleich nur fürs Tagebuch läuft noch, damit ein iPhone mit älterem Lumen weiter mitmacht. Du kannst ihn ausschalten, sobald alle deine Geräte den neuen Abgleich nutzen.</p>
+  <div class="bar"><button class="sec" id="altAus">Alten Abgleich ausschalten</button></div>
+</div>
+
+<div class="card">
+  <h2>Was nie abgeglichen wird</h2>
+  <ul class="p">
+    <li>Der Schutz: Filterstufe, Admin-Passwort, App-Sperren, Zeitlimits und Freigabe-Codes. So kann niemand über ein anderes Gerät den Schutz lockern. Die Vertrauensperson richtet ihn auf jedem Gerät selbst ein.</li>
+    <li>Mail-Konten und ihre Passwörter.</li>
+    <li>Verlauf, Wochenbericht und Notfall-Zeiten.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Gut zu wissen</h2>
+  <ul class="p">
+    <li>Änderungen kommen nach Sekunden bis wenigen Minuten auf dem anderen Gerät an, je nachdem, wie schnell iCloud ist.</li>
+    <li>Wird dieselbe Notiz gleichzeitig auf zwei Geräten bearbeitet, gilt die neuere. Die andere bleibt als Kopie erhalten.</li>
+    <li>Bilder in Notizen und das Profilbild prüft Lumen auch auf diesem Gerät mit dem Bildfilter.</li>
+    <li>Apple sieht nur, dass es Lumen-Dateien gibt, wie gross sie sind und wann sie sich ändern.</li>
+  </ul>
+</div>
+</div>
+<script src="abgleich.js"></script><script src="look.js"></script></body></html>

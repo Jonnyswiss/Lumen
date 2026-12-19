@@ -1,5 +1,5 @@
 // Umzug und Sicherung: alle persönlichen Lumen-Daten in einer Datei, mit eigenem Passwort verschlüsselt
-// (AES-256-GCM, Schlüssel per scrypt). Passwörter, Profil und Mail-Passwort sind am Mac mit dem Schlüsselbund
+// (AES-256-GCM, Schlüssel per scrypt). Passwörter, Profil und Mail-Passwort sind am Mac mit dem Lumen-Tresor (lib/tresor.js)
 // verschlüsselt, der auf einem neuen Mac anders ist: Sie werden für die Datei entschlüsselt und dort neu verschlüsselt.
 // Filter- und Schutzeinstellungen gehören der Vertrauensperson und sind absichtlich nicht dabei.
 const fs = require('fs');

@@ -302,7 +302,7 @@ var require_pw_src = __commonJS({
       const b = document.createElement("b");
       b.textContent = o.state === "changed" ? "Passwort in Lumen aktualisieren?" : "Passwort in Lumen speichern?";
       const sm = document.createElement("small");
-      sm.textContent = o.host + (o.user ? " \xB7 " + o.user : "") + " \xB7 verschl\xFCsselt im Schl\xFCsselbund";
+      sm.textContent = o.host + (o.user ? " \xB7 " + o.user : "") + " \xB7 verschl\xFCsselt";
       const row = document.createElement("div");
       row.className = "row";
       const mk = (txt, action, p) => {
