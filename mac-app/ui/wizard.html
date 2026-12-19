@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><script src="sprache.js"></script><script src="i18n.js"></script><title>Lumen einrichten</title><link rel="stylesheet" href="style.css">
 <style>
 html,body{height:100%}
 body{background:radial-gradient(ellipse at 50% 0%,#fffaf0 0%,#fbf4e8 58%,#f4e8d3 100%);color:#26304f;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -90,12 +90,14 @@ h1{font:560 27px/1.2 Fraunces,Georgia,serif;margin:0 0 8px;letter-spacing:-.005e
 .go{border:0;border-radius:14px;padding:12px 26px;font:700 15px Nunito,sans-serif;color:#fff;cursor:pointer;background:linear-gradient(135deg,#d9b46a,#a8781f);box-shadow:0 8px 20px rgba(168,120,31,.28);transition:transform .12s,box-shadow .2s,filter .2s}
 .go:hover{filter:brightness(1.04);box-shadow:0 10px 24px rgba(168,120,31,.34)}.go:active{transform:scale(.97)}.go:disabled{opacity:.55;cursor:default;box-shadow:none}
 .welcome-nav .zur{visibility:hidden}
+.lang{display:flex;gap:8px;justify-content:center;margin:0 0 20px;position:relative;z-index:1}.lang button{font:600 13.5px Nunito,sans-serif;border:1.5px solid #eadfcd;background:#fffdf9;color:#5d6278;border-radius:999px;padding:7px 15px;cursor:pointer;transition:border-color .2s,background .2s}.lang button:hover{border-color:#dcc79f}.lang button.sel{border-color:#c9a254;background:#fff3d6;color:#26304f;box-shadow:0 0 0 3px rgba(217,180,106,.16)}
 </style></head><body><div class="wrap">
 <div class="prog" id="prog"><div class="bar"><i id="barI"></i></div><small id="stepTxt"></small></div>
 
 <div class="steps">
 <section class="step welcome" data-step="welcome">
   <div class="logo"><img src="icon-gross.png" alt=""></div>
+  <div class="lang" id="sprache" translate="no"><button data-v="de">Deutsch</button><button data-v="fr">Français</button><button data-v="it">Italiano</button><button data-v="en">English</button></div>
   <p class="satz">Der Browser, <span class="g">der auf deiner Seite steht.</span></p>
   <h1>Willkommen bei Lumen</h1>
   <p class="lead">Lumen ist ein geschützter Browser und ein Begleiter für jeden Tag. Alles wird nur auf diesem Mac geprüft, nichts verlässt ihn.</p>

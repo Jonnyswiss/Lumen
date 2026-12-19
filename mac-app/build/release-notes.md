@@ -2,7 +2,7 @@
 
 ## Neu in Lumen 1.93
 
-- **Sprachassistent «Hey Lumen»:** sag «Hey Lumen» und dann, was du brauchst: «Timer 10 Minuten», «Neue Aufgabe: Milch kaufen», «Erinnere mich morgen um 9 an den Arzt», «Termin Freitag 10 Uhr Zahnarzt», «Notiere …», «Wecker um 6 Uhr 30», «Öffne den Kalender», «Wie viel sind 15 Prozent von 80?», «Wie wird das Wetter?», «Suche nach …». Lumen liest dir auch Tagesvers, Evangelium, Lesung und den Heiligen des Tages vor. Eine Karte zeigt jedes Mal, was Lumen verstanden und getan hat, mit «Rückgängig». Mit ⌥ Leertaste oder dem Mikrofon oben geht es auch ohne Weckwort. Ein Helfer für feste Befehle, kein Gesprächspartner. Die Stimme wird nur auf dem Mac erkannt, nie gesendet und nie gespeichert. Einschalten unter Werkzeuge → Sprachassistent (standardmässig aus).
+- **Sprachassistent «Hey Lumen»:** sag «Hey Lumen» und dann, was du brauchst: «Timer 10 Minuten», «Neue Aufgabe: Milch kaufen», «Erinnere mich morgen um 9 an den Arzt», «Termin Freitag 10 Uhr Zahnarzt», «Notiere …», «Wecker um 6 Uhr 30», «Öffne den Kalender», «Wie viel sind 15 Prozent von 80?», «Wie wird das Wetter?», «Suche nach …». Lumen liest dir auch Tagesvers, Evangelium, Lesung und den Heiligen des Tages vor. Eine Karte zeigt jedes Mal, was Lumen verstanden und getan hat, mit «Rückgängig». Mit ⌥ Leertaste oder dem Mikrofon oben geht es auch ohne Weckwort. Ein Helfer für feste Befehle, kein Gesprächspartner. Die Stimme wird nur auf dem Mac erkannt, nie gesendet und nie gespeichert. Einschalten unter Werkzeuge → Sprachassistent (standardmässig aus). Die Sprachbefehle verstehen vorerst Deutsch.
 
 **Herunterladen für den Mac:** Mac mit Apple-Chip (M1 und neuer) → `Lumen-mac-AppleSilicon.zip`, ältere Macs mit Intel → `Lumen-mac-Intel.zip`.
 

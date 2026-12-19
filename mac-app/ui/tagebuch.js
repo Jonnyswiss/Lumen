@@ -48,14 +48,14 @@ function save() {
 // ---------- Kopf ----------
 function renderDate() {
   const d = keyToDate(cur);
-  const t = d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  const t = d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   $('date').textContent = (cur === todayKey() ? 'Heute, ' : '') + t;
   $('next').disabled = cur >= todayKey();
   $('today').classList.toggle('hidden', cur === todayKey());
   const w = lumenWord(d);
   const q = $('word'); q.textContent = '„' + w.text + '“';
   const c = document.createElement('cite');
-  if (w.bible) { const a = document.createElement('a'); a.href = '#'; a.textContent = w.ref + ' (Allioli)'; a.style.color = 'inherit';
+  if (w.bible) { const a = document.createElement('a'); a.href = '#'; a.textContent = w.ref + ((window.LUMEN_LANG || 'de') === 'de' ? ' (Allioli)' : ''); a.style.color = 'inherit';
     a.onclick = e => { e.preventDefault(); L.diary('openBible', w.bible); }; c.append(a); } else c.textContent = w.ref;
   q.append(c);
 }
@@ -91,7 +91,7 @@ function renderStreak() {
     const k = addDays(todayKey(), -i), d = data.days[k], el = document.createElement('i');
     if (d && d.rein === true) el.className = 'y'; else if (d && d.rein === false) el.className = 'n';
     if (k === cur) el.classList.add('sel');
-    el.title = keyToDate(k).toLocaleDateString('de-CH', { weekday: 'short', day: 'numeric', month: 'short' });
+    el.title = keyToDate(k).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', day: 'numeric', month: 'short' });
     el.onclick = () => go(k);
     dots.append(el);
   }
@@ -618,7 +618,7 @@ $('cfg').onclick = () => {
   $('cWhy').value = c.why || ''; $('cContact').value = c.contact || '';
   $('cAbschluss').value = c.abschlussAb || '21:00';
   $('cMorning').value = c.morning ?? '07:00'; $('cEvening').value = c.evening ?? '21:30'; $('cGoal').value = c.goal || 30;
-  $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString('de-CH') : 'Noch keine Sicherung erstellt.';
+  $('bMsg').textContent = cfg().lastBackup ? 'Letzte Sicherung: ' + keyToDate(cfg().lastBackup).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')) : 'Noch keine Sicherung erstellt.';
   syncStatus();
   $('cfgModal').classList.remove('hidden');
 };
@@ -703,7 +703,7 @@ $('bSave').onclick = () => backupAction('backup');
 $('bLoad').onclick = () => backupAction('restore');
 
 // ---------- Abgleich mit dem iPhone ----------
-const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString('de-CH', { dateStyle: 'short', timeStyle: 'short' }); };
+const ago = t => { const m = Math.round((Date.now() - t) / 60000); return m < 1 ? 'gerade eben' : m < 60 ? 'vor ' + m + ' Min.' : new Date(t).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { dateStyle: 'short', timeStyle: 'short' }); };
 async function syncStatus() {
   // Der alte Tagebuch-Abgleich (nur Tagebuch, mit dem iPhone) läuft weiter, bis er ausgeschaltet wird; neu gibt es die Seite «Abgleich zwischen Geräten»
   const st = await L.diary('syncStatus'); if (!st) return;

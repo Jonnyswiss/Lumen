@@ -69,7 +69,7 @@ if (/^https?:/.test(location.href)) {
   window.addEventListener('submit', e => { const f = e.target; if (!f || !f.elements) return; for (const el of f.elements) if (suchfeld(el) && pruefen(el)) return sperren(e, el); }, true);
   // Während des Tippens: sobald ein unpassender Begriff dasteht, Feld leeren (keine Vorschläge dazu)
   let tt = null;
-  window.addEventListener('input', e => { const el = e.target; if (!suchfeld(el)) return; clearTimeout(tt); tt = setTimeout(() => { if (pruefen(el)) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.placeholder = 'Dieser Suchbegriff ist gesperrt'; } }, 900); }, true);
+  window.addEventListener('input', e => { const el = e.target; if (!suchfeld(el)) return; clearTimeout(tt); tt = setTimeout(() => { if (pruefen(el)) { el.value = ''; el.dispatchEvent(new Event('input', { bubbles: true })); el.placeholder = require('./lt.js')('Dieser Suchbegriff ist gesperrt'); } }, 900); }, true);
 }
 window.__kfBlockPage = () => ipcRenderer.invoke('kf', { type: 'blockPage' });
 function start() { require('../../chrome-erweiterung/src/content.js'); }

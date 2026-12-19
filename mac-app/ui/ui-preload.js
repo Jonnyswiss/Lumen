@@ -121,8 +121,10 @@ lumenWischen(ipcRenderer);
 // Texte der Lumen-Seiten sprechen vom Mac; unter Windows heisst es «PC», Tastenkürzel mit Strg statt ⌘.
 // Die Kopfzeile reserviert rechts Platz für Minimieren/Maximieren/Schliessen, links fällt der Platz für die Mac-Ampel weg.
 if (process.platform === 'win32' && location.protocol === 'lumen:' && !location.pathname.endsWith('/datenschutz.html')) {
-  const ERSATZ = [[/\bmacOS\b/g, 'Windows'], [/\bMacs\b/g, 'PCs'], [/\bMac\b/g, 'PC'], [/⌘\s?/g, 'Strg+'], [/⌥/g, 'Alt+'], [/⇧/g, 'Umschalt+'], [/\bim Finder\b/g, 'im Explorer'], [/\bDock\b/g, 'Taskleiste']];
-  const ersetze = t => { let n = t; for (const [re, z] of ERSATZ) n = n.replace(re, z); return n; };
+  // Je nach Sprache der Seite (setzt ui/i18n.js): Strg/Ctrl, Umschalt/Maj/Maiusc/Shift, Dock → Taskleiste
+  const TASTEN = { de: ['Strg+', 'Umschalt+', 'Taskleiste'], fr: ['Ctrl+', 'Maj+', 'barre des tâches'], it: ['Ctrl+', 'Maiusc+', 'barra delle applicazioni'], en: ['Ctrl+', 'Shift+', 'taskbar'] };
+  const ersatz = () => { const k = TASTEN[document.documentElement.lang] || TASTEN.de; return [[/\bmacOS\b/g, 'Windows'], [/\bMacs\b/g, 'PCs'], [/\bMac\b/g, 'PC'], [/⌘\s?/g, k[0]], [/⌥/g, 'Alt+'], [/⇧/g, k[1]], [/\bim Finder\b/g, 'im Explorer'], [/\bdans le Finder\b/g, 'dans l’Explorateur'], [/\bnel Finder\b/g, 'in Esplora file'], [/\bin (the )?Finder\b/g, 'in File Explorer'], [/\bDock\b/g, k[2]]]; };
+  const ersetze = t => { let n = t; for (const [re, z] of ersatz()) n = n.replace(re, z); return n; };
   const AUS = /^(TEXTAREA|INPUT|SCRIPT|STYLE|CODE|PRE)$/;
   const text = node => {
     if (node.nodeType === 3) { const p = node.parentNode; if (p && !AUS.test(p.nodeName) && !(p.isContentEditable)) { const n = ersetze(node.nodeValue); if (n !== node.nodeValue) node.nodeValue = n; } return; }
@@ -132,7 +134,7 @@ if (process.platform === 'win32' && location.protocol === 'lumen:' && !location.
   };
   window.addEventListener('DOMContentLoaded', () => {
     document.documentElement.classList.add('win');
-    text(document.body);
+    setTimeout(() => text(document.body), 0); // erst nach der Übersetzung der Seite (ui/i18n.js)
     new MutationObserver(ms => { for (const m of ms) { if (m.type === 'characterData') text(m.target); else for (const n of m.addedNodes) text(n); } })
       .observe(document.body, { childList: true, subtree: true, characterData: true });
     const st = document.createElement('style');

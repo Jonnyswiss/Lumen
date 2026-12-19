@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id), L = window.lumen, P = window.LUMEN_PATRONE || [];
 const heute = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
 const tagImJahr = d => Math.floor((d - new Date(d.getFullYear(), 0, 0)) / 864e5);
-const kurzName = p => p.name.replace(/^Hl\. (Erzengel )?/, '');
+const kurzName = p => p.name.replace(/^(Hl\.|Hll\.|St|Ste|Sts|S\.|Ss\.|Bx|Bse|B\.|Bl\.) (Erzengel )?/, '');
 let look = {}, thema = '', vorschauId = '';
 
 function naechstesFest(p) {
@@ -11,7 +11,7 @@ function naechstesFest(p) {
   return { f, n: Math.round((f - h) / 864e5) };
 }
 function festText(p) {
-  const { f, n } = naechstesFest(p), datum = f.toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
+  const { f, n } = naechstesFest(p), datum = f.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long' });
   return n === 0 ? 'Heute ist sein Fest. Feiere es bewusst mit einem Gebet oder einem Besuch in der Kirche.' : `Sein Fest: ${datum} (in ${n} ${n === 1 ? 'Tag' : 'Tagen'})`;
 }
 function wortHeute(p) {
@@ -34,7 +34,7 @@ function auswahl() {
     const c = document.createElement('div'); c.className = 'card wahl';
     const b = document.createElement('b'); b.textContent = x.name;
     const s = document.createElement('span'); s.textContent = 'Patron für ' + x.schutz;
-    const t = document.createElement('small'); t.textContent = 'Fest: ' + new Date(2027, +x.fest.split('-')[0] - 1, +x.fest.split('-')[1]).toLocaleDateString('de-CH', { day: 'numeric', month: 'long' });
+    const t = document.createElement('small'); t.textContent = 'Fest: ' + new Date(2027, +x.fest.split('-')[0] - 1, +x.fest.split('-')[1]).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long' });
     c.append(b, s, t); c.onclick = () => vorschau(x.id); g.append(c);
   }
 }
@@ -47,7 +47,7 @@ function namenSuchen() {
   T.forEach((p, i) => {
     if (i) out.append(', ');
     const a = document.createElement('a'); a.textContent = p.name; a.onclick = () => vorschau(p.id); out.append(a);
-    out.append(' (Namenstag ' + new Date(2027, +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]).toLocaleDateString('de-CH', { day: 'numeric', month: 'long' }) + ')');
+    out.append(' (Namenstag ' + new Date(2027, +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long' }) + ')');
   });
 }
 $('vnOk').onclick = namenSuchen; $('vn').onkeydown = e => { if (e.key === 'Enter') namenSuchen(); };
@@ -83,7 +83,7 @@ function novene(p) {
     const t = document.createElement('p'); t.textContent = nv.tage.length ? `Heute ist sein Fest. Du hast ${nv.tage.length} von 9 Novenentagen gebetet. Danke für deine Treue!` : 'Heute ist sein Fest. Nächstes Jahr beginnt die Novene neun Tage vorher von selbst.'; box.append(t);
   } else {
     const start = new Date(f); start.setDate(start.getDate() - 9);
-    const t = document.createElement('p'); t.textContent = `Neun Tage vor dem Fest betest du jeden Tag mit einem anderen Anliegen. Die Novene beginnt am ${start.toLocaleDateString('de-CH', { day: 'numeric', month: 'long' })} von selbst und erscheint dann auch auf der Startseite.`; box.append(t);
+    const t = document.createElement('p'); t.textContent = `Neun Tage vor dem Fest betest du jeden Tag mit einem anderen Anliegen. Die Novene beginnt am ${start.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long' })} von selbst und erscheint dann auch auf der Startseite.`; box.append(t);
   }
 }
 function jahresheiliger() {

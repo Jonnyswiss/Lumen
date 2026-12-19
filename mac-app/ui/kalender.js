@@ -7,7 +7,7 @@ const key = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0
 const vonKey = k => { const [y, m, d] = k.split('-').map(Number); return new Date(y, m - 1, d); };
 const plusTage = (d, n) => { const x = new Date(d); x.setDate(x.getDate() + n); return x; };
 const tagAnfang = d => new Date(d.getFullYear(), d.getMonth(), d.getDate());
-const hm = d => d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+const hm = d => d.toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' });
 const FARBEN = { gold: '#a8781f', salbei: '#4f7a4a', himmel: '#3f6f9f', wein: '#8e2f3c', violett: '#6b4a8c', navy: '#26304f' };
 const FARB_NAMEN = { gold: 'Gold', salbei: 'Salbei', himmel: 'Himmelblau', wein: 'Weinrot', violett: 'Violett', navy: 'Nachtblau' };
 const dunkel = () => document.documentElement.classList.contains('th-dunkel');
@@ -17,8 +17,8 @@ function farbTon(hex) { // Hintergrund und Schrift für einen Termin aus seiner 
   const mix = (x, a) => Math.round(x + (255 - x) * a);
   return { c: hex, b: `rgb(${mix(r, .84)},${mix(g, .84)},${mix(b, .84)})`, f: `rgb(${Math.round(r * .55)},${Math.round(g * .55)},${Math.round(b * .55)})` };
 }
-const WT = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
-const MONATE = i => new Date(2026, i, 1).toLocaleDateString('de-CH', { month: 'long' });
+const WT = (window.LUMEN_LANG && window.LUMEN_LANG !== 'de') ? Array.from({ length: 7 }, (_, i) => new Date(2026, 0, 5 + i).toLocaleDateString(window.LUMEN_LOCALE, { weekday: 'short' }).replace(/\.$/, '')) : ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+const MONATE = i => new Date(2026, i, 1).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { month: 'long' });
 
 let ansicht = 'monat', sel = tagAnfang(new Date()), basis = tagAnfang(new Date()), miniMonat = null;
 let daten = { days: {}, aufgaben: {}, termine: [], apple: false, ebenen: {}, appleAus: [] }, apple = [], appleKal = [], appleFehler = '', such = '', lookK = {};
@@ -72,7 +72,7 @@ function patronFest(d) {
   const md = (d.getMonth() + 1) + '-' + d.getDate(), P = window.LUMEN_PATRONE || [], out = [];
   const p = P.find(x => x.id === lookK.patron); if (p && p.fest === md) out.push('Fest deines Patrons: ' + p.name);
   const j = lookK.jahresheiliger && lookK.jahresheiliger.jahr === d.getFullYear() && P.find(x => x.id === lookK.jahresheiliger.id); if (j && j.fest === md && (!p || j.id !== p.id)) out.push('Fest deines Jahresheiligen: ' + j.name);
-  if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - tagAnfang(d)) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^Hl\. /, '') + ', Tag ' + (10 - n)); }
+  if (p) { const f = new Date(d.getFullYear(), +p.fest.split('-')[0] - 1, +p.fest.split('-')[1]), n = Math.round((f - tagAnfang(d)) / 864e5); if (n >= 1 && n <= 9) out.push('Novene zu ' + p.name.replace(/^(Hl\.|Hll\.|St|Ste|Sts|S\.|Ss\.|Bx|Bse|B\.|Bl\.) (Erzengel )?/, '') + ', Tag ' + (10 - n)); }
   return out.join(' · ');
 }
 
@@ -98,7 +98,7 @@ function titel() {
   const h = $('titel'); h.textContent = '';
   if (ansicht === 'monat') { h.textContent = MONATE(basis.getMonth()); h.append(el('small', '', String(basis.getFullYear()))); }
   else if (ansicht === 'woche') { const [a, b] = zeitraum(), e = plusTage(b, -1); h.textContent = a.getMonth() === e.getMonth() ? MONATE(a.getMonth()) : MONATE(a.getMonth()).slice(0, 3) + '. – ' + MONATE(e.getMonth()).slice(0, 3) + '.'; h.append(el('small', '', e.getFullYear() + ' · Woche ' + kw(a))); }
-  else if (ansicht === 'tag') { h.textContent = sel.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }); h.append(el('small', '', String(sel.getFullYear()))); }
+  else if (ansicht === 'tag') { h.textContent = sel.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long' }); h.append(el('small', '', String(sel.getFullYear()))); }
   else h.textContent = such ? 'Suche' : 'Nächste Wochen';
 }
 function kw(d) { const t = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())); const n = t.getUTCDay() || 7; t.setUTCDate(t.getUTCDate() + 4 - n); const j = new Date(Date.UTC(t.getUTCFullYear(), 0, 1)); return Math.ceil(((t - j) / 864e5 + 1) / 7); }
@@ -167,7 +167,7 @@ function monat(v) {
   for (let i = 0; i < zeilen * 7; i++) {
     const d = plusTage(a, i), k = key(d), x = (daten.days || {})[k] || {};
     const c = el('div', 'tag' + (d.getMonth() !== basis.getMonth() ? ' o' : '') + (k === heute ? ' t' : '') + (k === selK ? ' s' : ''));
-    c.tabIndex = 0; c.setAttribute('aria-label', d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }));
+    c.tabIndex = 0; c.setAttribute('aria-label', d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long' }));
     const kk = el('div', 'k');
     if (ebenen.kirchenjahr) { const kj = jahr(d); if (kj.farbCode && ar() === 'katholisch') kk.append(el('i', 'lc c-' + kj.farbCode)); }
     kk.append(el('span', 'z', String(d.getDate()))); c.append(kk);
@@ -250,7 +250,7 @@ function liste(v) {
     const fest = kj && ((kj.fest && kj.fest !== 'Sonntag' && kj.rang && kj.rang !== '') ? kj.fest : '');
     if (!tt.length && !au.length && !fest) continue; n++;
     const z = el('div', 'lt' + (k === heute ? ' t' : '')), dd = el('div', 'd');
-    dd.append(el('b', '', String(d.getDate())), el('span', '', d.toLocaleDateString('de-CH', { weekday: 'short', month: 'short' })));
+    dd.append(el('b', '', String(d.getDate())), el('span', '', d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'short', month: 'short' })));
     const e = el('div', 'e');
     if (fest) e.append(el('div', 'fest ' + kj.rang, fest));
     for (const t of tt) { const c = evChip(t); if (!t.a) c.firstChild.textContent = hm(t.S) + '–' + hm(t.E) + ' '; if (t.ort) c.append(document.createTextNode(' · ' + t.ort)); e.append(c); }
@@ -262,7 +262,7 @@ function liste(v) {
 }
 function detail() {
   const a = $('det'), d = sel, k = key(d), x = (daten.days || {})[k] || {}; a.textContent = '';
-  a.append(el('h3', '', d.toLocaleDateString('de-CH', { weekday: 'long' })), el('div', 'wt', d.toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' })));
+  a.append(el('h3', '', d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long' })), el('div', 'wt', d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long', year: 'numeric' })));
   if (ebenen.kirchenjahr) {
     const kj = jahr(d), pf = patronFest(d), c = el('div', 'kj'), zt = el('div', 'zt');
     if (kj.farbCode && ar() === 'katholisch') zt.append(el('i', 'lc c-' + kj.farbCode));

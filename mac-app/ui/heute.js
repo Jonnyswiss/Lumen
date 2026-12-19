@@ -6,7 +6,7 @@
   document.addEventListener('lumen-ausrichtung', e => { if (e.detail !== ar) location.reload(); });
   const p = new URLSearchParams(location.search), d = p.get('d') ? new Date(p.get('d') + 'T12:00') : new Date();
   const iso = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-  $('datum').textContent = d.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+  $('datum').textContent = d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   if (ar === 'ohne') return gedanke(d);
   if (ar === 'christlich') { document.title = 'Lumen – Bibellese'; $('note').textContent = 'Bibeltexte: Allioli-Übersetzung (gemeinfrei), eingebaut und offline. Die Abschnitte folgen einer verbreiteten Leseordnung, so liest du in drei Jahren durch die ganze Bibel.'; }
   if (window.lumenKirchenjahr) {
@@ -15,7 +15,8 @@
     if (ar === 'christlich' && !(kj.fest && kj.fest !== 'Sonntag')) $('titel').textContent = 'Bibellese für heute';
     const i = document.createElement('i'); i.style.background = C[kj.farbCode] || '#fff';
     const parts = ar === 'katholisch' ? [kj.zeit, 'Farbe: ' + kj.farbe] : [kj.zeit]; if (kj.fasten) parts.push(kj.fasten); if (kj.extra) parts.push(kj.extra);
-    $('kj').append(i, parts.join(' · '));
+    const tr = window.t || (x => x);
+    $('kj').append(i, parts.map(x => /^Farbe: /.test(x) ? tr('Farbe:') + ' ' + tr(x.slice(7)) : tr(x)).join(' · '));
   }
   const h = (window.LUMEN_HEILIGE || {})[(d.getMonth() + 1) + '-' + d.getDate()];
   if (h && ar === 'katholisch') { $('heilig').style.display = ''; $('hName').textContent = h[0]; $('hText').textContent = h[1]; }

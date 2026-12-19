@@ -12,11 +12,11 @@ document.execCommand('defaultParagraphSeparator', false, 'p');
 const tagKey = t => { const d = new Date(t); return d.getFullYear() * 400 + d.getMonth() * 32 + d.getDate(); };
 function wann(t, lang) {
   if (!t) return ''; const d = new Date(t), h = new Date(), g = new Date(); g.setDate(h.getDate() - 1);
-  const zeit = d.toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+  const zeit = d.toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' });
   if (tagKey(t) === tagKey(h)) return 'Heute, ' + zeit;
   if (tagKey(t) === tagKey(g)) return 'Gestern' + (lang ? ', ' + zeit : '');
-  if (h - d < 6 * 864e5) return d.toLocaleDateString('de-CH', { weekday: 'long' }) + (lang ? ', ' + zeit : '');
-  return d.toLocaleDateString('de-CH', lang ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: h.getFullYear() === d.getFullYear() ? undefined : 'numeric' });
+  if (h - d < 6 * 864e5) return d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long' }) + (lang ? ', ' + zeit : '');
+  return d.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), lang ? { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' } : { day: 'numeric', month: 'short', year: h.getFullYear() === d.getFullYear() ? undefined : 'numeric' });
 }
 const parse = h => new DOMParser().parseFromString('<body>' + (h || '') + '</body>', 'text/html').body; // lädt keine Bilder, führt nichts aus
 function vorschau(n) { const b = parse(n.html); b.querySelectorAll('li,p,div,h2,h3,blockquote,br').forEach(x => x.append(' ')); return b.textContent.replace(/\s+/g, ' ').trim(); }

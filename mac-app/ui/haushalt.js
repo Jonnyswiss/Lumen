@@ -2,7 +2,7 @@
 const $ = id => document.getElementById(id);
 const H = (c, a) => window.lumen.haushalt(c, a);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-const MONATE = ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
+const MONATE = (window.LUMEN_LANG && window.LUMEN_LANG !== 'de') ? Array.from({ length: 12 }, (_, i) => new Date(2020, i, 1).toLocaleDateString(window.LUMEN_LOCALE, { month: 'long' })) : ['Januar', 'Februar', 'März', 'April', 'Mai', 'Juni', 'Juli', 'August', 'September', 'Oktober', 'November', 'Dezember'];
 const RHYTHMUS = { woche: 'jede Woche', monat: 'jeden Monat', quartal: 'alle 3 Monate', jahr: 'jedes Jahr' };
 const ZAHLART = { '': '–', karte: 'Debitkarte', kreditkarte: 'Kreditkarte', bar: 'Bar', twint: 'TWINT', konto: 'Überweisung' };
 const SYM = {
@@ -20,8 +20,8 @@ const SYM = {
 const svg = k => `<svg viewBox="0 0 24 24">${SYM[k] || SYM.punkte}</svg>`;
 
 let V = null, ym = '', art = 'aus', katManuell = false, filterKat = '', rechenWert = null;
-const fmt = c => (c / 100).toLocaleString('de-CH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-const fmtKurz = c => (c / 100).toLocaleString('de-CH', { maximumFractionDigits: 0 });
+const fmt = c => (c / 100).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fmtKurz = c => (c / 100).toLocaleString((window.LUMEN_LOCALE || 'de-CH'), { maximumFractionDigits: 0 });
 const W = () => (V && V.daten.waehrung) || 'CHF';
 const geldEl = (c, cls, mitW) => { const s = el('span', 'geld' + (cls ? ' ' + cls : '')); if (mitW) { const i = el('i', '', W()); s.append(i); } s.append(document.createTextNode(fmt(c))); return s; };
 const kat = id => (V.daten.kategorien.find(k => k.id === id) || { name: 'Übriges', farbe: '#8a8a8a', sym: 'punkte' });
@@ -102,7 +102,7 @@ function liste() {
     if (b.datum !== tag) {
       tag = b.datum;
       const summe = l.filter(x => x.datum === tag && x.kat !== 'sparen').reduce((s, x) => s + (x.art === 'ein' ? x.betrag : -x.betrag), 0);
-      const dt = datumText(tag), name = tag === V.heute ? 'Heute, ' + dt.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' }) : dt.toLocaleDateString('de-CH', { weekday: 'long', day: 'numeric', month: 'long' });
+      const dt = datumText(tag), name = tag === V.heute ? 'Heute, ' + dt.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long' }) : dt.toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { weekday: 'long', day: 'numeric', month: 'long' });
       const h = el('div', 'day', name), s = el('span', 'geld', (summe >= 0 ? '+ ' : '− ') + fmt(Math.abs(summe))); h.append(s); box.append(h);
     }
     box.append(zeileBuchung(b));
@@ -267,7 +267,7 @@ function suchenBlatt() {
     let mon = '';
     for (const b of l.slice(0, 400)) {
       if (b.datum.slice(0, 7) !== mon) { mon = b.datum.slice(0, 7); box.append(el('div', 'day', MONATE[+mon.slice(5) - 1] + ' ' + mon.slice(0, 4))); }
-      const z = zeileBuchung(b); z.querySelector('small').textContent = datumText(b.datum).toLocaleDateString('de-CH') + ' · ' + kat(b.kat).name; box.append(z);
+      const z = zeileBuchung(b); z.querySelector('small').textContent = datumText(b.datum).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH')) + ' · ' + kat(b.kat).name; box.append(z);
     }
     if (!l.length) box.append(el('div', 'leer', 'Nichts gefunden.'));
   };
@@ -283,7 +283,7 @@ function wdhBlatt() {
     const z = el('div', 'zeile'), k = kat(w.kat), ic = el('div', 'ic'); ic.innerHTML = svg(k.sym); ic.style.background = k.farbe + '22'; ic.style.color = k.farbe;
     const n = el('div', 'n'); n.append(el('b', '', w.text));
     const naechster = naechsterTermin(w, heute);
-    n.append(el('small', '', RHYTHMUS[w.rhythmus] + ' · ' + k.name + (w.pause ? ' · pausiert' : naechster ? ' · nächstes Mal ' + datumText(naechster).toLocaleDateString('de-CH', { day: 'numeric', month: 'long', year: 'numeric' }) : ' · beendet')));
+    n.append(el('small', '', RHYTHMUS[w.rhythmus] + ' · ' + k.name + (w.pause ? ' · pausiert' : naechster ? ' · nächstes Mal ' + datumText(naechster).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'), { day: 'numeric', month: 'long', year: 'numeric' }) : ' · beendet')));
     const b = el('b', 'geld ' + (w.art === 'ein' ? 'plus' : 'minus'), (w.art === 'ein' ? '+ ' : '− ') + fmt(w.betrag));
     const p = btn(w.pause ? 'Fortsetzen' : 'Pausieren', 'pill', async () => { await tun('wiederkehrend', { w: { ...w, pause: !w.pause } }); wdhBlatt(); });
     const ed = btn('Ändern', 'pill', () => wdhForm(w));
@@ -395,7 +395,7 @@ async function importBlatt() {
       const td = (c) => { const d = el('td'); if (c instanceof Node) d.append(c); else d.textContent = c; return d; };
       const bt = td((z.art === 'ein' ? '+ ' : '− ') + fmt(z.betrag)); bt.style.cssText = 'text-align:right;font-weight:700;white-space:nowrap;color:' + (z.art === 'ein' ? 'var(--ein)' : 'var(--aus)');
       const tx = td(z.text || '–'); tx.title = z.doppelt ? 'Schon im Haushaltsbuch' : '';
-      tr.append(td(cb), td(datumText(z.datum).toLocaleDateString('de-CH')), tx, td(s), bt); t.append(tr);
+      tr.append(td(cb), td(datumText(z.datum).toLocaleDateString((window.LUMEN_LOCALE || 'de-CH'))), tx, td(s), bt); t.append(tr);
     }
     box.replaceChildren(t); if (!zeilen.length) box.replaceChildren(el('div', 'leer', 'Keine Buchungen erkannt. Wähle oben die passenden Spalten.')); zaehle();
   }

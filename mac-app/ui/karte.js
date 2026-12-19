@@ -171,7 +171,7 @@ init();
 // ---------- Navigation wie beim Navi: grosse Anweisung oben, Ansage, Karte folgt dem Standort ----------
 const dist = (a, b) => { const R = 6371000, r = x => x * Math.PI / 180, dLa = r(b[0] - a[0]), dLo = r(b[1] - a[1]); const h = Math.sin(dLa / 2) ** 2 + Math.cos(r(a[0])) * Math.cos(r(b[0])) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(h)); };
 const pfeil = st => st.typ === 'arrive' ? '◉' : (st.typ === 'roundabout' || st.typ === 'rotary') ? '⟳' : (PFEIL[st.richtung] || '↑');
-function sagen(t) { if (!nav || !nav.ton || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = 'de-CH'; const v = speechSynthesis.getVoices().find(v => /^de/.test(v.lang)); if (v) u.voice = v; speechSynthesis.speak(u); }
+function sagen(t) { if (!nav || !nav.ton || !window.speechSynthesis) return; speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t); u.lang = window.LUMEN_LOCALE || 'de-CH'; const v = speechSynthesis.getVoices().find(v => v.lang.startsWith(window.LUMEN_LANG || 'de')); if (v) u.voice = v; speechSynthesis.speak(u); }
 function abstandZurLinie(p) { let best = Infinity; const L2 = nav.r.linie; for (let i = 0; i < L2.length; i += Math.max(1, Math.floor(L2.length / 400))) best = Math.min(best, dist(p, L2[i])); return best; }
 function naviZeigen(bis) {
   const sch = nav.r.schritte, i = nav.i, st = sch[i];
@@ -183,7 +183,7 @@ function naviZeigen(bis) {
   let rest = 0, zeit = 0; for (let k = Math.max(0, i - 1); k < sch.length; k++) { rest += sch[k].m || 0; zeit += sch[k].s || 0; }
   if (bis != null) { rest += bis; }
   if (!zeit && nav.r.m) zeit = nav.r.s * rest / nav.r.m;
-  const an = new Date(Date.now() + zeit * 1000).toLocaleTimeString('de-CH', { hour: '2-digit', minute: '2-digit' });
+  const an = new Date(Date.now() + zeit * 1000).toLocaleTimeString((window.LUMEN_LOCALE || 'de-CH'), { hour: '2-digit', minute: '2-digit' });
   $('navu').innerHTML = ''; $('navu').append(el('b', '', dauer(zeit)), document.createTextNode(`${km(rest)} · Ankunft ${an}`));
   if (!nav.posOk && st.ort) map.setView(st.ort, 17);
 }
