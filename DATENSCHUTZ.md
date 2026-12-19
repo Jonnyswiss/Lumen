@@ -2,7 +2,7 @@
 
 Stand: 19. Dezember 2026
 
-Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die Download-Seite. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
+Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-Chrome-Erweiterung**, die Web-App **Lumen Begleiter** und die **Website von Lumen**. Sie richtet sich nach dem Schweizer Datenschutzgesetz (DSG). Wer Lumen in der EU nutzt, findet hier auch die Angaben nach der Datenschutz-Grundverordnung (DSGVO).
 
 ## Kurz gesagt
 
@@ -107,9 +107,11 @@ Anfragen und Berichte stehen im Teil der Adresse nach dem Zeichen «#». Dieser 
 
 Die Erweiterung prüft Seiten und Bilder direkt im Browser. Sie braucht Zugriff auf alle Webseiten, damit sie filtern kann, speichert ihre Einstellungen nur im Browser und schickt keine Daten an den Herausgeber oder an andere.
 
-## 9. GitHub
+## 9. Website und GitHub
 
-Download, Updates und der Lumen Begleiter (lumenapp-ch.github.io/Lumen) liegen bei GitHub (GitHub Inc., USA), im Konto der Organisation «Lumen App» (lumenapp-ch). GitHub sieht dabei die IP-Adresse und wendet seine eigenen Datenschutzbestimmungen an.
+Die Website von Lumen (lumenapp-ch.github.io/Lumen), Download, Updates und der Lumen Begleiter liegen bei GitHub (GitHub Inc., USA; Website über GitHub Pages), im Konto der Organisation «Lumen App» (lumenapp-ch). GitHub sieht beim Aufruf die IP-Adresse, speichert sie in seinen Server-Protokollen und wendet seine eigenen Datenschutzbestimmungen an.
+
+Die Website selbst setzt **keine Cookies**, misst **keine Besuche** und bindet **keine fremden Dienste** ein (auch keine Schriften oder Videos von anderen Servern). Die Knöpfe zum Herunterladen führen direkt zu den Dateien bei GitHub.
 
 ## 10. Deine Rechte
 
