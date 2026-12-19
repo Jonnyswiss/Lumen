@@ -7,13 +7,8 @@ Diese Erklärung gilt für die App **Lumen** für Mac und Windows, die **Lumen-C
 ## Kurz gesagt
 
 - Lumen hat **keinen eigenen Server**, **kein Benutzerkonto**, **keine Werbung**, **keine Nutzungsstatistik** und **keine Absturzberichte**.
-<<<<<<< HEAD
 - Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**. Nur wenn du den **Abgleich zwischen Geräten** einschaltest, liegt eine **Ende-zu-Ende-verschlüsselte** Kopie in deinem eigenen iCloud Drive, die nur deine Geräte öffnen können.
-- Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt.
-=======
-- Alles, was du in Lumen schreibst und einstellst (Tagebuch, Notizen, Verlauf, Aufgaben, Passwörter, Einstellungen), bleibt **auf deinem Mac oder PC**.
 - Die Prüfung von Bildern, Videos (auch Livestreams) und Texten macht eine **künstliche Intelligenz direkt auf deinem Gerät**. Dafür wird nichts ins Internet geschickt. Auch das **Diktieren** wandelt deine Sprache direkt auf dem Gerät in Text um; deine Stimme wird weder gesendet noch gespeichert.
->>>>>>> origin/claude/project-thread-yta8hk
 - Der Herausgeber von Lumen bekommt **keine** deiner Daten zu sehen.
 - Manche Werkzeuge (z. B. Wetter, Karte, Übersetzen, Wechselkurse im Rechner) holen Daten von fremden Diensten. Welche das sind und was sie dabei erfahren, steht unten.
 
