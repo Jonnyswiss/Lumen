@@ -1,0 +1,104 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – QR-Codes</title><link rel="stylesheet" href="style.css">
+<style>
+body{padding:26px 18px 70px}.wrap{max-width:900px;margin:0 auto}
+h1{font:600 28px Fraunces,Georgia,serif;margin:0 0 4px}.small{font-size:13px;color:var(--mut)}
+.tabs{display:flex;gap:4px;background:#f4ead8;border-radius:14px;padding:4px;margin:16px 0}
+.tabs button{flex:1;background:none;border:0;color:#857a6a;font-weight:700;font-size:14px;padding:9px 0;border-radius:10px}
+.tabs button.on{background:#fff;color:#26304f;box-shadow:0 1px 4px rgba(0,0,0,.08)}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:20px;padding:20px 22px;margin:0 0 16px}
+.lab{font-size:11.5px;letter-spacing:.07em;text-transform:uppercase;color:#a8781f;font-weight:800;margin:0 0 8px}
+.hidden{display:none!important}
+.lesen{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px}
+.kam{position:relative;aspect-ratio:4/3;border-radius:18px;background:linear-gradient(135deg,#3a3f52,#2a2e3d);overflow:hidden;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:12px;color:#e8e4dc;text-align:center;padding:16px}
+.kam.drueber{outline:3px dashed #e9c675;outline-offset:-8px}
+.kam video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.kam .rahmen{position:absolute;width:52%;aspect-ratio:1;border:3px solid #e9c675;border-radius:18px;box-shadow:0 0 0 999px rgba(0,0,0,.28);pointer-events:none}
+.kam .rahmen.treffer{border-color:#9fd18b;transition:border-color .2s}
+.kam .info{position:relative;font-size:13.5px;max-width:320px}
+.kam .info b{display:block;font:600 19px Fraunces,Georgia,serif;margin-bottom:4px;color:#fff}
+.kam button{position:relative}
+.kam .stopp{position:absolute;top:10px;right:10px;background:rgba(0,0,0,.45);border:0;color:#fff;font-size:12.5px;padding:5px 11px;border-radius:999px}
+.wege{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.wege button{display:flex;align-items:center;gap:8px;background:#fff;color:#26304f;border:1px solid var(--bd);border-radius:14px;padding:10px 12px;font-weight:700;font-size:13.5px;text-align:left}
+.wege button:hover{border-color:#a8781f}.wege svg{flex:none;color:#a8781f}
+.erg{border:1px solid var(--bd);border-radius:16px;background:#fff;padding:14px 16px}
+.erg .art{font-size:11.5px;color:#857a6a;font-weight:800;letter-spacing:.05em;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.erg .inh{font:600 17px Nunito,sans-serif;color:#26304f;margin:6px 0 2px;overflow-wrap:anywhere;white-space:pre-wrap;max-height:220px;overflow:auto}
+.erg dl{margin:8px 0 0;display:grid;grid-template-columns:auto 1fr;gap:4px 12px;font-size:14px}.erg dt{color:#857a6a}.erg dd{margin:0;font-weight:700;overflow-wrap:anywhere}
+.ok{background:#e8f0e3;color:#4d6343;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0;text-transform:none}
+.nein{background:#f6e3df;color:#a33b2b;border-radius:999px;padding:2px 9px;font-size:11px;letter-spacing:0;text-transform:none}
+.btns{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.leer{color:#857a6a;font-size:13.5px;padding:18px 4px;text-align:center}
+.zuletzt{display:flex;flex-direction:column;gap:2px;margin-top:6px}
+.zuletzt button{display:flex;gap:10px;align-items:center;background:none;border:0;border-radius:10px;color:#26304f;padding:7px 8px;text-align:left;font-size:13.5px}
+.zuletzt button:hover{background:#f6ecd9}.zuletzt button span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.zuletzt button small{color:#857a6a}
+/* Erstellen */
+.erst{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:16px}
+.arten{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:14px}
+.arten button{background:#fff;color:#857a6a;border:1px solid var(--bd);border-radius:12px;padding:6px 12px;font-size:13px;font-weight:700}
+.arten button.on{background:#26304f;color:#fff;border-color:#26304f}
+.fl{display:flex;flex-direction:column;gap:4px;margin-bottom:10px;font-size:12.5px;color:#857a6a;font-weight:700}
+.fl input,.fl textarea,.fl select{font:15px Nunito,sans-serif;color:#26304f;border-radius:10px;padding:8px 11px}
+.fl textarea{min-height:110px;font-family:Nunito,sans-serif}
+.zwei{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.chk{display:flex;gap:8px;align-items:center;font-size:13.5px;margin:4px 0 10px}
+.code{display:flex;flex-direction:column;align-items:center;gap:12px}
+.code .rahmen{background:#fff;border:1px solid var(--bd);border-radius:20px;padding:16px;width:100%;display:flex;flex-direction:column;align-items:center;gap:8px}
+.code canvas{width:100%;max-width:260px;height:auto;image-rendering:pixelated}
+.code .unter{font:600 15px Fraunces,Georgia,serif;color:#26304f;text-align:center;overflow-wrap:anywhere}
+.farben{display:flex;gap:8px;align-items:center;font-size:12.5px;color:#857a6a}
+.farben button{width:26px;height:26px;border-radius:50%;padding:0;border:2px solid #fff;box-shadow:0 0 0 1px var(--bd)}
+.farben button.on{box-shadow:0 0 0 2px #a8781f}
+.hinweis{font-size:12.5px;color:#857a6a;margin-top:6px}
+.kopiert{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#26304f;color:#fff;border-radius:999px;padding:8px 16px;font-size:13px;font-weight:700;opacity:0;transition:opacity .2s;pointer-events:none}
+.kopiert.an{opacity:1}
+@media print{body *{visibility:hidden}#druck,#druck *{visibility:visible}#druck{position:fixed;inset:0;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:14px}#druck img{width:9cm;height:9cm}#druck div{font:600 18pt Fraunces,Georgia,serif}}
+#druck{display:none}
+@media (max-width:760px){.lesen,.erst,.wege{grid-template-columns:1fr}}
+</style></head><body><div class="wrap">
+<h1>QR-Codes</h1>
+<p class="small">Lesen mit der Kamera, aus einem Bild oder von der offenen Webseite, und eigene Codes erstellen. Alles geschieht auf deinem Mac.</p>
+<div class="tabs" role="tablist"><button class="on" data-t="lesen" role="tab">Lesen</button><button data-t="erstellen" role="tab">Erstellen</button></div>
+
+<section id="t-lesen">
+  <div class="lesen">
+    <div class="card">
+      <div class="kam" id="kam">
+        <video id="video" playsinline muted class="hidden"></video><div class="rahmen hidden" id="kRahmen"></div>
+        <button class="stopp hidden" id="kStopp">Kamera aus</button>
+        <div class="info" id="kInfo"><b>Code vor die Kamera halten</b>oder ein Bild hierher ziehen, mit ⌘V einfügen</div>
+        <button id="kStart">Kamera einschalten</button>
+      </div>
+      <div class="wege">
+        <button id="wSeite"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="15" rx="2.5"/><path d="M3 8.5h18"/><rect x="8" y="11" width="4" height="4" rx=".6"/></svg>Auf der offenen Webseite</button>
+        <button id="wBild"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.8"/><path d="m4 17 5-4.5 4 3.5 3-2.5 4 3.5"/></svg>Bild oder Foto wählen</button>
+      </div>
+      <input type="file" id="datei" accept="image/*" class="hidden">
+    </div>
+    <div>
+      <div class="card"><div class="lab">Ergebnis</div><div id="erg"><div class="leer">Noch kein Code gelesen.</div></div></div>
+      <div class="card" id="zlKarte"><div style="display:flex;justify-content:space-between;align-items:center"><div class="lab">Zuletzt gelesen</div><button class="sec" id="zlLeer" style="padding:3px 10px;font-size:12.5px">Leeren</button></div><div class="zuletzt" id="zuletzt"></div></div>
+    </div>
+  </div>
+</section>
+
+<section id="t-erstellen" class="hidden">
+  <div class="erst">
+    <div class="card">
+      <div class="arten" id="arten"></div>
+      <div id="felder"></div>
+      <div class="lab" style="margin-top:6px">Beschriftung unter dem Code</div>
+      <div class="fl"><input id="unter" placeholder="z. B. «Unser Gäste-WLAN» (freiwillig)"></div>
+    </div>
+    <div class="card code">
+      <div class="rahmen"><canvas id="qr" width="520" height="520" aria-label="QR-Code"></canvas><div class="unter" id="unterZ"></div></div>
+      <div class="farben" id="farben">Farbe</div>
+      <div class="btns" style="justify-content:center"><button id="sichern">Als Bild sichern</button><button class="sec" id="kopie">Kopieren</button><button class="sec" id="drucken">Drucken</button></div>
+      <div class="hinweis" id="qrInfo"></div>
+    </div>
+  </div>
+</section>
+</div>
+<div id="druck"><img id="druckBild" alt=""><div id="druckText"></div></div>
+<div class="kopiert" id="kopiert">Kopiert</div>
+<script src="qr.js"></script><script src="qrseite.js"></script><script src="look.js"></script></body></html>

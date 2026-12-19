@@ -86,6 +86,9 @@ function serveUi(ses) {
     if (u.pathname === '/webapps.js') return new Response(webAppsSkript(), { headers: { 'Content-Type': 'text/javascript; charset=utf-8', 'Cache-Control': 'no-store' } });
     const file = path.normalize(path.join(UI, decodeURIComponent(u.pathname)));
     if (!file.startsWith(UI)) return new Response('Nicht gefunden', { status: 404 });
+    // Diktieren: ONNX-Laufzeit braucht die richtigen Typen für .mjs und .wasm
+    const typ = { '.mjs': 'text/javascript; charset=utf-8', '.wasm': 'application/wasm', '.onnx': 'application/octet-stream' }[path.extname(file)];
+    if (typ) return net.fetch(pathToFileURL(file).toString()).then(r => new Response(r.body, { status: r.status, headers: { 'Content-Type': typ } }));
     return net.fetch(pathToFileURL(file).toString());
   });
 }
@@ -551,7 +554,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', rechner: 'Rechner', qr: 'QR-Codes', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', haushalt: 'Haushaltsbuch', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung', abgleich: 'Abgleich zwischen Geräten' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -612,7 +615,7 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'haushalt', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'rechner', 'qr', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
@@ -741,6 +744,7 @@ async function kontextMenue(wc, p, art) {
     const l = p.linkURL, http = /^https?:/.test(l);
     if (http && darf) items.push({ label: 'Link in neuem Tab öffnen', click: () => { closeInner(); newTab(l); } }, { label: 'Link im Hintergrund öffnen', click: () => newTab(l, true) });
     items.push({ label: 'Link kopieren', click: () => clipboard.writeText(l.replace(/^mailto:/, '')) });
+    if (http && darf) items.push({ label: 'QR-Code für diesen Link …', click: () => openPageQ('qr', l) });
     if (http) items.push({ label: 'Link als Lesezeichen sichern', enabled: !bookmarks.some(b => b.url === l), click: () => { bookmarks.push({ url: l, title: (kmText(p.linkText) || l).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
       { label: 'Link per Mail senden', click: () => shell.openExternal('mailto:?subject=' + encodeURIComponent(kmText(p.linkText).slice(0, 80)) + '&body=' + encodeURIComponent(l)) });
     sep();
@@ -764,6 +768,7 @@ async function kontextMenue(wc, p, art) {
         const hat = bookmarks.some(b => b.url === url); sep();
         items.push({ label: hat ? 'Lesezeichen entfernen' : 'Lesezeichen setzen', click: () => { const i = bookmarks.findIndex(b => b.url === url); if (i >= 0) bookmarks.splice(i, 1); else bookmarks.push({ url, title: (wc.getTitle() || url).slice(0, 60) }); saveBookmarks(); sendTabs(); } },
           { label: 'Link der Seite kopieren', click: () => clipboard.writeText(url) },
+          { label: 'QR-Code für diese Seite …', enabled: darf, click: () => openPageQ('qr', url) },
           { label: 'Im Lesemodus öffnen', enabled: darf, click: () => wc.executeJavaScript(require('./lib/reader')).catch(() => {}) });
         sep();
         items.push({ label: 'Seite auf Deutsch übersetzen', click: () => seiteUebersetzen(wc, 'de') });
@@ -1044,7 +1049,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
     case 'suche': if (typeof arg.q === 'string' && arg.q.trim()) schnellNavigieren(arg.q.slice(0, 500)); break;
     case 'tab': if (tabs.some(x => x.id === arg.id)) { closeInner(); activate(arg.id); } break;
     case 'bibel': closeInner(); if (!locked && typeof arg.ref === 'string' && /^[\w%.-]+(\/\d{1,3}){0,2}$/.test(arg.ref)) { const u = 'lumen://app/bibel.html#' + arg.ref; if (t) t.view.webContents.loadURL(u); else newTab(u); } break;
-    case 'q': if (['nachschlagen', 'uebersetzer'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
+    case 'q': if (['nachschlagen', 'uebersetzer', 'rechner', 'qr'].includes(arg.seite)) openPageQ(arg.seite, arg.q); break;
     case 'aktion':
       if (arg.k === 'neuerTab') { closeInner(); if (!locked) newTab(); }
       else if (arg.k === 'lesemodus') { if (t && /^https?:/.test(t.view.webContents.getURL()) && !locked) { closeInner(); t.view.webContents.executeJavaScript(require('./lib/reader')).catch(() => {}); } }
@@ -1456,8 +1461,8 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
-const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'abgleich', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'timer', 'rechner', 'qr', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
+const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'haushalt', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer', 'rechner', 'qr'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
   if (cmd === 'openDiary') { openDiary(); return true; }
@@ -3194,6 +3199,66 @@ ipcMain.handle('uebersetzer', async (e, cmd, arg) => {
     catch { return { fehler: 'Der Übersetzungsdienst ist gerade nicht erreichbar.' }; }
   }
   if (cmd === 'seite' && TX_SPRACHEN[arg]) { const t = active(); if (!t || !/^https?:/.test(t.view.webContents.getURL())) return { fehler: 'Öffne zuerst die Webseite, die du übersetzen willst, in einem Tab.' }; closeInner(); seiteUebersetzen(t.view.webContents, arg); return { ok: true }; }
+  return null;
+});
+// ---------- Rechner (1.9x): Wechselkurse der Europäischen Zentralbank, einmal täglich, ohne persönliche Daten ----------
+let kursCache = null;
+const kursDatei = () => path.join(app.getPath('userData'), 'kurse.json');
+async function kurseHolen(neu) {
+  if (!kursCache) { try { kursCache = JSON.parse(fs.readFileSync(kursDatei(), 'utf8')); } catch {} }
+  const frisch = kursCache && Date.now() - (kursCache.geholt || 0) < 6 * 3600e3;
+  if (kursCache && frisch && !neu) return kursCache;
+  try {
+    const r = await net.fetch('https://www.ecb.europa.eu/stats/eurofxref/eurofxref-daily.xml', { cache: 'no-store' });
+    if (!r.ok) throw new Error('http ' + r.status);
+    const xml = await r.text(), datum = (/time=['"](\d{4}-\d{2}-\d{2})['"]/.exec(xml) || [])[1], kurse = {};
+    for (const m of xml.matchAll(/currency=['"]([A-Z]{3})['"]\s+rate=['"]([\d.]+)['"]/g)) kurse[m[1]] = parseFloat(m[2]);
+    if (!datum || !kurse.CHF || !kurse.USD) throw new Error('Format');
+    kursCache = { datum, kurse, geholt: Date.now() };
+    try { fs.writeFileSync(kursDatei(), JSON.stringify(kursCache)); } catch {}
+    return kursCache;
+  } catch {
+    if (kursCache) return { ...kursCache, alt: true };
+    return { fehler: 'Die Wechselkurse konnten nicht geholt werden. Prüfe die Internetverbindung. Rechnen, Prozent und Einheiten gehen auch ohne Internet.' };
+  }
+}
+ipcMain.handle('rechner', async (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/rechner')) return null;
+  if (cmd === 'start') { const q = pageQ.rechner || ''; pageQ.rechner = ''; return { q }; }
+  if (cmd === 'kurse' || cmd === 'kurseNeu') return kurseHolen(cmd === 'kurseNeu');
+  return null;
+});
+// ---------- QR-Codes (1.9x): lesen und erstellen, alles lokal ----------
+ipcMain.handle('qr', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/qr')) return null;
+  if (cmd === 'start') { const q = pageQ.qr || ''; pageQ.qr = ''; return { q }; }
+  if (cmd === 'pruefen') {
+    const text = String((arg && arg.text) || '').slice(0, 4000), url = String((arg && arg.url) || '');
+    let gesperrt = textfilter.bad(text, true);
+    if (!gesperrt && s.enabled && /^https?:\/\//.test(url)) { try { gesperrt = filter.check(url, effS(), DATA) === 'block' || suchfilter.badUrl(url); } catch {} }
+    return { gesperrt: !!gesperrt };
+  }
+  if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } }
+  if (cmd === 'seite') {
+    const t = active(); if (!t || !/^https?:/.test(t.view.webContents.getURL())) return { fehler: 'Öffne zuerst die Webseite mit dem QR-Code in einem Tab und komm dann hierher zurück.' };
+    try { const img = await t.view.webContents.capturePage(); return { bild: img.toDataURL(), titel: t.view.webContents.getTitle() }; } catch { return { fehler: 'Die Webseite konnte nicht gelesen werden.' }; }
+  }
+  if (cmd === 'sichern' && arg && /^data:image\/png;base64,/.test(arg.bild)) {
+    const name = String(arg.name || 'QR-Code.png').replace(/[\\/:*?"<>|]/g, '').slice(0, 80) || 'QR-Code.png';
+    const r = await dialog.showSaveDialog(win, { defaultPath: path.join(app.getPath('downloads'), name), filters: [{ name: 'Bild', extensions: ['png'] }] });
+    if (r.canceled || !r.filePath) return false;
+    fs.writeFileSync(r.filePath, Buffer.from(arg.bild.split(',')[1], 'base64')); return true;
+  }
+  if (cmd === 'bildKopieren' && /^data:image\/png;base64,/.test(arg || '')) { clipboard.writeImage(require('electron').nativeImage.createFromDataURL(arg)); return true; }
+  if (cmd === 'vcf' && typeof arg === 'string' && /^BEGIN:VCARD/i.test(arg) && arg.length < 20000) {
+    const f = uniquePath(app.getPath('downloads'), 'Kontakt aus QR-Code.vcf'); fs.writeFileSync(f, arg); shell.openPath(f); return true;
+  }
+  return null;
+});
+// ---------- Diktieren (1.9x): Spracherkennung läuft in der Seite selbst (eingebautes Whisper-Modell), Ton verlässt den Mac nie ----------
+ipcMain.handle('diktat', async (e, cmd) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/')) return null;
+  if (cmd === 'mikrofon') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('microphone'); } catch { return true; } }
   return null;
 });
 ipcMain.handle('nachschlagen', async (e, cmd, arg) => {
