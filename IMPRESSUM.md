@@ -22,7 +22,7 @@ Wer in einer akuten Krise ist, wendet sich an die Dargebotene Hand (Telefon 143)
 - Karten: © OpenStreetMap-Mitwirkende (ODbL); Luftbilder © Esri. Fahrplandaten: transport.opendata.ch.
 - Wetterdaten: Open-Meteo (CC BY 4.0).
 - Bilderkennung auf dem Gerät: NSFWJS und TensorFlow.js (MIT- bzw. Apache-Lizenz).
-- Spracherkennung auf dem Gerät (Diktieren): Whisper von OpenAI (MIT-Lizenz), ausgeführt mit Transformers.js und ONNX Runtime (Apache- bzw. MIT-Lizenz).
+- Spracherkennung auf dem Gerät (Diktieren und Sprachassistent): Whisper von OpenAI (MIT-Lizenz), ausgeführt mit Transformers.js und ONNX Runtime (Apache- bzw. MIT-Lizenz).
 - QR-Codes: qrcode (MIT-Lizenz) und jsQR (Apache-Lizenz).
 - Wechselkurse: Europäische Zentralbank (Referenzkurse).
 

@@ -108,13 +108,13 @@
     ['heute', /^(die )?(seite )?heute$|^(die )?lesungen|^(den )?tagesheiligen|^(das )?evangelium$/], ['einstellungen', /^(die )?einstellungen/], ['darstellung', /^(die )?darstellung|^(das )?aussehen/],
     ['passwoerter', /^(die |meine )?passw(ö|oe)rter/], ['profil', /^(mein |das )?profil/], ['programm', /^(mein(en)? )?(plan|programm)/], ['statistik', /^(die |meine )?statistik/],
     ['fokuszeiten', /^(die )?fokuszeit(en)?/], ['uebersetzer', /^(den )?(übersetzer|uebersetzer)/], ['dokumente', /^(die )?(dokumente|pdfs?)/], ['nachschlagen', /^(das )?(nachschlagen|lexikon|wörterbuch)/],
-    ['qr', /^(den )?qr/], ['patron', /^(meinen? )?patron/], ['status', /^(den )?status/], ['werkzeuge', /^(alle )?werkzeuge/], ['sprachassistent', /^(den )?sprachassistent/],
+    ['haushalt', /^(das |mein(en)? )?haushalt(sbuch)?|^(meine )?(ausgaben|finanzen)$/], ['qr', /^(den )?qr/], ['patron', /^(meinen? )?patron/], ['status', /^(den )?status/], ['werkzeuge', /^(alle )?werkzeuge/], ['sprachassistent', /^(den )?sprachassistent/],
     ['whatsapp', /^whats ?app/], ['telegram', /^telegram/], ['threema', /^threema/], ['zoom', /^zoom/],
     ['startseite', /^(die )?(startseite|start|home)/], ['neuerTab', /^(einen )?neuen tab/], ['verlauf', /^(den )?verlauf/], ['downloads', /^(die )?downloads/]
   ];
   const NAMEN = { kalender: 'Kalender', notizen: 'Notizen', aufgaben: 'Aufgaben', tagebuch: 'Tagebuch', mail: 'Mail', karte: 'Karte', wetter: 'Wetter', rechner: 'Rechner', timer: 'Timer und Wecker', bibel: 'Bibel', heute: 'Heute',
     einstellungen: 'Einstellungen', darstellung: 'Darstellung', passwoerter: 'Passwörter', profil: 'Mein Profil', programm: 'Mein Plan', statistik: 'Statistik', fokuszeiten: 'Fokuszeiten', uebersetzer: 'Übersetzer', dokumente: 'Dokumente',
-    nachschlagen: 'Nachschlagen', qr: 'QR-Codes', patron: 'Mein Patron', status: 'Status', werkzeuge: 'Werkzeuge', sprachassistent: 'Sprachassistent', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom',
+    nachschlagen: 'Nachschlagen', qr: 'QR-Codes', haushalt: 'Haushaltsbuch', patron: 'Mein Patron', status: 'Status', werkzeuge: 'Werkzeuge', sprachassistent: 'Sprachassistent', whatsapp: 'WhatsApp', telegram: 'Telegram', threema: 'Threema', zoom: 'Zoom',
     startseite: 'Startseite', neuerTab: 'Neuer Tab', verlauf: 'Verlauf', downloads: 'Downloads' };
   function seite(t) { t = t.replace(/^(die|den|das|der|meine?n?|im|in den|zum|zur|zu)\s+/, ''); for (const [k, r] of SEITEN) if (r.test(t)) return k; return null; }
 
@@ -157,7 +157,7 @@
     if ((m = /^(?:stell(?:e)?|setz(?:e)?|starte?|mach(?:e)?)?\s*(?:einen |den |ein |eine )?(?:timer|countdown|eieruhr|kurzzeitwecker)\b(.*)$/.exec(t)) || (m = /^(?:erinnere|weck(?:e)?)\s+mich\s+in\s+(.*)$/.exec(t)) || (m = /^(\d+|[a-zäöü]+) (minuten?|stunden?|sekunden?) timer\b(.*)$/.exec(t))) {
       const ganz = m[0], min = dauer(ganz);
       if (min) {
-        let titel = ohneDauer(ganz).replace(/^(?:stell(?:e)?|setz(?:e)?|starte?|mach(?:e)?)?\s*(?:einen |den |ein |eine )?(?:timer|countdown|eieruhr|kurzzeitwecker)\b/, '').replace(/^(?:erinnere|weck(?:e)?)\s+mich\s+in\b/, '')
+        let titel = ohneDauer(ganz).replace(/^(?:stell(?:e)?|setz(?:e)?|starte?|mach(?:e)?)?\s*(?:einen |den |ein |eine |1 )?(?:timer|countdown|eieruhr|kurzzeitwecker)\b/, '').replace(/^(?:erinnere|weck(?:e)?)\s+mich\s+in\b/, '')
           .replace(/^\s*(auf|für|von|über|mit)\b/, '').replace(/\b(timer|stellen|starten|setzen)\b/g, '').replace(/^\s*(an|für|zum|zur|um)\s+(den |die |das |dem )?/, '').replace(/\s+/g, ' ').trim();
         titel = titel.replace(/^(an|für|zum|zur|um|auf)\b\s*/, '').replace(/^(daran|dass)\s+/, '').replace(/^(den|die|das|dem|der|meine?n?)\s+/, '').trim();
         return { art: 'timer', min, titel: gross(titel).slice(0, 60) };

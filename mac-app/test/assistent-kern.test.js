@@ -12,6 +12,7 @@ ok('Weckwort hoch', () => { assert.ok(K.weckwort('also hey Loomen wie spät', 'h
 
 ok('Timer', () => { assert.deepStrictEqual(v('Timer 10 Minuten'), { art: 'timer', min: 10, titel: '' }); });
 ok('Timer Wörter', () => { assert.strictEqual(v('Stell einen Timer auf zehn Minuten').min, 10); assert.strictEqual(v('Timer eine halbe Stunde').min, 30); assert.strictEqual(v('Timer anderthalb Stunden').min, 90); assert.strictEqual(v('Timer 1 Stunde und 20 Minuten').min, 80); assert.strictEqual(v('Timer 90 Sekunden').min, 1.5); assert.strictEqual(v('Timer fünfundzwanzig Minuten').min, 25); });
+ok('Timer ohne Titel', () => { assert.deepStrictEqual(v('stell ein Timer auf 10 Minuten'), { art: 'timer', min: 10, titel: '' }); assert.strictEqual(v('Stelle einen Timer für 3 Minuten').titel, ''); });
 ok('Timer mit Titel', () => { const r = v('Timer 8 Minuten für die Nudeln'); assert.strictEqual(r.min, 8); assert.strictEqual(r.titel, 'Nudeln'); });
 ok('Erinnere mich in', () => { const r = v('Erinnere mich in 20 Minuten an die Wäsche'); assert.strictEqual(r.art, 'timer'); assert.strictEqual(r.min, 20); assert.strictEqual(r.titel, 'Wäsche'); });
 ok('Timer stoppen', () => { assert.strictEqual(v('Stoppe den Timer').art, 'timerStopp'); assert.strictEqual(v('Timer aus').art, 'timerStopp'); assert.strictEqual(v('Wie lange läuft der Timer noch?').art, 'timerStand'); });

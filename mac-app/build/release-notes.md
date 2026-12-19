@@ -1,14 +1,8 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
-## Neu in Lumen 1.91
+## Neu in Lumen 1.93
 
-- **Kalender:** eigene Termine mit Ort, Notiz, Farbe, Wiederholung und Erinnerung; Ansichten Tag, Woche, Monat und Liste mit Suche. Auf Wunsch verbunden mit dem Apple-Kalender (Termine sehen und direkt dort eintragen). Kirchenjahr, Fest deines Patrons und Tagebuch-Tage wie bisher. Der Kalender ist jetzt ein privater Bereich mit Touch ID.
-- **Abgleich zwischen Geräten:** Tagebuch, Mein Plan, Notizen, Passwörter, Aufgaben, Lesezeichen und eigene Web-Apps bleiben auf mehreren Macs gleich, auf Wunsch auch Mein Profil und Darstellung. Alles wird auf dem Gerät verschlüsselt und liegt nur in deinem eigenen iCloud Drive; Apple und die Vertrauensperson können nichts lesen. Einschalten unter Einstellungen → Abgleich zwischen Geräten. Der Schutz selbst (Filter, Passwort, Sperren, Zeiten) wird nie abgeglichen.
-- **Haushaltsbuch:** Einnahmen und Ausgaben mit Monatsübersicht, Budgets pro Kategorie, Sparzielen, Abos und wiederkehrenden Zahlungen. Kontoauszug der Bank als CSV importieren, im Betragsfeld rechnen, Hinweise zum Monat. Alles verschlüsselt auf dem Mac und mit Touch ID geschützt.
-- **Rechner:** rechnen mit Verlauf, Prozent mit Schweizer MWST, Rabatt und Trinkgeld, Währungen (Kurse der Europäischen Zentralbank) und Masseinheiten. Rechnungen gehen auch direkt in der Schnellsuche (⌘K).
-- **QR-Codes:** lesen mit der Kamera, aus einem Bild oder von der offenen Webseite; eigene Codes für Link, WLAN, Kontakt oder Termin erstellen. Links öffnen nur im Lumen-Browser mit allen Schutzregeln.
-- **Diktieren:** sprechen statt tippen in Notizen, Tagebuch, Mail und Aufgaben (⌥⌘D). Die Spracherkennung läuft ganz auf dem Mac, die Stimme wird nicht gesendet.
-- **PDF-Bearbeiter in «Dokumente»:** markieren, Text und Notizen schreiben, zeichnen, Formulare ausfüllen, unterschreiben (auch aus einem Foto), echt schwärzen. Die Änderungen bleiben in Lumen, bis du sie sicherst. Seiten ordnen, drehen und löschen, PDFs und Bilder zusammenfügen. Umwandeln von PDF in Word, Text oder Bilder und von Word oder Bildern in PDF, alles offline auf dem Mac. Lumen prüft jetzt jede PDF-Seite zusätzlich mit dem Bildfilter.
+- **Sprachassistent «Hey Lumen»:** sag «Hey Lumen» und dann, was du brauchst: «Timer 10 Minuten», «Neue Aufgabe: Milch kaufen», «Erinnere mich morgen um 9 an den Arzt», «Termin Freitag 10 Uhr Zahnarzt», «Notiere …», «Wecker um 6 Uhr 30», «Öffne den Kalender», «Wie viel sind 15 Prozent von 80?», «Wie wird das Wetter?», «Suche nach …». Lumen liest dir auch Tagesvers, Evangelium, Lesung und den Heiligen des Tages vor. Eine Karte zeigt jedes Mal, was Lumen verstanden und getan hat, mit «Rückgängig». Mit ⌥ Leertaste oder dem Mikrofon oben geht es auch ohne Weckwort. Ein Helfer für feste Befehle, kein Gesprächspartner. Die Stimme wird nur auf dem Mac erkannt, nie gesendet und nie gespeichert. Einschalten unter Werkzeuge → Sprachassistent (standardmässig aus).
 
 **Herunterladen für den Mac:** Mac mit Apple-Chip (M1 und neuer) → `Lumen-mac-AppleSilicon.zip`, ältere Macs mit Intel → `Lumen-mac-Intel.zip`.
 

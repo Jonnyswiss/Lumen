@@ -1147,6 +1147,7 @@ function asSchliessen() {
 }
 function asKonfigKarte() { const c = asLoad(); asAnKarte({ konfig: { vorlesen: c.vorlesen, ton: c.ton, stimme: c.stimme } }); }
 function asVomHoerer(m) {
+  if (process.env.LUMEN_AS_DEBUG && m.art !== 'pegel') console.log('AS', JSON.stringify(m));
   switch (m.art) {
     case 'gestartet': asHoererBereit = true; asHoererSenden({ cmd: 'konfig', weck: asSoll(), empf: asLoad().empf }); if (asJetzt) { asJetzt = false; asHoererSenden({ cmd: 'jetzt' }); } break;
     case 'bereit': asModellBereit = true; asStatusSenden(); break;
@@ -1195,6 +1196,13 @@ async function asAusfuehren(b) {
     }
     case 'zurueck': { const t = active(); if (inner) closeInner(); else if (t && t.view.webContents.navigationHistory.canGoBack()) t.view.webContents.navigationHistory.goBack(); return { titel: 'Zurück', schnellZu: true }; }
     case 'aufgabe': {
+      if (b.termin && b.datum) { // Termin mit Datum: in den Lumen-Kalender (mit Erinnerung 30 Minuten vorher, wenn eine Zeit genannt ist)
+        const r = termine().setzen({ t: b.t, datum: b.datum, von: b.zeit, ganz: !b.zeit, erin: b.zeit ? 30 : null });
+        if (!r.ok) return { art: 'warn', titel: 'Der Termin liess sich nicht speichern', text: r.error || '' };
+        asLetzt = { art: 'termin', id: r.id }; asNeuLaden('kalender');
+        const wann = K.datumText(b.datum, b.zeit);
+        return { titel: 'Termin gespeichert', text: b.t + ' · ' + wann + (b.zeit ? '\nLumen erinnert dich 30 Minuten vorher.' : ''), knoepfe: [{ t: 'Rückgängig', a: 'rueck' }, { t: 'Kalender', a: 'oeffnen:kalender' }], sprich: 'Termin gespeichert: ' + b.t + ', ' + wann.replace(/(\d\d):(\d\d) Uhr/, (m, h, mi) => +h + ' Uhr' + (+mi ? ' ' + +mi : '')) + '.' };
+      }
       const x = agClean({ t: b.t, datum: b.datum, zeit: b.zeit }); if (!x) return null;
       agLoad().liste.push(x); agSave(); asLetzt = { art: 'aufgabe', id: x.id }; asNeuLaden('aufgaben'); asNeuLaden('kalender');
       const wann = K.datumText(x.datum, x.zeit);
@@ -1269,6 +1277,7 @@ function asKnopf(a) {
   if (a === 'rueck') {
     const l = asLetzt; asLetzt = null; if (!l) return null;
     if (l.art === 'aufgabe') { const g = agLoad(); g.liste = g.liste.filter(x => x.id !== l.id); agSave(); asNeuLaden('aufgaben'); return { art: 'info', titel: 'Aufgabe entfernt' }; }
+    if (l.art === 'termin') { termine().loeschen(l.id); asNeuLaden('kalender'); return { art: 'info', titel: 'Termin entfernt' }; }
     if (l.art === 'notiz') { const z = nzLoad(); z.notizen = z.notizen.filter(x => x.id !== l.id); nzSave(true); asNeuLaden('notizen'); return { art: 'info', titel: 'Notiz entfernt' }; }
     if (l.art === 'wecker') { const t = tmLoad(); t.wecker = t.wecker.filter(x => x.id !== l.id); tmSave(); tmSend(); return { art: 'info', titel: 'Wecker entfernt' }; }
     if (l.art === 'timer') { const t = tmLoad(); if (t.laeuft && t.laeuft.start === l.start && !t.laeuft.sperre) { t.laeuft = null; clearTimeout(tmT); tmSave(); tmSend(); } return { art: 'info', titel: 'Timer abgebrochen' }; }

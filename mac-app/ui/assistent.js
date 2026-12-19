@@ -124,7 +124,7 @@
     if (einleitung) saetze.push({ t: einleitung });
     for (const s of text.match(/[^.!?;:]+[.!?;:]*["»“]?\s*/g) || [text]) { const sp = el('span', '', s); t.append(sp); saetze.push({ t: s.trim(), span: sp }); }
     satzI = 0; pausiert = false; lesenAktiv = true; $('lPause').textContent = '❚❚ Pause'; $('lPause').style.display = konfig.vorlesen ? '' : 'none';
-    if (konfig.vorlesen) weiter(() => { lesenAktiv = false; $('lTitel').textContent = 'Fertig gelesen'; spaeterZu(6000); }); else spaeterZu(60000);
+    if (konfig.vorlesen) weiter(() => { lesenAktiv = false; $('lTitel').textContent = 'Fertig gelesen'; $('lPause').textContent = '▶ Nochmals'; spaeterZu(6000); }); else spaeterZu(60000);
   }
   $('lPause').onclick = () => {
     if (!lesenAktiv && !pausiert) { satzI = 0; lesenAktiv = true; $('lPause').textContent = '❚❚ Pause'; weiter(() => { lesenAktiv = false; spaeterZu(6000); }); return; }
