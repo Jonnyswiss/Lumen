@@ -1,4 +1,4 @@
-// Haushaltsbuch (1.93): Einnahmen und Ausgaben, Kategorien mit Budget, Sparziele, wiederkehrende Buchungen,
+// Haushaltsbuch (1.91): Einnahmen und Ausgaben, Kategorien mit Budget, Sparziele, wiederkehrende Buchungen,
 // Import von Bank-Auszügen (CSV) und Hinweise zum Monat. Reine Logik ohne Electron, damit sie sich testen lässt.
 // Beträge immer in Rappen/Cent als ganze Zahlen (keine Rundungsfehler). Gespeichert wird verschlüsselt
 // (lib/tagebuch-datei.js mit dem Schlüsselbund), nichts verlässt den Mac.

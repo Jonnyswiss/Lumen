@@ -37,6 +37,7 @@ Lumen speichert seine Daten in deinem Benutzerordner, am Mac unter `~/Library/Ap
 | Verlauf, Favoriten, Aufgaben, Notizen (auch eingefügte Bilder), Dokumente, Timer, Darstellung, eigene Web-Apps | lokal |
 | Wochenbericht-Zahlen | lokal, nur Zahlen (keine Seiten, keine Texte) |
 | Passwort der Vertrauensperson, Freigabe-Schlüssel | lokal, nur als Prüfwert (Hash), für normale Benutzer nicht lesbar |
+| Touch ID und eigener Code für private Bereiche (Mac) | Deinen Fingerabdruck prüft macOS selbst; Lumen erhält ihn nie, nur die Antwort «erkannt» oder «nicht erkannt». Dein eigener Code liegt lokal nur als Prüfwert (Hash). Öffnest du mit dem Passwort deines Mac-Benutzerkontos, fragt Lumen macOS, ob es stimmt, und speichert es nicht |
 | Laufende Programme (für App-Sperren und Zeitlimits) | Der Lumen-Wächter liest auf dem Gerät, welche Programme gerade laufen. Gespeichert werden nur die Minuten pro begrenzter App am heutigen Tag; nichts davon verlässt das Gerät |
 | Unbekannte Browser, VPN und Proxy | Der Lumen-Wächter schaut sich gestartete Programme an (ob sie Webadressen öffnen, einen Browser-Kern oder eine VPN-Funktion haben) und prüft die Netzwerk-Einstellungen auf aktive VPN-Verbindungen und Proxys. Gespeichert werden nur die Namen der letzten acht gesperrten Programme, damit die Vertrauensperson sie in den Einstellungen sieht; nichts davon verlässt das Gerät |
 | Sicherung des Tagebuchs, Umzug auf ein neues Gerät | Datei, die du selbst speicherst, **verschlüsselt** mit deinem Passwort |

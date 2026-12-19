@@ -1,4 +1,4 @@
-// Haushaltsbuch (1.93): Monatsübersicht, Buchungen, Budgets, Sparziele, Wiederkehrende, Import und Export
+// Haushaltsbuch (1.91): Monatsübersicht, Buchungen, Budgets, Sparziele, Wiederkehrende, Import und Export
 const $ = id => document.getElementById(id);
 const H = (c, a) => window.lumen.haushalt(c, a);
 const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
