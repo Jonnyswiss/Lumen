@@ -115,6 +115,13 @@ final class FilePicker: NSObject, UIDocumentPickerDelegate {
     }
 
     /// Ordner wählen (z. B. iCloud Drive) und als Lesezeichen merken.
+    /// Mehrere Dateien wählen (PDF-Bearbeiter: Seiten einfügen, zusammenfügen)
+    static func openMehrere(_ typen: [UTType], mehrere: Bool) async -> [URL] {
+        let vc = UIDocumentPickerViewController(forOpeningContentTypes: typen.isEmpty ? [.pdf] : typen, asCopy: true)
+        vc.allowsMultipleSelection = mehrere
+        return await present(vc) ?? []
+    }
+
     /// Tabelle (CSV) wählen, z. B. Kontoauszug fürs Haushaltsbuch
     static func openCSV() async -> URL? {
         let typen: [UTType] = [.commaSeparatedText, .plainText, UTType(filenameExtension: "csv") ?? .data]

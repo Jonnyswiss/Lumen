@@ -15,8 +15,22 @@
   };
   for (const n of NS) window.lumen[n] = (cmd, arg) => post(n, cmd, arg);
   // Dokumente: PDF-Daten holt die Seite selbst über lumen://app/__dok/…
+  // Binärdaten (PDF, Bilder) gehen als base64 über die Brücke: Uint8Array → { __b64 }, zurück { datenB64 } → Uint8Array
+  const zuB64 = u8 => { let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); };
+  const vonB64 = b => { const s = atob(b), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; };
+  const einpacken = x => {
+    if (x instanceof Uint8Array || x instanceof ArrayBuffer) return { __b64: zuB64(x instanceof ArrayBuffer ? new Uint8Array(x) : x) };
+    if (Array.isArray(x)) return x.map(einpacken);
+    if (x && typeof x === 'object' && Object.getPrototypeOf(x) === Object.prototype) { const o = {}; for (const k in x) o[k] = einpacken(x[k]); return o; }
+    return x;
+  };
+  const auspacken = x => {
+    if (Array.isArray(x)) return x.map(auspacken);
+    if (x && typeof x === 'object') { if (typeof x.datenB64 === 'string') { x.daten = vonB64(x.datenB64); delete x.datenB64; } for (const k in x) if (x[k] && typeof x[k] === 'object') x[k] = auspacken(x[k]); }
+    return x;
+  };
   window.lumen.dokumente = async (cmd, arg) => {
-    const r = await post('dokumente', cmd, arg);
+    const r = auspacken(await post('dokumente', cmd, einpacken(arg)));
     if (r && r.datenUrl) r.daten = new Uint8Array(await (await fetch(r.datenUrl)).arrayBuffer());
     return r;
   };

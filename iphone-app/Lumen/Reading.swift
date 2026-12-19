@@ -26,8 +26,8 @@ enum Reading {
     /// Text, den Nachschlagen/Übersetzer beim Öffnen gleich übernehmen (Auswahl im Browser)
     static var pageQ: [String: String] = [:]
 
-    private static let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-    private static var docsFolder: URL {
+    static let base = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
+    static var docsFolder: URL {
         let u = base.appendingPathComponent("Dokumente", isDirectory: true)
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u
@@ -37,22 +37,22 @@ enum Reading {
         try? FileManager.default.createDirectory(at: u, withIntermediateDirectories: true)
         return u.appendingPathComponent("dokumente.json")
     }()
-    private static var dk: [String: Any] = {
+    static var dk: [String: Any] = {
         guard let d = try? Data(contentsOf: stateFile), let o = try? JSONSerialization.jsonObject(with: d) as? [String: Any] else { return [:] }
         return o
     }()
-    private static func save() {
+    static func save() {
         if let d = try? JSONSerialization.data(withJSONObject: dk) { try? d.write(to: stateFile, options: .atomic) }
     }
     private static let extOK: Set<String> = ["pdf", "txt", "md"]
 
     /// pfad = relativ zum Dokumente-Ordner der App («Dokumente/…» oder «Downloads/…»), damit er Updates übersteht
-    private static func url(_ pfad: String) -> URL? {
+    static func url(_ pfad: String) -> URL? {
         guard !pfad.contains(".."), pfad.hasPrefix("Dokumente/") || pfad.hasPrefix("Downloads/") else { return nil }
         let u = base.appendingPathComponent(pfad)
         return extOK.contains(u.pathExtension.lowercased()) && FileManager.default.fileExists(atPath: u.path) ? u : nil
     }
-    private static func size(_ u: URL) -> Int { (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
+    static func size(_ u: URL) -> Int { (try? u.resourceValues(forKeys: [.fileSizeKey]).fileSize) ?? 0 }
     private static func mtime(_ u: URL) -> Double { ((try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()).timeIntervalSince1970 * 1000 }
 
     private static func list(_ folder: URL, _ prefix: String) -> [[String: Any]] {
@@ -91,7 +91,8 @@ enum Reading {
             let seite = zuletzt.first { $0["pfad"] as? String == pfad }?["seite"] ?? 1
             zuletzt = [["pfad": pfad, "name": u.lastPathComponent, "zeit": Date().timeIntervalSince1970 * 1000, "seite": seite]] + zuletzt.filter { $0["pfad"] as? String != pfad }
             dk["zuletzt"] = Array(zuletzt.prefix(30)); save()
-            var r: [String: Any] = ["name": u.lastPathComponent, "key": key, "notizen": notizen[key] ?? [Any](), "seite": seite]
+            let entwuerfe = dk["entwurf"] as? [String: Any] ?? [:]
+            var r: [String: Any] = ["name": u.lastPathComponent, "key": key, "notizen": notizen[key] ?? [Any](), "seite": seite, "entwurf": entwuerfe[key] ?? NSNull()]
             if u.pathExtension.lowercased() == "pdf" {
                 let token = UUID().uuidString
                 served = [token: u]
@@ -119,6 +120,8 @@ enum Reading {
             return true
         case "pruefen":
             return TextFilter.bad(String((arg as? String ?? "").prefix(20000)))
+        case "speichern", "ordnerSpeichern", "holen", "bildPruefen", "entwurf", "unterschriften", "bildLaden":
+            return await PDFWerk.handle(cmd, arg)
         case "finder":
             // Am iPhone: Teilen-Fenster statt Finder
             guard let u = url(arg as? String ?? "") else { return false }
