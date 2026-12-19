@@ -118,6 +118,21 @@ html,body{height:100%;margin:0;overflow:hidden}
 .ks.zieh{opacity:.4}.ks.ziel::before{content:'';position:absolute;left:-14px;top:0;width:4px;height:200px;background:#a8781f;border-radius:2px}
 .ordnen .unten{display:flex;gap:8px;justify-content:center;padding:12px;background:#fffdf9;border-top:1px solid var(--bd);flex-wrap:wrap}
 .ordnen .unten button{font-size:13px}
+.pg .ov.pt .ptb{pointer-events:auto}
+.ptb{position:absolute;border:1px dashed rgba(168,120,31,.45);border-radius:3px;background:transparent;padding:0;margin:0;cursor:text;z-index:2}
+.ptb:hover,.ptb:focus-visible{border:1.5px solid #a8781f;background:rgba(168,120,31,.07);outline:none}
+.ptb.geaendert{border:1.5px solid rgba(46,125,79,.7)}
+.pg .ov.ptoffen .ptb{visibility:hidden}
+.ptbild{position:absolute;left:0;top:0;z-index:0;pointer-events:none}
+.ptdeck{position:absolute;border-radius:3px;box-shadow:0 0 0 1.5px #a8781f,0 0 0 5px rgba(168,120,31,.18);pointer-events:none;z-index:4}
+.ptedit{position:absolute;z-index:5;pointer-events:auto;outline:none;white-space:pre-wrap;word-break:normal;overflow-wrap:break-word;cursor:text;padding:0;margin:0;caret-color:#1d3d8f}
+.ptleiste{gap:6px;padding:5px 6px 5px 12px;font-size:12.5px;color:#fff}
+.ptleiste .ptinfo{white-space:nowrap;max-width:260px;overflow:hidden;text-overflow:ellipsis}.ptleiste .ptinfo b{font-weight:700}
+.ptleiste .ptsep{width:1px;height:20px;background:#4a5680}
+.ptleiste button.on{background:#3a4673}.ptleiste .ptok{background:#a8781f}.ptleiste .ptok:hover{background:#b98a2d}
+.ptleer{position:absolute;left:50%;top:40px;transform:translateX(-50%);z-index:6;pointer-events:auto;background:#fffdf9;border:1px solid var(--bd);border-radius:14px;padding:12px 16px;box-shadow:0 6px 18px rgba(80,60,20,.15);text-align:center;font-size:13.5px;max-width:80%}
+.ptleer p{margin:0 0 8px;color:var(--fg)}
+.ptzahl{background:#f6ead2;border-radius:9px;padding:7px 10px;font-size:13px;font-weight:700;margin:6px 0 10px}
 .hidden{display:none!important}
 @media (max-width:1380px){#zoomWert{display:none}.w{min-width:46px;padding:5px 5px}}
 </style></head><body><div class="app">
@@ -137,6 +152,7 @@ html,body{height:100%;margin:0;overflow:hidden}
   <div class="leiste hidden" id="leiste" role="toolbar" aria-label="Werkzeuge">
     <div class="ecke links2"><button class="rund" id="rueck" title="Widerrufen (⌘Z)" aria-label="Widerrufen" disabled>↶</button><button class="rund" id="vor" title="Wiederholen (⇧⌘Z)" aria-label="Wiederholen" disabled>↷</button></div>
     <div class="mittel"><button class="w on" data-w="waehlen" title="Text auswählen, Objekte verschieben"><svg viewBox="0 0 24 24"><path d="M5 4l5 16 2-7 7-2z"/></svg>Wählen</button>
+    <button class="w" data-w="textbearbeiten" title="Vorhandenen Text der PDF umschreiben"><svg viewBox="0 0 24 24"><path d="M4 7V5h10v2M9 5v12M7 17h4M14 19l6-6-2-2-6 6v2z"/></svg>Text bearbeiten</button>
     <button class="w" data-w="markieren" title="Text markieren, unterstreichen oder durchstreichen"><svg viewBox="0 0 24 24"><path d="M4 20h7M14 4l6 6-9 9H5v-6z"/></svg>Markieren</button>
     <button class="w" data-w="text" title="Text auf die Seite schreiben"><svg viewBox="0 0 24 24"><path d="M5 6V4h14v2M12 4v16M9 20h6"/></svg>Text</button>
     <button class="w" data-w="notiz" title="Notizzettel anheften"><svg viewBox="0 0 24 24"><path d="M5 4h14v12l-4 4H5z M15 20v-4h4"/></svg>Notiz</button>

@@ -51,5 +51,13 @@ async function runVideo({ id, video, strict }) {
     window.kfc.reply(id, { ok: false, error: String(e.message || e) });
   } finally { v.removeAttribute('src'); v.load(); }
 }
-window.kfc.onClassify(job => { chain = chain.then(() => job.video ? runVideo(job) : run(job)); });
-getModel();
+// Zwei Warteschlangen (19.12.): Standbilder laufender Videos kommen vor allen Seitenbildern dran,
+// sonst wartet das erste Video auf YouTube hinter Dutzenden Vorschaubildern.
+const eilig = [], normal = []; let laeuft = false;
+async function abarbeiten() {
+  if (laeuft) return; laeuft = true;
+  try { for (let job; (job = eilig.shift() || normal.shift());) { await (job.video ? runVideo(job) : run(job)); } } finally { laeuft = false; }
+}
+window.kfc.onClassify(job => { (job.prio ? eilig : normal).push(job); chain = chain.then(abarbeiten); });
+// Gleich beim Start das Modell laden und einmal rechnen lassen: Die erste Rechnung (Grafik-Shader) dauert sonst beim ersten Video Sekunden
+getModel().then(m => { ctx.fillStyle = '#888'; ctx.fillRect(0, 0, SIZE, SIZE); return m.classify(canvas, 1); }).catch(() => {});

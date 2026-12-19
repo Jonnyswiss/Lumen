@@ -247,7 +247,7 @@ function classifierJob(payload, timeout = 30000) {
     setTimeout(() => { if (jobs.has(id)) { jobs.delete(id); resolve({ ok: false, error: 'timeout' }); } }, timeout);
   });
 }
-const classifyBytes = (bytes, type) => classifierJob({ bytes, type });
+const classifyBytes = (bytes, type, prio) => classifierJob({ bytes, type, prio: !!prio });
 function verdictOf(sc) {
   if (!sc) return 'ok';
   const explicit = sc.porn + sc.hentai;
@@ -272,7 +272,7 @@ async function classify(msg) {
       type = res.headers.get('content-type') || '';
       bytes = Buffer.from(await res.arrayBuffer());
     }
-    result = await classifyBytes(bytes, type);
+    result = await classifyBytes(bytes, type, msg.src === 'video-frame'); // Videobilder zuerst
   } catch (e) {
     result = { ok: false, error: String(e.message || e) };
   }
@@ -3319,7 +3319,7 @@ const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send
 function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
 // Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
 function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
-function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
+function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => { tmKlang('stopp'); openPage('timer'); }); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
   l.start = Date.now(); l.ende = l.start + min * 60000;
@@ -3739,6 +3739,7 @@ function dkDownloads() {
   try { for (const n of fs.readdirSync(dir)) if (DK_EXT.test(n)) { const p = path.join(dir, n); try { const st = fs.statSync(p); if (st.isFile()) out.push({ pfad: p, name: n, zeit: st.mtimeMs, groesse: st.size }); } catch {} } } catch {}
   out = out.sort((a, b) => b.zeit - a.zeit).slice(0, 40); for (const x of out) dkErlaubt.add(x.pfad); return out;
 }
+let dkSchriften = null;
 ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/dokumente')) return null;
   const d = dkLoad();
@@ -3756,6 +3757,19 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
   if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } } // Scannen (1.96)
   if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
+  // ---------- Text bearbeiten (ab 1.98): Schriften des Macs als Ersatz für fehlende Zeichen ----------
+  // Nur Dateinamen aus den Schriftordnern des Macs; gelesen wird nur, was dort liegt. Nichts verlässt den Mac.
+  if (cmd === 'schriften') {
+    if (!dkSchriften) {
+      const ordner = process.platform === 'win32' ? [path.join(process.env.WINDIR || 'C:\\Windows', 'Fonts'), path.join(process.env.LOCALAPPDATA || '', 'Microsoft', 'Windows', 'Fonts')] : ['/System/Library/Fonts', '/System/Library/Fonts/Supplemental', '/Library/Fonts', path.join(app.getPath('home'), 'Library', 'Fonts')];
+      dkSchriften = [];
+      for (const o of ordner) { try { for (const f of fs.readdirSync(o)) if (/\.(ttf|otf|ttc)$/i.test(f)) dkSchriften.push(path.join(o, f)); } catch {} }
+    }
+    return dkSchriften.map(f => ({ pfad: f, name: path.basename(f) }));
+  }
+  if (cmd === 'schriftLesen' && typeof arg === 'string' && dkSchriften && dkSchriften.includes(arg)) {
+    try { const st = fs.statSync(arg); if (st.size > 60 * 1024 * 1024) return null; return new Uint8Array(fs.readFileSync(arg)); } catch { return null; }
+  }
   // ---------- PDF-Bearbeiter (ab 1.89): Speichern, Dateien holen, Umwandeln, Unterschrift ----------
   const dkWin = BrowserWindow.fromWebContents(e.sender) || win;
   const dkName = n => String(n || 'Dokument').replace(/[\/\\:*?"<>|\x00-\x1f]+/g, ' ').trim().slice(0, 120) || 'Dokument';
