@@ -1,5 +1,13 @@
 **Lumen für Mac und Windows** – Browser mit Inhaltsfilter und Tagebuch. Läuft ganz auf deinem Gerät, dein Tagebuch bleibt privat.
 
+## Neu in Lumen 1.99
+
+- **Kontakte:** Dein eigenes Adressbuch, verschlüsselt auf deinem Mac und mit Touch ID geschützt. Mit Gruppen, Favoriten und Suche. Unter «Alle Werkzeuge» oder mit ⌘K.
+- **Geburtstage im Kalender:** Geburtstage und Namenstage deiner Kontakte erscheinen im Lumen-Kalender, und Lumen erinnert dich rechtzeitig, auf Wunsch mit einem Segenswunsch für deine Nachricht.
+- **Mit Apple und Android verknüpfen:** Apple-Kontakte gleichen sich in beide Richtungen ab (oder werden nur geholt). Kontakte von Android oder Google importierst und exportierst du als .vcf-Datei.
+- Mail schlägt die Adressen deiner Kontakte vor, «Karte» zeigt ihre Adresse, und die Kontakte gleichen sich zwischen deinen Geräten ab.
+- Datenschutzerklärung nachgeführt.
+
 ## Neu in Lumen 1.96
 
 - **Kalender und Haushaltsbuch im Abgleich:** Deine eigenen Termine gleichen sich jetzt zwischen deinen Geräten ab, verschlüsselt wie Tagebuch und Notizen. Das Haushaltsbuch kannst du unter Einstellungen → Abgleich zwischen Geräten mit Touch ID dazunehmen. Daueraufträge werden dabei nie doppelt gebucht.
