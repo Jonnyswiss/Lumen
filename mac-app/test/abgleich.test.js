@@ -119,3 +119,71 @@ test('Prüfwerte verraten den Inhalt nicht und hängen vom Schlüssel ab', () =>
   assert.notStrictEqual(ab.pruefwert(k1, { pw: 'geheim' }), ab.pruefwert(k2, { pw: 'geheim' }));
   assert.strictEqual(ab.pruefwert(k1, { a: 1, b: 2 }), ab.pruefwert(k1, { b: 2, a: 1 }));
 });
+
+// ---- Haushaltsbuch und Kalender (wie die Adapter in main.js: lesen, zusammenführen, bereinigt schreiben) ----
+const hbLib = require('../lib/haushalt');
+const tmLib = require('../lib/termine');
+function bereichGeraet(name, daten, zusammen, bereinigen, key, tresor) {
+  const d = { daten: bereinigen(daten), st: { tresor, basis: {}, stand: {} } };
+  d.A = { lesen: () => JSON.parse(JSON.stringify(d.daten)), zusammen, schreiben: m => { d.daten = bereinigen(JSON.parse(JSON.stringify(m))); } };
+  d.sync = ordner => ab.bereichAbgleichen({ ordner, name, A: d.A, key, st: d.st, erzwingen: true });
+  return d;
+}
+const hbGeraet = (daten, key, tresor) => bereichGeraet('haushalt', daten, ab.zusammenHaushalt, hbLib.bereinigen, key, tresor);
+
+test('Haushaltsbuch: Buchungen beider Geräte kommen zusammen, Löschen und Budget gehen durch', async () => {
+  const o = ordnerNeu(), { key, meta } = ab.tresorNeu('vier wörter nur für mich');
+  const basis = hbLib.neu();
+  const a = hbGeraet({ ...basis, buchungen: [{ id: 'b1', datum: '2026-12-01', betrag: 2350, art: 'aus', text: 'Migros', kat: 'lebensmittel' }] }, key, meta.id);
+  const b = hbGeraet({ ...basis, buchungen: [{ id: 'b2', datum: '2026-12-02', betrag: 500000, art: 'ein', text: 'Lohn', kat: 'lohn' }] }, key, meta.id);
+  await a.sync(o); await b.sync(o); await a.sync(o);
+  assert.deepStrictEqual(a.daten.buchungen.map(x => x.id).sort(), ['b1', 'b2']);
+  assert.deepStrictEqual(b.daten.buchungen.map(x => x.id).sort(), ['b1', 'b2']);
+  // B löscht die Migros-Buchung und setzt ein Budget, A ändert die Währung
+  b.daten.buchungen = b.daten.buchungen.filter(x => x.id !== 'b1');
+  b.daten.kategorien.find(k => k.id === 'lebensmittel').budget = 60000;
+  a.daten.waehrung = 'EUR';
+  await b.sync(o); await a.sync(o); await b.sync(o);
+  for (const g of [a, b]) {
+    assert.deepStrictEqual(g.daten.buchungen.map(x => x.id), ['b2']);
+    assert.strictEqual(g.daten.kategorien.find(k => k.id === 'lebensmittel').budget, 60000);
+    assert.strictEqual(g.daten.waehrung, 'EUR');
+  }
+});
+
+test('Haushaltsbuch: Dauerauftrag auf zwei Geräten gebucht ergibt keine doppelte Buchung', async () => {
+  const o = ordnerNeu(), { key, meta } = ab.tresorNeu('vier wörter nur für mich');
+  const w = { id: 'miete1', text: 'Miete', betrag: 150000, art: 'aus', kat: 'wohnen', rhythmus: 'monat', start: '2026-10-01' };
+  const a = hbGeraet({ ...hbLib.neu(), wiederkehrend: [w] }, key, meta.id);
+  await a.sync(o);
+  const b = hbGeraet({ ...hbLib.neu() }, key, meta.id);
+  await b.sync(o);
+  // Beide Geräte buchen fällige Daueraufträge selbst (z. B. beim Öffnen des Haushaltsbuchs)
+  hbLib.faelligeBuchen(a.daten, '2026-12-19'); hbLib.faelligeBuchen(b.daten, '2026-12-19');
+  assert.strictEqual(a.daten.buchungen.length, 3);
+  await a.sync(o); await b.sync(o); await a.sync(o);
+  for (const g of [a, b]) assert.deepStrictEqual(g.daten.buchungen.map(x => x.datum).sort(), ['2026-10-01', '2026-11-01', '2026-12-01']);
+  // Ältere Buchungen mit zufälliger ID (vor diesem Update) werden beim Zusammenführen ebenfalls nur einmal behalten
+  const l = { ...hbLib.neu(), buchungen: [{ id: 'x1', datum: '2026-12-01', betrag: 150000, art: 'aus', kat: 'wohnen', wdh: 'miete1' }] };
+  const f = { ...hbLib.neu(), buchungen: [{ id: 'y9', datum: '2026-12-01', betrag: 150000, art: 'aus', kat: 'wohnen', wdh: 'miete1' }] };
+  assert.strictEqual(ab.zusammenHaushalt(key, l, f, {}).obj.buchungen.length, 1);
+});
+
+test('Kalender: Termine beider Geräte, Änderung und Löschen gehen durch; Laden ändert nichts', async () => {
+  const o = ordnerNeu(), { key, meta } = ab.tresorNeu('vier wörter nur für mich');
+  const sauber = d => ({ termine: (d.termine || []).map(x => tmLib.bereinigen(x, true)).filter(Boolean) });
+  const neuT = (id, t, datum) => tmLib.bereinigen({ id, t, datum, von: '10:00' });
+  const a = bereichGeraet('kalender', { termine: [neuT('aaaa1', 'Zahnarzt', '2026-12-22')] }, ab.zusammenTermine, sauber, key, meta.id);
+  const b = bereichGeraet('kalender', { termine: [neuT('bbbb1', 'Chorprobe', '2026-12-23')] }, ab.zusammenTermine, sauber, key, meta.id);
+  await a.sync(o); await b.sync(o); await a.sync(o);
+  assert.deepStrictEqual(a.daten.termine.map(x => x.t).sort(), ['Chorprobe', 'Zahnarzt']);
+  // Neu laden (wie nach einem Neustart) darf den Änderungszeitpunkt nicht verschieben
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'lumen-tm-'));
+  fs.writeFileSync(path.join(dir, 'termine.json'), JSON.stringify({ termine: a.daten.termine }));
+  assert.deepStrictEqual(new tmLib.Termine(dir).laden().termine.map(x => x.geaendert), a.daten.termine.map(x => x.geaendert));
+  // B verschiebt den Zahnarzt, A löscht die Chorprobe
+  const z = b.daten.termine.find(x => x.t === 'Zahnarzt'); b.daten.termine[b.daten.termine.indexOf(z)] = tmLib.bereinigen({ ...z, von: '15:00' });
+  a.daten.termine = a.daten.termine.filter(x => x.t !== 'Chorprobe');
+  await b.sync(o); await a.sync(o); await b.sync(o);
+  for (const g of [a, b]) { assert.deepStrictEqual(g.daten.termine.map(x => x.t), ['Zahnarzt']); assert.strictEqual(g.daten.termine[0].von, '15:00'); }
+});

@@ -426,3 +426,6 @@ document.addEventListener('lumen-ausrichtung', () => render());
 L.on('kontakte-neu', () => laden());
 L.calendar('start').then(s => { if (s && ['tag', 'woche', 'monat', 'liste'].includes(s.ansicht)) ansicht = s.ansicht; if (ansicht === 'liste') basis = sel; laden(); });
 setInterval(() => { if (ansicht === 'tag' || ansicht === 'woche') render(); }, 60000);
+
+// Abgleich zwischen Geräten: Termine vom anderen Gerät sofort zeigen
+window.lumen.on('abgleich', d => { if (d && (d.geaendert || []).includes('kalender')) laden(); });
