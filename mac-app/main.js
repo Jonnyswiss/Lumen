@@ -3249,7 +3249,7 @@ const tmSend = () => { try { if (win && !win.isDestroyed()) win.webContents.send
 function tmStand() { const t = tmLoad(); return { laeuft: t.laeuft || null, wecker: t.wecker, jetzt: Date.now() }; }
 // Hörbarer Ton, wenn die Zeit um ist (Wunsch 19.12.): spielt die Leiste oben, egal welcher Tab offen ist; dazu die Mac-Mitteilung
 function tmKlang(art) { try { if (win && !win.isDestroyed()) win.webContents.send('timerKlang', art); } catch {} }
-function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => openPage('timer')); n.show(); } }
+function tmNote(title, body) { if (Notification.isSupported()) { const n = new Notification({ title, body, sound: 'Glass' }); n.on('click', () => { tmKlang('stopp'); openPage('timer'); }); n.show(); } }
 function tmPhase(l) {
   const min = l.phase === 'pause' ? l.pause : l.arbeit;
   l.start = Date.now(); l.ende = l.start + min * 60000;
