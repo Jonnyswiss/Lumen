@@ -62,3 +62,13 @@ const N2 = L.create(dir2, { safeStorage: ss }); assert.ok(N2.fehler()); assert.t
 // Ohne Verschlüsselung kein Tresor
 const N3 = L.create(fs.mkdtempSync(path.join(os.tmpdir(), 'dt3-')), { safeStorage: { isEncryptionAvailable: () => false } }); assert.ok(N3.fehler());
 console.log('Dateitresor: bestanden');
+// Umzug-Datei nimmt den Tresor mit
+{
+  const U = require(path.join(__dirname, '..', 'lib', 'umzug.js'));
+  const f = U.packen(dir, ss, 'geheim-passwort-123');
+  const inhalt = U.oeffnen(JSON.parse(JSON.stringify(f)), 'geheim-passwort-123');
+  assert.ok(inhalt.files.dateitresor && inhalt.files.dateitresor.dokumente.length === 1);
+  const dir3 = fs.mkdtempSync(path.join(os.tmpdir(), 'dt4-')); U.einspielen(dir3, ss, inhalt);
+  assert.equal(L.create(dir3, { safeStorage: ss }).datei(d.id).buf.toString(), '%PDF neu');
+  console.log('Dateitresor im Umzug: bestanden');
+}

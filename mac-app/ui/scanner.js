@@ -241,7 +241,7 @@ export function scannen(opt) {
         <div class="lbl">${t('Aussehen')}</div><div class="seg" role="radiogroup"><button data-art="farbe">${t('Farbe')}</button><button data-art="grau">${t('Graustufen')}</button><button data-art="sw">${t('Schwarzweiss')}</button></div>
         <div class="lbl">${t('Text')}</div><div class="info">${t('Lumen erkennt den Text beim Sichern, ganz auf diesem Gerät. So findest du den Brief später über die Suche.')}</div>
         ${ziele.length > 1 ? `<div class="lbl">${t('Ablegen in')}</div><div class="ziel">
-          <label data-z="tresor"><input type="radio" name="scnziel" value="tresor"><div>${t('Dateitresor')} · <select class="katw" aria-label="${t('Kategorie')}"></select><small>${t('verschlüsselt, mit Touch ID geschützt')}</small></div></label>
+          <label data-z="tresor"><input type="radio" name="scnziel" value="tresor"><div>${t('Dateitresor')}<select class="katw" style="display:block;margin-top:4px" aria-label="${t('Kategorie')}"></select><small>${t('verschlüsselt, mit Touch ID geschützt')}</small></div></label>
           <label data-z="dokumente"><input type="radio" name="scnziel" value="dokumente"><div>${t('Dokumente')}<small>${t('als normales PDF in einem Ordner deiner Wahl')}</small></div></label></div>` : ''}
         <button class="los" disabled>${t('Als durchsuchbares PDF sichern')}</button></div>`;
     document.body.appendChild(root);

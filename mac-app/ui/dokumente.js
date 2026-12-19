@@ -1012,6 +1012,15 @@ async function alsWord(bilder) {
 // ---------- Startseite ----------
 $('waehlen').onclick = async () => { const p = await D('waehlen'); if (p) oeffnen(p); };
 $('kOeffnen').onclick = $('waehlen').onclick;
+// Scannen (ab 1.96): Kamera oder iPhone, Text lokal erkennen, als durchsuchbares PDF sichern und hier öffnen
+$('scannen').onclick = async () => {
+  const { scannen } = await import('./scanner.js');
+  const r = await scannen({ ziele: ['dokumente'], api: { pruefen: u => D('bildPruefen', u), kamera: () => D('kamera') } });
+  if (!r) return;
+  const x = await D('speichern', { daten: r.pdf, name: r.titel, endung: 'pdf', alsKopie: true, titel: 'Scan als PDF sichern' });
+  if (x && x.fehler) { hinweis(x.fehler); return; }
+  if (x && x.pfad) oeffnen(x.pfad);
+};
 $('kVonPdf').onclick = async () => { const p = await D('waehlen'); if (!p) return; await oeffnen(p); if (doc) $('umwandeln').click(); };
 $('kZusammen').onclick = async () => {
   const r = await D('holen', { arten: ['pdf', 'bild', 'word'], titel: 'PDFs, Bilder oder Word-Dateien wählen' }); if (!r || !r.length) return;

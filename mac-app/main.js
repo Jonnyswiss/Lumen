@@ -1974,7 +1974,7 @@ ipcMain.handle('umzug', async (e, cmd, pw) => {
     let inhalt; try { inhalt = umzugLib.oeffnen(JSON.parse(fs.readFileSync(r.filePaths[0], 'utf8')), pw); } catch { return { ok: false, error: 'Die Datei liess sich nicht öffnen. Stimmt das Passwort?' }; }
     const q = await dialog.showMessageBox(w, { type: 'question', buttons: ['Übernehmen und neu starten', 'Abbrechen'], defaultId: 0, cancelId: 1, message: 'Daten übernehmen?', detail: 'Tagebuch-Tage werden ergänzt. Profil, Passwörter, Lesezeichen, Aufgaben und Darstellung werden durch die Sicherung ersetzt. Lumen startet danach neu.' });
     if (q.response !== 0) return { ok: false };
-    try { umzugLib.einspielen(dir, safeStorage, inhalt); } catch (err) { return { ok: false, error: 'Fehler beim Übernehmen: ' + err.message }; }
+    try { umzugLib.einspielen(dir, safeStorage, inhalt); dtObj = null; dtKalenderAlle(); } catch (err) { return { ok: false, error: 'Fehler beim Übernehmen: ' + err.message }; }
     setTimeout(() => { app.relaunch(); app.exit(0); }, 800);
     return { ok: true };
   }
@@ -2134,8 +2134,8 @@ function syncSetup(pw) {
 const abLib = require('./lib/abgleich');
 const AB_ORDNER = path.join(ICLOUD, 'Lumen', 'Abgleich');
 const AB_TRESOR = path.join(AB_ORDNER, 'tresor.json');
-const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, lesezeichen: true, webapps: true, profil: false, darstellung: false };
-const AB_HEIKEL = ['passwoerter', 'profil'];
+const AB_STANDARD = { tagebuch: true, notizen: true, passwoerter: true, aufgaben: true, lesezeichen: true, webapps: true, profil: false, darstellung: false, dateitresor: false };
+const AB_HEIKEL = ['passwoerter', 'profil', 'dateitresor'];
 let abSt = null, abKey = null, abLaeuft = false, abT = null;
 const abFile = () => path.join(app.getPath('userData'), 'abgleich-geraete.json');
 function abLaden() {
@@ -2264,13 +2264,38 @@ const AB = {
       out.u = Date.now(); abSchreibeJson('profil.json', out); pfStore = null;
     }
   },
+  // Dateitresor (1.96): Liste wie die anderen Bereiche; die Dateien selbst liegen einzeln verschlüsselt in Abgleich/dateitresor/
+  dateitresor: {
+    lesen() {
+      const a = dt().daten(), docs = a.dokumente.filter(d => !d.nurHier);
+      for (const d of docs) { dtFernAblegen(d.fid, 'd'); if (d.vid) dtFernAblegen(d.vid, 'v'); }
+      return { kategorien: a.kategorien, dokumente: docs };
+    },
+    zusammen(key, l, f, b = {}, fernZuerst) {
+      const k = abLib.dreiWege(key, l.kategorien, f.kategorien, b.k, x => x && x.id, { fernZuerst });
+      const d = abLib.dreiWege(key, l.dokumente, f.dokumente, b.d, x => x && x.id, { fernZuerst, zeit: x => x.geaendert || 0 });
+      return { obj: { kategorien: k.liste, dokumente: d.liste }, basis: { k: k.basis, d: d.basis } };
+    },
+    async pruefen(m) { // Dateien vom anderen Gerät holen; Vorschaubilder durch den Bildfilter (Seiten prüft die Seite beim Zeigen)
+      for (const d of m.dokumente || []) {
+        if (!d || typeof d.fid !== 'string') continue;
+        if (!dt().hatDatei(d.fid)) { const b = dtFernHolen(d.fid, 'd'); if (b) dt().rohSchreiben(d.fid, b, 'd'); }
+        if (d.vid && !dt().hatVorschau(d.vid)) { const b = dtFernHolen(d.vid, 'v'); if (b && await dtBildOk(b, 'jpg')) dt().rohSchreiben(d.vid, b, 'v'); }
+      }
+    },
+    schreiben(m) {
+      const hier = dt().daten().dokumente.filter(d => d.nurHier);
+      dt().uebernehmen({ kategorien: m.kategorien, dokumente: [...m.dokumente.filter(d => !hier.some(h => h.id === d.id)), ...hier] });
+      dtKalenderAlle(); dtFernAufraeumen(m);
+    }
+  },
   darstellung: {
     lesen() { return { ...lookLoad() }; },
     zusammen(key, l, f, b, fernZuerst) { return abLib.dreiWegeObjekt(key, l, f, b, fernZuerst); },
     schreiben(m) { lookCache = lookPruefen({ ...lookLoad() }, m); try { abSchreibeJson('darstellung.json', lookCache); } catch {} lookBroadcast(); }
   }
 };
-const AB_SEITEN = { notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', profil: 'profil', tagebuch: 'programm' };
+const AB_SEITEN = { dateitresor: 'dateitresor', notizen: 'notizen', passwoerter: 'passwoerter', aufgaben: 'aufgaben', profil: 'profil', tagebuch: 'programm' };
 function abMelden(geaendert) {
   for (const w of require('electron').webContents.getAllWebContents()) {
     if (w.isDestroyed()) continue; const u = w.getURL() || '';
@@ -2282,6 +2307,26 @@ function abHerunterladen(bereich, datei = path.join(AB_ORDNER, bereich + abLib.E
   if (process.platform !== 'darwin' || Date.now() - (abLadeVersuch[bereich] || 0) < 60000) return;
   abLadeVersuch[bereich] = Date.now();
   try { require('child_process').execFile('/usr/bin/brctl', ['download', datei], { timeout: 20000 }, () => {}); } catch {}
+}
+// Einzelne Dateien des Dateitresors im Abgleich-Ordner: mit dem Abgleich-Schlüssel verschlüsselt, Name = zufällige Datei-ID
+const DT_FERN = path.join(AB_ORDNER, 'dateitresor');
+const dtFernDatei = (fid, art) => path.join(DT_FERN, (art === 'v' ? 'v-' : 'd-') + fid + '.bin');
+const dtFernAad = (fid, art) => 'lumen-dateitresor:' + abLaden().tresor + ':' + art + ':' + fid;
+function dtFernAblegen(fid, art) {
+  const f = dtFernDatei(fid, art); if (fs.existsSync(f) || fs.existsSync(path.join(DT_FERN, '.' + path.basename(f) + '.icloud'))) return;
+  const key = abSchluessel(); if (!key) return;
+  try { abLib.schreibenSicher(f, dtLib.zu(key, dt().rohLesen(fid, art), dtFernAad(fid, art))); } catch (err) { console.error('Dateitresor-Abgleich', err.message); }
+}
+function dtFernHolen(fid, art) {
+  const f = dtFernDatei(fid, art), key = abSchluessel(); if (!key) return null;
+  if (!fs.existsSync(f)) { if (fs.existsSync(path.join(DT_FERN, '.' + path.basename(f) + '.icloud'))) abHerunterladen('dt-' + fid, f); return null; }
+  try { return dtLib.auf(key, fs.readFileSync(f), dtFernAad(fid, art)); } catch { return null; }
+}
+function dtFernAufraeumen(m) { // Dateien, die keine Liste mehr braucht, nach einem Tag entfernen (Zeit für andere Geräte, die gerade hochladen)
+  try {
+    const benutzt = new Set((m.dokumente || []).flatMap(d => ['d-' + d.fid + '.bin', 'v-' + d.vid + '.bin']));
+    for (const n of fs.readdirSync(DT_FERN)) if (/^[dv]-[a-f0-9]{24}\.bin$/.test(n) && !benutzt.has(n)) { const f = path.join(DT_FERN, n); if (Date.now() - fs.statSync(f).mtimeMs > 864e5) fs.unlinkSync(f); }
+  } catch {}
 }
 const abBereich = (name, key, st, erzwingen) => abLib.bereichAbgleichen({ ordner: AB_ORDNER, name, A: AB[name], key, st, erzwingen, herunterladen: abHerunterladen });
 async function abJetzt(erzwingen) {
@@ -2351,7 +2396,7 @@ ipcMain.handle('abgleich', async (e, cmd, arg) => {
   if (cmd === 'jetzt') return abJetzt(true);
   if (cmd === 'bereich' && arg && abLib.BEREICHE.includes(arg.name)) {
     const an = !!arg.an;
-    if (an && AB_HEIKEL.includes(arg.name) && !(await abBestaetigen(e.sender, arg.name === 'profil' ? 'Mein Profil mit deinen anderen Geräten abgleichen' : 'deine Passwörter mit deinen anderen Geräten abgleichen'))) return abStatus();
+    if (an && AB_HEIKEL.includes(arg.name) && !(await abBestaetigen(e.sender, arg.name === 'profil' ? 'Mein Profil mit deinen anderen Geräten abgleichen' : arg.name === 'dateitresor' ? 'den Dateitresor mit deinen anderen Geräten abgleichen' : 'deine Passwörter mit deinen anderen Geräten abgleichen'))) return abStatus();
     st.bereiche[arg.name] = an; if (an) { delete st.stand[arg.name]; } abSpeichern();
     if (an) abJetzt(false).catch(() => {});
     return abStatus();
@@ -3685,6 +3730,7 @@ ipcMain.handle('dokumente', async (e, cmd, arg) => {
   if (cmd === 'notizen' && arg && typeof arg.key === 'string' && Array.isArray(arg.liste)) { d.notizen[arg.key] = arg.liste.slice(0, 2000).map(n => ({ id: String(n.id), seite: +n.seite || 1, rects: (n.rects || []).slice(0, 60).map(r => r.map(Number)), text: String(n.text || '').slice(0, 2000), notiz: String(n.notiz || '').slice(0, 4000), farbe: ['gelb', 'gruen', 'blau', 'rosa'].includes(n.farbe) ? n.farbe : 'gelb', zeit: +n.zeit || Date.now() })); dkSave(); return true; }
   if (cmd === 'seite' && arg && typeof arg.pfad === 'string') { const z = d.zuletzt.find(x => x.pfad === arg.pfad); if (z) { z.seite = +arg.seite || 1; dkSave(); } return true; }
   if (cmd === 'pruefen' && typeof arg === 'string') return textfilter.bad(arg.slice(0, 20000), true);
+  if (cmd === 'kamera') { if (process.platform !== 'darwin') return true; try { return await systemPreferences.askForMediaAccess('camera'); } catch { return true; } } // Scannen (1.96)
   if (cmd === 'finder' && typeof arg === 'string' && dkErlaubt.has(arg)) { shell.showItemInFolder(arg); return true; }
   // ---------- PDF-Bearbeiter (ab 1.89): Speichern, Dateien holen, Umwandeln, Unterschrift ----------
   const dkWin = BrowserWindow.fromWebContents(e.sender) || win;
@@ -3835,6 +3881,12 @@ ipcMain.handle('dateitresor', async (e, cmd, arg) => {
     return out;
   }
   if (cmd === 'datei' && typeof arg === 'string') {
+    const doc = T.daten().dokumente.find(x => x.id === arg); if (!doc) return null;
+    if (!T.hatDatei(doc.fid)) { // kam per Abgleich, Datei noch nicht hier: aus dem Abgleich-Ordner holen
+      const b = abLaden().an ? dtFernHolen(doc.fid, 'd') : null;
+      if (!b) return { fehler: 'Diese Datei wird noch von deinem anderen Gerät geladen. Bitte später nochmals versuchen.' };
+      T.rohSchreiben(doc.fid, b, 'd');
+    }
     try { const r = T.datei(arg); if (!r) return null; return { url: dtToken(r.buf, r.doc.typ), typ: r.doc.typ, name: r.doc.name || r.doc.titel, text: r.doc.text }; }
     catch { return { fehler: 'Diese Datei liess sich nicht öffnen.' }; }
   }

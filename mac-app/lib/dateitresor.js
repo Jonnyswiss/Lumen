@@ -141,7 +141,7 @@ function create(dir, { safeStorage } = {}) {
       if (!fs.existsSync(fIndex)) daten = bereinigen({});
       else daten = bereinigen(JSON.parse(auf(k, fs.readFileSync(fIndex), 'index').toString('utf8')));
       return daten;
-    } catch (e) { fehler = e.message || 'Der Dateitresor liess sich nicht öffnen.'; throw new Error(fehler); }
+    } catch (e) { if (verfuegbar()) fehler = e.message || 'Der Dateitresor liess sich nicht öffnen.'; throw new Error(e.message || 'Der Dateitresor liess sich nicht öffnen.'); } // nur echte Lesefehler bleiben bestehen
   }
   function speichern() { schreibenSicher(fIndex, zu(schluessel(), Buffer.from(JSON.stringify(daten)), 'index')); }
   const dDatei = fid => path.join(ORD, 'd', fid + '.bin'), vDatei = fid => path.join(ORD, 'v', fid + '.bin');
