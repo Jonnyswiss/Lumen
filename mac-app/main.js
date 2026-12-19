@@ -544,7 +544,7 @@ function sendTabs() {
 }
 // ---------- Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) im selben Fenster statt in neuen Fenstern ----------
 let inner = null; // { name, view, shim }
-const INNER_TITLES = { einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
+const INNER_TITLES = { zuhause: 'Zuhause schützen', einstellungen: 'Einstellungen', touchid: 'Touch ID und Code', tagebuch: 'Tagebuch', settings: 'Schutz und Filter', verlauf: 'Verlauf', kalender: 'Kalender', status: 'Status', hilfe: 'Einführung', darstellung: 'Darstellung', fokuszeiten: 'Fokuszeiten', passwoerter: 'Passwörter', wetter: 'Wetter und Karte', mail: 'Mail', statistik: 'Meine Statistik', programm: 'Mein Plan', karte: 'Karte', timer: 'Timer und Wecker', nachschlagen: 'Nachschlagen', dokumente: 'Dokumente', uebersetzer: 'Übersetzer', aufgaben: 'Aufgaben', notizen: 'Notizen', warum: 'Warum es sich lohnt', heute: 'Tagesheiliger', werkzeuge: 'Alle Werkzeuge', patron: 'Mein Patron', profil: 'Mein Profil', sicherung: 'Umzug und Sicherung' };
 function innerPage(name, hash) {
   if (!win || win.isDestroyed()) return null;
   const zu = pv().gesperrt(name); // privater Bereich: zuerst Touch ID oder eigener Code
@@ -593,7 +593,7 @@ function layout() {
     sideView.setBounds({ x: 0, y: BAR_HEIGHT, width: sideOpen ? 200 : SIDE_W, height: Math.max(0, h - BAR_HEIGHT) });
     if (!splash) win.contentView.addChildView(sideView); // immer zuoberst, damit die aufgeklappte Leiste über der Seite liegt
     if (palette) { palette.setBounds({ x: 0, y: 0, width: w, height: h }); win.contentView.addChildView(palette); }
-    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: messengerAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
+    try { sideView.webContents.send('side', { nachr: nachrZahlen(), messenger: sichtbarAn(), start: wzStart(), inner: inner ? inner.name : null, url: (active() && active().view.webContents.getURL()) || '', gesperrt: !!(locked || overlay) }); } catch {}
   }
 }
 function createSide() {
@@ -605,19 +605,19 @@ function createSide() {
   win.contentView.addChildView(sideView); layout();
 }
 // Symbole auf der Startseite (bis 10, selbst gewählt); alles Übrige steht in der Seitenleiste (werkzeuge.json)
-const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'darstellung'];
+const WZ_ALLE = ['tagebuch', 'programm', 'heute', 'patron', 'bibel', 'statistik', 'kalender', 'mail', 'whatsapp', 'telegram', 'threema', 'zoom', 'aufgaben', 'notizen', 'karte', 'wetter', 'nachrichten', 'dokumente', 'uebersetzer', 'nachschlagen', 'timer', 'fokuszeiten', 'passwoerter', 'profil', 'sicherung', 'zuhause', 'darstellung'];
 const WZ_STANDARD = ['tagebuch', 'heute', 'bibel', 'programm', 'kalender', 'mail', 'karte'];
 let wzCache = null;
 function wzStart() {
   if (!wzCache) { try { wzCache = JSON.parse(fs.readFileSync(path.join(app.getPath('userData'), 'werkzeuge.json'), 'utf8')).start; } catch {} }
   if (!Array.isArray(wzCache)) wzCache = WZ_STANDARD.slice();
-  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k))).slice(0, 10);
+  return wzCache.filter(k => (WZ_ALLE.includes(k) || istWebApp(k)) && (!MESSENGER.includes(k) || messengerAn().includes(k)) && (k !== 'zuhause' || s.zuhauseSchutz)).slice(0, 10);
 }
 function startNeuLaden() { for (const t of tabs) { try { if (t.view.webContents.getURL().startsWith('lumen://app/start')) t.view.webContents.reload(); } catch {} } }
 ipcMain.handle('werkzeuge', async (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/werkzeuge')) return null;
   if (cmd === 'start') return wzStart();
-  if (cmd === 'messenger') return messengerAn();
+  if (cmd === 'messenger') return sichtbarAn();
   if (cmd === 'webapps') return webAppsLaden().map(w => ({ id: w.id, name: waName(w.name), host: w.host, stufe: dienste.stufe(w.url, s) }));
   if (cmd === 'webappPruefen') { const u = waAdresse(arg); return u ? { ...waPruefen(u), url: u } : { ok: false, leer: true }; }
   if (cmd === 'webappNeu') return webAppNeu(arg);
@@ -1003,7 +1003,7 @@ ipcMain.handle('schnellsuche', (e, cmd, arg) => {
   if (!palette || e.sender !== palette.webContents) return null;
   if (cmd === 'daten') {
     const t = active(), url = t ? t.view.webContents.getURL() : '';
-    return { messenger: messengerAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
+    return { messenger: sichtbarAn(), lesezeichen: bookmarks.slice(0, 300), tabs: tabs.map(x => ({ id: x.id, title: x.view.webContents.getTitle() || 'Neuer Tab', url: x.view.webContents.getURL(), aktiv: x.id === activeId })),
       gesperrt: !!locked, glaube: glaube(), web: /^https?:/.test(url) && !inner, werbe: werbe.info(/^https?:/.test(url) ? url : '') };
   }
   if (cmd === 'verlauf') {
@@ -1449,7 +1449,7 @@ ipcMain.handle('programm', (e, cmd, arg) => {
   if (cmd === 'aufgabe') { (pr.aufgabe ||= {})[n] = !!arg.wert; return save(pr); }
   return false;
 });
-const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung'];
+const SEITEN = ['einstellungen', 'touchid', 'status', 'whatsapp', 'telegram', 'threema', 'zoom', 'patron', 'sicherung', 'profil', 'werkzeuge', 'heute', 'programm', 'kalender', 'statistik', 'karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'timer', 'uebersetzer', 'dokumente', 'nachschlagen', 'darstellung', 'zuhause'];
 const WERKZEUGE = ['karte', 'mail', 'wetter', 'fokuszeiten', 'passwoerter', 'aufgaben', 'notizen', 'uebersetzer', 'dokumente', 'nachschlagen', 'timer'];
 ipcMain.handle('startInfo', (e, cmd, arg) => {
   if (!(e.sender.getURL() || '').startsWith('lumen://app/start')) return null;
@@ -1769,8 +1769,60 @@ ipcMain.handle('status', async e => {
     blockDomains: !!s.blockDomains, blockExtended: !!s.blockExtended, listDate, hasPin: !!s.pinHash,
     protected: settings.isProtected(), daemon: settings.daemonInstalled(), alive: watcherAlive(), lastBeat: u.updated || 0, hosts,
     defaultBrowser: mac ? app.isDefaultProtocolClient('https') : plattform.WIN ? await istStandardWin() : null,
+    zuhause: s.zuhauseSchutz ? { letzte: zuhauseLaden().letzte || null } : null,
     sync: { on: !!st.on, last: st.last || 0, error: st.error || '' }, lastBackup: (diaryLoad().config || {}).lastBackup || ''
   };
+});
+// ---------- Schutz fürs ganze Zuhause (Familienfilter im Router, gewählt 19.12.) ----------
+// Lumen prüft nur, ob das Heimnetz Adressen über einen Familienfilter auflöst, und zeigt die Anleitung.
+// Ein- und ausschalten in den Einstellungen (Filter), mit dem Passwort der Vertrauensperson.
+const zuhause = require('./lib/zuhause');
+const zuhauseFile = () => path.join(app.getPath('userData'), 'zuhause.json');
+function zuhauseLaden() { try { return JSON.parse(fs.readFileSync(zuhauseFile(), 'utf8')) || {}; } catch { return {}; } }
+function zuhauseSpeichern(z) { try { fs.writeFileSync(zuhauseFile(), JSON.stringify(z)); } catch {} }
+function sichtbarAn() { return s.zuhauseSchutz ? [...messengerAn(), 'zuhause'] : messengerAn(); }
+let zuhauseLaeuft = null;
+async function zuhausePruefen(vonHand) {
+  if (zuhauseLaeuft) return zuhauseLaeuft;
+  zuhauseLaeuft = (async () => {
+    const p = await zuhause.pruefen({ fetchFn: u => net.fetch(u, { redirect: 'follow' }) });
+    const u = zuhause.urteil(p), z = zuhauseLaden();
+    const kurz = { urteil: u, zeit: p.zeit, gateway: p.gateway, routerTyp: p.routerTyp, safe: !!(p.router && p.router.safe), yt: !!(p.router && p.router.yt), luecken: p.luecken.length };
+    // Das Heimnetz merkt sich Lumen am Router, sobald der Filter dort einmal wirkt
+    if (u === 'ok' || u === 'teil') z.heim = p.gateway;
+    const daheim = p.gateway && z.heim === p.gateway;
+    if (!vonHand && daheim && z.letzte && z.letzte.urteil === 'ok' && (u === 'nein' || u === 'teil')) {
+      countDay('zuhauseAus');
+      if (Notification.isSupported()) { const n = new Notification({ title: 'Filter im WLAN wirkt nicht mehr', body: 'Lumen hat geprüft: Fernseher und andere Geräte im Heimnetz sind gerade nicht geschützt.' }); n.on('click', () => { if (!locked && !overlay) openPage('zuhause'); }); n.show(); }
+    }
+    if (daheim || vonHand) z.letzte = kurz;
+    zuhauseSpeichern(z);
+    return { ...p, urteil: u, daheim, heim: z.heim || '' };
+  })();
+  try { return await zuhauseLaeuft; } finally { zuhauseLaeuft = null; }
+}
+setInterval(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 3 * 3600000);
+setTimeout(() => { if (s && s.zuhauseSchutz) zuhausePruefen(false).catch(() => {}); }, 90000);
+ipcMain.handle('zuhause', async (e, cmd, arg) => {
+  if (!(e.sender.getURL() || '').startsWith('lumen://app/zuhause')) return null;
+  if (!s.zuhauseSchutz) return { aus: true };
+  const z = zuhauseLaden();
+  if (cmd === 'info') return { dienste: zuhause.DIENSTE, dienst: z.dienst || 'cleanbrowsing', router: z.router || '', letzte: z.letzte || null, plattform: process.platform };
+  if (cmd === 'pruefen') return zuhausePruefen(true);
+  if (cmd === 'wahl' && arg && typeof arg === 'object') {
+    if (arg.dienst in zuhause.DIENSTE) z.dienst = arg.dienst;
+    if (typeof arg.router === 'string' && /^[a-z]{0,12}$/.test(arg.router)) z.router = arg.router;
+    zuhauseSpeichern(z); return true;
+  }
+  if (cmd === 'kopieren' && typeof arg === 'string' && arg.length < 200) { clipboard.writeText(arg); return true; }
+  if (cmd === 'router') {
+    const gw = (await zuhausePruefen(true).catch(() => ({}))).gateway || '';
+    const ziel = z.router === 'fritzbox' ? 'http://fritz.box/' : zuhause.privatIp(gw) ? 'http://' + gw + '/' : '';
+    if (!ziel || locked || overlay) return false;
+    closeInner(); newTab(ziel); return true;
+  }
+  if (cmd === 'webseite' && typeof arg === 'string' && zuhause.DIENSTE[arg]) { closeInner(); if (!locked && !overlay) newTab(zuhause.DIENSTE[arg].seite); return true; }
+  return null;
 });
 const pageWins = {};
 // Karte: Person wollte Google Maps direkt in der Karten-Seite statt der eigenen Karte (17.12.).
@@ -2092,7 +2144,7 @@ function nachrMenu() {
     { type: 'separator' }, { label: 'Unangemessene Nachrichten zeigt Lumen nie an.', enabled: false });
   Menu.buildFromTemplate(items).popup({ window: win });
 }
-function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
+function openPage(name) { if (MESSENGER.includes(name) && !messengerAn().includes(name)) return; if (name === 'zuhause' && !s.zuhauseSchutz) return openSettings('s-filter'); pageWins[name] = webappDef(name) ? kartePage(name) : innerPage(name); }
 // Einführung: «Ausprobieren» öffnet eine Funktion; Zurück (Pfeil oder Wischen) führt dann wieder zu den ersten Schritten
 let einfuehrungZurueck = false;
 function einfuehrungOeffne(k) {
@@ -3008,7 +3060,7 @@ function scheduleDiaryReminders() {
 function openSettings(abschnitt) { settingsWin = innerPage('settings', typeof abschnitt === 'string' && /^s-[a-z]+$/.test(abschnitt) ? '#' + abschnitt : ''); }
 
 const LIST_KEYS = ['allowlist', 'blocklist', 'focusSites'];
-const BOOL_KEYS = ['vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
+const BOOL_KEYS = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'youtubeRuhig', 'shopMode', 'riskLearning', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard'];
 function normDomain(d) {
   d = String(d || '').trim().toLowerCase();
   try { if (d.includes('://')) d = new URL(d).hostname; } catch { return ''; }
@@ -3242,7 +3294,7 @@ function berichtSave() { clearTimeout(berichtT); berichtT = setTimeout(() => { t
 function countDay(key, n = 1) { const b = berichtLoad(), k = todayStr(); b.days[k] ||= {}; b.days[k][key] = (b.days[k][key] || 0) + n; berichtSave(); }
 // Für den Wochenbericht: wurde der Schutz gelockert? (nur Zahlen, keine Inhalte)
 function noteSettingsChange(a, b) {
-  const looser = ['vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
+  const looser = ['zuhauseSchutz', 'vpnSperren', 'fremdeBrowserSperren', 'enabled', 'imageFilter', 'textFilter', 'videoFilter', 'safeSearch', 'blockDomains', 'focusGuard', 'riskLearning', 'youtubeRuhig'].some(k => a[k] && !b[k]) || (a.shopMode === false && b.shopMode !== false) ||
     (b.allowlist || []).length > (a.allowlist || []).length || (b.appAusnahmen || []).length > (a.appAusnahmen || []).length || (b.blockedApps || []).length < (a.blockedApps || []).length ||
     (a.browserMinutes > 0 && (!b.browserMinutes || b.browserMinutes > a.browserMinutes)) || (a.strictness === 'strict' && b.strictness !== 'strict') ||
     (a.telegramNurKontakte !== false && b.telegramNurKontakte === false) || dienste.lockerer(a, b) || (a.modus !== 'glaube' && b.modus === 'glaube') || (b.appLimits || []).some(l => { const o = (a.appLimits || []).find(x => x.app === l.app); return o && l.minutes > o.minutes; });
@@ -3301,7 +3353,7 @@ function weekReport(endKey = todayStr()) {
     if (x.rein === true) { r.rein++; if (x.vorher) r.vorher = (r.vorher || 0) + 1; } else if (x.rein === false) r.gefallen++; else r.offen++;
     r.notfall += (x.notfall || []).length; r.widerstanden += (x.notfall || []).filter(e => e.widerstanden).length;
     r.fokus += (x.fokus || []).length; r.pages += y.pages || 0; r.images += y.images || 0; r.minutes += y.minutes || 0;
-    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
+    for (const k of ['freigaben', 'aenderungen', 'gelockert', 'waechterAus', 'zuhauseAus', 'verlaufGeloescht', 'verlaufEintraege']) r[k] = (r[k] || 0) + (y[k] || 0);
     r.bewegung = (r.bewegung || 0) + (x.bewegung || []).length; const ev = removalEvents(); r.geloescht = (r.geloescht || 0) + ((ev.geloescht || {})[k] || 0); r.antraege = (r.antraege || 0) + ((ev.antrag || {})[k] || 0);
   }
   r.antrag = removalState();
@@ -3324,6 +3376,7 @@ function reportText(r) {
     (r.geloescht ? `ACHTUNG: Lumen wurde ${r.geloescht}-mal gelöscht und vom Wächter sofort wiederhergestellt.\n` : '') +
     (r.antraege ? `Antrag zum Entfernen von Lumen gestellt: ${r.antraege}-mal\n` : '') +
     (r.antrag && r.antrag.status === 'gesendet' ? `Offener Antrag zum Entfernen: wartet auf deine Antwort\n` : '') +
+    (r.zuhauseAus ? `Hinweis: Der Filter im Heim-WLAN wirkte bei ${r.zuhauseAus} Prüfung${r.zuhauseAus > 1 ? 'en' : ''} nicht.\n` : '') +
     (r.waechterAus ? `ACHTUNG: Der Lumen-Wächter war ${r.waechterAus} Min. nicht aktiv.\n` : settings.isProtected() ? `Lumen-Wächter: lief die ganze Zeit\n` : `Geschützter Modus: nicht eingerichtet\n`) + `\n` +
     `Der Bericht enthält nur Zahlen. Das Tagebuch selbst bleibt privat.`;
 }

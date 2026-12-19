@@ -1,0 +1,84 @@
+<!doctype html><html lang="de"><head><meta charset="utf-8"><title>Lumen – Zuhause schützen</title><link rel="stylesheet" href="style.css">
+<style>
+body{margin:0;background:#fbf4e8;color:#26304f;font:15px/1.5 Nunito,-apple-system,BlinkMacSystemFont,"Helvetica Neue",sans-serif}
+main{max-width:680px;margin:0 auto;padding:30px 24px 48px}
+h1{font:600 26px Fraunces,Georgia,serif;margin:0 0 4px}.sub{color:#8a8470;margin:0 0 20px}
+h2{font:600 18px Fraunces,Georgia,serif;margin:0 0 6px;display:flex;gap:10px;align-items:center}
+h2 .n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:#efe3cc;color:#a8781f;font:700 13px Nunito,sans-serif;flex:none}
+.card{background:#fffdf9;border:1px solid #eadfcd;border-radius:16px;padding:16px 18px;margin-bottom:14px}
+.card p{margin:4px 0 10px}.klein{font-size:13px;color:#8a8470}
+.sum{border-radius:16px;padding:16px 18px;margin-bottom:14px;display:flex;gap:14px;align-items:flex-start;font-weight:600}
+.sum i{font-style:normal;font-size:24px;line-height:1}.sum small{display:block;font-weight:400;margin-top:4px}
+.sum.ok{background:#e8f1e1;color:#2f5a2a}.sum.teil,.sum.geraet{background:#fbe9d6;color:#8a4a12}.sum.nein{background:#f7dfdb;color:#8a2a1e}.sum.offline,.sum.leer{background:#f1ebe0;color:#5d6273}
+.zeilen{margin:8px 0 0;padding:0;list-style:none}.zeilen li{display:flex;justify-content:space-between;gap:12px;padding:7px 0;border-top:1px solid #f3ead9;font-weight:400}
+.zeilen li span:last-child{text-align:right}
+.wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:10px 0}
+.wahl label{border:1.5px solid #eadfcd;border-radius:14px;padding:12px 14px;cursor:pointer;background:#fffdf9}
+.wahl label:has(input:checked){border-color:#a8781f;background:#fbf1de}
+.wahl input{margin:0 6px 0 0;accent-color:#a8781f}.wahl b{font-weight:700}.wahl small{display:block;color:#5d6273;margin-top:4px;font-size:13px}
+.adr{display:grid;grid-template-columns:auto 1fr auto;gap:6px 12px;align-items:center;margin:8px 0}
+.adr span{color:#8a8470;font-size:13px}.adr code{justify-self:start;font:600 14px ui-monospace,Menlo,monospace;background:#f6efe2;border-radius:8px;padding:4px 8px;user-select:all}
+.tabs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 10px}
+.tabs button{background:#f6efe2;color:#26304f;border:0;border-radius:999px;padding:7px 13px;font:inherit;font-size:14px;cursor:pointer}
+.tabs button.an{background:#26304f;color:#fff}
+ol{margin:6px 0 10px;padding-left:22px}ol li{margin:4px 0}
+button.haupt,button.zweit{border:0;border-radius:12px;padding:10px 16px;font:inherit;font-weight:600;cursor:pointer}
+button.haupt{background:#a8781f;color:#fff}button.zweit{background:#f1e6d1;color:#26304f}
+button.kopie{border:0;background:none;color:#a8781f;font:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:2px 4px}
+details{border-top:1px solid #f3ead9;padding:8px 0}details:first-of-type{border-top:0}
+summary{cursor:pointer;font-weight:600}
+a{color:#a8781f}
+.hinweis{background:#fbf1de;border-radius:12px;padding:10px 12px;font-size:14px;margin:8px 0}
+.knopfe{display:flex;gap:10px;flex-wrap:wrap;margin-top:8px}
+@media (max-width:560px){.wahl{grid-template-columns:1fr}}
+</style></head><body><main>
+<h1>Zuhause schützen</h1>
+<p class="sub">Ein Familienfilter im WLAN-Router schützt auch Fernseher, Spielkonsolen und die Geräte von Gästen. Lumen zeigt dir, wie du ihn einrichtest, und prüft, ob er wirkt.</p>
+
+<div class="sum leer" id="sum"><i>…</i><div>Noch nicht geprüft<small>Drück auf «Jetzt prüfen», sobald du mit dem WLAN zu Hause verbunden bist.</small></div></div>
+<div class="knopfe" style="margin:-4px 0 18px"><button class="haupt" id="pruefen">Jetzt prüfen</button></div>
+
+<div class="card">
+  <h2><span class="n">1</span>Filterdienst wählen</h2>
+  <p>Der Router fragt dann bei diesem kostenlosen Dienst nach, bevor ein Gerät eine Seite öffnet. Unangemessene Seiten lassen sich so gar nicht erst finden.</p>
+  <div class="wahl" id="dienste"></div>
+  <div class="adr" id="adressen"></div>
+  <p class="klein" id="dienstLink"></p>
+</div>
+
+<div class="card">
+  <h2><span class="n">2</span>Im Router eintragen</h2>
+  <p>Welchen Router habt ihr? Meist steht der Name auf dem Gerät selbst.</p>
+  <div class="tabs" id="router"></div>
+  <div id="anleitung"></div>
+  <div class="knopfe"><button class="zweit" id="routerOeffnen">Router-Seite öffnen</button></div>
+  <div class="hinweis"><b>Wichtig:</b> Wer das Router-Kennwort kennt, kann den Filter wieder abschalten. Lass das Kennwort danach von deiner Vertrauensperson ändern und nur von ihr aufbewahren.</div>
+</div>
+
+<div class="card">
+  <h2><span class="n">3</span>Prüfen</h2>
+  <p>Drück danach oben auf «Jetzt prüfen». Lumen fragt dafür den Router nach zwei bekannten Erwachsenen-Seiten und einer harmlosen Seite. Wirkt der Filter, findet der Router die Erwachsenen-Seiten nicht mehr. Solange der Schutz eingeschaltet ist, prüft Lumen das alle drei Stunden und meldet sich, wenn der Filter zu Hause nicht mehr wirkt.</p>
+</div>
+
+<div class="card">
+  <h2><span class="n">4</span>Geräte einzeln einstellen</h2>
+  <p>Wenn sich der Router nicht einstellen lässt, trägst du die Adressen aus Schritt 1 direkt im Gerät ein. Das gilt dann nur für dieses Gerät, dafür auch in fremden WLANs.</p>
+  <div id="geraete"></div>
+</div>
+
+<div class="card">
+  <h2>Grenzen</h2>
+  <ul style="margin:4px 0;padding-left:20px">
+    <li>Ein Gerät mit eigener DNS-Einstellung oder mit VPN geht am Filter vorbei.</li>
+    <li>Handys mit mobilen Daten nutzen das WLAN nicht. Dafür hilft «Privates DNS» (Android) oder die Lumen-App.</li>
+    <li>Der Filter sperrt ganze Seiten. Bilder auf erlaubten Seiten prüft er nicht. Das macht nur Lumen selbst.</li>
+    <li>Auf diesem Computer schützt Lumen weiterhin wie bisher, mit oder ohne Filter im Router.</li>
+  </ul>
+</div>
+
+<div class="card">
+  <h2>Wieder ausschalten</h2>
+  <p>Den Filter im Router schaltest du aus, indem du die DNS-Einstellung dort wieder auf «automatisch» oder «vom Anbieter» stellst. In Lumen schaltet die Vertrauensperson diese Seite und die regelmässige Prüfung unter <a href="#" id="zuEinst">Einstellungen › Filter › Schutz fürs ganze Zuhause</a> aus.</p>
+  <p class="klein">Datenschutz: Der gewählte Filterdienst erfährt, welche Adressen die Geräte in eurem WLAN aufrufen. Lumen selbst schickt dorthin nichts ausser den Prüfanfragen und speichert das Ergebnis nur auf diesem Computer.</p>
+</div>
+</main><script src="zuhause.js"></script><script src="look.js"></script></body></html>

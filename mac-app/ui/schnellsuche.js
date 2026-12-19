@@ -29,7 +29,7 @@ const WORTE = {
   dokumente: 'pdf lesen datei', uebersetzer: 'übersetzen sprache englisch französisch italienisch', nachschlagen: 'wörterbuch duden erklären bedeutung lexikon',
   timer: 'wecker stoppuhr alarm lernzeit', fokuszeiten: 'lernen fokus ablenkung konzentration', passwoerter: 'passwort kennwort login anmelden', touchid: 'touch id fingerabdruck code sperre privat entsperren schützen',
   profil: 'adresse zahlung kreditkarte autofill formular', sicherung: 'backup umzug neuer mac sichern', darstellung: 'hintergrund bild schrift farbe stil warm ruhig abendmodus uhr aussehen',
-  werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update',
+  werkzeuge: 'alle werkzeuge übersicht startseite symbole', verlauf: 'history besuchte seiten', downloads: 'heruntergeladen dateien', status: 'schutz wächter version update', zuhause: 'wlan router fernseher tv konsole playstation xbox switch gäste heimnetz dns familienfilter',
   hilfe: 'einführung fragen anleitung faq', warum: 'motivation gründe', sos: 'notfall versuchung hilfe drang'
 };
 const EINST = [
@@ -64,7 +64,7 @@ function punkte(q, name, worte) {
 
 function seiten() {
   const an = D.messenger || [], out = [{ k: 'home', name: 'Start', sub: 'Startseite' }];
-  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
+  for (const [g, l] of window.LUMEN_GRUPPEN) for (const [k, sub] of l) if (!(window.lumenArWeg ? window.lumenArWeg() : []).includes(k) && (!['whatsapp', 'telegram', 'threema', 'zoom', 'zuhause'].includes(k) || an.includes(k))) out.push({ k, name: N[k], sub: g + ' · ' + sub });
   for (const w of window.LUMEN_WEBAPPS || []) out.push({ k: w.id, name: w.name, sub: 'Meine Web-Apps · ' + w.host });
   out.push({ k: 'webapp-neu', name: 'Web-App hinzufügen', sub: 'Eigene Web-App in die Seitenleiste', ic: 'alle' });
   out.push({ k: 'werkzeuge', name: 'Alle Werkzeuge', sub: 'Übersicht, Symbole der Startseite wählen', ic: 'alle' },
