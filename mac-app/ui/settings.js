@@ -1,6 +1,6 @@
 const k = window.lumen;
 const $ = id => document.getElementById(id);
-const BOOL = ['enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode', 'youtubeRuhig'];
+const BOOL = ['zuhauseSchutz', 'enabled', 'blockDomains', 'blockExtended', 'blockKeywords', 'safeSearch', 'imageFilter', 'videoFilter', 'textFilter', 'systemWide', 'focusGuard', 'riskLearning', 'shopMode', 'youtubeRuhig'];
 const say = (el, text, err) => { el.textContent = text; el.classList.toggle('err', !!err); };
 
 function summary(s) {
@@ -325,3 +325,6 @@ function webappsRender(s) {
   $('waListe').innerHTML = B.map(b => `<label class="row"><input type="checkbox" data-k="${esc(b.k)}" data-id="w_${esc(b.k)}"${da.has('w_' + b.k) ? ' checked data-da="1"' : ''}><span>${esc(b.name)}<small>${esc(b.gruppe ? b.gruppe + ' · ' : '')}${esc(b.host)}</small></span></label>`).join('') +
     eigene.map(w => `<label class="row"><input type="checkbox" data-id="${esc(w.id)}" checked data-da="1"><span>${esc(w.name)}<small>Selbst hinzugefügt · ${esc(w.host)}</small></span></label>`).join('');
 }
+
+// «Schutz fürs ganze Zuhause»: Seite öffnen (nur wenn der Schalter gespeichert eingeschaltet ist, sonst bleibt man hier)
+document.getElementById('zuhauseOeffnen')?.addEventListener('click', ev => { ev.preventDefault(); ev.stopPropagation(); window.lumen.ui('seite', 'zuhause'); });

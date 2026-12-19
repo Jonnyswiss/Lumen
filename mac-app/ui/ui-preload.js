@@ -3,6 +3,7 @@ const { contextBridge, ipcRenderer } = require('electron');
 if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exposeInMainWorld('lumen', {
   ui: (cmd, arg) => ipcRenderer.invoke('ui', cmd, arg),
   status: () => ipcRenderer.invoke('status'),
+  zuhause: (cmd, arg) => ipcRenderer.invoke('zuhause', cmd, arg),
   calendar: (cmd, arg) => ipcRenderer.invoke('calendar', cmd, arg),
   history: (cmd, arg) => ipcRenderer.invoke('history', cmd, arg),
   diary: (cmd, arg) => ipcRenderer.invoke('diary', cmd, arg),
@@ -30,7 +31,7 @@ if (location.protocol === 'lumen:' && location.host === 'app') contextBridge.exp
 });
 
 // Lumen-Seiten (Tagebuch, Einstellungen, Kalender …) laufen im Browser-Fenster; zurück geht über den Zurück-Pfeil oben oder ⌘[ / Esc-frei
-const BACK_PAGES = ['patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
+const BACK_PAGES = ['zuhause.html', 'patron.html', 'sicherung.html', 'profil.html', 'werkzeuge.html', 'nachschlagen.html', 'uebersetzer.html', 'dokumente.html', 'timer.html', 'aufgaben.html', 'notizen.html', 'karte.html', 'programm.html', 'statistik.html', 'mail.html', 'wetter.html', 'passwoerter.html', 'fokuszeiten.html', 'heute.html', 'warum.html', 'darstellung.html', 'tagebuch.html', 'settings.html', 'verlauf.html', 'status.html', 'hilfe.html', 'kalender.html'];
 window.addEventListener('DOMContentLoaded', () => {
   const page = location.pathname.split('/').pop();
   if (location.protocol !== 'lumen:' || !BACK_PAGES.includes(page)) return;
